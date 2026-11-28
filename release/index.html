@@ -184,7 +184,7 @@
   .fsh{position:fixed;inset:0;z-index:40;display:none;background:#f7f3ee;overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateY(100%);transition:transform .5s var(--ios)}
   .fsh.on{display:block}.fsh.open{transform:none}
   .fin{width:min(480px,100%);margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
-  .fhd{display:grid;grid-template-columns:40px 1fr 40px;align-items:center}.fhd b{text-align:center;font-size:17px;font-weight:800}
+  .fhd{touch-action:none;display:grid;grid-template-columns:40px 1fr 40px;align-items:center}.fhd b{text-align:center;font-size:17px;font-weight:800}
   .fx{width:34px;height:34px;border-radius:50%;border:0;background:rgba(43,45,66,.07);display:grid;place-items:center;cursor:pointer}.fx svg{width:12px;height:12px;stroke:var(--ink-2);stroke-width:2;stroke-linecap:round}
   .cshero{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0 4px}
   .cshero .shd-i{width:58px;height:58px;filter:drop-shadow(0 8px 16px rgba(240,143,28,.35));will-change:transform;backface-visibility:hidden;animation:shfloat 3.2s ease-in-out infinite}
@@ -1156,7 +1156,8 @@ let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, l
 // visual-only feedback timers (they never affect the rules)
 const fx = { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 };
 const crash = { ball: [null, null], shards: [], waves: [], tmpl: null, hole: -1 };
-let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = ''; // the Daily's own event; continues used in this run
+let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = '';
+const CMB = { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0, t: 0 }; // the combo pill's spring // the Daily's own event; continues used in this run
 // weather: rare random FOG and super-rare STORM (visual events; lightning can electrify a block and slide it side to side)
 // per-second chances once the cooldown has passed; warn = seconds of notice before it starts (longer for events that affect play)
 const WX = {
@@ -1187,7 +1188,7 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[o.l]; // electrified blocks sli
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
-  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); // each run starts with a clean combo pill runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
@@ -1981,7 +1982,7 @@ const MOON = () => sprite("moon19", 768, 768, (g) => { // the full moon as Apple
     const e = Math.min(1, (1 - Math.sqrt(r2)) * R * .9), q = i * 4; const bb = Math.pow(b, 1.25) * 236; d[q] = bb; d[q + 1] = bb * .99; d[q + 2] = bb * .985; /* a little more contrast, as in the photo */ d[q + 3] = 255 * e; } // cool neutral grey
   g.putImageData(img, 0, 0);
 });
-setTimeout(() => { const jobs = [() => SKYGL.warm(), () => rainTile(), () => { for (let q = 0; q < 6; q++) rainStreak(q); }, () => glassFilm(0), () => glassFilm(1), () => beadSprite(), () => dropSprite(), () => ICE(), () => hailWake(), () => frost(), () => SUNSTAR(), () => HALO(),
+setTimeout(() => { const jobs = [() => SKYGL.warm(), () => { try { SCENE.warm(); } catch (e) {} }, () => rainTile(), () => { for (let q = 0; q < 6; q++) rainStreak(q); }, () => glassFilm(0), () => glassFilm(1), () => beadSprite(), () => dropSprite(), () => ICE(), () => hailWake(), () => frost(), () => SUNSTAR(), () => HALO(),
   ...[0, 1, 2, 3].map(i => () => sheet('fogq' + i, 512, 180, '196,202,210', 22, { holes: 7, blur: 12, sc: 1.2, y0: .2, yr: .5, lit: '226,230,236' }))];
   const next = () => { const j = jobs.shift(); if (!j) return; try { j(); } catch (e) {} setTimeout(next, 60); }; next(); }, 900); // one piece at a time, so the menu stays smooth // build it once while the menu is up, so the shower never stutters
 const MET = [], TRAINS = []; let metT = 0, metFlash = 0;
@@ -2699,11 +2700,14 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 q=vec2((uv.x-.5)*asp,(1.-uv.
   cvs.addEventListener('webglcontextrestored', () => { gl = null; failed = false; for (const k in P) delete P[k]; texOK = false; tex = null; bhT = null; VA.reset(); VB.reset(); TS = TT = TU = null; });
   const init = () => { gl = cvs.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, /* Safari may otherwise show a blank black buffer on any frame the sky is not redrawn (pause, app switch) */ powerPreference: 'high-performance' }); if (!gl) return false;
     buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); return true; };
-  const prog = name => { if (P[name] !== undefined) return P[name];
-    const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
-    const v = sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'), f = sh(gl.FRAGMENT_SHADER, COMMON + FS[name]); if (!v || !f) return P[name] = null;
-    const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return P[name] = null;
+  const PEND = {}; let PX;
+  const startProg = name => { if (P[name] !== undefined || PEND[name]) return; const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return o; }; // compiled in the background where the phone allows it
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, COMMON + FS[name])); gl.linkProgram(pr); PEND[name] = pr; };
+  const progReady = name => { const pr = PEND[name]; if (!pr) return true; if (PX === undefined) PX = gl.getExtension('KHR_parallel_shader_compile'); return !PX || gl.getProgramParameter(pr, PX.COMPLETION_STATUS_KHR); };
+  const prog = name => { if (P[name] !== undefined) return P[name]; startProg(name); const pr = PEND[name]; delete PEND[name];
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return P[name] = null;
     return P[name] = { pr, loc: {}, a: gl.getAttribLocation(pr, 'p') }; };
+  const warmDraw = pg => { gl.viewport(0, 0, 1, 1); gl.useProgram(pg.pr); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(pg.a); gl.vertexAttribPointer(pg.a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }; // one tiny draw readies the GPU for this sky, so its first real frame never stutters
   const setT = () => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
   // pre-rendered loops (the aurora, the black hole): each video plays only while its event is on screen; if iOS will not play it (Low Power Mode), the live shader takes over
   const mkVid = (cfg, native) => { let el = null, T = null, okk = false, fail = false, last = 0, vt = -1;
@@ -2752,7 +2756,8 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 q=vec2((uv.x-.5)*asp,(1.-uv.
     if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } if (!prog('auroravid')) return false; return pass('auroravid', [['vid', vt, 0]], null, w, h, { va: [VB.aspect(), 0] }); }; // the ray-traced loop, when it is available // one pass, straight to the screen, drawn entirely by the GPU: light enough for full resolution on every iPhone
   const rgb = c => c.split(',').map(v => v / 255);
   return {
-    ok, warm() { if (!ok()) return; for (const n of Object.keys(FS)) if (!prog(n)) failed = true; moonTex(); VA.get(); },
+    ok, warm() { if (!ok()) return; const names = Object.keys(FS); names.forEach(startProg); moonTex(); VA.get(); // every sky is prepared while the menu is up, one a moment, never all at once
+      const step = () => { if (!names.length || failed || !gl) return; const n = names[0]; if (!progReady(n)) { setTimeout(step, 60); return; } names.shift(); const pg = prog(n); if (!pg) failed = true; else try { warmDraw(pg); } catch (e) {} setTimeout(step, 70); }; step(); },
     aurora, bhole, draw(name, U) { if (!ok()) return false; const pg = prog(name); if (!pg) { failed = true; return false; }
       const sc = Math.min(devicePixelRatio || 1, 2) * (name === 'bhole' || name === 'alien' ? 1.15 * skyQs : name === 'halo' ? 1.05 * skyQs : name === 'eclipse' || name === 'golden' || name === 'sakura' ? .88 * skyQs : qLevel ? .55 : .8) /* the heavy skies are soft light: drawn at about 1.4x and scaled up, the phone stays smooth */, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
       if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } gl.viewport(0, 0, w, h); gl.useProgram(pg.pr);
@@ -3232,14 +3237,23 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
   const init = () => { if (gl) return true; if (failed) return false; try { cvs = document.createElement('canvas'); gl = cvs.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true }); } catch (e) { gl = null; }
     if (!gl) { failed = true; return false; } buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); failed = true; gl = null; job = null; }); return true; };
-  const prog = name => { if (P[name] !== undefined) return P[name]; const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn('scene', name, gl.getShaderInfoLog(o)); return null; } return o; };
-    const v = sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'), f = sh(gl.FRAGMENT_SHADER, SC + SFS[name]); if (!v || !f) return P[name] = null;
-    const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return P[name] = null; return P[name] = pr; };
+  const PEND = {}; let PX;
+  const startProg = name => { if (P[name] !== undefined || PEND[name]) return; const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const v = sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'), f = sh(gl.FRAGMENT_SHADER, SC + SFS[name]);
+    const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); PEND[name] = { pr, f }; };
+  const progReady = name => { const q = PEND[name]; if (!q) return true; if (PX === undefined) PX = gl.getExtension('KHR_parallel_shader_compile'); return !PX || gl.getProgramParameter(q.pr, PX.COMPLETION_STATUS_KHR); };
+  const prog = name => { if (P[name] !== undefined) return P[name]; startProg(name); const q = PEND[name]; delete PEND[name];
+    if (!gl.getProgramParameter(q.pr, gl.LINK_STATUS)) { console.warn('scene', name, gl.getShaderInfoLog(q.f)); return P[name] = null; } return P[name] = q.pr; };
   const TILE = 160;
   return {
     ok: () => !failed,
     // the finished layer for this event and variant, or null while it is still being drawn
     get(key) { return done[key] || null; },
+    // prepare every landscape shader while the menu is up, so an event's scenery never stutters as it starts
+    warm() { if (!init()) return; const names = Object.keys(SFS); names.forEach(startProg);
+      const step = () => { if (!names.length || failed || !gl) return; if (job) { setTimeout(step, 200); return; } const n = names[0]; if (!progReady(n)) { setTimeout(step, 80); return; } names.shift();
+        const pr = prog(n); if (pr) try { gl.viewport(0, 0, 1, 1); gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, buf); const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); } catch (e) {}
+        setTimeout(step, 90); }; step(); },
     // ask for a layer: name of the scene shader, a variant number, the top of the band it covers (screen fraction), and the sun's position
     want(key, name, variant, top, sun, ovw) { const sk = cv.width + 'x' + cv.height; if (sk !== sizeKey) { sizeKey = sk; for (const k in done) delete done[k]; job = null; }
       if (done[key] || (job && job.key === key) || failed) return; if (job) { (this.q = this.q || []).some(q => q.key === key) || this.q.push({ key, name, variant, top, sun, ovw }); return; }
@@ -4139,7 +4153,7 @@ function drawDivider(k) {
 }
 
 // ---------- draw: frame ----------
-let shownScore = 0; const CMB = { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0, t: 0 };
+let shownScore = 0;
 let heatC = null;
 const themeMeta = document.querySelector('meta[name=theme-color]');
 const bannerEl = document.getElementById('banner'); let bannerTxt = '', bannerOn = false, nightOn = false;
@@ -4604,10 +4618,11 @@ stabs.addEventListener('click', e => { const b = e.target.closest('button'); if 
   tabT = setTimeout(() => { renderSheet(); srows.scrollTop = 0; srows.classList.remove('tout'); void srows.offsetWidth; srows.classList.add('tin'); glideHeight(pn, h0); }, 140); });
 function glideHeight(el, h0) { // Apple-style: the sheet resizes with a soft spring to fit what is now inside it
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  el.style.height = ''; const h1 = el.getBoundingClientRect().height; if (Math.abs(h1 - h0) < 2) return;
+  if (el.__ga) { el.__ga.onfinish = el.__ga.oncancel = null; el.__ga.cancel(); el.__ga = null; } // a glide still running is replaced, never measured
+  el.style.height = ''; el.style.overflow = ''; const h1 = el.getBoundingClientRect().height; if (Math.abs(h1 - h0) < 2) return;
   el.style.height = h0 + 'px'; el.style.overflow = 'hidden'; void el.offsetHeight;
-  const a = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' });
-  el.style.height = h1 + 'px'; a.onfinish = a.oncancel = () => { el.style.height = ''; el.style.overflow = ''; }; }
+  const a = el.__ga = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' });
+  el.style.height = h1 + 'px'; a.onfinish = a.oncancel = () => { if (el.__ga === a) el.__ga = null; el.style.height = ''; el.style.overflow = ''; }; }
 function openSheet(tab = 'p') { if (state !== 'menu') return; sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; renderSheet(); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => pSheet.classList.add('open'))); beep(520, .07, 'sine', .035, 160); }
 function sheetDrag(root, panel, handles, close) {
   let y0 = null, x0 = 0, dy = 0, t0 = 0, live = false; const bd = root.querySelector('.bd');
@@ -4696,10 +4711,13 @@ const cashPrice = n => storePrices[ECON.cash[n][0]] || ECON.cash[n][1]; // the A
 let csPayBusy = 0, csMsg = '', csShown = -1;
 function tickBalance() { const el = csbody.querySelector('.bal'); if (!el) return; const to = wal.sh, from = csShown < 0 ? to : csShown; csShown = to; if (from === to) { el.textContent = to.toLocaleString(); return; } const t0 = performance.now();
   (function f(now) { const p = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e).toLocaleString(); if (p < 1) requestAnimationFrame(f); })(t0); } /* the balance counts to its new value */
+let claimBusy = false, claimAgain = false;
 function claimContinues(note) { // continues bought with money are kept by the app until the game has saved them: nothing can be lost or counted twice
-  if (!IS_NATIVE) return; capCall('Store', 'claimContinues').then(r => { const n = r && r.count | 0; if (n > 0) { wal.cont += n; saveWallet(); capCall('Store', 'ackContinues', { count: n }).catch(() => {});
+  if (!IS_NATIVE) return; if (claimBusy) { claimAgain = true; return; } claimBusy = true; // one claim at a time: two at once could both see the same waiting continues
+  const done = () => { claimBusy = false; if (claimAgain) { claimAgain = false; claimContinues(); } };
+  capCall('Store', 'claimContinues').then(r => { const n = r && r.count | 0; if (!(n > 0)) { done(); return; } wal.cont += n; saveWallet(); capCall('Store', 'ackContinues', { count: n }).then(done, done);
     csMsg = `${n} continue${n === 1 ? '' : 's'} added.`; haptic('success'); [784, 988, 1175, 1568].forEach((f, j) => bell(f, .012, 1, 'fx', .9, j * .06));
-    if (cshop.classList.contains('on')) renderShop(); if (pSheet.classList.contains('on')) renderSheet(); if (state === 'dead') syncCont(); } }).catch(() => {}); }
+    if (cshop.classList.contains('on')) renderShop(); if (pSheet.classList.contains('on')) renderSheet(); if (state === 'dead') syncCont(); }).catch(done); }
 window.onContinues = () => claimContinues(); // the app announces a purchase that finished outside the sheet (Ask to Buy, a restored transaction)
 if (IS_NATIVE) setTimeout(() => claimContinues(), 2500);
 function openShop() { csConfirm = -1; csGot = -1; csMsg = ''; csShown = -1; if (IS_NATIVE) { loadPrices(); claimContinues(); } renderShop(); openFsh(cshop); }
@@ -4801,10 +4819,11 @@ function openDaily() { if (state !== 'menu' && state !== 'dead') return; dMonth 
 function closeDaily() { if (!dSheet.classList.contains('on')) return; dSheet.classList.remove('open'); dSheet.setAttribute('aria-hidden', 'true'); beep(680, .07, 'sine', .03, -160); setTimeout(() => { if (!dSheet.classList.contains('open')) dSheet.classList.remove('on'); }, 380); }
 $('#ddone').onclick = closeDaily; dSheet.querySelector('.bd').onclick = closeDaily;
 drows.addEventListener('click', e => { const b = e.target.closest('[data-dact]'); if (!b || b.disabled) return; const a = b.dataset.dact; haptic('selection'); const dpn = dSheet.querySelector('.pn'), dh0 = dpn.getBoundingClientRect().height; queueMicrotask(() => glideHeight(dpn, dh0));
-  if (a === 'prev' || a === 'next') { dMonth = new Date(dMonth.getFullYear(), dMonth.getMonth() + (a === 'next' ? 1 : -1), 1); renderDaily(); }
+  if (a === 'prev' || a === 'next') { dMonth = new Date(dMonth.getFullYear(), dMonth.getMonth() + (a === 'next' ? 1 : -1), 1); renderDaily(); const g = drows.querySelector('.dgrid'), dx = a === 'next' ? 1 : -1; // the new month slides in from the side it came from
+    if (g && !matchMedia('(prefers-reduced-motion: reduce)').matches) g.animate([{ opacity: 0, transform: `translateX(${dx * 22}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' }); }
   else if (a === 'day') { dSel = b.dataset.k === dayKey() ? null : b.dataset.k; renderDaily(); }
   else if (a === 'play') { const k = b.dataset.k; closeDaily(); setTimeout(() => { if (state === 'dead') { show('#over', false); endDaily(); state = 'menu'; } dailyFor = k === dayKey() ? null : k; startDaily(); }, 200); } });
-sheetDrag(pSheet, pSheet.querySelector('.pn'), '.grab,.shd,.tabs', closeSheet); sheetDrag(dSheet, dSheet.querySelector('.pn'), '.grab,.shd', closeDaily); sheetDrag(unl, unl.querySelector('.upn'), '.uhero', closeUnlock);
+sheetDrag(pSheet, pSheet.querySelector('.pn'), '.grab,.shd,.tabs', closeSheet); sheetDrag(cshop, cshop, '.fhd', () => closeFsh(cshop)); sheetDrag(vipsh, vipsh, '.fhd', () => closeFsh(vipsh)); // full-screen panels pull down to close, like an iOS page sheet sheetDrag(dSheet, dSheet.querySelector('.pn'), '.grab,.shd', closeDaily); sheetDrag(unl, unl.querySelector('.upn'), '.uhero', closeUnlock);
 $('#uclose').onclick = closeUnlock; $('#unot').onclick = closeUnlock; unl.querySelector('.bd').onclick = closeUnlock;
 $('#uplans').addEventListener('click', e => { const b = e.target.closest('.uplan'); if (!b || +b.dataset.t <= ent) return; unlSel = +b.dataset.t; unlT0 = performance.now(); unlGold = 0; unlBurst = -1; unlDust = []; haptic('selection'); renderUnlock(); });
 $('#ucta').onclick = () => { if (unlBusy || ent >= 4 || !IS_NATIVE) return; const pr = planPrice(PLANS[unlSel - 1]); unlBusy = true; $('#umsg').textContent = ''; renderUnlock();
