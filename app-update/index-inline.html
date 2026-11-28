@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="c04c852">
+<meta name="build" content="a4df312">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -747,12 +747,12 @@ const bw = () => Math.min(70, W / N * .82);
 let scale = 1, offX = 0, offY = 0, dpr = 1;
 // self-tuning quality: the game watches its own frame time and steps down resolution and the costliest extras until it runs smoothly, then remembers that for this device
 const QDPR = [3, 2, 1.5]; let qLevel = 0; // always the top quality, the same as the App Store screenshots: the game never renders below it // a past slow moment never locks the game at the lowest tier
-let skyQ = 1, skyQs = 1; // the event skies' own resolution, adapting smoothly to the phone without ever lowering the rest of the game
+let skyQ = 1, skyQs = 1, skyHalf = false, skyTick = false; // the event skies' own resolution, adapting smoothly to the phone without ever lowering the rest of the game
 if (window.__mdSim) qLevel = 0; // Xcode's simulator draws on the Mac's CPU and GPU: 2x opens and runs much faster there (real iPhones keep 3x)
 let qEma = 16.7, qSlow = 0, qFast = 0, qRaised = false, qBase = 16.7, qN = 0, qJank = 0;
-const heavySky = () => skyE > .2 && ['aurora', 'bhole', 'alien', 'eclipse', 'halo', 'golden', 'blossom', 'firefly'].includes(wx.kind);
+const HEAVYK = ['aurora', 'bhole', 'alien', 'eclipse', 'halo', 'golden', 'blossom', 'firefly'], heavySky = () => skyE > .2 && HEAVYK.includes(wx.kind);
 function qTune(ms) { if (state !== 'play' || document.hidden || ms > 250) return; if (!heavySky()) return; // the game itself stays at top quality; only the three heavy skies may trim their resolution a little, never below the screenshot quality
-  if (heavySky()) { if (wx.phase !== 'on' || wx.a > .85) return; /* the sky settles its sharpness while it is still fading in, then holds it: no visible resolution pops mid-event */ const slow = ms > qBase * 1.3; skyQ = Math.max(.8, Math.min(1, skyQ + (slow ? -.02 : 0))); const st = Math.round(skyQ * 20) / 20; if (Math.abs(st - skyQs) >= .05) skyQs = st; return; } // during the heavy skies only the sky adapts
+  if (heavySky()) { if (wx.phase !== 'on' || wx.a > .85) return; /* the sky settles its sharpness while it is still fading in, then holds it: no visible resolution pops mid-event */ const slow = ms > qBase * 1.3; if (!skyHalf) { qTune.sh = Math.max(0, (qTune.sh || 0) + (slow ? 1 : -.5)); if (qTune.sh >= 6) skyHalf = true; if (slow) return; } /* only lasting slowness counts: a lone hitch fades away again */ /* first the sky repaints every other frame at full sharpness (its canvas keeps the last picture); only if that is still not enough does it soften */ skyQ = Math.max(.8, Math.min(1, skyQ + (slow ? -.02 : 0))); const st = Math.round(skyQ * 20) / 20; if (Math.abs(st - skyQs) >= .05) skyQs = st; return; } // during the heavy skies only the sky adapts
   qEma += (ms - qEma) * .05;
   qBase = Math.min(Math.max(ms, 4), qBase + .01); // the screen's own frame time (16.7 ms at 60 Hz, 8.3 at 120), learned from the fastest frames
   qN++; if (ms > qBase * 1.5) qJank++;            // a missed frame: what the eye sees as a stutter, even when the average looks fine
@@ -980,7 +980,7 @@ function bell(f, vol = .02, dur = 1.6, bus = 'fx', wet = .45, at = 0) { // a sof
   if (!sndOn(bus === 'mus' ? 'music' : 'fx')) return;
   try { const A = audioGraph(), t0 = ac.currentTime + at, g = ac.createGain(), s = ac.createGain();
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
-    [[1, 1], [2, .22], [3.01, .07], [4.2, .03]].forEach(([m, a], i) => { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = f * m; og.gain.setValueAtTime(a, t0); if (i) og.gain.exponentialRampToValueAtTime(.0001, t0 + dur / (1 + i * 1.5)); o.connect(og); og.connect(g); o.start(t0); o.stop(t0 + dur + .05); });
+    [[1, 1], [2, .22], [3.01, .07], [4.2, .03]].forEach(([m, a], i) => { if (f * m >= ac.sampleRate * .45) return; /* a partial above what the speaker can play would only alias */ const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = f * m; og.gain.setValueAtTime(a, t0); if (i) og.gain.exponentialRampToValueAtTime(.0001, t0 + dur / (1 + i * 1.5)); o.connect(og); og.connect(g); o.start(t0); o.stop(t0 + dur + .05); });
     s.gain.value = wet; g.connect(A[bus]); g.connect(s); s.connect(A.rev); } catch (e) {}
 }
 function hush(f, q, dur, vol, f2 = 0, at = 0, wet = .3) { // a breath of filtered noise: drops, whooshes and soft impacts
@@ -1154,8 +1154,8 @@ let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, l
 // visual-only feedback timers (they never affect the rules)
 const fx = { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 };
 const crash = { ball: [null, null], shards: [], waves: [], tmpl: null, hole: -1 };
-let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = '';
-const CMB = { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0, t: 0 }; // the combo pill's spring // the Daily's own event; continues used in this run
+let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = ''; // the Daily's own event; continues used in this run
+const CMB = { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0, t: 0 }; // the combo pill's spring
 // weather: rare random FOG and super-rare STORM (visual events; lightning can electrify a block and slide it side to side)
 // per-second chances once the cooldown has passed; warn = seconds of notice before it starts (longer for events that affect play)
 const WX = {
@@ -1186,7 +1186,7 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[o.l]; // electrified blocks sli
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
-  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); // each run starts with a clean combo pill runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
@@ -1399,7 +1399,7 @@ function drawGoldBurst() { // the moment it happens: a soft flash, two rings of 
 
 // ---------- update ----------
 function update(dt) {
-  $('#pbtn').style.display = state === 'play' && resumeT <= 0 ? 'flex' : 'none';
+  { const pd = state === 'play' && resumeT <= 0 ? 'flex' : 'none'; if (pd !== update.pd) { update.pd = pd; (update.pb || (update.pb = $('#pbtn'))).style.display = pd; } } // touched only when it changes: no style work on ordinary frames
   if (state === 'paused') return;
   if (state === 'play' && resumeT <= 0) fogT = Math.max(0, fogT - dt);
   if (state === 'play' && resumeT > 0) { const before = Math.ceil(resumeT); resumeT -= dt; if (resumeT <= 0) contResume = false; if (Math.ceil(resumeT) !== before && resumeT > 0) beep(440, .1, 'triangle', .05); return; }
@@ -3542,10 +3542,11 @@ let skyE = 0; // how much of the screen the GPU sky covers right now (the 2D bac
 const skyCv = document.getElementById('sky'); let skyVis = false;
 function drawSky() { const r = drawSky0(); if (r !== skyVis) { skyVis = r; skyCv.style.visibility = r ? 'visible' : 'hidden'; } return r; }
 function drawSky0() { skyE = 0; if (state === 'menu' || !wx.kind || wx.a < .005 || !SKYGL.ok()) return false;
-  const k = wx.kind, cfg = SKYCFG[k]; let U; if (wx.kind !== drawSky0.k) { drawSky0.k = wx.kind; skyQ = skyQs = 1; } // each event starts at full sharpness
+  const k = wx.kind, cfg = SKYCFG[k]; let U; if (wx.kind !== drawSky0.k) { drawSky0.k = wx.kind; skyQ = skyQs = 1; skyHalf = false; qTune.sh = 0; } // each event starts at full sharpness
   if (k === 'fog') U = {}; else if (k === 'aurora') U = {}; else if (k === 'alien') { const ea = wx.a * wx.a * (3 - 2 * wx.a), [cx, cy] = toUV(W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * (.23 - .34 * (1 - ea)) + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2); /* it descends into view as the event begins, and rises away at the end */ U = { sc: [cx, cy], sk: wx.a, ba: Math.sin(t * .23) * .07 + Math.sin(t * .61) * .025, pk: ABD.k }; } else if (k === 'bhole') { const [cx, cy] = toUV(W * .72, H * .24); U = { bc: [cx, cy], br: W * .2 * scale / cv.height, bk: wx.a }; } else if (k === 'golden') U = { gp: [goldP(), wx.a], cam: camU(), bk: sceneOn('golden') ? 1 : 0 }; else if (k === 'blossom') U = { sk: [wx.a, 0], cam: camU(), bk: sceneOn('blossom') ? 1 : 0 }; else if (k === 'eclipse') U = eclU(); else if (k === 'halo') { const [hx, hy] = toUV(W * .5 + Math.sin(t * .05) * W * .015, H * .25), R = W * .36 * scale / cv.height; U = { sp: [hx, hy], hr: [R, wx.a], cam: camU(), bk: sceneOn('halo') ? 1 : 0 }; } else if (cfg) { U = Object.assign({ cTop: '0,0,0', cMid: '0,0,0', cBot: '0,0,0', cd: '0,0,0', cl: '0,0,0', glowC: '0,0,0', hazeC: '0,0,0', cov: [0, 1, 0, .1], moon: [0, 0, 1, 0], glow: [0, 0, 0], bolt: [0, 0, 0], drift: [0, 0], scl: 2, stars: 0, mw: 0, cloudA: 0, hazeK: 0, shim: 0, rain: 0, sun: [0, 0, 0, 0], flare: [0, 0], band: [0, 1, 0, 0], mets: 0, cvar: [1, 0, 0], dusk: 0 }, cfg()); if (k === 'firefly' && sceneOn('firefly')) U.dusk = 0; /* the meadow is rendered once */ if (k === 'firefly' || k === 'blossom') U.glow = [U.glow[0], U.glow[1], U.glow[2], 0]; else delete U.glow; delete U.bolt; /* the shader's glow takes four values; the older skies were designed without it, so they keep their look and stop sending a mismatched value every frame */
     /* (the storm's bolt glow is drawn by the 2D layer; the cloud shader's bolt light was never wired to a matching value, so nothing is sent) */
   } else return false;
+  if (skyHalf && HEAVYK.includes(k) && (skyTick = !skyTick)) { const a = wx.a; skyE = a * a * (3 - 2 * a); return true; } // the held frame stays on screen
   if (!(k === 'aurora' ? SKYGL.aurora() : k === 'bhole' && SKYGL.bhole() ? true : SKYGL.draw(k === 'fog' || k === 'bhole' || k === 'alien' || k === 'eclipse' || k === 'halo' || k === 'golden' ? k : k === 'blossom' ? 'sakura' : 'clouds', U))) return false;
   const a = wx.a; skyE = a * a * (3 - 2 * a); return true; }
 function drawBackWeather() { // events that live behind the blocks and balls
@@ -4380,7 +4381,18 @@ function drawPreview() {
 }
 
 let last = performance.now();
-(function loop(now) { const ms = now - last, dt = Math.min(.033, ms / 1000); last = now; qTune(ms); update(dt); draw(); sndTick(dt); if (state === 'menu') drawPreview(); requestAnimationFrame(loop); })(last);
+// frame budget: the GPU only paints what can actually be seen. Nothing is drawn at lower quality; frames that would look identical, or sit hidden, are simply not repainted
+const COVERS = [], VEILS = []; // full-screen opaque sheets, and the blurred sheets that sit over the game
+let holdN = 0, holdT = 0, veilOdd = false;
+const repaint = () => { holdN = 0; }; // after a resize or a return from the background the frozen frame is painted again, in case iOS dropped the canvas while away
+addEventListener('resize', repaint); addEventListener('pageshow', repaint); document.addEventListener('visibilitychange', repaint);
+(function loop(now) { const ms = now - last, dt = Math.min(.033, ms / 1000); last = now; qTune(ms); update(dt);
+  let paint = true;
+  if (COVERS.some(el => el.classList.contains('open') && !el._drag && now - (el._openAt || 0) > 650)) paint = false; // the shop and VIP pages cover the whole screen: nothing behind them is repainted
+  else if (state === 'paused') { if (holdN < 3 || now - holdT > 1000) { holdN++; holdT = now; } else paint = false; } // paused, the game is a still picture: painted a few times, then held (refreshed once a second, so it can never go blank)
+  else { holdN = 0; let veiled = false; for (const el of VEILS) { if (!el.classList.contains('open') || el._drag) { el._veilAt = 0; continue; } if (!el._veilAt) el._veilAt = now; if (now - el._veilAt > 450) veiled = true; } if (veiled) { veilOdd = !veilOdd; if (veilOdd) paint = false; } } // only once the sheet has settled and its blur is fully in; while it opens, or is pulled down, the game shows through and paints every frame // under a blurred sheet the backdrop eases to 30 fps: the blur hides the difference and halves the GPU's work
+  if (paint) { draw(); if (state === 'menu') drawPreview(); }
+  sndTick(dt); requestAnimationFrame(loop); })(last);
 syncDiffUI(); show('#menu', true);
 // profile + leaderboard sheet
 const pfp = $('#pfp'), pSheet = $('#sheet'), srows = $('#srows'), stabs = $('#stabs');
@@ -4445,11 +4457,17 @@ function eventsHTML() {
     + `<div class="gbody"><div><div class="gintro">There are ${EVINFO.length} events in Mirror Drop. They arrive at random during a run, with a note just before they start. Some only change the sky; others change how the game plays. In Zen, every event is only to look at.</div>`
     + (vip ? `<div class="gintro">VIP: preview one rare event each week. ${wal.pvWk === weekKey() ? `This week: ${evMeta(wal.pvEv)[2]}.` : 'Choose any rare one below.'}</div>` : '') + EVINFO.map(([k, c, n, x, p]) => `<div class="gitem"><span class="gi ${c}"><svg viewBox="0 0 24 24">${WXICON[k]}</svg></span><span class="gtx" style="flex:1"><b>${n}<span class="etag ${p ? 'p' : 'v'}">${p ? 'AFFECTS PLAY' : 'VISUAL'}</span></b><small class="erar r${RARITY[k]}">${RARN[RARITY[k]]}</small><small>${x}</small></span>${RARITY[k] >= 2 ? pvBtn(k) : ''}</div>`).join('') + `</div></div></div></div>`; }
 const BAD = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'asshole', 'bastard', 'slut', 'whore', 'nigg', 'fag', 'retard', 'rape', 'nazi', 'hitler', 'porn', 'penis', 'vagina', 'boob', 'jizz', 'wank', 'twat', 'kike', 'spic', 'chink', 'dildo', 'anus', 'tits', 'piss', 'damn', 'hell'];
+const BAD_WORD = new Set(['hell', 'damn', 'anus', 'spic', 'dick', 'cock', 'piss', 'tits', 'fag', 'rape', 'nazi', 'boob', 'chink', 'twat', 'kike']);
+BAD.push('dickhead', 'cocksuck', 'faggot', 'rapist', 'titties', 'boobies', 'pissoff', 'twats');
 function nameProblem(n) { // nicknames stay friendly: letters, numbers and a few marks, nothing rude even when spelled with numbers
   if (n.length < 2) return 'At least 2 characters.';
   if (!/^[\p{L}\p{N} ._-]+$/u.test(n)) return 'Letters, numbers, spaces, . _ and - only.';
-  const flat = n.toLowerCase().replace(/[0@4]/g, m => ({ 0: 'o', '@': 'a', 4: 'a' }[m])).replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/[^a-z]/g, '');
-  return BAD.some(w => flat.includes(w)) ? 'Please choose a different name.' : ''; }
+  const norm = x => x.toLowerCase().replace(/[0@4]/g, m => ({ 0: 'o', '@': 'a', 4: 'a' }[m])).replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/[^a-z]/g, '');
+  const flat = norm(n), toks = n.split(/[\s._-]+/).map(norm).filter(Boolean), words = toks.slice();
+  for (let i = 0; i < toks.length; i++) { let j = i, run = ''; while (j < toks.length && toks[j].length === 1) run += toks[j++]; if (run.length > 1) { words.push(run); i = j; } } // letters spelled out one by one (d i c k) count as the word they spell
+  const v2u = x => x.replace(/v/g, 'u'), flats = [flat, v2u(flat)], all = words.concat(words.map(v2u)); // and a v standing in for a u (fvck)
+  // short words that hide inside real names (Michelle, Hancock, Dickens, Janus, Spicer) only count on their own; the rest are caught anywhere, even spelled out with spaces
+  return BAD.some(w => BAD_WORD.has(w) ? all.some(x => x === w || x === w + 's') : flats.some(f => f.includes(w))) ? 'Please choose a different name.' : ''; }
 function avHTML() { // the player's picture: their own photo, their Game Center picture, or a symbol on a colour
   const ph = prof.photo || (prof.useGc && gc.photo) || '';
   if (ph) return `<img src="${ph}" alt="">`;
@@ -4626,9 +4644,9 @@ function sheetDrag(root, panel, handles, close) {
   let y0 = null, x0 = 0, dy = 0, t0 = 0, live = false; const bd = root.querySelector('.bd');
   panel.addEventListener('pointerdown', e => { if (!e.target.closest(handles) || e.target.closest('button:not(.grab),input')) return; y0 = e.clientY; x0 = e.clientX; dy = 0; t0 = performance.now(); live = false; });
   addEventListener('pointermove', e => { if (y0 === null) return; const d = e.clientY - y0;
-    if (!live) { if (Math.abs(d) < 6 || Math.abs(e.clientX - x0) > Math.abs(d)) return; live = true; panel.style.transition = 'none'; if (bd) bd.style.transition = 'none'; }
+    if (!live) { if (Math.abs(d) < 6 || Math.abs(e.clientX - x0) > Math.abs(d)) return; live = true; root._drag = true; panel.style.transition = 'none'; if (bd) bd.style.transition = 'none'; }
     dy = d > 0 ? d : d * .15; panel.style.transform = `translateY(${dy}px)`; if (bd) bd.style.opacity = String(Math.max(0, 1 - Math.max(0, dy) / (panel.offsetHeight || 600))); });
-  const end = () => { if (y0 === null) return; y0 = null; if (!live) return; live = false;
+  const end = () => { if (y0 === null) return; y0 = null; if (!live) return; live = false; root._drag = false;
     const v = dy / Math.max(1, performance.now() - t0), shut = dy > 120 || (v > .45 && dy > 30);
     panel.style.transition = ''; panel.style.transform = ''; if (bd) { bd.style.transition = ''; bd.style.opacity = ''; }
     if (shut) { haptic('selection'); close(); } };
@@ -4690,7 +4708,7 @@ function closeUnlock() { if (!unl.classList.contains('on')) return; unl.classLis
 const cshop = $('#cshop'), csbody = $('#csbody'), vipsh = $('#vipsh'), vpbody = $('#vpbody');
 const VIP_ID = 'mirrordrop.vip.monthly', VIP_PRICE = { price: '$3.99', period: 'month' }; // the subscription's product ID; its price and period come from the App Store
 let csConfirm = -1, csConfTimer = 0, csGot = -1, vpBusy = false, vpMsg = '';
-const openFsh = el => { el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); el.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open'))); beep(520, .07, 'sine', .035, 160); };
+const openFsh = el => { el._openAt = performance.now(); el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); el.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open'))); beep(520, .07, 'sine', .035, 160); };
 const closeFsh = el => { if (!el.classList.contains('on')) return; el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); beep(680, .07, 'sine', .03, -160); setTimeout(() => { if (!el.classList.contains('open')) el.classList.remove('on'); }, 500); };
 function renderShop() {
   const fr = vipFree(), base = ECON.packs[0][1] / ECON.packs[0][0];
@@ -4739,6 +4757,7 @@ function flipLabel(btn, text, on) { // Buy ⇄ Confirm: the word rolls over, the
   const w1 = btn.getBoundingClientRect().width; if (!matchMedia('(prefers-reduced-motion: reduce)').matches && Math.abs(w1 - w0) > 1) btn.animate([{ width: w0 + 'px' }, { width: w1 + 'px' }], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' });
   setTimeout(() => { if (btn.isConnected && btn.querySelector('.lbl.out')) btn.textContent = text; }, 420); }
 $('#csclose').onclick = () => closeFsh(cshop);
+COVERS.push(cshop, vipsh); // the frame budget above skips painting the game while these cover it
 // ---------- Mirror Drop VIP: an auto-renewing subscription, granted only while the App Store says it is active ----------
 const VIP_ICON = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.5l-5.4 3 1.2-6.1L3.3 9.2l6.1-.8z"/></svg>';
 const VIPFEATS = [
@@ -4792,6 +4811,7 @@ $('#pvdone').onclick = endPreview;
 if (MD_TEST) setVip(MD_TEST === 'all');
 // the Daily Challenge: today's run up top, then a calendar of every day; past days can be played again any time
 const dSheet = $('#dsheet'), drows = $('#drows'); let dMonth = null, dSel = null;
+VEILS.push(pSheet, dSheet, unl);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const evMeta = k => EVINFO.find(e => e[0] === k) || [k, 'e-sky', k];
 const evChip = k => { const m = evMeta(k); return `<span class="dchip"><span class="gi ${m[1]}"><svg viewBox="0 0 24 24">${WXICON[k] || ''}</svg></span>${m[2]}</span>`; };
@@ -4821,7 +4841,7 @@ drows.addEventListener('click', e => { const b = e.target.closest('[data-dact]')
     if (g && !matchMedia('(prefers-reduced-motion: reduce)').matches) g.animate([{ opacity: 0, transform: `translateX(${dx * 22}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' }); }
   else if (a === 'day') { dSel = b.dataset.k === dayKey() ? null : b.dataset.k; renderDaily(); }
   else if (a === 'play') { const k = b.dataset.k; closeDaily(); setTimeout(() => { if (state === 'dead') { show('#over', false); endDaily(); state = 'menu'; } dailyFor = k === dayKey() ? null : k; startDaily(); }, 200); } });
-sheetDrag(pSheet, pSheet.querySelector('.pn'), '.grab,.shd,.tabs', closeSheet); sheetDrag(cshop, cshop, '.fhd', () => closeFsh(cshop)); sheetDrag(vipsh, vipsh, '.fhd', () => closeFsh(vipsh)); // full-screen panels pull down to close, like an iOS page sheet sheetDrag(dSheet, dSheet.querySelector('.pn'), '.grab,.shd', closeDaily); sheetDrag(unl, unl.querySelector('.upn'), '.uhero', closeUnlock);
+sheetDrag(pSheet, pSheet.querySelector('.pn'), '.grab,.shd,.tabs', closeSheet); sheetDrag(cshop, cshop, '.fhd', () => closeFsh(cshop)); sheetDrag(vipsh, vipsh, '.fhd', () => closeFsh(vipsh)); /* full-screen panels pull down to close, like an iOS page sheet */ sheetDrag(dSheet, dSheet.querySelector('.pn'), '.grab,.shd', closeDaily); sheetDrag(unl, unl.querySelector('.upn'), '.uhero', closeUnlock);
 $('#uclose').onclick = closeUnlock; $('#unot').onclick = closeUnlock; unl.querySelector('.bd').onclick = closeUnlock;
 $('#uplans').addEventListener('click', e => { const b = e.target.closest('.uplan'); if (!b || +b.dataset.t <= ent) return; unlSel = +b.dataset.t; unlT0 = performance.now(); unlGold = 0; unlBurst = -1; unlDust = []; haptic('selection'); renderUnlock(); });
 $('#ucta').onclick = () => { if (unlBusy || ent >= 4 || !IS_NATIVE) return; const pr = planPrice(PLANS[unlSel - 1]); unlBusy = true; $('#umsg').textContent = ''; renderUnlock();
