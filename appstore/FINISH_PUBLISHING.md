@@ -6,6 +6,16 @@ script from this branch and asks for anything it needs (the first time only).
 Before you start, have your App Store Connect API key file (`AuthKey_XXXX.p8`) in **Downloads**
 (App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → +).
 
+## Everything at once
+
+```
+curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/publish-all.sh | bash
+```
+
+It runs steps 1, 3, 4, a review-screenshot fix for the purchases, and 6 below, in order, and waits while Apple processes
+the build. If a step stops, fix what it says and paste the same line again: finished steps are skipped. Before it, publish
+App Privacy once on the website (App Store Connect → the app → App Privacy → "No, we do not collect data" → Publish).
+
 ## 1. Put the newest game into your Xcode project
 
 ```
