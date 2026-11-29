@@ -839,7 +839,7 @@ const vipFree = () => { vipWeek(); return vip && wal.vfWk === weekKey() ? wal.vf
 const contOwned = () => wal.cont + vipFree();
 const contLimit = () => vip ? ECON.vipLimit : ECON.limit;
 const contLeftRound = () => Math.max(0, contLimit() - runCont);
-let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
+let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runPrevBest = 0 /* the best this run set out to beat */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
 function dailyStreak() { const d = new Date(); if (!bests['daily_' + dateKey(d)]) d.setDate(d.getDate() - 1); let n = 0; while (bests['daily_' + dateKey(d)] && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
 let rowRng = null; const R = () => rowRng ? rowRng() : Math.random();
 const bkey = () => mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'infinite' ? '_inf' : mode === 'zen' ? '_zen' : ''); // infinite runs keep their own bests
@@ -1191,7 +1191,7 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[o.l]; // electrified blocks sli
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
-  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
@@ -4567,98 +4567,132 @@ let shareNote = '', shareBusy = false;
 const CARD_FONT = '-apple-system, "SF Pro Display", "Inter Display", Inter, system-ui, sans-serif';
 // the app's own icons (classic and Supporter gold), small copies for the corner of the card
 const CARD_ICONS = ['data:image/jpeg;base64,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', 'data:image/jpeg;base64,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'].map(src => { const im = new Image(); im.decoding = 'async'; im.src = src; return im; });
+let grainTile = null; // a small tile of noise, laid at low strength over the card so its gradients never band
+const cardGrain = () => { if (grainTile) return grainTile; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 96 + Math.random() * 64 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); return grainTile = c; };
 // what a card says about a run (or about the best score, from the profile)
 function cardInfo(sc, isRun) {
-  const best = bestNow(), daily = mode === 'daily', hot = isRun ? sc >= best && newBest : true, diff = NAMES[bucket()];
-  const title = daily ? 'Daily Challenge' : mode === 'infinite' ? `Infinite · ${diff}` : mode === 'zen' ? 'Zen run' : `${diff} run`;
-  const when = new Date(daily && dailyFor ? dailyFor + 'T12:00' : Date.now()).toLocaleDateString(undefined, daily ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
-  const stats = [];
+  const best = bestNow(), daily = mode === 'daily', hot = isRun ? sc >= best && newBest : true, diff = NAMES[bucket()].toUpperCase();
+  const head = daily ? 'DAILY CHALLENGE' : mode === 'infinite' ? `INFINITE · ${diff}` : mode === 'zen' ? 'ZEN' : diff;
+  const tiles = [], st = daily ? dailyStreak() : 0;
   if (isRun) {
-    if (fx.maxCombo > 1) stats.push([`×${fx.maxCombo}`, 'COMBO', 'best combo']);
-    if (daily) { const st = dailyStreak(); if (st > 1) stats.push([String(st), 'DAYS', 'daily streak']); }
-    if (!hot && best > sc) stats.push([best.toLocaleString(), 'BEST', 'personal best']);
-    if (runEarned > 0) stats.push([`+${runEarned.toLocaleString()}`, '', 'Mirror Shards']);
+    tiles.push([`×${Math.max(1, fx.maxCombo)}`, 'COMBO']);
+    if (runEarned > 0) tiles.push([`+${runEarned.toLocaleString()}`, 'MIRROR SHARDS']);
+    if (hot && runPrevBest > 0 && runPrevBest < sc) tiles.push([runPrevBest.toLocaleString(), 'PREVIOUS BEST']); else if (!hot && best > sc) tiles.push([best.toLocaleString(), 'PERSONAL BEST']);
+    if (st > 0) tiles.push([String(st), st === 1 ? 'DAY STREAK' : 'DAY STREAK']);
   } else {
-    if (prof.combo > 1) stats.push([`×${prof.combo}`, 'COMBO', 'best combo ever']);
-    if (prof.runs > 0) stats.push([prof.runs.toLocaleString(), prof.runs === 1 ? 'RUN' : 'RUNS', 'played']);
+    if (prof.combo > 1) tiles.push([`×${prof.combo}`, 'BEST COMBO']);
+    if (wal.sh > 0) tiles.push([wal.sh.toLocaleString(), 'MIRROR SHARDS']);
   }
-  return { score: sc, cols: N, title, sub: `${N} columns  ·  ${when}`, tag: isRun ? (hot ? 'NEW BEST' : daily ? 'DAILY' : 'RUN') : 'PERSONAL BEST', hot, stats: stats.slice(0, 3),
-    daily, name: shownName(), gold: ent >= 4 && prof.sup.cards, badge: ent >= 4 && prof.sup.badge, ring: supRing(), avColor: PCOL[prof.c], avText: AVSYM[prof.sym] || initial(shownName()) }; }
+  if (tiles.length < 4 && prof.runs > 1) tiles.push([prof.runs.toLocaleString(), 'RUNS PLAYED']);
+  if (tiles.length < 4 && prof.combo > 1 && isRun && prof.combo > fx.maxCombo) tiles.push([`×${prof.combo}`, 'BEST COMBO EVER']);
+  for (const f of [[NAMES[bucket()], 'DIFFICULTY'], [String(N), 'COLUMNS']]) if (tiles.length % 2 || tiles.length < 2) tiles.push(f); // always a full grid: two or four tiles
+  const dayL = new Date(daily && dailyFor ? dailyFor + 'T12:00' : Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return { score: sc, cols: N, head, colsLine: daily ? `${N} columns  ·  ${dayL}` : `${N} columns`, hot, tiles: tiles.slice(0, 4), daily, name: gc.ok ? gc.alias : prof.name, verified: gc.ok,
+    gold: ent >= 4 && prof.sup.cards, badge: ent >= 4 && prof.sup.badge }; }
 // The card: a full-screen 9:16 picture (the shape of an Instagram or Snapchat story), drawn from a 360 x 640 design at any
-// scale (4x for sharing: 1440 x 2560). The game itself fills the frame: the menu's pink-and-cyan halves, the lanes of the run,
-// mirrored blocks falling and the two real balls with their trails. Over it: what was played, the score in big type, a row of
-// stats, and the app's mark in the corner (the App Store link travels with the message, as in Slopes and FaceKit).
+// scale (4x for sharing: 1440 x 2560). On a red-to-blue backdrop with light glowing in the corners: a glass panel holding the
+// game itself (its lanes, its blocks and its two balls, drawn by the game's own code), the score, glass tiles with the run's
+// numbers, and the app's name with its real icon. The App Store link travels with the message.
 function scoreCard(o) {
   const S = o.scale || 4, W0 = 360, H0 = 640, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
-  const g = c.getContext('2d'), F = CARD_FONT, gold = !!o.gold, INK = '43,45,66', L = 24, R = W0 - 24;
+  const g = c.getContext('2d'), F = CARD_FONT, gold = !!o.gold, INK = '43,45,66';
   g.scale(S, S); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   const sp = px => { if ('letterSpacing' in g) g.letterSpacing = px + 'px'; };
   const lin = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([k, col]) => gr.addColorStop(k, col)); return gr; };
   const glow = (x, y, r, rgb, a) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${rgb},${a})`); rg.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); };
   const fit = (text, weight, size, maxW, min) => { let s = size; g.font = `${weight} ${s}px ${F}`; while (g.measureText(text).width > maxW && s > min) { s -= 1; g.font = `${weight} ${s}px ${F}`; } return s; };
-  const PINK = gold ? '240,189,69' : '255,107,129', CYAN = gold ? '217,160,40' : '46,196,214';
-  // the playfield, edge to edge
-  g.fillStyle = gold ? lin(0, 0, W0, 0, [[0, '#f7e2b6'], [.5, '#f9f2e7'], [1, '#f2ddb0']]) : lin(0, 0, W0, 0, [[0, '#fcdbe1'], [.5, '#f8f2eb'], [1, '#d3efee']]); g.fillRect(0, 0, W0, H0);
-  g.fillStyle = lin(0, 0, 0, H0, [[0, 'rgba(255,255,255,.42)'], [.42, 'rgba(255,255,255,0)'], [.62, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,.30)']]); g.fillRect(0, 0, W0, H0);
-  glow(0, 250, 230, PINK, .14); glow(W0, 250, 230, CYAN, .14);
-  const NL = o.cols === 4 ? 4 : 6, lane = W0 / NL;
-  for (let i = 0; i < NL; i++) { g.fillStyle = `rgba(${INK},.055)`; g.fillRect(lane * (i + .5) - .35, 0, .7, H0); }
-  g.fillStyle = `rgba(${INK},.09)`; g.fillRect(W0 / 2 - .4, 0, .8, H0); // the mirror line
-  const BW = Math.min(lane * .78, 48), BH = 17;
-  const block = (x, y) => { const x0 = x - BW / 2, y0 = y - BH / 2, r = 6;
-    g.fillStyle = `rgba(${INK},.13)`; g.beginPath(); g.roundRect(x0 + 1.5, y0 + 4, BW - 3, BH, r); g.fill();
-    g.fillStyle = lin(0, y0, 0, y0 + BH, [[0, '#41445f'], [1, '#25273b']]); g.beginPath(); g.roundRect(x0, y0, BW, BH, r); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.roundRect(x0 + 4, y0 + 2, BW - 8, 1.8, 1); g.fill();
-    g.fillStyle = lin(0, y - 2.2, 0, y + 2.2, [[0, '#ffc867'], [1, '#f08f1c']]); g.beginPath(); g.roundRect(x - BW * .29, y - 2.2, BW * .58, 4.4, 2.2); g.fill(); };
-  (NL === 4 ? [[0, 200]] : [[1, 160], [0, 228]]).forEach(([i, y]) => { block(lane * (i + .5), y); block(lane * (NL - 1 - i + .5), y); }); // mirrored pairs
-  const by = 292, br = 15, bx = [lane * (NL / 2 - .5), lane * (NL / 2 + .5)];
-  bx.forEach((x, i) => { const col = i ? CYAN : PINK; glow(x, by, 70, col, .16); // the trail it leaves as the world falls past
-    g.fillStyle = lin(0, by, 0, by - 96, [[0, `rgba(${col},.32)`], [1, `rgba(${col},0)`]]); g.beginPath(); g.moveTo(x - br * .8, by); g.lineTo(x - 1.2, by - 96); g.lineTo(x + 1.2, by - 96); g.lineTo(x + br * .8, by); g.closePath(); g.fill(); });
-  g.save(); g.strokeStyle = `rgba(${INK},.22)`; g.lineWidth = 1.2; g.setLineDash([1.2, 4]); g.lineCap = 'round'; g.beginPath(); g.moveTo(bx[0] + br + 5, by); g.lineTo(bx[1] - br - 5, by); g.stroke(); g.restore();
-  const keep = ctx; ctx = g; try { drawBall(bx[0], by, br, gold ? GOLDP : PAL[0], -1, 1, 1, .5); drawBall(bx[1], by, br, gold ? GOLDP : PAL[1], 1, 1, 1, .5); } finally { ctx = keep; } // the game's own gem and balls
-  // header: the app, then what was played
-  sp(-.7); fit(o.title || '', 800, 32, 226, 20); g.fillStyle = '#2b2d42'; g.fillText(o.title || '', L - 1, 82);
-  sp(0); g.font = `500 13.5px ${F}`; g.fillStyle = `rgba(${INK},.52)`; g.fillText(o.sub || '', L, 106);
-  const ic = CARD_ICONS[gold ? 1 : 0], AR = 23, ax = R - AR, ay = 47 + AR; // the player's picture, top right, as on the menu
-  g.save(); g.shadowColor = `rgba(${INK},.20)`; g.shadowBlur = 14; g.shadowOffsetY = 5; g.fillStyle = o.ring ? '#e9b545' : '#fff'; g.beginPath(); g.arc(ax, ay, AR + 3, 0, 7); g.fill(); g.restore();
-  if (o.ring) { g.fillStyle = lin(ax - AR, ay - AR, ax + AR, ay + AR, [[0, '#fff2c6'], [.5, '#e9b545'], [1, '#b47c14']]); g.beginPath(); g.arc(ax, ay, AR + 3, 0, 7); g.fill(); }
-  g.save(); g.beginPath(); g.arc(ax, ay, AR, 0, 7); g.clip();
-  const av = o.avatar; if (av && av.complete && av.naturalWidth) { const k = Math.max(2 * AR / av.naturalWidth, 2 * AR / av.naturalHeight), w = av.naturalWidth * k, h = av.naturalHeight * k; g.drawImage(av, ax - w / 2, ay - h / 2, w, h); }
-  else { g.fillStyle = o.avColor || '#2ec4d6'; g.fillRect(ax - AR, ay - AR, 2 * AR, 2 * AR); g.fillStyle = lin(0, ay - AR, 0, ay + AR, [[0, 'rgba(255,255,255,.22)'], [1, 'rgba(255,255,255,0)']]); g.fillRect(ax - AR, ay - AR, 2 * AR, 2 * AR);
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `800 21px ${F}`; g.fillText(o.avText || 'P', ax, ay + 7.5); g.textAlign = 'left'; }
+  // backdrop: the balls' red on the left, blue on the right, deepening in the middle, light glowing in from the corners
+  // a soft mesh of colour: the balls' red down the left, their blue down the right, indigo where they meet, light blooming in at the corners
+  g.fillStyle = gold ? '#c98a2c' : '#4b55e6'; g.fillRect(0, 0, W0, H0);
+  const MESH = gold ? [[0, 0, 380, '255,214,120', .9], [W0, 0, 320, '255,236,180', .85], [0, H0, 340, '255,226,160', .7], [W0, H0, 360, '250,196,98', .85], [0, 330, 260, '240,170,70', .5], [W0, 330, 260, '235,160,60', .5], [180, 380, 250, '120,70,10', .22]]
+    : [[0, 0, 380, '255,92,128', .92], [W0, 0, 320, '120,205,255', .9], [0, H0, 340, '172,142,255', .78], [W0, H0, 360, '86,168,255', .9], [0, 320, 270, '255,107,129', .5], [W0, 330, 270, '46,150,240', .5], [180, 380, 250, '30,32,160', .28]];
+  for (const [x, y, r, rgb, a] of MESH) glow(x, y, r, rgb, a);
+  for (const [x, y] of [[W0, 0], [W0, H0], [0, H0]]) glow(x, y, 120, '255,255,255', gold ? .28 : .22); // the light in the corners
+  g.save(); g.globalAlpha = .045; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.scale(1 / S, 1 / S); g.fillRect(0, 0, W0 * S, H0 * S); g.restore(); // fine grain: no banding in the gradients
+  // header: the app, then what was played; the real icon on a glass tile at the right
+  const hd = `MIRROR DROP   ·   ${o.head || ''}`; let hs = 10.5, hl = 2.6; const hw = () => { g.font = `700 ${hs}px ${F}`; sp(hl); return g.measureText(hd).width; };
+  while (hw() > 262 && hs > 8) { hs -= .25; hl = Math.max(1.4, hl - .1); } // a long header shrinks rather than running under the icon
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(hd, 22, 45); sp(0);
+  const ic = CARD_ICONS[gold ? 1 : 0], tx = 300, ty = 21, ts = 39;
+  g.save(); g.shadowColor = 'rgba(20,20,90,.30)'; g.shadowBlur = 12; g.shadowOffsetY = 4; g.fillStyle = 'rgba(255,255,255,.30)'; g.beginPath(); g.roundRect(tx, ty, ts, ts, 11); g.fill(); g.restore();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.roundRect(tx + .5, ty + .5, ts - 1, ts - 1, 10.5); g.stroke();
+  if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(tx + 3, ty + 3, ts - 6, ts - 6, 8.5); g.clip(); g.drawImage(ic, tx + 3, ty + 3, ts - 6, ts - 6); g.restore(); }
+  // the glass panel with the game inside
+  const PX = 20, PY = 70, PW = 320, PH = 346, PR = 28;
+  for (const [bl, oy, a] of [[60, 26, .26], [18, 8, .16]]) { g.save(); g.shadowColor = gold ? `rgba(90,50,0,${a})` : `rgba(18,16,96,${a})`; g.shadowBlur = bl; g.shadowOffsetY = oy; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.fill(); g.restore(); } // an ambient shadow and a close one, as Apple layers them
+  g.save(); g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.clip();
+  g.fillStyle = gold ? lin(PX, 0, PX + PW, 0, [[0, '#ffe7b0'], [.5, '#fffaf1'], [1, '#ffe2a0']]) : lin(PX, 0, PX + PW, 0, [[0, '#ffd3de'], [.5, '#fbf7f4'], [1, '#c6eff3']]); g.fillRect(PX, PY, PW, PH);
+  g.fillStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.55)'], [.35, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,.35)']]); g.fillRect(PX, PY, PW, PH);
+  glow(PX + 40, PY + PH * .55, 150, gold ? '240,189,69' : '255,107,129', .16); glow(PX + PW - 40, PY + PH * .55, 150, gold ? '217,160,40' : '46,196,214', .16);
+  const NL = o.cols === 4 ? 4 : 6, lane = PW / NL, LX0 = PX;
+  const laneA = a => lin(0, PY, 0, PY + PH * .78, [[0, `rgba(${INK},${a})`], [.72, `rgba(${INK},${a * .6})`], [1, `rgba(${INK},0)`]]); // the lanes fade out before the score
+  for (let i = 0; i < NL; i++) { g.fillStyle = laneA(.055); g.fillRect(LX0 + lane * (i + .5) - .35, PY, .7, PH); }
+  g.fillStyle = laneA(.09); g.fillRect(PX + PW / 2 - .4, PY, .8, PH); // the mirror line
+  const gk = lane / (520 / NL), BW = Math.min(70, 520 / NL * .82) * gk, BH = 44 * gk; // the game's own sizes, scaled to these lanes
+  const block = (x, y) => { const x0 = x - BW / 2, y0 = y - BH / 2, r = 12 * gk; // the game's block, with its amber bar lit
+    g.fillStyle = `rgba(${INK},.15)`; g.beginPath(); g.roundRect(x0 + 2 * gk, y0 + 6 * gk, BW - 4 * gk, BH, r); g.fill();
+    g.fillStyle = lin(0, y0, 0, y0 + BH, [[0, '#454865'], [1, '#232538']]); g.beginPath(); g.roundRect(x0, y0, BW, BH, r); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.roundRect(x0 + 6 * gk, y0 + 3 * gk, BW - 12 * gk, 3 * gk, 2 * gk); g.fill();
+    const bh = 3.5 * gk; g.save(); g.shadowColor = 'rgba(255,170,50,.8)'; g.shadowBlur = 5; g.fillStyle = lin(0, y - bh, 0, y + bh, [[0, '#ffc867'], [1, '#f08f1c']]); g.beginPath(); g.roundRect(x - BW * .29, y - bh, BW * .58, bh * 2, bh); g.fill(); g.restore(); };
+  (NL === 4 ? [[0, 70], [0, 136]] : [[1, 62], [0, 106], [1, 150]]).forEach(([i, y]) => { block(LX0 + lane * (i + .5), PY + y); block(LX0 + lane * (NL - 1 - i + .5), PY + y); }); // mirrored, as the game deals them
+  const by = PY + 184, br = 20 * gk, bx = [LX0 + lane * (NL / 2 - .5), LX0 + lane * (NL / 2 + .5)];
+  bx.forEach((x, i) => { const col = i ? (gold ? '217,160,40' : '46,196,214') : (gold ? '240,189,69' : '255,107,129'); glow(x, by, 64, col, .22); // a comet tail: the world falling past
+    g.fillStyle = lin(0, by, 0, by - 132, [[0, `rgba(${col},.62)`], [.45, `rgba(${col},.2)`], [1, `rgba(${col},0)`]]);
+    g.beginPath(); g.moveTo(x - br * .94, by); g.bezierCurveTo(x - br * .72, by - 50, x - 2, by - 100, x, by - 132); g.bezierCurveTo(x + 2, by - 100, x + br * .72, by - 50, x + br * .94, by); g.closePath(); g.fill(); });
+  const keep = ctx; ctx = g; try { drawBall(bx[0], by, br, gold ? GOLDP : PAL[0], -1, 1, 1, .55); drawBall(bx[1], by, br, gold ? GOLDP : PAL[1], 1, 1, 1, .55); } finally { ctx = keep; } // the game's own balls
+  // the pill: the columns of the run (and the day, for the Daily)
+  const tick = (cx, cy, r, ring, mark) => { g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); // a round checkmark badge
+    g.strokeStyle = mark; g.lineWidth = r * .26; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - r * .42, cy + r * .02); g.lineTo(cx - r * .1, cy + r * .34); g.lineTo(cx + r * .45, cy - r * .3); g.stroke(); };
+  g.font = `700 9.5px ${F}`; sp(1.9); const pl = 'VERIFIED SCORE', pw = g.measureText(pl).width + 44, pxx = PX + 14, pyy = PY + 14;
+  g.fillStyle = `rgba(${INK},.4)`; g.beginPath(); g.roundRect(pxx, pyy, pw, 26, 13); g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = .8; g.stroke();
+  tick(pxx + 14, pyy + 13, 8, '#fff', gold ? '#c48a1d' : '#2b2d42');
+  g.fillStyle = '#fff'; g.fillText(pl, pxx + 28, pyy + 16.8); sp(0);
+  // the score, bottom left of the panel
+  const txt = Number(o.score || 0).toLocaleString(), L = PX + 22; g.font = `800 11.5px ${F}`; sp(2.4); const uw = Math.max(g.measureText('POINTS').width, o.hot ? g.measureText('NEW BEST').width + 14 : 0) + 10;
+  sp(-2.5); const ss = fit(txt, 900, 92, PW - 44 - uw, 50); sp(-ss * .03); const nw = g.measureText(txt).width, B = PY + PH - 70;
+  g.save(); g.shadowColor = gold ? 'rgba(156,101,12,.25)' : `rgba(${INK},.16)`; g.shadowBlur = 14; g.shadowOffsetY = 6;
+  g.fillStyle = gold ? lin(0, B - ss * .74, 0, B, [[0, '#f3cf6b'], [.5, '#d9a43a'], [1, '#9c650c']]) : lin(0, B - ss * .74, 0, B, [[0, '#3a3d5c'], [1, '#202236']]); g.fillText(txt, L - ss * .04, B); g.restore();
+  const ux = L - ss * .04 + nw + 10; g.font = `800 11.5px ${F}`; sp(2.4); g.fillStyle = `rgba(${INK},.5)`; g.fillText('POINTS', ux, B - 3);
+  if (o.hot) { const col = gold ? '#c48a1d' : '#e3962a'; g.fillStyle = col; g.save(); g.translate(ux + 5, B - 24.5); g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 2.2 : 5.2; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore();
+    g.fillText('NEW BEST', ux + 14, B - 21); }
+  sp(0);
+  // who played: their Game Center username with a verified check (the app's own name when not signed in), then the columns
+  const who = o.name || 'Player'; let fz = 14; const lw = () => { g.font = `500 ${fz}px ${F}`; let w = g.measureText('Played by ').width; g.font = `700 ${fz}px ${F}`; return w + g.measureText(who).width + (o.verified ? fz * 1.5 : 0); };
+  while (lw() > PW - 44 && fz > 10) fz -= .5;
+  const ly = B + 26; g.font = `500 ${fz}px ${F}`; g.fillStyle = `rgba(${INK},.55)`; g.fillText('Played by ', L, ly); let lx = L + g.measureText('Played by ').width;
+  g.font = `700 ${fz}px ${F}`; g.fillStyle = '#2b2d42'; g.fillText(who, lx, ly); lx += g.measureText(who).width;
+  if (o.verified) { g.save(); g.shadowColor = 'rgba(40,110,240,.35)'; g.shadowBlur = 4; tick(lx + fz * .72, ly - fz * .36, fz * .5, gold ? '#d9a43a' : '#3b82f6', '#fff'); g.restore(); } // their official Game Center name
+  g.font = `600 12px ${F}`; g.fillStyle = `rgba(${INK},.48)`; const cl = o.colsLine || `${o.cols || 6} columns`; g.fillText(cl, L, ly + 20);
+  if (gold && o.badge) { const cw = g.measureText(cl).width; g.fillStyle = '#c48a1d'; g.fillText('  ·  ✦ Supporter', L + cw, ly + 20); }
   g.restore();
-  // the score
-  const txt = Number(o.score || 0).toLocaleString(); g.font = `800 13px ${F}`; sp(1.6); const uw = g.measureText('POINTS').width + 10;
-  sp(-3); const ss = fit(txt, 900, 128, R - L - uw, 64); sp(-ss * .03); const nw = g.measureText(txt).width, B = 446;
-  g.save(); g.shadowColor = gold ? 'rgba(156,101,12,.20)' : `rgba(${INK},.14)`; g.shadowBlur = 18; g.shadowOffsetY = 8;
-  g.fillStyle = gold ? lin(0, B - ss * .74, 0, B, [[0, '#f3cf6b'], [.5, '#d9a43a'], [1, '#9c650c']]) : lin(0, B - ss * .74, 0, B, [[0, '#3a3d5c'], [1, '#22243a']]); g.fillText(txt, L - ss * .045, B); g.restore();
-  g.font = `800 13px ${F}`; sp(1.6); g.fillStyle = `rgba(${INK},.5)`; g.fillText('POINTS', L - ss * .045 + nw + 10, B - 2); sp(0);
-  // under it: a new best, or who played
-  if (o.hot) { const ly = 474, col = gold ? '#c48a1d' : '#e3962a'; g.fillStyle = col; g.save(); g.translate(L + 6.5, ly - 5); g.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const a = -Math.PI / 2 + k2 * Math.PI / 5, rr = k2 % 2 ? 2.9 : 6.8; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore();
-    g.font = `700 14px ${F}`; g.fillText('New personal best', L + 19, ly); } // only a new best is said; the rest stays quiet
-  // stats stacked on the left, the last one level with the app's mark
-  const st = (o.stats || []).slice(0, 2), base = 597 - (st.length - 1) * 54;
-  st.forEach(([v, u, label], i) => { const y = base + i * 54; g.font = `800 25px ${F}`; sp(-.5); g.fillStyle = '#2b2d42'; g.fillText(v, L, y - 18); const vw = g.measureText(v).width;
-    if (u) { g.font = `800 10.5px ${F}`; sp(1.2); g.fillStyle = `rgba(${INK},.5)`; g.fillText(u, L + vw + 4, y - 19); }
-    sp(0); g.font = `500 12.5px ${F}`; g.fillStyle = `rgba(${INK},.5)`; g.fillText(label, L, y); });
-  // the app's mark, bottom right: the challenge and the name, with its icon
-  const FS = 40, fx0 = R - FS, fy = 561;
-  g.save(); g.shadowColor = `rgba(${INK},.18)`; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(fx0, fy, FS, FS, 10); g.fill(); g.restore();
-  if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(fx0, fy, FS, FS, 10); g.clip(); g.drawImage(ic, fx0, fy, FS, FS); g.restore(); }
-  g.textAlign = 'right'; g.font = `500 12px ${F}`; g.fillStyle = `rgba(${INK},.55)`; g.fillText('Can you beat it?', fx0 - 9, fy + 16);
-  g.font = `800 18px ${F}`; sp(-.3); g.fillStyle = '#2b2d42'; g.fillText('Mirror Drop', fx0 - 9, fy + 35); sp(0); g.textAlign = 'left';
+  g.strokeStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.95)'], [.5, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,.8)']]); g.lineWidth = 1.4; g.beginPath(); g.roundRect(PX + .7, PY + .7, PW - 1.4, PH - 1.4, PR - .7); g.stroke(); // the glass edge, brightest where the light falls
+  // glass tiles with the run's numbers
+  const tl = o.tiles || [], TX = PX, TW = PW, TG = 9, TH = 57, rows = Math.ceil(tl.length / 2), blockH = rows * TH + (rows - 1) * TG;
+  let ty0 = rows >= 2 ? PY + PH + 18 : PY + PH + (588 - (PY + PH) - blockH) / 2; // a single row sits centred between the panel and the name
+  for (let i = 0; i < tl.length; i += 2) { const row = tl.slice(i, i + 2), w = row.length === 2 ? (TW - TG) / 2 : TW;
+    row.forEach(([v, label], j) => { const x = TX + j * (w + TG);
+      g.save(); g.shadowColor = gold ? 'rgba(90,50,0,.16)' : 'rgba(18,16,96,.18)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.roundRect(x, ty0, w, TH, 19); g.fill(); g.restore();
+      g.fillStyle = lin(0, ty0, 0, ty0 + TH, [[0, 'rgba(255,255,255,.16)'], [.55, 'rgba(255,255,255,0)']]); g.beginPath(); g.roundRect(x, ty0, w, TH, 19); g.fill();
+      g.strokeStyle = lin(0, ty0, 0, ty0 + TH, [[0, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,.14)']]); g.lineWidth = 1; g.beginPath(); g.roundRect(x + .5, ty0 + .5, w - 1, TH - 1, 18.5); g.stroke();
+      g.textAlign = 'center'; sp(-.6); fit(v, 800, 26, w - 20, 16); g.save(); g.shadowColor = 'rgba(10,10,60,.18)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = '#fff'; g.fillText(v, x + w / 2, ty0 + 32); g.restore();
+      sp(2.2); g.font = `700 8.8px ${F}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(label, x + w / 2 + 1.1, ty0 + 47); sp(0); g.textAlign = 'left'; });
+    ty0 += TH + TG; }
+  // the app's name with its icon, centred at the foot
+  g.font = `800 19px ${F}`; sp(-.3); const nm = 'Mirror Drop', nmw = g.measureText(nm).width, FS = 28, fx0 = (W0 - FS - 9 - nmw) / 2, fy = 588;
+  g.save(); g.shadowColor = 'rgba(20,20,90,.30)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(fx0, fy, FS, FS, 7.5); g.fill(); g.restore();
+  if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(fx0, fy, FS, FS, 7.5); g.clip(); g.drawImage(ic, fx0, fy, FS, FS); g.restore(); }
+  g.fillStyle = '#fff'; g.fillText(nm, fx0 + FS + 9, fy + 20.5); sp(0);
   return c.toDataURL('image/jpeg', o.quality || .94); }
 // the Supporter showcase in the unlock sheet shows a small gold card
-function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, ring: true, avColor: PCOL[prof.c], avText: AVSYM[prof.sym] || initial(shownName()), title: 'Hard run', sub: `6 columns  ·  ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`,
-  tag: 'PERSONAL BEST', hot: true, stats: [['×9', 'COMBO', 'best combo'], ['+85', '', 'Mirror Shards']], gold: true, name: shownName(), scale: .6, quality: .9 }); }
+function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, head: 'HARD', hot: true, verified: true, tiles: [['×9', 'COMBO'], ['+85', 'MIRROR SHARDS']], gold: true, name: shownName(), scale: .6, quality: .9 }); }
 // sharing: the card, a line of text and the App Store link, through the iPhone's share sheet
 async function shareScore(run, fromEl) { const best = bestNow(), sc = run || best; if (!sc || shareBusy) return; shareBusy = true; haptic('selection');
   if (fromEl) fromEl.setAttribute('aria-busy', 'true');
   try {
     if (IS_NATIVE && !storeLink) { try { const r = await capCall('App', 'storeLink'); if (r && /^https:\/\/apps\.apple\.com\//.test(r.url || '')) storeLink = r.url; } catch (e) {} }
-    const ph = prof.photo || (prof.useGc && gc.photo) || ''; let avatar = null; if (ph) { avatar = new Image(); avatar.src = ph; try { await avatar.decode(); } catch (e) { avatar = null; } }
-    const info = cardInfo(sc, !!run), img = scoreCard({ ...info, avatar }), what = `${NAMES[bucket()]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
-    const lead = { 'NEW BEST': 'New best:', 'PERSONAL BEST': 'My best:' }[info.tag] || 'I scored';
+    const info = cardInfo(sc, !!run), img = scoreCard(info), what = `${NAMES[bucket()]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
+    const lead = !run ? 'My best:' : info.hot ? 'New best:' : 'I scored';
     const text = info.daily ? `${lead} ${sc.toLocaleString()} on today's Daily Challenge in Mirror Drop. Can you beat it?` : `${lead} ${sc.toLocaleString()} in Mirror Drop (${what}). Can you beat it?`, title = `Mirror Drop · ${sc.toLocaleString()}`;
     if (IS_NATIVE) { const r0 = fromEl && fromEl.getBoundingClientRect(), rect = r0 ? { x: r0.x, y: r0.y, w: r0.width, h: r0.height } : null;
       const r = await capCall('App', 'share', { image: img, text, url: storeLink, title, rect }); if (r && r.completed) haptic('success'); return; }
