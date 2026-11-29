@@ -89,6 +89,14 @@ if env["MODE"] == "bundle" { // used by upload-app.sh: print the Mirror Drop app
         FileHandle.standardError.write(Data("No Mirror Drop app found in App Store Connect for this key.\n".utf8)); exit(1)
     } catch { FileHandle.standardError.write(Data("\(error)\n".utf8)); exit(1) }
 }
+if env["MODE"] == "appid" { // used by upload-app.sh: the app's Apple ID, for the App Store link on the share card
+    do {
+        var apps = (try await call("GET", "/v1/apps?filter[bundleId]=\(bundleID)"))["data"] as? [[String: Any]] ?? []
+        if apps.isEmpty { apps = ((try await call("GET", "/v1/apps?limit=200"))["data"] as? [[String: Any]] ?? []).filter { (attrs($0)["name"] as? String ?? "").lowercased().contains("mirror") } }
+        if let id = apps.first?["id"] as? String { print(id); exit(0) }
+        exit(1)
+    } catch { FileHandle.standardError.write(Data("\(error)\n".utf8)); exit(1) }
+}
 if env["MODE"] == "rights" { // used by rights-app.sh: saves the owner's own Content Rights answer (ANSWER=yes|no)
     do {
         let value = env["ANSWER"] == "yes" ? "USES_THIRD_PARTY_CONTENT" : "DOES_NOT_USE_THIRD_PARTY_CONTENT"
@@ -346,15 +354,32 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
                         "relationships": ["inAppPurchaseV2": ["data": ["type": "inAppPurchases", "id": iap["id"] as! String]]]]])
                      print("✓ \(pid) added to the review")
                 } catch { print("✗ \(pid): \(error)"); notReady.append(pid) }
-            } else if ["WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"].contains(state) {
+            } else if ["WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_BINARY_APPROVAL", "APPROVED"].contains(state) {
                 print("✓ \(pid) already in review (\(state))")
             } else { print("✗ \(pid) is \(state): fix it in App Store Connect first"); notReady.append(pid) }
+        }
+        // 3. VIP: Apple reviews a first subscription only together with an app version, so it goes into this submission too
+        //    (without it the reviewer can't buy VIP, and a purchase that doesn't work is a rejection)
+        for group in (try await call("GET", "/v1/apps/\(appID)/subscriptionGroups?limit=50"))["data"] as? [[String: Any]] ?? [] {
+            guard let gid = group["id"] as? String else { continue }
+            for plan in (try await call("GET", "/v1/subscriptionGroups/\(gid)/subscriptions?limit=50"))["data"] as? [[String: Any]] ?? [] {
+                guard let planID = plan["id"] as? String else { continue }
+                let pid = attrs(plan)["productId"] as? String ?? planID, state = attrs(plan)["state"] as? String ?? ""
+                if state == "READY_TO_SUBMIT" {
+                    do { _ = try await call("POST", "/v1/subscriptionSubmissions", ["data": ["type": "subscriptionSubmissions",
+                            "relationships": ["subscription": ["data": ["type": "subscriptions", "id": planID]]]]])
+                         print("✓ \(pid) (VIP) added to the review")
+                    } catch { print("✗ \(pid): \(error)"); notReady.append(pid) }
+                } else if ["WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_BINARY_APPROVAL", "APPROVED"].contains(state) {
+                    print("✓ \(pid) (VIP) already in review (\(state))")
+                } else { print("✗ \(pid) (VIP) is \(state): finish it in App Store Connect (price, localization and review screenshot; see appstore/VIP_SETUP.md)"); notReady.append(pid) }
+            }
         }
         if !notReady.isEmpty && env["FORCE"] != "1" {
             print("\nNot submitting yet: \(notReady.count) pack(s) aren't ready (above). Fix them, then run this again.")
             print("To submit the app without them anyway, run it with FORCE=1."); exit(1)
         }
-        // 3. send it
+        // 4. send it
         _ = try await call("PATCH", "/v1/reviewSubmissions/\(sub)", ["data": ["type": "reviewSubmissions", "id": sub, "attributes": ["submitted": true]]])
         print("\n✅ Submitted to App Review. Apple usually replies within 1–2 days (watch your email and App Store Connect).")
         exit(0)

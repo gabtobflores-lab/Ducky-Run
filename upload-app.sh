@@ -74,6 +74,13 @@ for vid in aurora blackhole; do
   else rm -f "$APPDIR/$vid.mp4"; echo "· no $vid video yet: the game draws it live"; fi
 done
 echo "✓ newest game copied into the project"
+# the App Store link on the share card: the app's Apple ID, asked once from App Store Connect and remembered
+APPID=$(cat "$CFG/appid" 2>/dev/null)
+[[ "$APPID" =~ ^[0-9]{6,12}$ ]] || APPID=$(MODE=appid KEY_ID="$KEY_ID" ISSUER_ID="$ISSUER" P8="$P8" SHOTS="" swift "$W/asc.swift" 2>/dev/null)
+if [[ "$APPID" =~ ^[0-9]{6,12}$ ]]; then
+  echo "$APPID" > "$CFG/appid"
+  perl -pi -e "s/const APP_STORE_ID = '';/const APP_STORE_ID = '$APPID';/" "$APPDIR/index.html" && echo "✓ the share card links to apps.apple.com/app/id$APPID"
+else echo "· App Store link not found yet: the app looks it up itself once Mirror Drop is live"; fi
 
 # xcodebuild needs the full Xcode app; if Terminal points at the Command Line Tools, use the Xcode app directly (no settings changed)
 if ! xcodebuild -version >/dev/null 2>&1; then
@@ -84,12 +91,16 @@ fi
 echo "Using $(xcodebuild -version 2>/dev/null | head -1)"
 # 120 Hz on ProMotion iPhones: without this key iOS caps the game at 60 frames a second
 for PL in "$APPDIR/Info.plist" "$APPDIR"/*/Info.plist; do [ -f "$PL" ] && /usr/libexec/PlistBuddy -c "Delete :CADisableMinimumFrameDurationOnPhone" -c "Add :CADisableMinimumFrameDurationOnPhone bool true" "$PL" >/dev/null 2>&1 && echo "✓ 120 Hz enabled"; done
+# Save Image in the share sheet: iOS needs this sentence in Info.plist (also set as a build setting below, for projects without the file)
+PHOTO_TEXT="Mirror Drop saves your score card to your photo library when you choose Save Image."
+for PL in "$APPDIR/Info.plist" "$APPDIR"/*/Info.plist "$APPDIR"/../Info.plist; do [ -f "$PL" ] && plutil -replace NSPhotoLibraryAddUsageDescription -string "$PHOTO_TEXT" "$PL" 2>/dev/null && echo "✓ Save Image enabled ($(basename "$(dirname "$PL")")/Info.plist)"; done
 echo; echo "Archiving (a few minutes)…"
 ARCH="$HOME/Desktop/MirrorDrop-$BUILD.xcarchive"
 xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCH" archive \
   DEVELOPMENT_TEAM="$TEAM" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION="$BUILD" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
-  INFOPLIST_KEY_ITSAppUsesNonExemptEncryption=NO INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone=YES > "$W/archive.log" 2>&1
+  INFOPLIST_KEY_ITSAppUsesNonExemptEncryption=NO INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone=YES \
+  INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription="$PHOTO_TEXT" > "$W/archive.log" 2>&1
 if [ ! -d "$ARCH" ]; then echo "✗ Archive failed. The important lines:"; grep -E "error:|failed" "$W/archive.log" | sort -u | head -20; exit 1; fi
 echo "✓ Archived"
 

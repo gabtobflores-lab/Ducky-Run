@@ -1,0 +1,43 @@
+# Payments, tested for real: builds the app's own MirrorDropApp.swift with a unit-test target and buys every product
+# through StoreKit's local test store in the iOS simulator (see tests/store). Also compiles the app with the settings a
+# brand-new Xcode project uses, so the Swift file builds in either kind of project.
+name: StoreKit test
+on:
+  push:
+    branches: [claude/ducky-run-game]
+    paths: ['swift-app/**', 'xcode/MirrorDrop/Products.storekit', 'tests/store/**', '.github/workflows/store-test.yml']
+  workflow_dispatch:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode on this Mac
+        run: |
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST/Contents/Developer"; xcodebuild -version
+      - name: Make the test project
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || brew install xcodegen
+          mkdir -p tests/store/App && cp swift-app/MirrorDropApp.swift xcode/MirrorDrop/Products.storekit tests/store/App/
+          cd tests/store && xcodegen generate
+      - name: Compile with a brand-new Xcode project's settings
+        run: |
+          cd tests/store
+          xcodebuild -project StoreTest.xcodeproj -target MirrorDrop -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
+            SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor SWIFT_APPROACHABLE_CONCURRENCY=YES SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY=YES \
+            build > newproj.log 2>&1; code=$?
+          grep -E "error:|warning: .*MirrorDropApp|BUILD" newproj.log | sort -u | head -60; exit $code
+      - name: Buy everything in the simulator
+        run: |
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']]; c.sort(key=lambda t:t[0]); print(c[-1][1]['udid']); print(c[-1][0], c[-1][1]['name'], file=sys.stderr)")
+          cd tests/store
+          xcodebuild test -project StoreTest.xcodeproj -scheme StoreTest -destination "id=$DEV" CODE_SIGNING_ALLOWED=NO > test.log 2>&1; code=$?
+          grep -E "Test Case .*(passed|failed)|error:|XCTAssert|restore answered|Executed|TEST (SUCCEEDED|FAILED)" test.log | head -200
+          [ $code -eq 0 ] || tail -80 test.log
+          exit $code

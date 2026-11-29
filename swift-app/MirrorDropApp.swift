@@ -8,6 +8,7 @@ import WebKit
 import GameKit
 import StoreKit
 import AVFoundation
+import LinkPresentation
 
 @main
 struct MirrorDropApp: App {
@@ -148,7 +149,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         text.text = "Mirror Drop didn't finish starting.\nPlease screenshot this.\n\n" + events.joined(separator: "\n")
         let again = UIButton(type: .system); again.setTitle("Reload", for: .normal); again.titleLabel?.font = .boldSystemFont(ofSize: 17)
         again.translatesAutoresizingMaskIntoConstraints = false
-        again.addAction(UIAction { [weak self] _ in self?.panel?.removeFromSuperview(); self?.panel = nil; self?.note("reload tapped"); web.reload()
+        again.addAction(UIAction { [weak self, weak web] _ in self?.panel?.removeFromSuperview(); self?.panel = nil; self?.note("reload tapped"); web?.reload()
             self?.startWatchAgain() }, for: .touchUpInside)
         box.addSubview(text); box.addSubview(again); web.addSubview(box)
         NSLayoutConstraint.activate([
@@ -244,19 +245,12 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             guard let data else { return (nil, "\(name).mp4 is not in the app") }
             return (["data": data], nil)
 
-        // Sharing: the iPhone's own share sheet with the score picture and a line of text
+        // Sharing: the iPhone's own share sheet with the score card, a line of text and the App Store link
         case ("App", "share"):
-            var items: [Any] = []
-            if let url = opts["image"] as? String, let comma = url.firstIndex(of: ","),
-               let data = Data(base64Encoded: String(url[url.index(after: comma)...])), let image = UIImage(data: data) { items.append(image) }
-            if let text = opts["text"] as? String, !text.isEmpty { items.append(text) }
-            guard !items.isEmpty, let top = topViewController(), let web = webView else { return (nil, "nothing to share") }
-            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-            if let pop = sheet.popoverPresentationController { // iPad: the sheet points at the bottom of the screen
-                pop.sourceView = web; pop.sourceRect = CGRect(x: web.bounds.midX, y: web.bounds.maxY - 120, width: 1, height: 1)
-            }
-            top.present(sheet, animated: true)
-            return ([String: Any](), nil)
+            return await share(opts)
+        // The App Store page for the share card, when the game doesn't carry it yet (see Store.lookUpLink)
+        case ("App", "storeLink"):
+            return (["url": Store.shared.storeLink ?? ""], nil)
 
         // Purchases: Plus, Pro, Max and Supporter, bought once through the App Store
         case ("Store", "products"):
@@ -275,8 +269,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             if let error { reply["error"] = error }
             return (reply, nil)
         case ("Store", "restore"):
-            await Store.shared.restore()
-            return (Store.shared.status, nil)
+            let problem = await Store.shared.restore()
+            var reply = Store.shared.status
+            if let problem { reply["error"] = problem }
+            return (reply, nil)
         // Continues bought with money (consumables): the app holds them until the game confirms it has saved them
         case ("Store", "claimContinues"):
             return (["count": Store.shared.pendingContinues], nil)
@@ -310,6 +306,57 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
 
         default:
             return (nil, "\(plugin).\(method) is not available")
+        }
+    }
+
+    // MARK: sharing
+
+    private var sharing = false
+
+    /// The share sheet with the score card as a real picture (so Save Image, AirDrop, Messages and WhatsApp get the full card),
+    /// a line of text and the App Store link. Answers when the sheet closes: { completed, activity }.
+    private func share(_ opts: [String: Any]) async -> (Any?, String?) {
+        guard !sharing else { return (nil, "busy") }   // a second tap while the sheet is opening does nothing
+        guard let web = webView, topViewController() != nil else { return (nil, "no window") }
+        sharing = true
+        defer { sharing = false }
+        let dataURL = opts["image"] as? String ?? ""
+        let text = opts["text"] as? String ?? ""
+        let title = opts["title"] as? String ?? "Mirror Drop"
+        let link = (opts["url"] as? String).flatMap { URL(string: $0) }.flatMap { $0.scheme == "https" ? $0 : nil }
+        // the card arrives as a data URL of a few hundred KB: unpacked off the main thread, so the tap never stutters
+        let data = await Task.detached(priority: .userInitiated) { () -> Data? in
+            guard let comma = dataURL.firstIndex(of: ",") else { return nil }
+            return Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...]))
+        }.value
+        var items: [Any] = []
+        if let data, let image = UIImage(data: data) { items.append(ShareCard(image: image, title: title, url: link)) }
+        if !text.isEmpty { items.append(text) }
+        if let link { items.append(link) }
+        guard !items.isEmpty, let top = topViewController() else { return (nil, "nothing to share") }
+        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        var hidden: [UIActivity.ActivityType] = [.assignToContact, .addToReadingList, .openInIBooks, .markupAsPDF]
+        // Save Image needs the Photos text in Info.plist; without it iOS would close the app, so the option is hidden instead
+        if Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") == nil { hidden.append(.saveToCameraRoll) }
+        sheet.excludedActivityTypes = hidden
+        if let pop = sheet.popoverPresentationController { // iPad: the sheet points at the share button that was tapped
+            pop.sourceView = web
+            let r = opts["rect"] as? [String: Any] ?? [:]
+            if let x = (r["x"] as? NSNumber)?.doubleValue, let y = (r["y"] as? NSNumber)?.doubleValue,
+               let w = (r["w"] as? NSNumber)?.doubleValue, let h = (r["h"] as? NSNumber)?.doubleValue {
+                pop.sourceRect = CGRect(x: x, y: y, width: w, height: h)
+            } else {
+                pop.sourceRect = CGRect(x: web.bounds.midX, y: web.bounds.maxY - 120, width: 1, height: 1)
+            }
+        }
+        return await withCheckedContinuation { (done: CheckedContinuation<(Any?, String?), Never>) in
+            var answered = false
+            sheet.completionWithItemsHandler = { activity, completed, _, _ in
+                guard !answered else { return }
+                answered = true
+                done.resume(returning: (["completed": completed, "activity": activity?.rawValue ?? ""], nil))
+            }
+            top.present(sheet, animated: true)
         }
     }
 
@@ -399,6 +446,28 @@ final class ProMotion: NSObject {
     @objc private func tick(_ link: CADisplayLink) {}
 }
 
+/// The score card in the share sheet: a rich preview at the top of the sheet (the card and its title),
+/// and the full-size picture for Messages, AirDrop, Save Image and every other app. Mail uses the title as the subject.
+final class ShareCard: NSObject, UIActivityItemSource {
+    let image: UIImage
+    let title: String
+    let url: URL?
+
+    init(image: UIImage, title: String, url: URL?) { self.image = image; self.title = title; self.url = url }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { image }
+    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? { image }
+    func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String { title }
+    func activityViewControllerLinkMetadata(_ activityViewController: UIActivityViewController) -> LPLinkMetadata? {
+        let meta = LPLinkMetadata()
+        meta.title = title
+        if let url { meta.originalURL = url; meta.url = url }
+        meta.imageProvider = NSItemProvider(object: image)
+        meta.iconProvider = NSItemProvider(object: image)
+        return meta
+    }
+}
+
 /// The App Store side of the packs. Tiers: 0 free, 1 Plus, 2 Pro, 3 Max, 4 Supporter. Each pack is a one-time purchase
 /// (non-consumable); upgrades are their own products priced at the difference. Owning any product gives at least its tier.
 /// Mirror Drop VIP is separate: an auto-renewing subscription. It counts only while the App Store reports it active
@@ -426,18 +495,78 @@ final class Store {
     func handle(_ transaction: StoreKit.Transaction) async {
         if Store.continueIds[transaction.productID] != nil { await credit(transaction) } else { await transaction.finish() }
     }
-    /// credits a verified consumable exactly once (by transaction ID), then finishes it
+    /// credits a verified consumable exactly once (by transaction ID), then finishes it. A refunded one is finished without
+    /// credit, so it never comes back at every launch.
     func credit(_ transaction: StoreKit.Transaction) async {
-        guard let n = Store.continueIds[transaction.productID], transaction.revocationDate == nil else { return }
-        var seen = Set(UserDefaults.standard.stringArray(forKey: Store.seenKey) ?? [])
-        let id = String(transaction.id)
-        if !seen.contains(id) {
-            seen.insert(id)
-            UserDefaults.standard.set(Array(seen.suffix(500)), forKey: Store.seenKey)
-            UserDefaults.standard.set(pendingContinues + n, forKey: Store.pendingKey)
+        guard let n = Store.continueIds[transaction.productID] else { await transaction.finish(); return }
+        if transaction.revocationDate == nil {
+            var seen = Set(UserDefaults.standard.stringArray(forKey: Store.seenKey) ?? [])
+            let id = String(transaction.id)
+            if !seen.contains(id) {
+                seen.insert(id)
+                UserDefaults.standard.set(Array(seen.suffix(500)), forKey: Store.seenKey)
+                UserDefaults.standard.set(pendingContinues + n, forKey: Store.pendingKey)
+            }
         }
         await transaction.finish()
         bridge?.tellGame("window.onContinues && window.onContinues()")
+    }
+    /// transactions the App Store still holds open (the app closed or crashed before finishing them): continues are
+    /// credited, everything else finished. The packs and VIP don't depend on this; they come from current entitlements.
+    func finishUnfinished() async {
+        for await result in Transaction.unfinished { if case .verified(let t) = result { await handle(t) } }
+    }
+
+    /// What the game shows when the App Store says no. "cancelled" means the player closed Apple's sheet themselves:
+    /// the game then shows nothing at all.
+    static func message(for error: Error) -> String {
+        let offline = "You're offline. Connect to the internet and try again."
+        if let e = error as? StoreKitError {
+            switch e {
+            case .userCancelled: return "cancelled"
+            case .networkError: return offline
+            case .notAvailableInStorefront: return "This isn't available in your country's App Store."
+            default: break
+            }
+        }
+        if let e = error as? Product.PurchaseError {
+            switch e {
+            case .purchaseNotAllowed: return Store.notAllowed
+            case .productUnavailable: return "This isn't available right now. Try again in a moment."
+            default: break
+            }
+        }
+        if let e = error as? SKError { // the older StoreKit errors can still surface underneath
+            switch e.code {
+            case .paymentCancelled: return "cancelled"
+            case .paymentNotAllowed: return Store.notAllowed
+            case .cloudServiceNetworkConnectionFailed: return offline
+            default: break
+            }
+        }
+        if (error as NSError).domain == NSURLErrorDomain { return offline }
+        return "The App Store couldn't finish this. Please try again."
+    }
+    static let notAllowed = "Purchases are turned off on this iPhone (Settings → Screen Time → Content & Privacy Restrictions)."
+
+    /// The game's App Store page for the share card. upload-app.sh writes the app's ID into the game itself; this is the
+    /// fallback: Apple's public lookup, asked at most once a week and remembered, so sharing has the link even offline.
+    var storeLink: String? { UserDefaults.standard.string(forKey: Store.linkKey) }
+    private static let linkKey = "md.store.link", linkAtKey = "md.store.link.at"
+    func lookUpLink() {
+        let defaults = UserDefaults.standard
+        guard let bundle = Bundle.main.bundleIdentifier,
+              storeLink == nil || Date().timeIntervalSince1970 - defaults.double(forKey: Store.linkAtKey) > 7 * 86_400 else { return }
+        defaults.set(Date().timeIntervalSince1970, forKey: Store.linkAtKey)
+        let key = Store.linkKey
+        Task.detached(priority: .utility) {
+            guard let url = URL(string: "https://itunes.apple.com/lookup?bundleId=\(bundle)"),
+                  let reply = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 8)),
+                  (reply.1 as? HTTPURLResponse)?.statusCode == 200,
+                  let json = (try? JSONSerialization.jsonObject(with: reply.0)) as? [String: Any],
+                  let id = ((json["results"] as? [[String: Any]])?.first?["trackId"] as? NSNumber)?.int64Value else { return } // offline or not live yet: tried again next week
+            UserDefaults.standard.set("https://apps.apple.com/app/id\(id)", forKey: key)
+        }
     }
 
     var status: [String: Any] {
@@ -479,9 +608,9 @@ final class Store {
         }
         Task {
             await loadProducts(); await refresh(push: true)
-            // any paid continues whose purchase finished while the app was closed
-            for await result in Transaction.unfinished { if case .verified(let t) = result, Store.continueIds[t.productID] != nil { await credit(t) } }
+            await finishUnfinished()   // paid continues whose purchase finished while the app was closed
         }
+        lookUpLink()
     }
 
     func loadProducts() async {
@@ -520,11 +649,17 @@ final class Store {
         }
     }
 
+    /// Buys one product. The reply's message is nil on success, "cancelled" when the player closed Apple's sheet
+    /// (the game stays quiet), or a short sentence the game shows.
     func buy(_ id: String) async -> (Int, String?) {
+        guard AppStore.canMakePayments else { return (tier, Store.notAllowed) }
         await loadProducts()
-        guard let product = products[Store.base(id)] else { return (tier, "This pack isn't available right now. Try again in a moment.") }
+        guard let product = products[Store.base(id)] ?? products[id] else { return (tier, "This isn't available right now. Check your connection and try again.") }
         do {
-            switch try await product.purchase() {
+            let result: Product.PurchaseResult
+            if #available(iOS 17.0, *), let scene = bridge?.webView?.window?.windowScene { result = try await product.purchase(confirmIn: scene) } // Apple's sheet over the game's own window
+            else { result = try await product.purchase() }
+            switch result {
             case .success(let verification):
                 guard case .verified(let transaction) = verification else { return (tier, "The App Store couldn't confirm this purchase.") }
                 if Store.continueIds[transaction.productID] != nil { await credit(transaction); return (tier, nil) }
@@ -536,12 +671,17 @@ final class Store {
             @unknown default: return (tier, nil)
             }
         } catch {
-            return (tier, error.localizedDescription)
+            return (tier, Store.message(for: error))
         }
     }
 
-    func restore() async {
-        try? await AppStore.sync()
+    /// Restore Purchases: the App Store re-syncs (it may ask for the Apple Account password), then what's owned is read again.
+    /// Returns nil, "cancelled" when the player closed the sign-in, or a message to show.
+    func restore() async -> String? {
+        var problem: String?
+        do { try await AppStore.sync() } catch { problem = Store.message(for: error) }
         await refresh()
+        await finishUnfinished()
+        return problem
     }
 }

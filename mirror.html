@@ -207,6 +207,8 @@
   .cspk button.pay{min-width:70px;background:linear-gradient(180deg,#4fb6ff,#2a7ff0);box-shadow:0 4px 12px rgba(42,127,240,.25),inset 0 1px 0 rgba(255,255,255,.3)}
   .cspk button.pay:disabled{opacity:.55;background:linear-gradient(180deg,#4fb6ff,#2a7ff0);color:#fff;font-size:14px}
   .spin2{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite;vertical-align:-2px}
+  .spin3{display:inline-block;width:.95em;height:.95em;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:spin .8s linear infinite;vertical-align:-.14em;margin-right:.45em;box-sizing:border-box}
+  .ucta.busy:disabled{opacity:1}button[aria-busy=true]{cursor:default}
   .csmsg{min-height:0;text-align:center;font-size:13px;font-weight:700;color:#1d6fa5}.csmsg:empty{display:none}
   .csfine{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;text-align:center;font-size:11.5px;line-height:1.4;color:var(--ink-3);padding:0 10px}.csfine button{border:0;background:none;font:inherit;font-weight:800;color:var(--ink-2);text-decoration:underline;cursor:pointer;padding:2px}
   .cspk button{position:relative;overflow:hidden;flex:none;min-width:70px;border:0;border-radius:999px;padding:9px 14px;font:inherit;font-weight:800;font-size:14px;color:#fff;background:var(--ink);cursor:pointer;transition:transform .25s var(--ios),background .35s var(--ease),opacity .2s}
@@ -4680,7 +4682,7 @@ function renderUnlock() {
   const p = PLANS[unlSel - 1], cta = $('#ucta');
   if (ent >= 4) { cta.textContent = 'You have everything. Thank you!'; cta.disabled = true; }
   else if (!IS_NATIVE) { cta.textContent = 'Available in the App Store app'; cta.disabled = true; }
-  else { cta.textContent = unlBusy ? 'Connecting to the App Store…' : `${ent ? 'Upgrade to' : 'Get'} ${p.name} for ${planPrice(p).price}`; cta.disabled = unlBusy; }
+  else { if (unlBusy) cta.innerHTML = '<i class="spin3" aria-hidden="true"></i>Connecting to the App Store…'; else cta.textContent = `${ent ? 'Upgrade to' : 'Get'} ${p.name} for ${planPrice(p).price}`; cta.disabled = unlBusy; cta.classList.toggle('busy', unlBusy); }
   $('#ubest').textContent = 'BEST ' + (bestNow() || 141); $('.uring').innerHTML = avHTML(); }
 let unlT0 = 0, unlRaf = 0, unlGold = 0, unlBurst = -1, unlDust = [];
 const SHOW_AT = [0, 5200, 8400, 11600], SHOW_LEN = 14800; // Golden Run, gold icon, ring and badge, share card
@@ -4721,11 +4723,20 @@ function renderShop() {
       + `<span class="csb"><button type="button" data-cs="${i}"${can ? '' : ' disabled aria-disabled="true"'} class="${csConfirm === i ? 'cf' : ''}" aria-label="Buy ${n} with Mirror Shards">${csConfirm === i ? 'Confirm' : 'Buy'}</button>`
       + `<button type="button" class="pay${csPayBusy === n ? ' busy' : ''}" data-pay="${n}"${csPayBusy ? ' disabled' : ''} aria-label="Pay ${cashPrice(n)} for ${n}">${csPayBusy === n ? '<i class="spin2"></i>' : cashPrice(n)}</button></span>`
       + (can ? '' : `<small class="need">${(c - wal.sh).toLocaleString()} more shards</small>`) + `</div>`; });
-  h += `</div><div class="csmsg" role="status">${esc(csMsg)}</div><div class="csfine">Pay: a one-time App Store purchase. Continues bought with money are added straight to your saved continues.<button type="button" data-cs="restore">Restore</button></div>`;
+  h += `</div><div class="csmsg" role="status">${esc(csMsg)}</div><div class="csfine">Pay: a one-time App Store purchase. Continues bought with money are added straight to your saved continues.<button type="button" data-cs="restore"${restBusy ? ' aria-busy="true"' : ''}>${restLabel('Restore')}</button></div>`;
   h += `<div class="csvip"><span class="q">Want more benefits?</span><h3>MIRROR DROP VIP</h3><p>${vip ? 'You\'re a VIP. Thank you!' : 'Two free continues every week, up to three per round, advanced tips and a weekly preview of a rare event.'}</p><button class="vbtn" type="button" data-cs="vip">${vip ? 'MANAGE VIP' : 'BUY VIP'}</button></div>`;
   csbody.innerHTML = h; tickBalance(); }
 const cashPrice = n => storePrices[ECON.cash[n][0]] || ECON.cash[n][1]; // the App Store's own price once live, else the planned one
-let csPayBusy = 0, csMsg = '', csShown = -1;
+let csPayBusy = 0, csMsg = '', csShown = -1, restBusy = false;
+const storeBusy = () => !!(csPayBusy || vpBusy || unlBusy || restBusy); // one App Store request at a time: a second tap anywhere waits for the first
+const restLabel = t => restBusy ? '<i class="spin3" aria-hidden="true"></i>Restoring…' : t;
+// Restore Purchases, shared by the Continues, VIP and Unlock screens. The reply says what really happened: closing Apple's sign-in stays quiet
+function restorePurchases(show) { if (restBusy || storeBusy()) return; restBusy = true; haptic('selection'); show('busy');
+  capCall('Store', 'restore').then(r => { restBusy = false; const before = ent, vipBefore = vip; if (r && 'tier' in r) setEnt(r.tier, false); if (r && 'vip' in r) setVip(r.vip, r.vipUntil, r.vipRenews); claimContinues();
+    if (r && r.error === 'cancelled') show('');
+    else if (r && r.error) show(r.error);
+    else show(ent > 0 || vip ? (ent > before || (vip && !vipBefore) ? 'restored' : 'owned') : 'none'); })
+    .catch(() => { restBusy = false; show("Couldn't reach the App Store. Check your connection and try again."); }); }
 function tickBalance() { const el = csbody.querySelector('.bal'); if (!el) return; const to = wal.sh, from = csShown < 0 ? to : csShown; csShown = to; if (from === to) { el.textContent = to.toLocaleString(); return; } const t0 = performance.now();
   (function f(now) { const p = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e).toLocaleString(); if (p < 1) requestAnimationFrame(f); })(t0); } /* the balance counts to its new value */
 let claimBusy = false, claimAgain = false;
@@ -4741,13 +4752,14 @@ function openShop() { csConfirm = -1; csGot = -1; csMsg = ''; csShown = -1; if (
 csbody.addEventListener('click', e => { const pb = e.target.closest('[data-pay]'); if (pb) { if (pb.disabled || csPayBusy) return; buyContinues(+pb.dataset.pay); return; }
   const b = e.target.closest('[data-cs]'); if (!b || b.disabled) return; const k = b.dataset.cs;
   if (k === 'vip') { openVip(); return; }
-  if (k === 'restore') { if (!IS_NATIVE) { csMsg = 'Restoring works in the iPhone app.'; renderShop(); return; } csMsg = 'Restoring…'; renderShop(); capCall('Store', 'restore').then(r => { if (r && 'tier' in r) setEnt(r.tier, false); setVip(r && r.vip, r && r.vipUntil, r && r.vipRenews); csMsg = 'Purchases restored.'; claimContinues(); renderShop(); }).catch(() => { csMsg = 'Couldn\'t restore right now.'; renderShop(); }); return; }
+  if (k === 'restore') { if (!IS_NATIVE) { csMsg = 'Restoring works in the iPhone app.'; renderShop(); return; }
+    restorePurchases(m => { csMsg = { busy: '', restored: 'Purchases restored.', owned: 'Everything is already restored.', none: 'No purchases to restore for this Apple Account. Continues are added when you buy them.' }[m] ?? m; renderShop(); }); return; }
   const i = +k, [n, c] = ECON.packs[i]; if (wal.sh < c) return;
   if (csConfirm !== i) { const prev = csbody.querySelector(`[data-cs="${csConfirm}"]`); if (prev) flipLabel(prev, 'Buy', false); csConfirm = i; haptic('selection'); flipLabel(b, 'Confirm', true); clearTimeout(csConfTimer);
     csConfTimer = setTimeout(() => { const cb = csbody.querySelector(`[data-cs="${csConfirm}"]`); csConfirm = -1; if (cb) flipLabel(cb, 'Buy', false); }, 3000); return; } // a second tap confirms
   clearTimeout(csConfTimer); csConfirm = -1; wal.sh -= c; wal.cont += n; saveWallet(); csGot = i; haptic('success'); [784, 988, 1175].forEach((f, j) => bell(f, .012, 1, 'fx', .9, j * .06));
   renderShop(); setTimeout(() => { csGot = -1; if (cshop.classList.contains('on')) renderShop(); }, 1400); if (pSheet.classList.contains('on')) renderSheet(); });
-function buyContinues(n) { haptic('selection');
+function buyContinues(n) { if (storeBusy()) return; haptic('selection');
   if (!IS_NATIVE) { csMsg = 'Purchases open in the Mirror Drop app on iPhone.'; renderShop(); return; }
   csPayBusy = n; csMsg = ''; renderShop();
   capCall('Store', 'buy', { id: ECON.cash[n][0] }).then(r => { csPayBusy = 0; if (r && r.error && r.error !== 'cancelled') csMsg = r.error; renderShop(); claimContinues(); })
@@ -4775,7 +4787,7 @@ function renderVip() {
   if (vip) h += `<div class="vpstat">You're a VIP${vipUntil ? ` · ${vipRenews ? 'renews' : 'ends'} ${new Date(vipUntil).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}</div>`
     + `<button class="vpcta" type="button" data-vp="manage">Manage Subscription</button>`;
   else h += `<button class="vpcta" type="button" data-vp="buy"${vpBusy ? ' disabled' : ''}>${vpBusy ? '<span class="spin"></span>' : `<b>GET VIP</b><small>${pr}</small>`}</button><div class="vpcan">Cancel any time</div>`;
-  h += `<div class="vpmsg" role="status">${esc(vpMsg)}</div><div class="vprow"><button type="button" data-vp="restore">Restore Purchases</button></div>`
+  h += `<div class="vpmsg" role="status">${esc(vpMsg)}</div><div class="vprow"><button type="button" data-vp="restore"${restBusy ? ' aria-busy="true"' : ''}>${restLabel('Restore Purchases')}</button></div>`
     + `<div class="vpfine">${vipPrice()}, auto-renews every ${vipP().period || 'period'} until cancelled. Payment is charged to your Apple Account; it renews unless cancelled at least 24 hours before the end of the period. Manage or cancel any time in Settings → your name → Subscriptions. VIP is separate from Supporter and the packs, which stay yours forever.<br><button type="button" data-vp="terms">Terms of Use</button> · <button type="button" data-vp="privacy">Privacy Policy</button></div>`;
   vpbody.innerHTML = h; }
 function openVip() { vpMsg = ''; if (IS_NATIVE) loadPrices(); renderVip(); openFsh(vipsh); }
@@ -4783,11 +4795,11 @@ function setVip(v, until, renews) { if (MD_TEST) { v = MD_TEST === 'all'; until 
   if (cshop.classList.contains('on')) renderShop(); if (vipsh.classList.contains('on')) renderVip(); if (pSheet.classList.contains('on')) renderSheet(); return !was && vip; }
 vpbody.addEventListener('click', e => { const b = e.target.closest('[data-vp]'); if (!b || b.disabled) return; const k = b.dataset.vp; haptic('selection');
   if (k === 'buy' && !IS_NATIVE) { vpMsg = 'Subscriptions open in the Mirror Drop app on iPhone.'; renderVip(); }
-  else if (k === 'buy' && !vpBusy) { vpBusy = true; vpMsg = ''; renderVip();
+  else if (k === 'buy' && !storeBusy()) { vpBusy = true; vpMsg = ''; renderVip();
     capCall('Store', 'buy', { id: VIP_ID }).then(r => { vpBusy = false; if (r && r.error && r.error !== 'cancelled') vpMsg = r.error; if (r && 'tier' in r) setEnt(r.tier, false); if (setVip(r && r.vip, r && r.vipUntil, r && r.vipRenews)) { vpMsg = 'Welcome to VIP. Your two free continues are ready.'; haptic('success'); } renderVip(); })
       .catch(() => { vpBusy = false; vpMsg = 'The App Store couldn\'t be reached. Try again in a moment.'; renderVip(); }); }
-  else if (k === 'restore') { if (!IS_NATIVE) { vpMsg = 'Restoring works in the iPhone app.'; renderVip(); return; } vpMsg = 'Restoring…'; renderVip();
-    capCall('Store', 'restore').then(r => { if (r && 'tier' in r) setEnt(r.tier, false); setVip(r && r.vip, r && r.vipUntil, r && r.vipRenews); vpMsg = vip ? 'VIP restored.' : 'No active VIP subscription found.'; renderVip(); }).catch(() => { vpMsg = 'Couldn\'t restore right now.'; renderVip(); }); }
+  else if (k === 'restore') { if (!IS_NATIVE) { vpMsg = 'Restoring works in the iPhone app.'; renderVip(); return; }
+    restorePurchases(m => { vpMsg = m === 'busy' ? '' : ['restored', 'owned', 'none'].includes(m) ? (vip ? 'VIP restored.' : 'No active VIP subscription found for this Apple Account.') : m; renderVip(); }); }
   else if (k === 'manage') capCall('Store', 'manage').catch(() => {});
   else if (k === 'terms') openLink('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/');
   else if (k === 'privacy') openLink('https://gabtobflores-lab.github.io/Ducky-Run/privacy.html'); });
@@ -4845,12 +4857,14 @@ drows.addEventListener('click', e => { const b = e.target.closest('[data-dact]')
 sheetDrag(pSheet, pSheet.querySelector('.pn'), '.grab,.shd,.tabs', closeSheet); sheetDrag(cshop, cshop, '.fhd', () => closeFsh(cshop)); sheetDrag(vipsh, vipsh, '.fhd', () => closeFsh(vipsh)); /* full-screen panels pull down to close, like an iOS page sheet */ sheetDrag(dSheet, dSheet.querySelector('.pn'), '.grab,.shd', closeDaily); sheetDrag(unl, unl.querySelector('.upn'), '.uhero', closeUnlock);
 $('#uclose').onclick = closeUnlock; $('#unot').onclick = closeUnlock; unl.querySelector('.bd').onclick = closeUnlock;
 $('#uplans').addEventListener('click', e => { const b = e.target.closest('.uplan'); if (!b || +b.dataset.t <= ent) return; unlSel = +b.dataset.t; unlT0 = performance.now(); unlGold = 0; unlBurst = -1; unlDust = []; haptic('selection'); renderUnlock(); });
-$('#ucta').onclick = () => { if (unlBusy || ent >= 4 || !IS_NATIVE) return; const pr = planPrice(PLANS[unlSel - 1]); unlBusy = true; $('#umsg').textContent = ''; renderUnlock();
+$('#ucta').onclick = () => { if (storeBusy() || ent >= 4 || !IS_NATIVE) return; const pr = planPrice(PLANS[unlSel - 1]); unlBusy = true; $('#umsg').textContent = ''; renderUnlock();
   capCall('Store', 'buy', { id: pr.id }).then(r => { unlBusy = false; if (r && r.tier > ent) { setEnt(r.tier, true); closeUnlock(); } else { if (r && r.error && r.error !== 'cancelled') $('#umsg').textContent = r.error; renderUnlock(); } })
     .catch(e => { unlBusy = false; $('#umsg').textContent = 'The App Store didn\'t respond. Check your connection and try again.'; renderUnlock(); }); };
 $('#urestore').onclick = () => { if (!IS_NATIVE) { $('#umsg').textContent = 'Purchases are restored in the App Store app.'; return; }
-  $('#umsg').textContent = 'Restoring…'; capCall('Store', 'restore').then(r => { setEnt(r && r.tier | 0); $('#umsg').textContent = ent ? `Restored: ${TIER_NAMES[ent]}.` : 'No earlier purchases were found for this Apple ID.'; renderUnlock(); })
-    .catch(() => { $('#umsg').textContent = 'The App Store didn\'t respond. Try again in a moment.'; }); };
+  const rb = $('#urestore');
+  restorePurchases(m => { rb.innerHTML = restLabel('Restore Purchases'); rb.toggleAttribute('aria-busy', restBusy);
+    $('#umsg').textContent = m === 'busy' ? '' : ['restored', 'owned'].includes(m) && ent ? `Restored: ${TIER_NAMES[ent]}.` : ['restored', 'owned', 'none'].includes(m) ? 'No earlier purchases were found for this Apple Account.' : m;
+    if (m !== 'busy') renderUnlock(); }); };
 function setEnt(n, celebrate) { n = Math.min(4, Math.max(0, n | 0)); if (MD_TEST) n = MD_TEST === 'all' ? 4 : 0; const up = n > ent; ent = n; saveKey('mirrorEnt', String(ent)); syncDiffUI(); syncPfp();
   if (pSheet.classList.contains('on')) renderSheet(); if (unl.classList.contains('on')) renderUnlock();
   if (up && celebrate) setTimeout(() => thankYou(ent), 380); }
@@ -4887,7 +4901,7 @@ function thxFrame(now) {
   ctx = saved;
   if (thx.classList.contains('on')) thxRaf = requestAnimationFrame(thxFrame); }
 $('#thxgo').onclick = () => { thx.classList.remove('open'); thx.setAttribute('aria-hidden', 'true'); setTimeout(() => { thx.classList.remove('on'); cancelAnimationFrame(thxRaf); }, 450); };
-window.onStore = r => { setEnt(r && r.tier, false); if (r && 'vip' in r) setVip(r.vip, r.vipUntil, r.vipRenews); }; // the app reports purchases made or restored outside this screen (Family Sharing, refunds)
+window.onStore = r => { if (r && 'tier' in r) setEnt(r.tier, false); if (r && 'vip' in r) setVip(r.vip, r.vipUntil, r.vipRenews); }; // the app reports purchases made or restored outside this screen (Family Sharing, refunds)
 function loadPrices() { capCall('Store', 'products').then(r => { const list = (r && r.products) || []; storePrices = {}; for (const p of list) storePrices[p.id] = p.id === VIP_ID ? { price: p.price, period: p.period || '' } : p.price; if (unl.classList.contains('on')) renderUnlock(); if (vipsh.classList.contains('on')) renderVip(); if (cshop.classList.contains('on')) renderShop(); }).catch(() => {}); }
 if (IS_NATIVE) { capCall('Store', 'entitlement').then(r => { supFounding = !!(r && r.founding); setEnt(r && r.tier | 0); setVip(r && r.vip, r && r.vipUntil, r && r.vipRenews); }).catch(() => {}); loadPrices(); }
 function unlFrame(now) { // the hero: the two balls slide between lanes; with Supporter picked, the score passes the best and the Golden Run starts

@@ -43,6 +43,14 @@ JSON
     for f in Contents.json balls@2x.png balls@3x.png; do get "app-update/LaunchBalls.imageset/$f" "$1/Assets.xcassets/LaunchBalls.imageset/$f"; done
     /usr/libexec/PlistBuddy -c "Add :UILaunchScreen dict" -c "Add :UILaunchScreen:UIColorName string LaunchCream" -c "Add :UILaunchScreen:UIImageName string LaunchBalls" "$plist" >/dev/null 2>&1
   fi
+  # Save Image in the share sheet: iOS needs a sentence saying why the game adds to Photos (without it, saving would close the app)
+  local photo="Mirror Drop saves your score card to your photo library when you choose Save Image."
+  [ -f "$plist" ] && plutil -replace NSPhotoLibraryAddUsageDescription -string "$photo" "$plist" 2>/dev/null
+  local pbx0; pbx0=$(ls "$1"/../*.xcodeproj/project.pbxproj 2>/dev/null | head -1)
+  if [ -f "$pbx0" ] && ! grep -q NSPhotoLibraryAddUsageDescription "$pbx0"; then
+    cp "$pbx0" "$bk/project.pbxproj.photos"
+    PHOTO="$photo" perl -pi -e 's/^(\s*)GENERATE_INFOPLIST_FILE = YES;/$1GENERATE_INFOPLIST_FILE = YES;\n$1INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "$ENV{PHOTO}";/' "$pbx0"
+  fi
   # Supporter's gold app icon: the icon set, plus the project setting that lets iOS switch to it
   if [ -d "$1/Assets.xcassets" ]; then
     mkdir -p "$1/Assets.xcassets/AppIcon-Gold.appiconset"
