@@ -19,6 +19,8 @@ final class StoreTests: XCTestCase {
         session.clearTransactions()
         UserDefaults.standard.removeObject(forKey: "md.continues.pending")
         UserDefaults.standard.removeObject(forKey: "md.continues.seen")
+        SaveVault.write("md.continues.pending", nil)   // and the Keychain copies, so nothing carries over from another test
+        SaveVault.write("md.continues.seen", nil)
         await Store.shared.refresh()
         return session
     }
@@ -129,6 +131,33 @@ final class StoreTests: XCTestCase {
             await Store.shared.refresh()
         }
         XCTAssertEqual(Store.shared.tier, 0)
+    }
+}
+
+/// The Keychain copy of the save: what makes continues, shards and bests survive deleting the app.
+final class SaveVaultTests: XCTestCase {
+    @MainActor func testWriteReadOverwriteDelete() {
+        let key = "md.test.vault"
+        SaveVault.write(key, nil)
+        XCTAssertNil(SaveVault.read(key))
+        SaveVault.write(key, "{\"cont\":7,\"sh\":12405}")
+        XCTAssertEqual(SaveVault.read(key), "{\"cont\":7,\"sh\":12405}", "the Keychain didn't keep the save")
+        SaveVault.write(key, "{\"cont\":9}")
+        XCTAssertEqual(SaveVault.read(key), "{\"cont\":9}", "an update didn't replace the old save")
+        SaveVault.write(key, nil)
+        XCTAssertNil(SaveVault.read(key), "a delete left the save behind")
+    }
+
+    /// paid continues waiting to be saved by the game come back from the Keychain when the app's own storage is gone
+    /// (what a reinstall looks like)
+    @MainActor func testWaitingContinuesSurviveLosingTheAppsStorage() {
+        Store.shared.ackContinues(Store.shared.pendingContinues)
+        SaveVault.write("md.continues.pending", "4")
+        UserDefaults.standard.removeObject(forKey: "md.continues.pending")
+        XCTAssertEqual(Store.shared.pendingContinues, 4)
+        Store.shared.ackContinues(4)
+        XCTAssertEqual(Store.shared.pendingContinues, 0)
+        XCTAssertEqual(SaveVault.read("md.continues.pending"), "0")
     }
 }
 
