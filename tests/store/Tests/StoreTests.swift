@@ -84,13 +84,16 @@ final class StoreTests: XCTestCase {
         XCTAssertTrue(err?.hasPrefix("Waiting for approval") == true, err ?? "nil")
     }
 
-    @MainActor func testCancelStaysQuiet() async throws {
-        let session = try await freshStore()
-        session.failTransactionsEnabled = true
-        session.failureError = .paymentCancelled
-        let (tier, err) = await Store.shared.buy("mirrordrop.max")
-        XCTAssertEqual(tier, 0)
-        XCTAssertEqual(err, "cancelled", "a cancel must not show an error")
+    /// A cancel never shows an error, whichever StoreKit layer reports it; offline and restricted phones get plain sentences.
+    /// (StoreKit 2 reports a real cancel as .userCancelled, which buy() turns into "cancelled" too.)
+    @MainActor func testCancelAndOfflineWording() {
+        XCTAssertEqual(Store.message(for: StoreKitError.userCancelled), "cancelled")
+        XCTAssertEqual(Store.message(for: SKError(.paymentCancelled)), "cancelled")
+        XCTAssertEqual(Store.message(for: StoreKitError.networkError(URLError(.notConnectedToInternet))), "You're offline. Connect to the internet and try again.")
+        XCTAssertEqual(Store.message(for: URLError(.timedOut)), "You're offline. Connect to the internet and try again.")
+        XCTAssertEqual(Store.message(for: SKError(.paymentNotAllowed)), Store.notAllowed)
+        XCTAssertEqual(Store.message(for: Product.PurchaseError.purchaseNotAllowed), Store.notAllowed)
+        XCTAssertEqual(Store.message(for: NSError(domain: "ASDErrorDomain", code: 9999)), "The App Store couldn't finish this. Please try again.")
     }
 
     @MainActor func testFailureIsAPlainSentence() async throws {
@@ -121,7 +124,10 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(Store.shared.tier, 3)
         let t = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == "mirrordrop.max" })
         try session.refundTransaction(identifier: t.identifier)
-        await Store.shared.refresh()
+        for _ in 0..<20 where Store.shared.tier != 0 { // the refund reaches StoreKit a moment later, as it would through Transaction.updates
+            try await Task.sleep(nanoseconds: 250_000_000)
+            await Store.shared.refresh()
+        }
         XCTAssertEqual(Store.shared.tier, 0)
     }
 }
