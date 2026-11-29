@@ -126,7 +126,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "982ece5"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "39c00af"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -331,8 +331,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         }.value
         var items: [Any] = []
         if let data, let image = UIImage(data: data) { items.append(ShareCard(image: image, title: title, url: link)) }
-        if !text.isEmpty { items.append(text) }
-        if let link { items.append(link) }
+        if !text.isEmpty || link != nil { items.append(ShareText(text: text, url: link)) }
+        if let link { items.append(ShareURL(url: link)) }
         guard !items.isEmpty, let top = topViewController() else { return (nil, "nothing to share") }
         let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
         var hidden: [UIActivity.ActivityType] = [.assignToContact, .addToReadingList, .openInIBooks, .markupAsPDF]
@@ -465,6 +465,35 @@ final class ShareCard: NSObject, UIActivityItemSource {
         meta.imageProvider = NSItemProvider(object: image)
         meta.iconProvider = NSItemProvider(object: image)
         return meta
+    }
+}
+
+/// The line of text. Messages and Mail get the App Store link as its own item (a tappable preview), so there it is left out
+/// of the text; everywhere else (WhatsApp, Notes, Copy...) the link is written into the text, so it always arrives exactly once.
+final class ShareText: NSObject, UIActivityItemSource {
+    let text: String
+    let url: URL?
+
+    init(text: String, url: URL?) { self.text = text; self.url = url }
+
+    static func linkTravelsApart(_ type: UIActivity.ActivityType?) -> Bool { type == .message || type == .mail }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { text }
+    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+        guard let url, !ShareText.linkTravelsApart(activityType) else { return text }
+        return text.isEmpty ? url.absoluteString : text + " " + url.absoluteString
+    }
+}
+
+/// The App Store link as its own item, for Messages and Mail only (see ShareText).
+final class ShareURL: NSObject, UIActivityItemSource {
+    let url: URL
+
+    init(url: URL) { self.url = url }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { url }
+    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+        ShareText.linkTravelsApart(activityType) ? url : nil
     }
 }
 

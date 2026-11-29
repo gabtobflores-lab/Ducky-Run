@@ -4,6 +4,8 @@
 import XCTest
 import StoreKit
 import StoreKitTest
+import LinkPresentation
+import UIKit
 @testable import MirrorDrop
 
 final class StoreTests: XCTestCase {
@@ -121,5 +123,38 @@ final class StoreTests: XCTestCase {
         try session.refundTransaction(identifier: t.identifier)
         await Store.shared.refresh()
         XCTAssertEqual(Store.shared.tier, 0)
+    }
+}
+
+/// The share sheet's items: the card is a real picture with a rich preview, and the App Store link arrives exactly once
+/// wherever the card goes (its own item in Messages and Mail, written into the text everywhere else).
+final class ShareItemTests: XCTestCase {
+    @MainActor func testLinkArrivesExactlyOnce() throws {
+        let url = try XCTUnwrap(URL(string: "https://apps.apple.com/app/id6740012345"))
+        let sheet = UIActivityViewController(activityItems: [], applicationActivities: nil)
+        let text = ShareText(text: "New best: 128 in Mirror Drop. Can you beat it?", url: url), link = ShareURL(url: url)
+        for type in [UIActivity.ActivityType.message, .mail] {
+            XCTAssertEqual(text.activityViewController(sheet, itemForActivityType: type) as? String, "New best: 128 in Mirror Drop. Can you beat it?")
+            XCTAssertEqual(link.activityViewController(sheet, itemForActivityType: type) as? URL, url)
+        }
+        for type in [UIActivity.ActivityType.copyToPasteboard, .airDrop, UIActivity.ActivityType("net.whatsapp.WhatsApp.ShareExtension")] {
+            XCTAssertEqual(text.activityViewController(sheet, itemForActivityType: type) as? String, "New best: 128 in Mirror Drop. Can you beat it? " + url.absoluteString)
+            XCTAssertNil(link.activityViewController(sheet, itemForActivityType: type))
+        }
+    }
+
+    @MainActor func testCardIsAPictureWithAPreview() throws {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 50)).image { ctx in UIColor.systemPink.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 40, height: 50)) }
+        let card = ShareCard(image: image, title: "Mirror Drop · 128", url: URL(string: "https://apps.apple.com/app/id6740012345"))
+        let sheet = UIActivityViewController(activityItems: [], applicationActivities: nil)
+        XCTAssertTrue(card.activityViewController(sheet, itemForActivityType: .saveToCameraRoll) is UIImage)
+        XCTAssertEqual(card.activityViewController(sheet, subjectForActivityType: .mail), "Mirror Drop · 128")
+        let meta = try XCTUnwrap(card.activityViewControllerLinkMetadata(sheet))
+        XCTAssertEqual(meta.title, "Mirror Drop · 128")
+        XCTAssertNotNil(meta.imageProvider)
+    }
+
+    func testPhotosPermissionTextIsInTheApp() {
+        XCTAssertNotNil(Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription"), "Save Image would close the app without it")
     }
 }

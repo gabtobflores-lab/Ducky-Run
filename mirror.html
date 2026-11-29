@@ -1292,7 +1292,7 @@ function doContinue() {
 $('#ocont').onclick = () => { if (!fresh()) doContinue(); };
 document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { mode = b.dataset.mode; saveKey('mirrorMode', mode); syncDiffUI(); });
 $('#daily').onclick = () => { if (fresh()) return; if (ent < 3) startDaily(); else openDaily(); };
-$('#oshare').onclick = () => shareScore(score);
+$('#oshare').onclick = e => shareScore(score, e.currentTarget);
 $('#dcal').onclick = e => { e.stopPropagation(); haptic('selection'); $('#daily').click(); };
 document.querySelectorAll('.seg button[data-per]').forEach(b => b.onclick = () => { per = +b.dataset.per; saveKey('mirrorPer', per); layout(); reset(); syncDiffUI(); });
 $('#play').onclick = () => { if (!fresh()) startGame(); }; $('#retry').onclick = () => { if (!fresh()) startGame(); }; $('#tomenu').onclick = () => { if (!fresh()) goMenu(); };
@@ -4558,43 +4558,187 @@ function gcSignIn(fromTap) { if (!IS_NATIVE) return Promise.resolve();
     .catch(e => { if (fromTap) gc.err = String((e && e.message) || e || 'failed'); });
   // Apple's sign-in sheet can stay up while the player types, so the button frees itself after a while; a later answer still counts
   return Promise.race([call, new Promise(r => setTimeout(r, 20000))]).then(() => { if (!fromTap) return; gc.busy = false; if (!gc.ok && !gc.err) gc.err = 'no answer'; if (sheetOn()) renderSheet(); }); }
-// sharing the best score: a picture of it plus a line of text, through the iPhone's share sheet
-const SHARE_URL = ''; // the App Store link, once the game is live
-let shareNote = '';
-function shareCard(sc, preview, label) {
-  const w = 1080, h = 1350, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  const F = '-apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif';
-  let bg = g.createLinearGradient(0, 0, w, 0); bg.addColorStop(0, '#fbe9ea'); bg.addColorStop(.5, '#f6f1ea'); bg.addColorStop(1, '#e4f2f1'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  g.fillStyle = 'rgba(43,45,66,.06)'; g.fillRect(w / 2 - 1, 0, 2, h);
-  const word = (t, x, y, top, mid, low) => { const gr = g.createLinearGradient(0, y - 120, 0, y); gr.addColorStop(0, top); gr.addColorStop(.55, mid); gr.addColorStop(1, low);
-    g.save(); g.shadowColor = 'rgba(43,45,66,.12)'; g.shadowBlur = 18; g.shadowOffsetY = 6; g.fillStyle = gr; g.fillText(t, x, y); g.restore(); };
-  g.textBaseline = 'alphabetic'; g.textAlign = 'center'; let fs = 132; g.font = `900 ${fs}px ${F}`;
-  const full = g.measureText('MIRROR DROP').width; if (full > 880) { fs = Math.floor(fs * 880 / full); g.font = `900 ${fs}px ${F}`; } // margins on every phone font
-  const mw = g.measureText('MIRROR ').width, dw = g.measureText('DROP').width, x0 = (w - mw - dw) / 2;
-  g.textAlign = 'left'; word('MIRROR', x0, 250, '#ff8c9d', '#ff6b81', '#ec4f6a'); word('DROP', x0 + mw, 250, '#5fd6e3', '#2ec4d6', '#1aa9bc');
-  const ball = (x, y, r, hi, mid, lo) => { g.save(); g.shadowColor = mid + '66'; g.shadowBlur = 40; const gr = g.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r);
-    gr.addColorStop(0, hi); gr.addColorStop(.5, mid); gr.addColorStop(1, lo); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
-    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(x - r * .28, y - r * .42, r * .3, r * .17, 0, 0, 7); g.fill(); };
-  const goldCard = preview || (ent >= 4 && prof.sup.cards);
-  if (goldCard) { ball(w / 2 - 120, 420, 58, '#fff3c4', '#f0bd45', '#8a5a0e'); ball(w / 2 + 120, 420, 58, '#fff3c4', '#f0bd45', '#8a5a0e'); }
-  else { ball(w / 2 - 120, 420, 58, '#ffb3bf', '#ff6b81', '#d93f5c'); ball(w / 2 + 120, 420, 58, '#a6eef5', '#2ec4d6', '#1595a8'); }
-  g.textAlign = 'center'; g.fillStyle = '#e9a23b'; g.font = `800 44px ${F}`; if ('letterSpacing' in g) g.letterSpacing = '14px'; g.fillText(label || 'BEST', w / 2 + 7, 620); if ('letterSpacing' in g) g.letterSpacing = '0px';
-  if (goldCard) { const sg = g.createLinearGradient(0, 640, 0, 900); sg.addColorStop(0, '#f5cf6a'); sg.addColorStop(1, '#a8700f'); g.fillStyle = sg; } else g.fillStyle = '#2b2d42';
-  g.font = `900 ${sc > 9999 ? 230 : 300}px ${F}`; g.fillText(String(sc), w / 2, 900);
-  g.fillStyle = 'rgba(43,45,66,.62)'; g.font = `700 48px ${F}`; g.fillText(`${NAMES[bucket()]} · ${N} columns${mode === 'infinite' ? ' · Infinite' : ''}`, w / 2, 1000);
-  g.fillStyle = 'rgba(43,45,66,.38)'; g.font = `600 40px ${F}`; g.fillText(shownName() + (goldCard && (preview || prof.sup.badge) ? '  ✦ Supporter' : ''), w / 2, 1070);
-  if (goldCard) { g.strokeStyle = 'rgba(217,160,40,.55)'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); }
-  g.fillStyle = '#2b2d42'; g.font = `800 56px ${F}`; g.fillText('Can you beat it?', w / 2, 1240);
-  return c.toDataURL('image/jpeg', .92); }
-async function shareScore(run) { const best = bestNow(), sc = run || best; if (!sc) return; haptic('selection');
-  const isBest = sc >= best, where = mode === 'daily' ? "today's Daily Challenge" : NAMES[bucket()];
-  const text = `${isBest ? 'New best: ' : 'I scored '}${sc} on ${where} in Mirror Drop. Can you beat it?` + (SHARE_URL ? ' ' + SHARE_URL : ''), img = shareCard(sc, false, isBest ? 'BEST' : 'SCORE');
-  if (IS_NATIVE) { capCall('App', 'share', { text, image: img }).catch(() => {}); return; }
-  try { const file = new File([await (await fetch(img)).blob()], 'mirror-drop-score.jpg', { type: 'image/jpeg' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
-    if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text); shareNote = 'Copied ✓'; } catch (e) { shareNote = 'Sharing isn\'t available here'; }
-  if (pSheet.classList.contains('on')) renderSheet(); setTimeout(() => { shareNote = ''; if (pSheet.classList.contains('on')) renderSheet(); }, 2000); }
+// ---------- the Score Card: a high-resolution picture of a run, shared through the iPhone's share sheet ----------
+const APP_STORE_ID = ''; // the app's Apple ID: written in by upload-app.sh when it builds the App Store version
+let storeLink = APP_STORE_ID ? `https://apps.apple.com/app/id${APP_STORE_ID}` : ''; // otherwise the app's own lookup fills it in (App.storeLink)
+let shareNote = '', shareBusy = false;
+// a small QR code encoder for the share card's App Store link: byte mode, error correction M (15% of the code can be damaged), sizes 1–9
+const QR = (() => {
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  const mul = (a, b) => a && b ? EXP[LOG[a] + LOG[b]] : 0;
+  const rsRem = (data, n) => { let g = [1]; for (let i = 0; i < n; i++) { const ng = new Array(g.length + 1).fill(0); for (let j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= mul(g[j], EXP[i]); } g = ng; }
+    const r = new Array(n).fill(0); for (const d of data) { const f = d ^ r.shift(); r.push(0); for (let i = 0; i < n; i++) r[i] ^= mul(g[i + 1], f); } return r; };
+  // per size, level M: [error codewords per block, [blocks, data codewords]...]
+  const BLK = [null, [10, [1, 16]], [16, [1, 28]], [26, [1, 44]], [18, [2, 32]], [24, [2, 43]], [16, [4, 27]], [18, [4, 31]], [22, [2, 38], [2, 39]], [22, [3, 36], [2, 37]]];
+  const ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46]];
+  const dataCap = v => BLK[v].slice(1).reduce((s, [n, d]) => s + n * d, 0);
+  function encode(text, forceMask = -1) {
+    const bytes = Array.from(new TextEncoder().encode(text)); let v = 1;
+    while (v <= 9 && 4 + 8 + bytes.length * 8 > dataCap(v) * 8) v++; if (v > 9) return null;
+    const cap = dataCap(v), bits = [], put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, 8); bytes.forEach(b => put(b, 8)); put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => a * 2 + b, 0));
+    for (let p = 0; data.length < cap; p++) data.push(p % 2 ? 0x11 : 0xec);
+    const ecn = BLK[v][0], blocks = []; let at = 0;
+    for (const [n, d] of BLK[v].slice(1)) for (let i = 0; i < n; i++) { const dt = data.slice(at, at + d); at += d; blocks.push([dt, rsRem(dt, ecn)]); }
+    const cw = [], maxD = Math.max(...blocks.map(b => b[0].length));
+    for (let i = 0; i < maxD; i++) for (const b of blocks) if (i < b[0].length) cw.push(b[0][i]);
+    for (let i = 0; i < ecn; i++) for (const b of blocks) cw.push(b[1][i]);
+    const size = 17 + 4 * v, M = [], F = []; for (let y = 0; y < size; y++) { M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+    const fn = (x, y, dark) => { M[y][x] = dark; F[y][x] = true; };
+    for (let i = 0; i < size; i++) { fn(6, i, i % 2 === 0); fn(i, 6, i % 2 === 0); } // timing
+    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < size && y >= 0 && y < size) fn(x, y, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    const al = ALIGN[v]; for (let i = 0; i < al.length; i++) for (let j = 0; j < al.length; j++) {
+      if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fn(al[i] + dx, al[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+    const format = mask => { const d = mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, bit = i => ((b >>> i) & 1) === 1; // level M = 00
+      for (let i = 0; i <= 5; i++) fn(8, i, bit(i)); fn(8, 7, bit(6)); fn(8, 8, bit(7)); fn(7, 8, bit(8)); for (let i = 9; i < 15; i++) fn(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) fn(size - 1 - i, 8, bit(i)); for (let i = 8; i < 15; i++) fn(8, size - 15 + i, bit(i)); fn(8, size - 8, true); };
+    format(0); // reserves the format areas
+    if (v >= 7) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25); const b = (v << 12) | r;
+      for (let i = 0; i < 18; i++) { const bit = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); fn(a, c, bit); fn(c, a, bit); } }
+    let k = 0; const allBits = cw.length * 8;
+    for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) { const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+        if (!F[y][x]) { M[y][x] = k < allBits && ((cw[k >>> 3] >>> (7 - (k & 7))) & 1) === 1; k++; } } }
+    const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0,
+      (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const apply = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && MASKS[m](x, y)) M[y][x] = !M[y][x]; };
+    const penalty = () => { let s = 0; const runs = get => { for (let a = 0; a < size; a++) { let col = false, run = 0; const h = [0, 0, 0, 0, 0, 0, 0];
+        const add = n => { if (h[0] === 0) n += size; h.pop(); h.unshift(n); }, count = () => { const n = h[1], core = n > 0 && h[2] === n && h[3] === n * 3 && h[4] === n && h[5] === n; return (core && h[0] >= n * 4 && h[6] >= n ? 1 : 0) + (core && h[6] >= n * 4 && h[0] >= n ? 1 : 0); };
+        for (let b = 0; b < size; b++) { const c = get(a, b); if (c === col) { run++; if (run === 5) s += 3; else if (run > 5) s++; } else { add(run); if (!col) s += count() * 40; col = c; run = 1; } }
+        if (col) { add(run); run = 0; } run += size; add(run); s += count() * 40; } };
+      runs((a, b) => M[a][b]); runs((a, b) => M[b][a]);
+      let dark = 0; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { if (M[y][x]) dark++; if (x < size - 1 && y < size - 1) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) s += 3; } }
+      return s + (Math.ceil(Math.abs(dark * 20 - size * size * 10) / (size * size)) - 1) * 10; };
+    let best = forceMask, bestS = Infinity;
+    if (best < 0) for (let m = 0; m < 8; m++) { apply(m); format(m); const p = penalty(); if (p < bestS) { bestS = p; best = m; } apply(m); }
+    apply(best); format(best); return M; }
+  return { encode };
+})();
+const CARD_FONT = '-apple-system, "SF Pro Display", "Inter Display", Inter, system-ui, sans-serif';
+// what a card says about a run (or about the best score, from the profile)
+function cardInfo(sc, isRun) {
+  const best = bestNow(), daily = mode === 'daily', isBest = sc >= best;
+  const chips = daily ? [['Daily Challenge', 1], [new Date(dailyFor ? dailyFor + 'T12:00' : Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), 0], [`${N} columns`, 0]]
+    : [[mode === 'infinite' ? 'Infinite' : mode === 'zen' ? 'Zen' : 'Normal', 1], [NAMES[bucket()], 0], [`${N} columns`, 0]];
+  return { score: sc, cols: N, label: isRun ? (isBest && newBest ? 'NEW BEST' : 'SCORE') : 'PERSONAL BEST', chips, daily,
+    combo: isRun && fx.maxCombo > 1 ? fx.maxCombo : 0, name: shownName(), gold: ent >= 4 && prof.sup.cards, badge: ent >= 4 && prof.sup.badge,
+    date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) }; }
+// The card, drawn at any scale from a 720 x 900 design (4:5, the shape Messages, Photos and Instagram show best).
+// A white ticket on the menu's pink-to-cyan backdrop: the wordmark, a strip of the game with the real balls,
+// the score with its reflection (it is Mirror Drop), the mode, and a stub with the App Store link and a QR code.
+function scoreCard(o) {
+  const S = o.scale || 2.5, W0 = 720, H0 = 900, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
+  const g = c.getContext('2d'), F = CARD_FONT, gold = !!o.gold, INK = '43,45,66';
+  g.scale(S, S); g.textBaseline = 'alphabetic'; g.textAlign = 'center';
+  const sp = px => { if ('letterSpacing' in g) g.letterSpacing = px + 'px'; };
+  const lin = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([k, col]) => gr.addColorStop(k, col)); return gr; };
+  const glow = (x, y, r, rgba) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgba); rg.addColorStop(1, rgba.replace(/[\d.]+\)$/, '0)')); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  // backdrop: the menu's mirrored tint, pink on the left and cyan on the right (champagne for a Supporter's gold card)
+  g.fillStyle = gold ? lin(0, 0, W0, 0, [[0, '#fbecd0'], [.5, '#f8f2ea'], [1, '#f6e6c4']]) : lin(0, 0, W0, 0, [[0, '#fde2e6'], [.5, '#f8f2eb'], [1, '#dbf2f1']]); g.fillRect(0, 0, W0, H0);
+  glow(30, 40, 430, gold ? 'rgba(240,189,69,.20)' : 'rgba(255,107,129,.20)'); glow(690, 880, 450, gold ? 'rgba(217,160,40,.18)' : 'rgba(46,196,214,.20)');
+  g.fillStyle = `rgba(${INK},.05)`; g.fillRect(W0 / 2 - .5, 0, 1, H0); // the mirror line
+  // the ticket: rounded, with a notch on each side where the stub tears off
+  const X = 40, Y = 44, CW = 640, CH = 812, R = 46, NY = 700, NR = 17;
+  const ticket = () => { g.beginPath(); g.moveTo(X + R, Y); g.lineTo(X + CW - R, Y); g.arcTo(X + CW, Y, X + CW, Y + R, R); g.lineTo(X + CW, NY - NR); g.arc(X + CW, NY, NR, -Math.PI / 2, Math.PI / 2, true);
+    g.lineTo(X + CW, Y + CH - R); g.arcTo(X + CW, Y + CH, X + CW - R, Y + CH, R); g.lineTo(X + R, Y + CH); g.arcTo(X, Y + CH, X, Y + CH - R, R); g.lineTo(X, NY + NR); g.arc(X, NY, NR, Math.PI / 2, -Math.PI / 2, true); g.lineTo(X, Y + R); g.arcTo(X, Y, X + R, Y, R); g.closePath(); };
+  g.save(); g.shadowColor = gold ? 'rgba(125,82,10,.22)' : `rgba(${INK},.17)`; g.shadowBlur = 54; g.shadowOffsetY = 24; ticket(); g.fillStyle = '#fff'; g.fill(); g.restore();
+  g.save(); ticket(); g.clip();
+  g.fillStyle = lin(0, Y, 0, Y + CH, [[0, '#ffffff'], [1, gold ? '#fffaf0' : '#fbfaf9']]); g.fillRect(X, Y, CW, CH);
+  g.fillStyle = gold ? lin(X, 0, X + CW, 0, [[0, 'rgba(240,189,69,.07)'], [.5, 'rgba(255,255,255,0)'], [1, 'rgba(240,189,69,.07)']]) : lin(X, 0, X + CW, 0, [[0, 'rgba(255,107,129,.06)'], [.5, 'rgba(255,255,255,0)'], [1, 'rgba(46,196,214,.06)']]);
+  g.fillRect(X, Y, CW, NY - Y); // the mirrored tint carries faintly into the card, as on the menu's glass
+  if (gold) { g.globalCompositeOperation = 'soft-light'; g.fillStyle = lin(X, Y, X + CW, Y + CH, [[0, 'rgba(255,255,255,0)'], [.42, 'rgba(255,248,220,.0)'], [.5, 'rgba(255,244,205,.55)'], [.58, 'rgba(255,248,220,0)'], [1, 'rgba(255,255,255,0)']]); g.fillRect(X, Y, CW, CH); g.globalCompositeOperation = 'source-over'; } // a foil sheen across the gold card
+  // header: the wordmark, exactly as on the menu
+  let fs = 60; g.font = `900 ${fs}px ${F}`; sp(-.5); const full = g.measureText('MIRROR DROP').width; if (full > 520) { fs = Math.floor(fs * 520 / full); g.font = `900 ${fs}px ${F}`; }
+  const mw = g.measureText('MIRROR ').width, dw = g.measureText('DROP').width, x0 = (W0 - mw - dw) / 2;
+  const word = (t, x, top, mid, low) => { g.save(); g.textAlign = 'left'; g.shadowColor = `rgba(${INK},.10)`; g.shadowBlur = 12; g.shadowOffsetY = 4; g.fillStyle = lin(0, 136 - fs * .78, 0, 136, [[0, top], [.55, mid], [1, low]]); g.fillText(t, x, 136); g.restore(); };
+  if (gold) { word('MIRROR', x0, '#f7d98a', '#e9b545', '#c48a1d'); word('DROP', x0 + mw, '#f7d98a', '#e9b545', '#c48a1d'); }
+  else { word('MIRROR', x0, '#ff8c9d', '#ff6b81', '#ec4f6a'); word('DROP', x0 + mw, '#5fd6e3', '#2ec4d6', '#1aa9bc'); }
+  sp(1.2); g.font = `500 17px ${F}`; g.fillStyle = `rgba(${INK},.42)`; g.fillText('two balls. one tap.', W0 / 2, 168); sp(0);
+  // the game strip: lanes, a pair of mirrored blocks falling, and the two balls joined by their dotted line
+  const PX = 78, PY = 196, PW = 564, PH = 130, NL = o.cols === 4 ? 4 : 6, lane = PW / NL; // the columns of the run that was played
+  g.save(); g.beginPath(); g.roundRect(PX, PY, PW, PH, 26); g.clip();
+  g.fillStyle = gold ? lin(PX, 0, PX + PW, 0, [[0, 'rgba(240,189,69,.10)'], [.5, `rgba(${INK},.025)`], [1, 'rgba(240,189,69,.10)']]) : lin(PX, 0, PX + PW, 0, [[0, 'rgba(255,107,129,.09)'], [.5, `rgba(${INK},.025)`], [1, 'rgba(46,196,214,.09)']]); g.fillRect(PX, PY, PW, PH);
+  for (let i = 0; i < NL; i++) { g.fillStyle = `rgba(${INK},.07)`; g.fillRect(PX + lane * (i + .5) - .5, PY, 1, PH); }
+  g.fillStyle = `rgba(${INK},.11)`; g.fillRect(W0 / 2 - .5, PY, 1, PH);
+  const block = (x, y, w, h) => { const r = 9; g.fillStyle = `rgba(${INK},.13)`; g.beginPath(); g.roundRect(x - w / 2 + 2, y - h / 2 + 5, w - 4, h, r); g.fill();
+    g.fillStyle = lin(0, y - h / 2, 0, y + h / 2, [[0, '#41445f'], [1, '#25273b']]); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.roundRect(x - w / 2 + 5, y - h / 2 + 2.5, w - 10, 2.5, 1.5); g.fill();
+    g.fillStyle = lin(0, y - 3, 0, y + 3, [[0, '#ffc867'], [1, '#f08f1c']]); g.beginPath(); g.roundRect(x - w * .29, y - 3, w * .58, 6, 3); g.fill(); };
+  const bw = Math.min(lane * .74, 70); (NL === 4 ? [[0, 232]] : [[0, 240], [1, 214]]).forEach(([i, y]) => { block(PX + lane * (i + .5), y, bw, 26); block(PX + lane * (NL - 1 - i + .5), y, bw, 26); }); // a mirrored pair falling in each outer lane
+  g.restore();
+  const by = 290, bxL = PX + lane * (NL / 2 - .5), bxR = PX + lane * (NL / 2 + .5), br = 21;
+  g.save(); g.strokeStyle = `rgba(${INK},.22)`; g.lineWidth = 2; g.setLineDash([2, 6]); g.lineCap = 'round'; g.beginPath(); g.moveTo(bxL + br + 6, by); g.lineTo(bxR - br - 6, by); g.stroke(); g.restore();
+  const keep = ctx; ctx = g; try { drawBall(bxL, by, br, gold ? GOLDP : PAL[0], -1, 1, 1, .45); drawBall(bxR, by, br, gold ? GOLDP : PAL[1], 1, 1, 1, .45); } finally { ctx = keep; } // the game's own balls
+  // the label
+  const lab = o.label || 'SCORE', hot = lab !== 'SCORE'; g.font = `800 16px ${F}`; sp(3.2); const lw = g.measureText(lab).width + 3.2 + 34, ly = 378;
+  g.fillStyle = hot ? (gold ? 'rgba(217,160,40,.16)' : 'rgba(240,169,59,.14)') : `rgba(${INK},.06)`; g.beginPath(); g.roundRect(W0 / 2 - lw / 2, ly - 22, lw, 33, 16.5); g.fill();
+  g.fillStyle = hot ? (gold ? '#b47c14' : '#e3962a') : `rgba(${INK},.5)`; g.fillText(lab, W0 / 2 + 1.6, ly); sp(0);
+  // the score, with its reflection below
+  const txt = Number(o.score || 0).toLocaleString(); let ss = 178; g.font = `900 ${ss}px ${F}`; sp(-4); let tw = g.measureText(txt).width; if (tw > 540) { ss = Math.floor(ss * 540 / tw); g.font = `900 ${ss}px ${F}`; } sp(-ss * .022);
+  const B = 548, ink = gold ? lin(0, B - ss * .74, 0, B, [[0, '#f3cf6b'], [.5, '#d9a43a'], [1, '#9c650c']]) : lin(0, B - ss * .74, 0, B, [[0, '#3a3d5c'], [1, '#22243a']]);
+  g.save(); g.translate(0, 2 * B + 6); g.scale(1, -1); g.fillStyle = lin(0, B, 0, B - ss * .34, [[0, gold ? 'rgba(201,140,28,.20)' : `rgba(${INK},.13)`], [1, gold ? 'rgba(201,140,28,0)' : `rgba(${INK},0)`]]); g.fillText(txt, W0 / 2, B); g.restore();
+  g.save(); g.shadowColor = gold ? 'rgba(156,101,12,.22)' : `rgba(${INK},.16)`; g.shadowBlur = 22; g.shadowOffsetY = 10; g.fillStyle = ink; g.fillText(txt, W0 / 2, B); g.restore(); sp(0);
+  // the mode, as the menu's chips
+  g.font = `700 17px ${F}`; const chips = (o.chips || []).map(([t, on]) => ({ t, on, w: g.measureText(t).width + 34 })), gap = 10;
+  let cx = W0 / 2 - (chips.reduce((s, k) => s + k.w, 0) + gap * (chips.length - 1)) / 2; const cy = 616, ch = 38;
+  for (const k of chips) {
+    if (k.on) { g.save(); g.shadowColor = gold ? 'rgba(220,162,50,.35)' : o.daily ? 'rgba(80,140,245,.30)' : 'rgba(24,179,198,.30)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
+      g.fillStyle = gold ? lin(0, cy, 0, cy + ch, [[0, '#fff2c6'], [.45, '#f5d06e'], [1, '#dca232']]) : o.daily ? lin(0, cy, 0, cy + ch, [[0, '#6fb0ff'], [1, '#3f7ef0']]) : lin(0, cy, 0, cy + ch, [[0, '#36cbdc'], [1, '#16aec1']]);
+      g.beginPath(); g.roundRect(cx, cy, k.w, ch, ch / 2); g.fill(); g.restore(); g.fillStyle = gold ? '#7d520a' : '#fff'; }
+    else { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(cx, cy, k.w, ch, ch / 2); g.fill(); g.strokeStyle = `rgba(${INK},.12)`; g.lineWidth = 1.2; g.stroke(); g.fillStyle = `rgba(${INK},.78)`; }
+    g.fillText(k.t, cx + k.w / 2, cy + 25); cx += k.w + gap; }
+  // who and when
+  const meta = [o.combo ? `Best combo ×${o.combo}` : '', o.name || '', o.date || ''].filter(Boolean); g.font = `600 15.5px ${F}`;
+  const sep = '   ·   ', badge = gold && o.badge ? '✦ Supporter' : '', mtxt = meta.join(sep), mw2 = g.measureText(mtxt).width, bw2 = badge ? g.measureText(sep + badge).width : 0;
+  g.textAlign = 'left'; g.fillStyle = `rgba(${INK},.46)`; g.fillText(mtxt, W0 / 2 - (mw2 + bw2) / 2, 680); if (badge) { g.fillStyle = '#c48a1d'; g.fillText(sep + badge, W0 / 2 - (mw2 + bw2) / 2 + mw2, 680); } g.textAlign = 'center';
+  // the tear line
+  g.save(); g.strokeStyle = `rgba(${INK},.14)`; g.lineWidth = 1.5; g.setLineDash([6, 7]); g.beginPath(); g.moveTo(X + NR + 14, NY); g.lineTo(X + CW - NR - 14, NY); g.stroke(); g.restore();
+  // the stub: the challenge, and the way to the game
+  const link = o.link || '', M = link ? QR.encode(link) : null;
+  if (M) {
+    const qs = 100, qx = X + CW - 44 - qs, qy = NY + 26, n = M.length, cell = (qs - 14) / n;
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(qx, qy, qs, qs, 16); g.fill(); g.strokeStyle = `rgba(${INK},.12)`; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = gold ? '#5c3d08' : '#2b2d42'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (M[y][x]) g.fillRect(qx + 7 + x * cell, qy + 7 + y * cell, cell + .02, cell + .02); // a hair of overlap: no seams between modules
+    g.font = `800 9.5px ${F}`; sp(2); g.fillStyle = `rgba(${INK},.42)`; g.fillText('SCAN TO PLAY', qx + qs / 2 + 1, qy + qs + 17); sp(0);
+    g.textAlign = 'left'; const tx = X + 44;
+    g.font = `800 31px ${F}`; sp(-.4); g.fillStyle = '#2b2d42'; g.fillText('Can you beat it?', tx, NY + 62); sp(0);
+    g.font = `500 16.5px ${F}`; g.fillStyle = `rgba(${INK},.56)`; g.fillText('Get Mirror Drop on the App Store', tx, NY + 92);
+    g.font = `700 15px ${F}`; g.fillStyle = gold ? '#b47c14' : '#14a3b6'; let shown = link.replace(/^https:\/\//, ''); while (g.measureText(shown).width > qx - tx - 18 && shown.length > 12) shown = shown.slice(0, -2); if (shown !== link.replace(/^https:\/\//, '')) shown += '…'; g.fillText(shown, tx, NY + 120);
+    g.textAlign = 'center';
+  } else {
+    g.font = `800 34px ${F}`; sp(-.4); g.fillStyle = '#2b2d42'; g.fillText('Can you beat it?', W0 / 2, NY + 72); sp(0);
+    g.font = `500 17px ${F}`; g.fillStyle = `rgba(${INK},.56)`; g.fillText('Find Mirror Drop on the App Store', W0 / 2, NY + 106);
+  }
+  g.restore();
+  // the border: a hairline running pink to cyan (gold for Supporters), and a bright inner edge
+  g.save(); ticket(); g.lineWidth = 2.4; g.strokeStyle = gold ? lin(X, Y, X + CW, Y + CH, [[0, '#f6d77e'], [.5, '#d9a43a'], [1, '#f6d77e']]) : lin(X, 0, X + CW, 0, [[0, 'rgba(255,140,157,.75)'], [.5, `rgba(${INK},.10)`], [1, 'rgba(95,214,227,.75)']]); g.stroke(); g.restore();
+  return c.toDataURL('image/jpeg', o.quality || .95); }
+// the Supporter showcase in the unlock sheet shows a small gold card
+function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, label: 'PERSONAL BEST', chips: [['Normal', 1], ['Hard', 0], ['6 columns', 0]], gold: true, badge: true, name: shownName(), scale: .5, quality: .9,
+  date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) }); }
+// sharing: the card, a line of text and the App Store link, through the iPhone's share sheet
+async function shareScore(run, fromEl) { const best = bestNow(), sc = run || best; if (!sc || shareBusy) return; shareBusy = true; haptic('selection');
+  if (fromEl) fromEl.setAttribute('aria-busy', 'true');
+  try {
+    if (IS_NATIVE && !storeLink) { try { const r = await capCall('App', 'storeLink'); if (r && /^https:\/\/apps\.apple\.com\//.test(r.url || '')) storeLink = r.url; } catch (e) {} }
+    const info = cardInfo(sc, !!run), img = scoreCard({ ...info, link: storeLink }), what = info.daily ? "today's Daily Challenge" : `${info.chips[1][0]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
+    const lead = { 'NEW BEST': 'New best:', 'PERSONAL BEST': 'My best:' }[info.label] || 'I scored';
+    const text = info.daily ? `${lead} ${sc.toLocaleString()} on today's Daily Challenge in Mirror Drop. Can you beat it?` : `${lead} ${sc.toLocaleString()} in Mirror Drop (${what}). Can you beat it?`, title = `Mirror Drop · ${sc.toLocaleString()}`;
+    if (IS_NATIVE) { const r0 = fromEl && fromEl.getBoundingClientRect(), rect = r0 ? { x: r0.x, y: r0.y, w: r0.width, h: r0.height } : null;
+      const r = await capCall('App', 'share', { image: img, text, url: storeLink, title, rect }); if (r && r.completed) haptic('success'); return; }
+    const full = storeLink ? text + ' ' + storeLink : text;
+    try { const file = new File([await (await fetch(img)).blob()], 'mirror-drop-score.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: full, title }); return; }
+      if (navigator.share) { await navigator.share({ text: full, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(full); shareNote = 'Copied ✓'; } catch (e) { shareNote = 'Sharing isn\'t available here'; }
+    if (pSheet.classList.contains('on')) renderSheet(); setTimeout(() => { shareNote = ''; if (pSheet.classList.contains('on')) renderSheet(); }, 2000);
+  } catch (e) { /* a share that fails simply doesn't open; the game carries on */ }
+  finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
 srows.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, i = +b.dataset.i;
   if (a === 'guide') { guideOpen = !guideOpen; b.closest('.guide').classList.toggle('open', guideOpen); b.setAttribute('aria-expanded', guideOpen); haptic('selection'); }
@@ -4613,7 +4757,7 @@ srows.addEventListener('click', e => {
   else if (a === 'photo') photoIn.click();
   else if (a === 'gcpic') { prof.photo = ''; prof.useGc = true; saveBests(); syncPfp(); renderSheet(); }
   else if (a === 'signin') gcSignIn(true);
-  else if (a === 'share') shareScore();
+  else if (a === 'share') shareScore(0, b);
   else if (a === 'unlock') { closeSheet(); setTimeout(() => openUnlock(), 300); }
   else if (a === 'icon') setIcon(b.dataset.v);
   else if (a === 'world') capCall('GameCenter', 'showLeaderboard', { leaderboardId: lbId(lbSect === null ? bucket() : lbSect) }).catch(() => {});

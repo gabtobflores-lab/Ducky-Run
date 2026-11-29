@@ -34,6 +34,9 @@ The one-time packs are created by the repository's IAP workflow from `appstore/p
 curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/upload-app.sh | bash
 ```
 
+It also writes your app's App Store link into the share card (so the card's link and QR code work) and adds the
+Photos permission sentence that **Save Image** in the share sheet needs.
+
 ## 4. Fill in the App Store page (text, links, age rating, the 10 new screenshots)
 
 ```
@@ -47,6 +50,11 @@ curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/d
 ```
 
 ## 6. Submit for review
+
+Before this step, every purchase must be **Ready to Submit** in App Store Connect (price, display name, description
+and review screenshot): the packs, the five continue packs and VIP. The script puts the newest build on 1.0 and sends
+the app, the packs, the continues and VIP to review together (Apple only reviews first purchases alongside an app
+version). If anything isn't ready, it stops, lists it, and submits nothing.
 
 ```
 curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/submit-app.sh | bash

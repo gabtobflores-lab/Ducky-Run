@@ -28,16 +28,16 @@ jobs:
           cd tests/store && xcodegen generate
       - name: Compile with a brand-new Xcode project's settings
         run: |
-          cd tests/store
+          cd tests/store; code=0
           xcodebuild -project StoreTest.xcodeproj -target MirrorDrop -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
             SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor SWIFT_APPROACHABLE_CONCURRENCY=YES SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY=YES \
-            build > newproj.log 2>&1; code=$?
+            build > newproj.log 2>&1 || code=$?
           grep -E "error:|warning: .*MirrorDropApp|BUILD" newproj.log | sort -u | head -60; exit $code
       - name: Buy everything in the simulator
         run: |
           DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']]; c.sort(key=lambda t:t[0]); print(c[-1][1]['udid']); print(c[-1][0], c[-1][1]['name'], file=sys.stderr)")
           cd tests/store
-          xcodebuild test -project StoreTest.xcodeproj -scheme StoreTest -destination "id=$DEV" CODE_SIGNING_ALLOWED=NO > test.log 2>&1; code=$?
+          code=0; xcodebuild test -project StoreTest.xcodeproj -scheme StoreTest -destination "id=$DEV" CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || code=$?
           grep -E "Test Case .*(passed|failed)|error:|XCTAssert|restore answered|Executed|TEST (SUCCEEDED|FAILED)" test.log | head -200
-          [ $code -eq 0 ] || tail -80 test.log
+          [ $code -eq 0 ] || { grep -E "error|failed|Failing|Testing failed" test.log | sort -u | head -60; tail -60 test.log; }
           exit $code

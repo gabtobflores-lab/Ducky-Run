@@ -14,7 +14,8 @@ the VIP screen shows the planned price ($3.99 / month) and the button can't comp
      (the $3.99 in `VIP_PRICE` in `mirror.html` is only shown before that).
    - Display name: Mirror Drop VIP
    - Description: Free weekly continues, advanced tips and rare event previews.
-3. Add the review screenshot (the VIP screen) and submit it with the next app version.
+3. Add the review screenshot (the VIP screen). `submit-app.sh` sends VIP to review together with the app version
+   (Apple only reviews a first subscription alongside a version); it stops if VIP isn't Ready to Submit yet.
 
 `appstore/products.json` and the IAP setup workflow only handle the one-time packs, so VIP is created by hand.
 
