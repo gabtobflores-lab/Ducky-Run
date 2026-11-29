@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="dbc2099">
+<meta name="build" content="2da059b">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -228,6 +228,7 @@
   #vpbody{display:flex;flex-direction:column;gap:14px}.vpcta b{font-size:17px;font-weight:900;letter-spacing:.04em}.vpcta small{font-size:13px;font-weight:700;letter-spacing:.01em;opacity:.7}
   .vpcan{margin-top:-6px;text-align:center;font-size:12.5px;font-weight:700;opacity:.7}
   .spin{display:inline-block;width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(42,31,143,.25);border-top-color:#2a1f8f;animation:spin .8s linear infinite;margin:6px}@keyframes spin{to{transform:rotate(360deg)}}
+  .fsh.pol{z-index:42}.polb{display:flex;flex-direction:column;gap:6px;padding:4px 4px 12px;color:var(--ink-2);font-size:15px;line-height:1.5}.polb h2{margin:14px 0 0;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.01em}.polb p{margin:0}.polb .poltag{font-size:13px;color:var(--ink-3)}.polk{background:rgba(255,255,255,.7);border-radius:16px;padding:4px 16px 14px;box-shadow:0 0 0 1px rgba(43,45,66,.06)}.polb a{color:#14a3b6;font-weight:700;text-decoration:none}
   .fsh.vip .fx{background:rgba(255,255,255,.12)} .fsh.vip .fx svg{stroke:#fff}
   .vphero{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:10px 0 4px}
   .vpmark{width:74px;height:74px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(150deg,#8fe3ff,#6f5bff 55%,#3b2bb8);box-shadow:0 12px 34px rgba(111,91,255,.55),inset 0 1px 0 rgba(255,255,255,.5)}
@@ -695,6 +696,9 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
 <div id="cshop" class="fsh" role="dialog" aria-modal="true" aria-labelledby="cstitle" aria-hidden="true"><div class="fin">
   <div class="fhd"><button class="fx" id="csclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="cstitle">Continues</b><span></span></div>
   <div id="csbody"></div></div></div>
+<div id="policy" class="fsh pol" role="dialog" aria-modal="true" aria-labelledby="poltitle" aria-hidden="true"><div class="fin">
+  <div class="fhd"><button class="fx" id="polclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="poltitle">Privacy Policy</b><span></span></div>
+  <div class="polb"><p class="poltag">Effective November 29, 2026</p><div class="polk"> <h2>The short version</h2> <p>Mirror Drop doesn't collect, store or sell any personal information. There are no ads, no analytics and no tracking.</p> </div> <h2>What stays on your iPhone</h2> <p>Your best scores, settings, Mirror Shards, continues, profile name, colour and any profile photo you choose are saved on your device. They are never sent to us. A photo you pick is cropped on the device and never leaves it.</p> <p>So that your progress survives reinstalling the game, a copy is also kept in your iPhone's Keychain. If you use iCloud Keychain, Apple keeps that copy end-to-end encrypted and in sync on your other devices. We never receive it.</p> <h2>Game Center</h2> <p>If you're signed in to Game Center, your scores are sent to Apple's Game Center leaderboards, and the game shows your Game Center name and picture. This is handled by Apple under <a href="#" data-link="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</a>. We don't receive or keep this information.</p> <h2>Purchases</h2> <p>Packs, continues and the optional Mirror Drop VIP subscription are bought through the App Store. Apple handles all payment details; we never see your name, payment method or Apple ID. The game only learns what you own, so it can unlock it. You can manage or cancel VIP any time in your Apple Account settings.</p> <h2>The App Store link</h2> <p>To put a link to the game in the messages you share, the app may ask Apple's public App Store lookup service for the game's own page. That request contains only the game's identifier, nothing about you.</p> <h2>Sharing</h2> <p>When you share a score, the iPhone's share sheet sends the picture and text only where you choose. Nothing is sent automatically.</p> <h2>Children</h2> <p>Mirror Drop is suitable for all ages and collects no personal information from anyone, including children.</p> <h2>Changes and contact</h2> <p>If this policy changes, this page will be updated with a new date. Questions: gabtobflores@gmail.com.</p></div></div></div>
 <div id="vipsh" class="fsh vip" role="dialog" aria-modal="true" aria-labelledby="vptitle" aria-hidden="true"><div class="fin">
   <div class="fhd"><button class="fx" id="vpclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b></b><span></span></div>
   <div id="vpbody"></div></div></div>
@@ -720,7 +724,7 @@ document.documentElement.style.setProperty('--gaps', [1, 2, 3, 4, 5].map(k => `l
 // per = ball positions per side (2 or 3). Columns N = per * 2; the two balls always mirror each other.
 // saved progress lives on the device, so it needs no internet. In the App Store app it is also mirrored into iOS's own app storage,
 // which survives the low-storage clean-ups that can empty a web view's storage, and is restored from there if that ever happens.
-const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3'];
+const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3', 'mirrorWallet', 'mirrorEnt', 'mirrorFreeHard']; // backed up by the app (Keychain), so they survive deleting the game
 // native calls go straight through Capacitor's bridge (this single-file game has no JavaScript bundle, so Capacitor.Plugins is never filled in)
 const IS_NATIVE = (() => { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.nativePromise); } catch (e) { return false; } })();
 const capCall = (plugin, method, opts = {}) => { try { return Promise.resolve(window.Capacitor.nativePromise(plugin, method, opts)); } catch (e) { return Promise.reject(e); } };
@@ -867,6 +871,8 @@ for (const k in board) board[k] = Array.isArray(board[k]) ? board[k].filter(x =>
 if (migrated) { for (const k in bests) if (bests[k] > 0 && !(board[k] && board[k].length)) board[k] = [{ s: bests[k], d: Date.now() }]; } // scores from before start the board
 const gc = { ok: false, alias: '', photo: '', busy: false, err: '' }; // Game Center, this session
 const shownName = () => gc.ok ? gc.alias : prof.name;
+// the developer's own Game Center account: every pack, Supporter and VIP, free, on any iPhone where it signs in
+const OWNER_ALIASES = ['anich5015'], isOwner = () => gc.ok && OWNER_ALIASES.includes(String(gc.alias || '').trim().toLowerCase());
 let lastRank = 0;
 function saveBests() { prof.bests = bests; saveKey('mirrorProfile', JSON.stringify(prof)); saveKey('mirrorBests', JSON.stringify(bests)); }
 if (migrated) { saveBests(); saveKey('mirrorBoard', JSON.stringify(board)); }
@@ -1268,7 +1274,7 @@ function showOver() {
   finalizeRun();
   $('#over .logo').innerHTML = won ? '<span class="c">COMPLETE</span>' : crash.ball[0] && crash.ball[0].abd ? '<span class="p">TAKEN</span>' : '<span class="p">CRASH</span>';
   $('#onew').textContent = newBest ? 'NEW BEST' : ''; $('#ocombo').textContent = fx.maxCombo > 1 ? `best combo ×${fx.maxCombo}${fx.maxCombo > (prof.comboPrev || 0) && prof.comboPrev ? ' · new record' : ''}` : '';
-  syncDiffUI(); $('#oshare').classList.toggle('hide', !score); $('#oearn').innerHTML = runNote; syncCont(); show('#over', true);
+  syncDiffUI(); $('#oshare').classList.remove('hide'); /* sharing is offered after every run */ $('#oearn').innerHTML = runNote; syncCont(); show('#over', true);
   $('#onote').textContent = freeHardRun ? 'That was today\'s free Hard run. Unlock Hard to play it any time.' : '';
   if (freeHardRun) setTimeout(() => { if (state === 'dead') openUnlock(3, { title: 'Liked Hard?', sub: 'Play it any time with Pro or Max. Pay once, keep it forever. No ads, no subscription.' }); }, 1500); // the offer appears only at moments like this
   else if (newBest && mode === 'normal' && bucket() === 2 && ent < 3) { let shown = false; try { shown = localStorage.mirrorNudged === '1'; } catch (e) {}
@@ -4548,6 +4554,7 @@ photoIn.addEventListener('change', () => { const f = photoIn.files && photoIn.fi
   im.onerror = () => URL.revokeObjectURL(url); im.src = url; });
 function gcApply(r) { // the Game Center player as the app reports it: at launch, after the sign-in sheet, or when the player signs in from Settings
   const was = gc.ok; gc.ok = !!(r && r.authenticated); gc.alias = gc.ok ? String(r.alias || r.displayName || 'Player') : '';
+  if (isOwner()) { setEnt(4, false); setVip(true); } else if (was && !gc.ok && IS_NATIVE) refreshVip(); // the owner's account unlocks everything; signing out returns to what the App Store says
   if (gc.ok) { gc.err = ''; if (!was) { flushGc(); capCall('GameCenter', 'photo').then(p => { gc.photo = p && p.dataUrl || ''; syncPfp(); if (pSheet.classList.contains('on')) renderSheet(); }).catch(() => {}); } }
   syncPfp(); if (pSheet.classList.contains('on')) renderSheet(); }
 window.onGameCenter = gcApply; // the app calls this whenever Game Center signs the player in or out
@@ -4574,7 +4581,7 @@ function cardInfo(sc, isRun) {
   const head = daily ? 'DAILY CHALLENGE' : mode === 'infinite' ? `INFINITE · ${diff}` : mode === 'zen' ? 'ZEN' : diff;
   const tiles = [], st = daily ? dailyStreak() : 0;
   if (isRun) {
-    tiles.push([`×${Math.max(1, fx.maxCombo)}`, 'COMBO']);
+    if (fx.maxCombo > 1) tiles.push([`×${fx.maxCombo}`, 'COMBO']);
     if (runEarned > 0) tiles.push([`+${runEarned.toLocaleString()}`, 'MIRROR SHARDS']);
     if (hot && runPrevBest > 0 && runPrevBest < sc) tiles.push([runPrevBest.toLocaleString(), 'PREVIOUS BEST']); else if (!hot && best > sc) tiles.push([best.toLocaleString(), 'PERSONAL BEST']);
     if (st > 0) tiles.push([String(st), st === 1 ? 'DAY STREAK' : 'DAY STREAK']);
@@ -4586,7 +4593,7 @@ function cardInfo(sc, isRun) {
   if (tiles.length < 4 && prof.combo > 1 && isRun && prof.combo > fx.maxCombo) tiles.push([`×${prof.combo}`, 'BEST COMBO EVER']);
   for (const f of [[NAMES[bucket()], 'DIFFICULTY'], [String(N), 'COLUMNS']]) if (tiles.length % 2 || tiles.length < 2) tiles.push(f); // always a full grid: two or four tiles
   const dayL = new Date(daily && dailyFor ? dailyFor + 'T12:00' : Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  return { score: sc, cols: N, head, colsLine: daily ? `${N} columns  ·  ${dayL}` : `${N} columns`, hot, tiles: tiles.slice(0, 4), daily, name: gc.ok ? gc.alias : prof.name, verified: gc.ok,
+  return { score: sc, cols: N, head, mark: isRun ? 'NEW BEST' : 'PERSONAL BEST', colsLine: daily ? `${N} columns  ·  ${dayL}` : `${N} columns`, hot, tiles: tiles.slice(0, 4), daily, name: gc.ok ? gc.alias : prof.name, verified: gc.ok,
     gold: ent >= 4 && prof.sup.cards, badge: ent >= 4 && prof.sup.badge }; }
 // The card: a full-screen 9:16 picture (the shape of an Instagram or Snapchat story), drawn from a 360 x 640 design at any
 // scale (4x for sharing: 1440 x 2560). On a red-to-blue backdrop with light glowing in the corners: a glass panel holding the
@@ -4647,13 +4654,13 @@ function scoreCard(o) {
   tick(pxx + 14, pyy + 13, 8, '#fff', gold ? '#c48a1d' : '#2b2d42');
   g.fillStyle = '#fff'; g.fillText(pl, pxx + 28, pyy + 16.8); sp(0);
   // the score, bottom left of the panel
-  const txt = Number(o.score || 0).toLocaleString(), L = PX + 22; g.font = `800 11.5px ${F}`; sp(2.4); const uw = Math.max(g.measureText('POINTS').width, o.hot ? g.measureText('NEW BEST').width + 14 : 0) + 10;
+  const txt = Number(o.score || 0).toLocaleString(), L = PX + 22; g.font = `800 11.5px ${F}`; sp(2.4); const mark = o.mark || 'NEW BEST', uw = Math.max(g.measureText('POINTS').width, o.hot ? g.measureText(mark).width + 14 : 0) + 10;
   sp(-2.5); const ss = fit(txt, 900, 92, PW - 44 - uw, 50); sp(-ss * .03); const nw = g.measureText(txt).width, B = PY + PH - 70;
   g.save(); g.shadowColor = gold ? 'rgba(156,101,12,.25)' : `rgba(${INK},.16)`; g.shadowBlur = 14; g.shadowOffsetY = 6;
   g.fillStyle = gold ? lin(0, B - ss * .74, 0, B, [[0, '#f3cf6b'], [.5, '#d9a43a'], [1, '#9c650c']]) : lin(0, B - ss * .74, 0, B, [[0, '#3a3d5c'], [1, '#202236']]); g.fillText(txt, L - ss * .04, B); g.restore();
   const ux = L - ss * .04 + nw + 10; g.font = `800 11.5px ${F}`; sp(2.4); g.fillStyle = `rgba(${INK},.5)`; g.fillText('POINTS', ux, B - 3);
   if (o.hot) { const col = gold ? '#c48a1d' : '#e3962a'; g.fillStyle = col; g.save(); g.translate(ux + 5, B - 24.5); g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 2.2 : 5.2; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore();
-    g.fillText('NEW BEST', ux + 14, B - 21); }
+    g.fillText(mark, ux + 14, B - 21); }
   sp(0);
   // who played: their Game Center username with a verified check (the app's own name when not signed in), then the columns
   const who = o.name || 'Player'; let fz = 14; const lw = () => { g.font = `500 ${fz}px ${F}`; let w = g.measureText('Played by ').width; g.font = `700 ${fz}px ${F}`; return w + g.measureText(who).width + (o.verified ? fz * 1.5 : 0); };
@@ -4685,12 +4692,13 @@ function scoreCard(o) {
 // the Supporter showcase in the unlock sheet shows a small gold card
 function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, head: 'HARD', hot: true, verified: true, tiles: [['×9', 'COMBO'], ['+85', 'MIRROR SHARDS']], gold: true, name: shownName(), scale: .6, quality: .9 }); }
 // sharing: the card, a line of text and the App Store link, through the iPhone's share sheet
-async function shareScore(run, fromEl) { const best = bestNow(), sc = run || best; if (!sc || shareBusy) return; shareBusy = true; haptic('selection');
+async function shareScore(run, fromEl) { // run: the score just played (null from the profile, which shares the best)
+  const best = bestNow(), asRun = run != null && (run > 0 || !best), sc = asRun ? run : best; if (sc == null || shareBusy) return; shareBusy = true; haptic('selection'); /* a run of zero shares the best instead, when there is one */
   if (fromEl) fromEl.setAttribute('aria-busy', 'true');
   try {
     if (IS_NATIVE && !storeLink) { try { const r = await capCall('App', 'storeLink'); if (r && /^https:\/\/apps\.apple\.com\//.test(r.url || '')) storeLink = r.url; } catch (e) {} }
-    const info = cardInfo(sc, !!run), img = scoreCard(info), what = `${NAMES[bucket()]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
-    const lead = !run ? 'My best:' : info.hot ? 'New best:' : 'I scored';
+    const info = cardInfo(sc, asRun), img = scoreCard(info), what = `${NAMES[bucket()]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
+    const lead = !asRun ? 'My best:' : info.hot ? 'New best:' : 'I scored';
     const text = info.daily ? `${lead} ${sc.toLocaleString()} on today's Daily Challenge in Mirror Drop. Can you beat it?` : `${lead} ${sc.toLocaleString()} in Mirror Drop (${what}). Can you beat it?`, title = `Mirror Drop · ${sc.toLocaleString()}`;
     if (IS_NATIVE) { const r0 = fromEl && fromEl.getBoundingClientRect(), rect = r0 ? { x: r0.x, y: r0.y, w: r0.width, h: r0.height } : null;
       const r = await capCall('App', 'share', { image: img, text, url: storeLink, title, rect }); if (r && r.completed) haptic('success'); return; }
@@ -4720,7 +4728,7 @@ srows.addEventListener('click', e => {
   else if (a === 'photo') photoIn.click();
   else if (a === 'gcpic') { prof.photo = ''; prof.useGc = true; saveBests(); syncPfp(); renderSheet(); }
   else if (a === 'signin') gcSignIn(true);
-  else if (a === 'share') shareScore(0, b);
+  else if (a === 'share') shareScore(null, b);
   else if (a === 'unlock') { closeSheet(); setTimeout(() => openUnlock(), 300); }
   else if (a === 'icon') setIcon(b.dataset.v);
   else if (a === 'world') capCall('GameCenter', 'showLeaderboard', { leaderboardId: lbId(lbSect === null ? bucket() : lbSect) }).catch(() => {});
@@ -4898,7 +4906,7 @@ function renderVip() {
     + `<div class="vpfine">${vipPrice()}, auto-renews every ${vipP().period || 'period'} until cancelled. Payment is charged to your Apple Account; it renews unless cancelled at least 24 hours before the end of the period. Manage or cancel any time in Settings → your name → Subscriptions. VIP is separate from Supporter and the packs, which stay yours forever.<br><button type="button" data-vp="terms">Terms of Use</button> · <button type="button" data-vp="privacy">Privacy Policy</button></div>`;
   vpbody.innerHTML = h; }
 function openVip() { vpMsg = ''; if (IS_NATIVE) loadPrices(); renderVip(); openFsh(vipsh); }
-function setVip(v, until, renews) { if (MD_TEST) { v = MD_TEST === 'all'; until = v ? Date.now() + 30 * 864e5 : 0; renews = v; } const was = vip; vip = !!v; vipUntil = +until || 0; vipRenews = !!renews; vipWeek();
+function setVip(v, until, renews) { if (MD_TEST) { v = MD_TEST === 'all'; until = v ? Date.now() + 30 * 864e5 : 0; renews = v; } else if (isOwner()) { v = true; until = 0; renews = false; } /* the owner's account is always VIP */ const was = vip; vip = !!v; vipUntil = +until || 0; vipRenews = !!renews; vipWeek();
   if (cshop.classList.contains('on')) renderShop(); if (vipsh.classList.contains('on')) renderVip(); if (pSheet.classList.contains('on')) renderSheet(); return !was && vip; }
 vpbody.addEventListener('click', e => { const b = e.target.closest('[data-vp]'); if (!b || b.disabled) return; const k = b.dataset.vp; haptic('selection');
   if (k === 'buy' && !IS_NATIVE) { vpMsg = 'Subscriptions open in the Mirror Drop app on iPhone.'; renderVip(); }
@@ -4909,9 +4917,13 @@ vpbody.addEventListener('click', e => { const b = e.target.closest('[data-vp]');
     restorePurchases(m => { vpMsg = m === 'busy' ? '' : ['restored', 'owned', 'none'].includes(m) ? (vip ? 'VIP restored.' : 'No active VIP subscription found for this Apple Account.') : m; renderVip(); }); }
   else if (k === 'manage') capCall('Store', 'manage').catch(() => {});
   else if (k === 'terms') openLink('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/');
-  else if (k === 'privacy') openLink('https://gabtobflores-lab.github.io/Ducky-Run/privacy.html'); });
+  else if (k === 'privacy') openPolicy(); });
 function openLink(u) { if (IS_NATIVE) capCall('App', 'open', { url: u }).catch(() => {}); else window.open(u, '_blank', 'noopener'); }
 $('#vpclose').onclick = () => closeFsh(vipsh);
+// the privacy policy, inside the game: it opens offline, over whatever screen asked for it
+const policy = $('#policy'); const openPolicy = () => openFsh(policy); $('#polclose').onclick = () => closeFsh(policy);
+policy.addEventListener('click', e => { const a = e.target.closest('[data-link]'); if (a) { e.preventDefault(); openLink(a.dataset.link); } });
+sheetDrag(policy, policy, '.fhd', () => closeFsh(policy)); COVERS.push(policy);
 function refreshVip() { if (IS_NATIVE) capCall('Store', 'entitlement').then(r => { if (r && 'tier' in r) setEnt(r.tier | 0); setVip(r && r.vip, r && r.vipUntil, r && r.vipRenews); }).catch(() => {}); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshVip(); }); // a renewal, a cancellation or an expiry shows up as soon as the game comes back
 setInterval(() => { if (vip && vipUntil && Date.now() > vipUntil) refreshVip(); }, 60000);
@@ -4972,7 +4984,7 @@ $('#urestore').onclick = () => { if (!IS_NATIVE) { $('#umsg').textContent = 'Pur
   restorePurchases(m => { rb.innerHTML = restLabel('Restore Purchases'); rb.toggleAttribute('aria-busy', restBusy);
     $('#umsg').textContent = m === 'busy' ? '' : ['restored', 'owned'].includes(m) && ent ? `Restored: ${TIER_NAMES[ent]}.` : ['restored', 'owned', 'none'].includes(m) ? 'No earlier purchases were found for this Apple Account.' : m;
     if (m !== 'busy') renderUnlock(); }); };
-function setEnt(n, celebrate) { n = Math.min(4, Math.max(0, n | 0)); if (MD_TEST) n = MD_TEST === 'all' ? 4 : 0; const up = n > ent; ent = n; saveKey('mirrorEnt', String(ent)); syncDiffUI(); syncPfp();
+function setEnt(n, celebrate) { n = Math.min(4, Math.max(0, n | 0)); if (MD_TEST) n = MD_TEST === 'all' ? 4 : 0; else if (isOwner()) n = 4; /* the owner's account owns everything */ const up = n > ent; ent = n; saveKey('mirrorEnt', String(ent)); syncDiffUI(); syncPfp();
   if (pSheet.classList.contains('on')) renderSheet(); if (unl.classList.contains('on')) renderUnlock();
   if (up && celebrate) setTimeout(() => thankYou(ent), 380); }
 // ---------- thank you: a calm, premium moment after buying, with confetti ----------
@@ -5036,7 +5048,8 @@ setTimeout(() => gcSignIn(false), 1200); // Apple asks games to sign in at launc
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state === 'menu') syncDiffUI(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && IS_NATIVE && !gc.ok) capCall('GameCenter', 'player').then(gcApply).catch(() => {}); }); // signed in from Settings meanwhile: picked up on return
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && resumeT <= 0) { pauseGame(true); }
-  if (document.hidden && (state === 'play' || state === 'paused') && score > bestNow()) { bests[bkey()] = score; bestBanked = true; saveBests(); } /* if iOS closes the app in the background, a new best is already safe */ if (!document.hidden && ac && ac.state !== 'running') ac.resume().catch(() => {}); }); // leaving the app pauses without the fog penalty
+  if (document.hidden && (state === 'play' || state === 'paused') && score > bestNow()) { bests[bkey()] = score; bestBanked = true; saveBests(); } /* if iOS closes the app in the background, a new best is already safe */
+  if (document.hidden && (state === 'play' || state === 'paused') && runShards > 0 && !previewEv) { wal.sh += runShards; runEarned += runShards; runShards = 0; saveWallet(); } /* and so are the shards caught so far (the combo bonus still pays at the end of the run) */ if (!document.hidden && ac && ac.state !== 'running') ac.resume().catch(() => {}); }); // leaving the app pauses without the fog penalty
 // the loading screen leaves as soon as the first frame is on screen; the moon picture finishes decoding in the background
 (() => { const boot = document.getElementById('boot'); if (!boot) return; const slow = setTimeout(() => boot.classList.add('slow'), 600);
   const dec = im => (im.decode ? im.decode() : Promise.resolve()).catch(() => {});

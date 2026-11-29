@@ -181,13 +181,19 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
 
         switch (plugin, method) {
 
-        // Saving: a backup of the scores and profile in the app's own storage
+        // Saving: a backup of the game's save (wallet, scores, profile) in the app's storage and in the Keychain.
+        // The Keychain survives deleting the app (and follows the player to a new iPhone with iCloud Keychain on),
+        // so continues, Mirror Shards and bests come back after a reinstall.
         case ("Preferences", "get"):
-            let key = "CapacitorStorage." + (opts["key"] as? String ?? "")
-            if let value = store.string(forKey: key) { return (["value": value], nil) }
+            let name = opts["key"] as? String ?? ""
+            if let value = store.string(forKey: "CapacitorStorage." + name) ?? SaveVault.read(name) { return (["value": value], nil) }
             return (["value": NSNull()], nil)
         case ("Preferences", "set"):
-            if let key = opts["key"] as? String { store.set(opts["value"] as? String, forKey: "CapacitorStorage." + key) }
+            if let name = opts["key"] as? String {
+                let value = opts["value"] as? String
+                store.set(value, forKey: "CapacitorStorage." + name)
+                SaveVault.write(name, value)
+            }
             return ([String: Any](), nil)
 
         // Game Center
@@ -428,6 +434,34 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     }
 }
 
+/// The Keychain copy of the save. Unlike the app's own storage it is kept when the app is deleted, and it syncs through
+/// iCloud Keychain when the player has that on. No capability or sign-in is needed.
+enum SaveVault {
+    private static let service = "mirrordrop.save"
+    private static func query(_ key: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key,
+         kSecAttrSynchronizable as String: kSecAttrSynchronizableAny]
+    }
+    static func read(_ key: String) -> String? {
+        var q = query(key)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+    static func write(_ key: String, _ value: String?) {
+        guard let value, let data = value.data(using: .utf8) else { SecItemDelete(query(key) as CFDictionary); return }
+        if SecItemUpdate(query(key) as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
+            var add = query(key)
+            add[kSecAttrSynchronizable as String] = true
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            add[kSecValueData as String] = data
+            SecItemAdd(add as CFDictionary, nil)
+        }
+    }
+}
+
 /// Asks the screen to run at its full ProMotion rate (120 Hz) while the app is open,
 /// for everything iOS lets run that fast (system animations, scrolling, the game's sliding and fading menus).
 @MainActor
@@ -517,9 +551,18 @@ final class Store {
     /// Continues sold for money: consumables, each adds that many continues. Prices are set in App Store Connect.
     static let continueIds: [String: Int] = ["mirrordrop.continues.1": 1, "mirrordrop.continues.2": 2, "mirrordrop.continues.5": 5, "mirrordrop.continues.10": 10, "mirrordrop.continues.20": 20]
     private static let pendingKey = "md.continues.pending", seenKey = "md.continues.seen"
-    /// continues paid for but not yet saved by the game; kept in the app's own storage so a crash or restart never loses them
-    var pendingContinues: Int { UserDefaults.standard.integer(forKey: Store.pendingKey) }
-    func ackContinues(_ n: Int) { UserDefaults.standard.set(max(0, pendingContinues - max(0, n)), forKey: Store.pendingKey) }
+    /// continues paid for but not yet saved by the game; kept in the app's storage and the Keychain, so a crash, a restart
+    /// or even deleting the app in between never loses them
+    var pendingContinues: Int {
+        if UserDefaults.standard.object(forKey: Store.pendingKey) != nil { return UserDefaults.standard.integer(forKey: Store.pendingKey) }
+        return Int(SaveVault.read(Store.pendingKey) ?? "") ?? 0
+    }
+    private func setPending(_ n: Int) { UserDefaults.standard.set(n, forKey: Store.pendingKey); SaveVault.write(Store.pendingKey, String(n)) }
+    func ackContinues(_ n: Int) { setPending(max(0, pendingContinues - max(0, n))) }
+    private var seenIds: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: Store.seenKey) ?? SaveVault.read(Store.seenKey)?.split(separator: ",").map(String.init) ?? []) }
+        set { let list = Array(newValue.suffix(500)); UserDefaults.standard.set(list, forKey: Store.seenKey); SaveVault.write(Store.seenKey, list.joined(separator: ",")) }
+    }
     /// a transaction that finished outside the purchase sheet: continues are credited, everything else simply finished
     func handle(_ transaction: StoreKit.Transaction) async {
         if Store.continueIds[transaction.productID] != nil { await credit(transaction) } else { await transaction.finish() }
@@ -529,12 +572,12 @@ final class Store {
     func credit(_ transaction: StoreKit.Transaction) async {
         guard let n = Store.continueIds[transaction.productID] else { await transaction.finish(); return }
         if transaction.revocationDate == nil {
-            var seen = Set(UserDefaults.standard.stringArray(forKey: Store.seenKey) ?? [])
+            var seen = seenIds
             let id = String(transaction.id)
             if !seen.contains(id) {
                 seen.insert(id)
-                UserDefaults.standard.set(Array(seen.suffix(500)), forKey: Store.seenKey)
-                UserDefaults.standard.set(pendingContinues + n, forKey: Store.pendingKey)
+                seenIds = seen
+                setPending(pendingContinues + n)
             }
         }
         await transaction.finish()

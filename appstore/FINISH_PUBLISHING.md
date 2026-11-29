@@ -60,6 +60,16 @@ version). If anything isn't ready, it stops, lists it, and submits nothing.
 curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/submit-app.sh | bash
 ```
 
+## 7. Check on the review any time
+
+```
+curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/status-app.sh | bash
+```
+
+It says in plain words where the app and each purchase are: waiting for review, in review, approved, live, or what Apple
+needs. Apple also emails you at every step, and the App Store Connect app on your iPhone shows the same status.
+Version 1.0 is set to go live automatically the moment it's approved.
+
 ## Things only you can do in App Store Connect
 
 - Accept the **Paid Apps agreement** and add bank and tax details (Business section).

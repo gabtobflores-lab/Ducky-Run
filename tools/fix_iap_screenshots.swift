@@ -97,6 +97,48 @@ if env["MODE"] == "appid" { // used by upload-app.sh: the app's Apple ID, for th
         exit(1)
     } catch { FileHandle.standardError.write(Data("\(error)\n".utf8)); exit(1) }
 }
+if env["MODE"] == "status" { // used by status-app.sh: where the app and its purchases are in App Review, in plain words
+    let plain: [String: String] = ["PREPARE_FOR_SUBMISSION": "not submitted yet", "READY_FOR_REVIEW": "ready, not submitted yet",
+        "WAITING_FOR_REVIEW": "submitted: waiting for Apple (usually within 24 to 48 hours)", "IN_REVIEW": "Apple is reviewing it right now",
+        "PENDING_DEVELOPER_RELEASE": "APPROVED: release it in App Store Connect (Distribution, Release This Version)",
+        "PENDING_APPLE_RELEASE": "APPROVED: Apple is releasing it", "PROCESSING_FOR_APP_STORE": "APPROVED: going live on the App Store",
+        "PROCESSING_FOR_DISTRIBUTION": "APPROVED: going live on the App Store",
+        "READY_FOR_SALE": "LIVE on the App Store", "READY_FOR_DISTRIBUTION": "LIVE on the App Store", "ACCEPTED": "APPROVED",
+        "REJECTED": "REJECTED: read Apple's message in App Store Connect, App Review", "METADATA_REJECTED": "REJECTED (page details only): read Apple's message in App Store Connect",
+        "DEVELOPER_REJECTED": "pulled back by you: run the submit step again", "INVALID_BINARY": "the build was refused: upload a new one",
+        "UNRESOLVED_ISSUES": "Apple sent a message to answer: App Store Connect, App Review", "COMPLETE": "review finished",
+        "MISSING_METADATA": "missing details: finish it in App Store Connect", "READY_TO_SUBMIT": "ready, goes in with the next submission",
+        "PENDING_BINARY_APPROVAL": "submitted with the app", "APPROVED": "approved", "DEVELOPER_ACTION_NEEDED": "Apple needs a change from you",
+        "VALID": "processed and ready", "PROCESSING": "Apple is still processing it", "FAILED": "processing failed: upload again"]
+    let say = { (s: String) -> String in plain[s].map { "\($0)  [\(s)]" } ?? s }
+    do {
+        var apps = (try await call("GET", "/v1/apps?filter[bundleId]=\(bundleID)"))["data"] as? [[String: Any]] ?? []
+        if apps.isEmpty { apps = ((try await call("GET", "/v1/apps?limit=200"))["data"] as? [[String: Any]] ?? []).filter { (attrs($0)["name"] as? String ?? "").lowercased().contains("mirror") } }
+        guard let app = apps.first, let appID = app["id"] as? String else { print("✗ No Mirror Drop app found."); exit(1) }
+        print("\(attrs(app)["name"] ?? "Mirror Drop")  ·  apps.apple.com/app/id\(appID)\n")
+        let versions = (try await call("GET", "/v1/apps/\(appID)/appStoreVersions?filter[platform]=IOS&limit=3"))["data"] as? [[String: Any]] ?? []
+        for v in versions.prefix(1) {
+            let a = attrs(v), state = a["appVersionState"] as? String ?? a["appStoreState"] as? String ?? "?"
+            print("Version \(a["versionString"] ?? ""): \(say(state))")
+            if let vid = v["id"] as? String, let b = dataOf((try? await call("GET", "/v1/appStoreVersions/\(vid)/build")) ?? [:]) {
+                print("  build \(attrs(b)["version"] ?? ""): \(say(attrs(b)["processingState"] as? String ?? "?"))")
+            } else { print("  no build attached yet (run the submit step)") }
+        }
+        let subs = (try await call("GET", "/v1/reviewSubmissions?filter[app]=\(appID)&filter[platform]=IOS&limit=3"))["data"] as? [[String: Any]] ?? []
+        if let r = subs.first { print("Review submission: \(say(attrs(r)["state"] as? String ?? "?"))") }
+        print("\nIn-app purchases:")
+        for iap in (try await call("GET", "/v1/apps/\(appID)/inAppPurchasesV2?limit=200"))["data"] as? [[String: Any]] ?? [] {
+            print("  \(attrs(iap)["productId"] as? String ?? "?"): \(say(attrs(iap)["state"] as? String ?? "?"))")
+        }
+        for group in (try await call("GET", "/v1/apps/\(appID)/subscriptionGroups?limit=50"))["data"] as? [[String: Any]] ?? [] {
+            guard let gid = group["id"] as? String else { continue }
+            for plan in (try await call("GET", "/v1/subscriptionGroups/\(gid)/subscriptions?limit=50"))["data"] as? [[String: Any]] ?? [] {
+                print("  \(attrs(plan)["productId"] as? String ?? "?") (VIP): \(say(attrs(plan)["state"] as? String ?? "?"))")
+            }
+        }
+        exit(0)
+    } catch { print("✗ \(error)"); exit(1) }
+}
 if env["MODE"] == "rights" { // used by rights-app.sh: saves the owner's own Content Rights answer (ANSWER=yes|no)
     do {
         let value = env["ANSWER"] == "yes" ? "USES_THIRD_PARTY_CONTENT" : "DOES_NOT_USE_THIRD_PARTY_CONTENT"
@@ -174,6 +216,10 @@ PLAYS ANYWHERE
 No Wi-Fi needed, no account, no tracking. Smooth on every iPhone, respects Reduce Motion, and pauses itself the moment you leave.
 
 One tap to learn. One more run, every time.
+MIRROR DROP VIP
+An optional auto-renewing monthly subscription. Payment is charged to your Apple Account at confirmation of purchase. It renews automatically unless cancelled at least 24 hours before the end of the current period, and you can manage or cancel it any time in your Apple Account settings.
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: \(privacyURL)
 """
     func step(_ label: String, _ f: () async throws -> Void) async { do { try await f(); print("✓ \(label)") } catch { print("✗ \(label): \(error)") } }
     do {
@@ -213,7 +259,7 @@ One tap to learn. One more run, every time.
             let names = (env["OWNER"] ?? "").split(separator: " ", maxSplits: 1).map(String.init)
             let a: [String: Any] = ["contactFirstName": names.first ?? "", "contactLastName": names.count > 1 ? names[1] : (names.first ?? ""),
                 "contactPhone": env["PHONE"] ?? "", "contactEmail": env["EMAIL"] ?? "", "demoAccountRequired": false,
-                "notes": "Mirror Drop is free; Easy and Normal are always playable. One-time packs unlock more difficulties, modes and weather (Plus, Pro, Max, Supporter, and upgrades that cost the difference). To see the packs, tap a locked difficulty on the slider, the Daily Challenge button, or the profile picture, then Unlock. Restore Purchases is on the same screen. The game needs no internet and no account."]
+                "notes": "Mirror Drop is free: Easy and Normal are always playable, with no account and no internet connection needed.\n\nIn-app purchases (all reachable from the menu without playing far):\n1. One-time packs (non-consumable): Plus, Pro, Max, Supporter, and upgrades priced at the difference. Tap a locked difficulty on the slider, a locked mode (Infinite, Zen) or the Daily Challenge button to open the Unlock screen. Restore Purchases is at the bottom of that screen.\n2. Continues (consumable: 1, 2, 5, 10 or 20): tap the round profile picture on the menu, then Purchase Continues. Each pack has Buy (spends Mirror Shards earned by catching gems in play) and a price button (App Store purchase). Owned continues appear as a Continue button on the crash screen. Restore Purchases is on this screen too.\n3. Mirror Drop VIP (auto-renewable monthly subscription): on the Purchase Continues screen, tap Buy VIP. The VIP screen shows the price and renewal terms, Restore Purchases, Manage Subscription, and links to the Terms of Use (Apple standard EULA) and the Privacy Policy.\n\nGame Center sign-in is optional and used only for leaderboards. The share button on the crash screen and in the profile opens the system share sheet with a score card image; saving it uses add-only Photos permission."]
             if let d = dataOf((try? await call("GET", "/v1/appStoreVersions/\(verID)/appStoreReviewDetail")) ?? [:]), let did = d["id"] as? String {
                 _ = try await call("PATCH", "/v1/appStoreReviewDetails/\(did)", ["data": ["type": "appStoreReviewDetails", "id": did, "attributes": a]])
             } else {
@@ -326,6 +372,8 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
             print("✗ The newest build isn't ready (\(attrs(builds.first)["processingState"] ?? "no build")). Run this again in a few minutes."); exit(1) }
         _ = try await call("PATCH", "/v1/appStoreVersions/\(verID)/relationships/build", ["data": ["type": "builds", "id": buildID]])
         print("✓ build \(attrs(build)["version"] ?? "") attached")
+        // released automatically the moment Apple approves it (nothing to remember afterwards)
+        if (try? await call("PATCH", "/v1/appStoreVersions/\(verID)", ["data": ["type": "appStoreVersions", "id": verID, "attributes": ["releaseType": "AFTER_APPROVAL"]]])) != nil { print("✓ goes live automatically once approved") }
         // every pack that is ready goes into the review together with the version
         let iaps = (try await call("GET", "/v1/apps/\(appID)/inAppPurchasesV2?limit=200"))["data"] as? [[String: Any]] ?? []
         // 1. the review submission (reuse an open draft), with version 1.0 in it: Apple only takes first packs alongside a version
