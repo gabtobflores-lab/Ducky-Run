@@ -39,5 +39,6 @@ jobs:
           mkdir -p shots; xcrun xcresulttool export attachments --path ui.xcresult --output-path shots >/dev/null 2>&1 || true
           for f in shots/*.png shots/*.jpeg shots/*.jpg; do [ -f "$f" ] || continue; sips -Z 420 -s format png "$f" --out small.png >/dev/null 2>&1 && { echo "SHOT-BEGIN $(basename "$f")"; base64 -i small.png; echo "SHOT-END"; }; done
           [ -f shots/manifest.json ] && head -c 3000 shots/manifest.json
+          for f in shots/*.txt; do [ -f "$f" ] || continue; echo "---- $(basename "$f")"; head -c 6000 "$f"; echo; done # the screen's element tree when a step failed
           [ "$code" = 0 ] || { grep -E "error|failed|Failing" ui.log | sort -u | head -40; tail -40 ui.log; }
           exit $code

@@ -120,5 +120,6 @@ PLIST
 echo "Uploading to App Store Connect…"
 xcodebuild -exportArchive -archivePath "$ARCH" -exportOptionsPlist "$W/export.plist" -exportPath "$W/out" -allowProvisioningUpdates "${AUTH[@]}" > "$W/upload.log" 2>&1
 if grep -q "EXPORT SUCCEEDED\|Upload succeeded\|Uploaded" "$W/upload.log"; then
+  echo "$BUILD" > "$CFG/lastbuild" # the submit step waits for this exact build
   echo "✅ Uploaded. Apple processes it in about 10–30 minutes; then pick it under Build on the 1.0 version page, and in TestFlight."
 else echo "✗ Upload failed. The important lines:"; grep -E "error|Error|failed" "$W/upload.log" | sort -u | head -20; exit 1; fi

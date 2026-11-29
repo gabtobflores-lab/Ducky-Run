@@ -36,14 +36,21 @@ final class AppUITests: XCTestCase {
         // no taps: the balls meet a block and the run ends
         let again = button(web, "TRY AGAIN")
         XCTAssertTrue(again.waitForExistence(timeout: 90), "the crash screen didn't appear")
-        let notNow = button(web, "Not Now"); if notNow.waitForExistence(timeout: 4), notNow.isHittable { notNow.tap(); sleep(1) } // the one-time unlock offer, only when it is really on screen (a closed sheet keeps its buttons off-screen)
+        // the crash screen's buttons are listed the moment it starts to fade in, but a slow simulator (iOS 26.5 on CI) can
+        // still be drawing the crash then; a player sees the screen settle first, and the one-time unlock offer may slide up
+        // 1.5 seconds later, so the test waits for both before looking for buttons
+        sleep(3)
+        let notNow = button(web, "Not Now"); if notNow.waitForExistence(timeout: 4), notNow.isHittable { notNow.tap(); sleep(2) } // the one-time unlock offer, only when it is really on screen (a closed sheet keeps its buttons off-screen)
         let share = web.buttons["Share this score"]
         XCTAssertTrue(share.waitForExistence(timeout: 10), "no share button after the run")
         keep(app, "crash screen")
         share.tap()
-        // the share screen: the card, Send to Contacts, Copy Image, Save Image, More
+        // the share screen: the card, Send to Contacts, Copy Image, Save Image, More (the card is drawn at full size first,
+        // which takes a slow simulator several seconds)
         let send = button(web, "Send to Contacts")
-        XCTAssertTrue(send.waitForExistence(timeout: 15), "the share screen didn't open")
+        let shown = send.waitForExistence(timeout: 30)
+        if !shown { keep(app, "after tapping share") } // what was on screen instead, for the log
+        XCTAssertTrue(shown || send.waitForExistence(timeout: 15), "the share screen didn't open")
         sleep(1); keep(app, "share screen")
 
         // Copy Image: the picture itself on the iPhone's clipboard

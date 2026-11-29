@@ -3,14 +3,15 @@
 # page filled in, review screenshots on the in-app purchases, then the app and every purchase submitted for review
 # (it waits while Apple processes the build). Paste into Terminal:
 #   curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/publish-all.sh | bash
-# If a step stops, fix what it says and run the same line again: finished steps are skipped (the app is never uploaded twice).
+# If a step stops, fix what it says and run the same line again: finished steps are skipped.
 set -uo pipefail
 BRANCH="https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game"
 SHA=$(curl -fsSL -H "Accept: application/vnd.github.sha" "https://api.github.com/repos/gabtobflores-lab/ducky-run/commits/claude/ducky-run-game" 2>/dev/null)
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Couldn't reach GitHub. Check your internet and try again."; exit 1; }
 BASE="https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/$SHA"
 CFG="$HOME/.mirrordrop"; mkdir -p "$CFG"; DONE="$CFG/published-${SHA:0:12}"; touch "$DONE"
-ls "$HOME"/Downloads/AuthKey_*.p8 "$HOME"/Desktop/AuthKey_*.p8 >/dev/null 2>&1 || { echo "Put your App Store Connect API key file (AuthKey_….p8) in Downloads first, then run this again."; exit 1; }
+P8=$(ls -t "$HOME"/Downloads/AuthKey_*.p8 "$HOME"/Desktop/AuthKey_*.p8 2>/dev/null | head -1)
+[ -n "$P8" ] || { echo "Put your App Store Connect API key file (AuthKey_….p8) in Downloads first, then run this again."; exit 1; }
 
 step() { # $1 number, $2 what it does, $3 script
   echo; echo "━━━━━━━━ Step $1 of 5: $2 ━━━━━━━━"
@@ -28,7 +29,7 @@ echo "It asks for anything it needs the first time only. App Privacy must be pub
 step 1 "put the newest game into your Xcode project" update-mac.sh
 step 2 "build the app and upload it to Apple" upload-app.sh
 step 3 "fill in the App Store page (text, links, screenshots, review notes)" fill-app.sh
-step 4 "add review screenshots to the in-app purchases" fix-screenshots.sh
+step 4 "review screenshots for the packs and VIP" fix-screenshots.sh
 step 5 "submit the app and every in-app purchase for review" submit-app.sh
 echo; echo "━━━━━━━━ Where it stands now ━━━━━━━━"
 curl -fsSL "$BASE/status-app.sh" | bash

@@ -50,31 +50,34 @@ func call(_ method: String, _ path: String, _ body: Any? = nil) async throws -> 
 func dataOf(_ j: [String: Any]) -> [String: Any]? { j["data"] as? [String: Any] }
 func attrs(_ j: [String: Any]?) -> [String: Any] { j?["attributes"] as? [String: Any] ?? [:] }
 
-/// uploads one file as the pack's review screenshot and waits for Apple to finish checking it
-func upload(_ file: String, to iap: String) async throws -> (ok: Bool, why: String) {
+/// uploads one file as a review screenshot (a pack's, or with sub: true the VIP subscription's) and waits for Apple to check it
+func upload(_ file: String, to iap: String, sub: Bool = false) async throws -> (ok: Bool, why: String) {
     let bytes = try Data(contentsOf: URL(fileURLWithPath: file))
     let name = (file as NSString).lastPathComponent
-    let res = dataOf(try await call("POST", "/v1/inAppPurchaseAppStoreReviewScreenshots", ["data": [
-        "type": "inAppPurchaseAppStoreReviewScreenshots", "attributes": ["fileName": name, "fileSize": bytes.count],
-        "relationships": ["inAppPurchaseV2": ["data": ["type": "inAppPurchases", "id": iap]]]]]))!
-    let sid = res["id"] as! String
+    let kind = sub ? "subscriptionAppStoreReviewScreenshots" : "inAppPurchaseAppStoreReviewScreenshots"
+    let owner: [String: Any] = sub ? ["subscription": ["data": ["type": "subscriptions", "id": iap]]]
+                                   : ["inAppPurchaseV2": ["data": ["type": "inAppPurchases", "id": iap]]]
+    guard let res = dataOf(try await call("POST", "/v1/\(kind)", ["data": [
+        "type": kind, "attributes": ["fileName": name, "fileSize": bytes.count], "relationships": owner]])),
+          let sid = res["id"] as? String else { return (false, "Apple didn't open an upload for it") }
     for op in attrs(res)["uploadOperations"] as? [[String: Any]] ?? [] {
         let off = op["offset"] as? Int ?? 0, len = op["length"] as? Int ?? bytes.count
-        var r = URLRequest(url: URL(string: op["url"] as! String)!); r.httpMethod = op["method"] as? String ?? "PUT"
+        guard let u = URL(string: op["url"] as? String ?? "") else { continue }
+        var r = URLRequest(url: u); r.httpMethod = op["method"] as? String ?? "PUT"
         for h in op["requestHeaders"] as? [[String: String]] ?? [] { r.setValue(h["value"], forHTTPHeaderField: h["name"] ?? "") }
         _ = try await URLSession.shared.upload(for: r, from: bytes.subdata(in: off..<min(off + len, bytes.count)))
     }
     let md5 = Insecure.MD5.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-    _ = try await call("PATCH", "/v1/inAppPurchaseAppStoreReviewScreenshots/\(sid)", ["data": [
-        "type": "inAppPurchaseAppStoreReviewScreenshots", "id": sid, "attributes": ["uploaded": true, "sourceFileChecksum": md5]]])
+    _ = try await call("PATCH", "/v1/\(kind)/\(sid)", ["data": [
+        "type": kind, "id": sid, "attributes": ["uploaded": true, "sourceFileChecksum": md5]]])
     for _ in 0..<30 { // Apple checks the image after the upload; wait for its verdict
         try await Task.sleep(nanoseconds: 2_000_000_000)
-        let st = attrs(dataOf(try await call("GET", "/v1/inAppPurchaseAppStoreReviewScreenshots/\(sid)")))["assetDeliveryState"] as? [String: Any] ?? [:]
+        let st = attrs(dataOf(try await call("GET", "/v1/\(kind)/\(sid)")))["assetDeliveryState"] as? [String: Any] ?? [:]
         let state = st["state"] as? String ?? ""
         if state == "COMPLETE" { return (true, "") }
         if state == "FAILED" {
             let errs = (st["errors"] as? [[String: Any]] ?? []).map { "\($0["code"] ?? "") \($0["description"] ?? "")" }.joined(separator: "; ")
-            _ = try? await call("DELETE", "/v1/inAppPurchaseAppStoreReviewScreenshots/\(sid)")
+            _ = try? await call("DELETE", "/v1/\(kind)/\(sid)")
             return (false, errs.isEmpty ? "Apple rejected it without a reason" : errs)
         }
     }
@@ -404,18 +407,28 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
         guard let ver = versions.first(where: { editable.contains(attrs($0)["appStoreState"] as? String ?? attrs($0)["appVersionState"] as? String ?? "") }) ?? versions.first,
               let verID = ver["id"] as? String else { print("✗ No app version found. Add version 1.0 in App Store Connect first."); exit(1) }
         print("Version \(attrs(ver)["versionString"] ?? "") (\(attrs(ver)["appStoreState"] ?? attrs(ver)["appVersionState"] ?? ""))")
-        // newest processed build onto the version
-        // always the newest upload: if Apple is still processing it, wait for it rather than submit an older build
-        var builds: [[String: Any]] = []
-        for i in 0..<80 {
-            builds = (try await call("GET", "/v1/builds?filter[app]=\(appID)&sort=-uploadedDate&limit=1"))["data"] as? [[String: Any]] ?? []
-            let state = attrs(builds.first)["processingState"] as? String ?? ""
-            if state != "PROCESSING" { break }
-            if i == 0 { print("Apple is still processing build \(attrs(builds.first)["version"] ?? "") (usually 5 to 30 minutes). Waiting for it…") }
+        // the newest upload onto the version. WANT_BUILD is the build upload-app.sh just sent: Apple takes a few minutes to
+        // even list a new upload, so wait until it shows up and is processed, never attaching the older build meanwhile
+        let want = (env["WANT_BUILD"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        var newest: [String: Any]? = nil
+        var said = ""
+        for _ in 0..<120 { // up to an hour
+            let builds = (try await call("GET", "/v1/builds?filter[app]=\(appID)&sort=-uploadedDate&limit=50"))["data"] as? [[String: Any]] ?? []
+            let listed = want.isEmpty || builds.contains { (attrs($0)["version"] as? String) == want }
+            newest = listed ? builds.first : nil
+            if listed && (attrs(newest)["processingState"] as? String ?? "") != "PROCESSING" { break }
+            let line = listed ? "Apple is processing build \(attrs(newest)["version"] ?? "") (usually 5 to 30 minutes). Waiting for it…"
+                              : "Waiting for Apple to receive build \(want), the one just uploaded (usually a few minutes)…"
+            if line != said { print(line); said = line }
             try await Task.sleep(nanoseconds: 30_000_000_000)
         }
-        guard let build = builds.first, let buildID = build["id"] as? String, (attrs(build)["processingState"] as? String) == "VALID" else {
-            print("✗ The newest build isn't ready (\(attrs(builds.first)["processingState"] ?? "no build")). Run this again in a few minutes."); exit(1) }
+        let bstate = attrs(newest)["processingState"] as? String ?? ""
+        guard let build = newest, let buildID = build["id"] as? String, bstate == "VALID" else {
+            if newest == nil { print("✗ Apple hasn't received build \(want) yet. If Apple emailed you about a problem with it, upload again; otherwise run this again in a few minutes.") }
+            else if bstate == "PROCESSING" { print("✗ Apple is still processing build \(attrs(newest)["version"] ?? ""). Run this again in a few minutes.") }
+            else { print("✗ Apple couldn't process build \(attrs(newest)["version"] ?? "") (\(bstate)). Upload a new one, then run this again:\n  curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/upload-app.sh | bash") }
+            exit(1)
+        }
         _ = try await call("PATCH", "/v1/appStoreVersions/\(verID)/relationships/build", ["data": ["type": "builds", "id": buildID]])
         print("✓ build \(attrs(build)["version"] ?? "") attached")
         // released automatically the moment Apple approves it (nothing to remember afterwards)
@@ -452,38 +465,58 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
                 print("\nThen run this line again. Nothing was submitted."); exit(1)
             }
         }
-        // 2. every pack that's ready goes in with it
+        // 2. what goes in with it: every pack and Mirror Drop VIP (Apple reviews a first subscription only together with an
+        //    app version; without VIP the reviewer couldn't buy it, and a purchase that doesn't work is a rejection).
+        //    Everything is checked before anything is sent, so a purchase that isn't ready never leaves a half-sent review.
+        var plans: [[String: Any]] = []
+        for group in (try await call("GET", "/v1/apps/\(appID)/subscriptionGroups?limit=50"))["data"] as? [[String: Any]] ?? [] {
+            guard let gid = group["id"] as? String else { continue }
+            plans += (try await call("GET", "/v1/subscriptionGroups/\(gid)/subscriptions?limit=50"))["data"] as? [[String: Any]] ?? []
+        }
+        let inReview = ["WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_BINARY_APPROVAL", "APPROVED"]
         var notReady: [String] = []
         for iap in iaps {
             let pid = attrs(iap)["productId"] as? String ?? "", state = attrs(iap)["state"] as? String ?? ""
-            if state == "READY_TO_SUBMIT" {
-                do { _ = try await call("POST", "/v1/inAppPurchaseSubmissions", ["data": ["type": "inAppPurchaseSubmissions",
-                        "relationships": ["inAppPurchaseV2": ["data": ["type": "inAppPurchases", "id": iap["id"] as! String]]]]])
-                     print("✓ \(pid) added to the review")
-                } catch { print("✗ \(pid): \(error)"); notReady.append(pid) }
-            } else if ["WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_BINARY_APPROVAL", "APPROVED"].contains(state) {
-                print("✓ \(pid) already in review (\(state))")
-            } else { print("✗ \(pid) is \(state): fix it in App Store Connect first"); notReady.append(pid) }
+            if inReview.contains(state) { print("✓ \(pid) already in review (\(state))") }
+            else if state != "READY_TO_SUBMIT" { print("✗ \(pid) is \(state): its price, display name or review screenshot is missing in App Store Connect"); notReady.append(pid) }
         }
-        // 3. VIP: Apple reviews a first subscription only together with an app version, so it goes into this submission too
-        //    (without it the reviewer can't buy VIP, and a purchase that doesn't work is a rejection)
-        for group in (try await call("GET", "/v1/apps/\(appID)/subscriptionGroups?limit=50"))["data"] as? [[String: Any]] ?? [] {
-            guard let gid = group["id"] as? String else { continue }
-            for plan in (try await call("GET", "/v1/subscriptionGroups/\(gid)/subscriptions?limit=50"))["data"] as? [[String: Any]] ?? [] {
-                guard let planID = plan["id"] as? String else { continue }
-                let pid = attrs(plan)["productId"] as? String ?? planID, state = attrs(plan)["state"] as? String ?? ""
-                if state == "READY_TO_SUBMIT" {
-                    do { _ = try await call("POST", "/v1/subscriptionSubmissions", ["data": ["type": "subscriptionSubmissions",
-                            "relationships": ["subscription": ["data": ["type": "subscriptions", "id": planID]]]]])
-                         print("✓ \(pid) (VIP) added to the review")
-                    } catch { print("✗ \(pid): \(error)"); notReady.append(pid) }
-                } else if ["WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_BINARY_APPROVAL", "APPROVED"].contains(state) {
-                    print("✓ \(pid) (VIP) already in review (\(state))")
-                } else { print("✗ \(pid) (VIP) is \(state): finish it in App Store Connect (price, localization and review screenshot; see appstore/VIP_SETUP.md)"); notReady.append(pid) }
-            }
+        for plan in plans {
+            let pid = attrs(plan)["productId"] as? String ?? "VIP", state = attrs(plan)["state"] as? String ?? ""
+            if inReview.contains(state) { print("✓ \(pid) (VIP) already in review (\(state))") }
+            else if state != "READY_TO_SUBMIT" { print("✗ \(pid) (VIP) is \(state): finish it in App Store Connect (price, display name and review screenshot; see appstore/VIP_SETUP.md)"); notReady.append(pid) }
+        }
+        if plans.isEmpty {
+            print("✗ Mirror Drop VIP isn't in App Store Connect yet. The game offers it, so Apple's reviewer would find a button that can't buy anything.")
+            print("  Create it (appstore/VIP_SETUP.md): the app → Subscriptions → group \"Mirror Drop VIP\" → mirrordrop.vip.monthly, 1 month, $3.99.")
+            notReady.append("VIP")
         }
         if !notReady.isEmpty && env["FORCE"] != "1" {
-            print("\nNot submitting yet: \(notReady.count) pack(s) aren't ready (above). Fix them, then run this again.")
+            print("\nNot submitting yet: \(notReady.count) purchase(s) aren't ready (above). Fix them, then run this again. Nothing was submitted.")
+            print("To submit the app without them anyway, run it with FORCE=1."); exit(1)
+        }
+        // 3. each one that's ready goes into the review
+        var failed = 0
+        func added(_ pid: String, _ error: Error) { // a purchase added on an earlier run counts as added
+            if "\(error)".lowercased().contains("already") { print("✓ \(pid) already added") } else { print("✗ \(pid): \(error)"); failed += 1 }
+        }
+        for iap in iaps where (attrs(iap)["state"] as? String) == "READY_TO_SUBMIT" {
+            guard let iid = iap["id"] as? String else { continue }
+            let pid = attrs(iap)["productId"] as? String ?? iid
+            do { _ = try await call("POST", "/v1/inAppPurchaseSubmissions", ["data": ["type": "inAppPurchaseSubmissions",
+                    "relationships": ["inAppPurchaseV2": ["data": ["type": "inAppPurchases", "id": iid]]]]])
+                 print("✓ \(pid) added to the review")
+            } catch { added(pid, error) }
+        }
+        for plan in plans where (attrs(plan)["state"] as? String) == "READY_TO_SUBMIT" {
+            guard let planID = plan["id"] as? String else { continue }
+            let pid = attrs(plan)["productId"] as? String ?? planID
+            do { _ = try await call("POST", "/v1/subscriptionSubmissions", ["data": ["type": "subscriptionSubmissions",
+                    "relationships": ["subscription": ["data": ["type": "subscriptions", "id": planID]]]]])
+                 print("✓ \(pid) (VIP) added to the review")
+            } catch { added(pid + " (VIP)", error) }
+        }
+        if failed > 0 && env["FORCE"] != "1" {
+            print("\nNot submitting yet: Apple refused \(failed) purchase(s) (above). Run this again; the ones already added stay added.")
             print("To submit the app without them anyway, run it with FORCE=1."); exit(1)
         }
         // 4. send it
@@ -528,6 +561,53 @@ do {
         if !done { print("   ✗ no size was accepted for this pack (reasons above)") }
     }
     print("\n\(fixed) of \(iaps.count) packs have their review screenshot.")
+    // Mirror Drop VIP: Apple takes a first subscription only with its review screenshot (the game's VIP screen) and a display
+    // name for it and its group; whichever is missing is added here. Its price is set in App Store Connect (checked below).
+    let vipShots = (env["VIPSHOTS"] ?? "").split(separator: "|").map(String.init)
+    let groups = (try await call("GET", "/v1/apps/\(appID)/subscriptionGroups?limit=50"))["data"] as? [[String: Any]] ?? []
+    if groups.isEmpty { print("\nMirror Drop VIP isn't in App Store Connect yet: create it as appstore/VIP_SETUP.md says, then run this again.") }
+    for group in groups {
+        guard let gid = group["id"] as? String else { continue }
+        let gloc = (try? await call("GET", "/v1/subscriptionGroups/\(gid)/subscriptionGroupLocalizations?limit=50"))?["data"] as? [[String: Any]] ?? []
+        if gloc.isEmpty {
+            do { _ = try await call("POST", "/v1/subscriptionGroupLocalizations", ["data": ["type": "subscriptionGroupLocalizations",
+                    "attributes": ["name": "Mirror Drop VIP", "locale": "en-US"],
+                    "relationships": ["subscriptionGroup": ["data": ["type": "subscriptionGroups", "id": gid]]]]])
+                 print("\n• VIP group: ✓ display name added") } catch { print("\n• VIP group: ✗ display name: \(error)") }
+        }
+        for plan in (try await call("GET", "/v1/subscriptionGroups/\(gid)/subscriptions?limit=50"))["data"] as? [[String: Any]] ?? [] {
+            guard let planID = plan["id"] as? String else { continue }
+            print("\n• \(attrs(plan)["productId"] as? String ?? planID) (VIP)")
+            let loc = (try? await call("GET", "/v1/subscriptions/\(planID)/subscriptionLocalizations?limit=50"))?["data"] as? [[String: Any]] ?? []
+            if loc.isEmpty {
+                do { _ = try await call("POST", "/v1/subscriptionLocalizations", ["data": ["type": "subscriptionLocalizations",
+                        "attributes": ["name": "Mirror Drop VIP", "locale": "en-US", "description": "Weekly free continues, tips and rare event previews."],
+                        "relationships": ["subscription": ["data": ["type": "subscriptions", "id": planID]]]]])
+                     print("   ✓ display name and description added") } catch { print("   ✗ display name: \(error)") }
+            }
+            var good = false
+            if let have = dataOf((try? await call("GET", "/v1/subscriptions/\(planID)/appStoreReviewScreenshot")) ?? [:]), let sid = have["id"] as? String {
+                let state = (attrs(have)["assetDeliveryState"] as? [String: Any])?["state"] as? String ?? "unknown"
+                if state == "COMPLETE" { print("   ✓ already has a good review screenshot"); good = true }
+                else { _ = try? await call("DELETE", "/v1/subscriptionAppStoreReviewScreenshots/\(sid)"); print("   removed the stuck screenshot (it was \(state))") }
+            }
+            if !good {
+                for file in vipShots {
+                    let size = ((file as NSString).lastPathComponent as NSString).deletingPathExtension.components(separatedBy: "-").last ?? ""
+                    do {
+                        let r = try await upload(file, to: planID, sub: true)
+                        if r.ok { print("   ✓ review screenshot saved (the VIP screen, \(size))"); good = true; break }
+                        print("   ✗ \(size) refused: \(r.why)")
+                    } catch { print("   ✗ \(size) refused: \(error)") }
+                }
+                if !good { print("   ✗ no review screenshot was accepted (reasons above)") }
+            }
+            let prices = (try? await call("GET", "/v1/subscriptions/\(planID)/prices?limit=1"))?["data"] as? [[String: Any]] ?? []
+            if prices.isEmpty { print("   ✗ no price yet: App Store Connect → the app → Subscriptions → Mirror Drop VIP → VIP Monthly → Subscription Prices → $3.99 (all countries)") }
+            let now = attrs(dataOf((try? await call("GET", "/v1/subscriptions/\(planID)")) ?? [:]))["state"] as? String ?? "?"
+            print("   " + (now == "READY_TO_SUBMIT" ? "✓ ready to submit" : now == "MISSING_METADATA" ? "still missing something (above); Apple can take a minute to update" : "state: \(now)"))
+        }
+    }
 } catch {
     print("✗ \(error)")
     print("If this mentions authentication: check the Issuer ID, and that the key's access is Admin or App Manager.")

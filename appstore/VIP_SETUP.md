@@ -13,8 +13,9 @@ the VIP screen shows the planned price ($3.99 / month) and the button can't comp
    - Price: your choice. The game shows the App Store's own price as soon as the product is live
      (the $3.99 in `VIP_PRICE` in `mirror.html` is only shown before that).
    - Display name: Mirror Drop VIP
-   - Description: Free weekly continues, advanced tips and rare event previews.
-3. Add the review screenshot (the VIP screen). `submit-app.sh` sends VIP to review together with the app version
+   - Description (55 characters at most): Weekly free continues, tips and rare event previews.
+3. The review screenshot (the game's VIP screen) and the display names are added by `fix-screenshots.sh` (step 4 of
+   `publish-all.sh`) if they're missing. `submit-app.sh` sends VIP to review together with the app version
    (Apple only reviews a first subscription alongside a version); it stops if VIP isn't Ready to Submit yet.
 
 `appstore/products.json` and the IAP setup workflow only handle the one-time packs, so VIP is created by hand.

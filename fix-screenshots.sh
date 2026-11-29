@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fixes the review screenshot on every Mirror Drop in-app purchase, directly with Apple. Paste into Terminal:
+# Fixes the review screenshot on every Mirror Drop in-app purchase and on VIP, directly with Apple. Paste into Terminal:
 #   curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/fix-screenshots.sh | bash
 # Needs your App Store Connect API key file (AuthKey_XXXX.p8) in Downloads. Packs are never deleted.
 set -uo pipefail
@@ -15,14 +15,21 @@ if [ -z "$P8" ]; then
 fi
 KEY_ID=$(basename "$P8" .p8); KEY_ID=${KEY_ID#AuthKey_}
 echo "Using key $KEY_ID ($P8)"
-echo "Paste the Issuer ID (shown above the keys list in App Store Connect → Integrations), then press Return:"
-read -r ISSUER_ID < /dev/tty
-ISSUER_ID=$(echo "$ISSUER_ID" | tr -d '[:space:]')
+CFG="$HOME/.mirrordrop"; mkdir -p "$CFG"; ISSUER_ID=$(cat "$CFG/issuer" 2>/dev/null)
+until [[ "$ISSUER_ID" =~ ^[0-9a-fA-F-]{36}$ ]]; do
+  echo "Paste the Issuer ID (shown above the keys list in App Store Connect → Integrations), then press Return:"
+  read -r ISSUER_ID < /dev/tty; ISSUER_ID=$(echo "$ISSUER_ID" | tr -d '[:space:]')
+done
+echo "$ISSUER_ID" > "$CFG/issuer"
 W=$(mktemp -d)
 curl -fsSL "$BASE/tools/fix_iap_screenshots.swift" -o "$W/fix.swift" || { echo "Download failed. Check your internet and try again."; exit 1; }
 SHOTS=""
 for s in 1206x2622 1179x2556 1290x2796 1242x2688 640x920; do
   curl -fsSL "$BASE/appstore/review/shot-$s.png" -o "$W/shot-$s.png" && SHOTS="$SHOTS${SHOTS:+|}$W/shot-$s.png"
 done
+VIPSHOTS=""
+for s in 1206x2622 1179x2556 1290x2796 1242x2688 640x920; do
+  curl -fsSL "$BASE/appstore/review/vip-$s.png" -o "$W/vip-$s.png" && VIPSHOTS="$VIPSHOTS${VIPSHOTS:+|}$W/vip-$s.png"
+done
 echo
-KEY_ID="$KEY_ID" ISSUER_ID="$ISSUER_ID" P8="$P8" SHOTS="$SHOTS" swift "$W/fix.swift"
+BUNDLE=com.claudineaguilera.mirrordrop KEY_ID="$KEY_ID" ISSUER_ID="$ISSUER_ID" P8="$P8" SHOTS="$SHOTS" VIPSHOTS="$VIPSHOTS" swift "$W/fix.swift"

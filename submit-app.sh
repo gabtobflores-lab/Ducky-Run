@@ -14,4 +14,4 @@ until [[ "$ISSUER" =~ ^[0-9a-fA-F-]{36}$ ]]; do echo "Paste the Issuer ID (App S
 echo "$ISSUER" > "$CFG/issuer"
 BUNDLE=com.claudineaguilera.mirrordrop
 W=$(mktemp -d); curl -fsSL "$BASE/tools/fix_iap_screenshots.swift" -o "$W/asc.swift" || { echo "Download failed."; exit 1; }
-MODE=submit FORCE="${FORCE:-0}" BUNDLE="$BUNDLE" KEY_ID="$KEY_ID" ISSUER_ID="$ISSUER" P8="$P8" SHOTS="" swift "$W/asc.swift" 2>/dev/null
+MODE=submit FORCE="${FORCE:-0}" WANT_BUILD="$(cat "$CFG/lastbuild" 2>/dev/null)" BUNDLE="$BUNDLE" KEY_ID="$KEY_ID" ISSUER_ID="$ISSUER" P8="$P8" SHOTS="" swift "$W/asc.swift" 2>/dev/null
