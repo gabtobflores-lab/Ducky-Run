@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (all tester)</title>
-<meta name="build" content="5dfb4ef">
+<meta name="build" content="e6f88fa">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4925,7 +4925,12 @@ $('#vpclose').onclick = () => closeFsh(vipsh);
 // the card viewer: the card full size, Save Image and Copy Text (where a browser has no share sheet of its own)
 const cardv = $('#cardv'); let cvText = '';
 function showCard(img, text) { cvText = text; $('#cvimg').src = img; $('#cvsave').href = img; $('#cvmsg').textContent = 'Touch and hold the card to save or share it.'; openFsh(cardv); }
-$('#cvclose').onclick = () => closeFsh(cardv); sheetDrag(cardv, cardv, '.fhd', () => closeFsh(cardv)); COVERS.push(cardv);
+$('#cvclose').onclick = () => closeFsh(cardv);
+$('#cvsave').addEventListener('click', async e => { // framed by claude.ai (the tester), a plain download link is blocked: its own save is used instead
+  if (!(window.claude && typeof window.claude.use === 'function')) return; e.preventDefault();
+  try { const d = await window.claude.use('downloads'); if (!d) { $('#cvmsg').textContent = 'Touch and hold the card to save it.'; return; }
+    const blob = await (await fetch($('#cvimg').src)).blob(); await d.save({ filename: 'mirror-drop-score.jpg', data: blob }); $('#cvmsg').textContent = 'Saved ✓'; haptic('success');
+  } catch (err) { $('#cvmsg').textContent = err && err.code === 'declined' ? 'Not saved.' : 'Touch and hold the card to save it.'; } }); sheetDrag(cardv, cardv, '.fhd', () => closeFsh(cardv)); COVERS.push(cardv);
 $('#cvcopy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(cvText); ok = true; } catch (e) {
     try { const t = document.createElement('textarea'); t.value = cvText; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch (e2) {} }
   $('#cvmsg').textContent = ok ? 'Copied ✓' : cvText; haptic(ok ? 'success' : 'selection'); };
