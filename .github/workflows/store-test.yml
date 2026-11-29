@@ -40,7 +40,7 @@ jobs:
           xcrun simctl bootstatus "$DEV" -b >/dev/null 2>&1 || true; echo "simulator booted"
           cd tests/store; rm -f code.txt
           # each test may take 3 minutes at most (a stuck one fails by name instead of freezing the job); the whole run 25
-          ( xcodebuild test -project StoreTest.xcodeproj -scheme StoreTest -destination "id=$DEV" CODE_SIGNING_ALLOWED=NO \
+          ( xcodebuild test -project StoreTest.xcodeproj -scheme StoreTest -destination "id=$DEV" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
               -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180 > test.log 2>&1; echo $? > code.txt ) &
           pid=$!
           for i in $(seq 1 150); do kill -0 $pid 2>/dev/null || break; sleep 10; done

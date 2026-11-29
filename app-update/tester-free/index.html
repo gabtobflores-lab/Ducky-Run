@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="39c00af">
+<meta name="build" content="3533020">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -837,7 +837,7 @@ const vipFree = () => { vipWeek(); return vip && wal.vfWk === weekKey() ? wal.vf
 const contOwned = () => wal.cont + vipFree();
 const contLimit = () => vip ? ECON.vipLimit : ECON.limit;
 const contLeftRound = () => Math.max(0, contLimit() - runCont);
-let runPending = false, runShards = 0, runNote = '', contBusy = false, contResume = false, lastEntry = null;
+let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
 function dailyStreak() { const d = new Date(); if (!bests['daily_' + dateKey(d)]) d.setDate(d.getDate() - 1); let n = 0; while (bests['daily_' + dateKey(d)] && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
 let rowRng = null; const R = () => rowRng ? rowRng() : Math.random();
 const bkey = () => mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'infinite' ? '_inf' : mode === 'zen' ? '_zen' : ''); // infinite runs keep their own bests
@@ -882,7 +882,7 @@ function bankRun() { // the shards caught this run go in the wallet; finishing t
   const cb = fx.maxCombo >= 3 && !runCont ? (fx.maxCombo - 1) * 10 : 0; if (cb) { add += cb; note.push(`Best combo ×${fx.maxCombo}: +${cb}`); } // a high combo pays out in shards
   if (mode === 'daily' && !dailyFor && score > 0 && !wal.dd[today]) { wal.dd[today] = 1; add += ECON.daily; note.push(`+${ECON.daily} Daily bonus`); }
   if (mode === 'daily' && !dailyFor && score > 0) { const st = dailyStreak(); if (st > 0 && st % ECON.streakDays === 0 && wal.sw !== today) { wal.sw = today; wal.cont++; note.push(`${st}-day streak: a free continue`); } }
-  wal.sh += add; runShards = 0; runNote = add > 0 || note.length ? `<span class="earn">${SHARD_SVG}+${add.toLocaleString()} Mirror Shards</span>` : ''; /* just the total, kept small */ saveWallet(); }
+  wal.sh += add; runEarned += add; runShards = 0; runNote = add > 0 || note.length ? `<span class="earn">${SHARD_SVG}+${add.toLocaleString()} Mirror Shards</span>` : ''; /* just the total, kept small */ saveWallet(); }
 function recordRun(sc) { // this phone's top ten runs for each setting, plus Game Center when signed in
   if (mode === 'zen') return 0;
   bankRun(); // Zen runs are for relaxing: nothing is ranked
@@ -1189,7 +1189,7 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[o.l]; // electrified blocks sli
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
-  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
@@ -4562,172 +4562,101 @@ function gcSignIn(fromTap) { if (!IS_NATIVE) return Promise.resolve();
 const APP_STORE_ID = ''; // the app's Apple ID: written in by upload-app.sh when it builds the App Store version
 let storeLink = APP_STORE_ID ? `https://apps.apple.com/app/id${APP_STORE_ID}` : ''; // otherwise the app's own lookup fills it in (App.storeLink)
 let shareNote = '', shareBusy = false;
-// a small QR code encoder for the share card's App Store link: byte mode, error correction M (15% of the code can be damaged), sizes 1–9
-const QR = (() => {
-  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
-  for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
-  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
-  const mul = (a, b) => a && b ? EXP[LOG[a] + LOG[b]] : 0;
-  const rsRem = (data, n) => { let g = [1]; for (let i = 0; i < n; i++) { const ng = new Array(g.length + 1).fill(0); for (let j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= mul(g[j], EXP[i]); } g = ng; }
-    const r = new Array(n).fill(0); for (const d of data) { const f = d ^ r.shift(); r.push(0); for (let i = 0; i < n; i++) r[i] ^= mul(g[i + 1], f); } return r; };
-  // per size, level M: [error codewords per block, [blocks, data codewords]...]
-  const BLK = [null, [10, [1, 16]], [16, [1, 28]], [26, [1, 44]], [18, [2, 32]], [24, [2, 43]], [16, [4, 27]], [18, [4, 31]], [22, [2, 38], [2, 39]], [22, [3, 36], [2, 37]]];
-  const ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46]];
-  const dataCap = v => BLK[v].slice(1).reduce((s, [n, d]) => s + n * d, 0);
-  function encode(text, forceMask = -1) {
-    const bytes = Array.from(new TextEncoder().encode(text)); let v = 1;
-    while (v <= 9 && 4 + 8 + bytes.length * 8 > dataCap(v) * 8) v++; if (v > 9) return null;
-    const cap = dataCap(v), bits = [], put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
-    put(4, 4); put(bytes.length, 8); bytes.forEach(b => put(b, 8)); put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
-    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => a * 2 + b, 0));
-    for (let p = 0; data.length < cap; p++) data.push(p % 2 ? 0x11 : 0xec);
-    const ecn = BLK[v][0], blocks = []; let at = 0;
-    for (const [n, d] of BLK[v].slice(1)) for (let i = 0; i < n; i++) { const dt = data.slice(at, at + d); at += d; blocks.push([dt, rsRem(dt, ecn)]); }
-    const cw = [], maxD = Math.max(...blocks.map(b => b[0].length));
-    for (let i = 0; i < maxD; i++) for (const b of blocks) if (i < b[0].length) cw.push(b[0][i]);
-    for (let i = 0; i < ecn; i++) for (const b of blocks) cw.push(b[1][i]);
-    const size = 17 + 4 * v, M = [], F = []; for (let y = 0; y < size; y++) { M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
-    const fn = (x, y, dark) => { M[y][x] = dark; F[y][x] = true; };
-    for (let i = 0; i < size; i++) { fn(6, i, i % 2 === 0); fn(i, 6, i % 2 === 0); } // timing
-    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < size && y >= 0 && y < size) fn(x, y, d !== 2 && d !== 4); } };
-    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
-    const al = ALIGN[v]; for (let i = 0; i < al.length; i++) for (let j = 0; j < al.length; j++) {
-      if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) continue;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fn(al[i] + dx, al[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
-    const format = mask => { const d = mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, bit = i => ((b >>> i) & 1) === 1; // level M = 00
-      for (let i = 0; i <= 5; i++) fn(8, i, bit(i)); fn(8, 7, bit(6)); fn(8, 8, bit(7)); fn(7, 8, bit(8)); for (let i = 9; i < 15; i++) fn(14 - i, 8, bit(i));
-      for (let i = 0; i < 8; i++) fn(size - 1 - i, 8, bit(i)); for (let i = 8; i < 15; i++) fn(8, size - 15 + i, bit(i)); fn(8, size - 8, true); };
-    format(0); // reserves the format areas
-    if (v >= 7) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25); const b = (v << 12) | r;
-      for (let i = 0; i < 18; i++) { const bit = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); fn(a, c, bit); fn(c, a, bit); } }
-    let k = 0; const allBits = cw.length * 8;
-    for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5;
-      for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) { const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
-        if (!F[y][x]) { M[y][x] = k < allBits && ((cw[k >>> 3] >>> (7 - (k & 7))) & 1) === 1; k++; } } }
-    const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0,
-      (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
-    const apply = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && MASKS[m](x, y)) M[y][x] = !M[y][x]; };
-    const penalty = () => { let s = 0; const runs = get => { for (let a = 0; a < size; a++) { let col = false, run = 0; const h = [0, 0, 0, 0, 0, 0, 0];
-        const add = n => { if (h[0] === 0) n += size; h.pop(); h.unshift(n); }, count = () => { const n = h[1], core = n > 0 && h[2] === n && h[3] === n * 3 && h[4] === n && h[5] === n; return (core && h[0] >= n * 4 && h[6] >= n ? 1 : 0) + (core && h[6] >= n * 4 && h[0] >= n ? 1 : 0); };
-        for (let b = 0; b < size; b++) { const c = get(a, b); if (c === col) { run++; if (run === 5) s += 3; else if (run > 5) s++; } else { add(run); if (!col) s += count() * 40; col = c; run = 1; } }
-        if (col) { add(run); run = 0; } run += size; add(run); s += count() * 40; } };
-      runs((a, b) => M[a][b]); runs((a, b) => M[b][a]);
-      let dark = 0; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { if (M[y][x]) dark++; if (x < size - 1 && y < size - 1) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) s += 3; } }
-      return s + (Math.ceil(Math.abs(dark * 20 - size * size * 10) / (size * size)) - 1) * 10; };
-    let best = forceMask, bestS = Infinity;
-    if (best < 0) for (let m = 0; m < 8; m++) { apply(m); format(m); const p = penalty(); if (p < bestS) { bestS = p; best = m; } apply(m); }
-    apply(best); format(best); return M; }
-  return { encode };
-})();
 const CARD_FONT = '-apple-system, "SF Pro Display", "Inter Display", Inter, system-ui, sans-serif';
+// the app's own icons (classic and Supporter gold), small copies for the corner of the card
+const CARD_ICONS = ['data:image/jpeg;base64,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', 'data:image/jpeg;base64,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'].map(src => { const im = new Image(); im.decoding = 'async'; im.src = src; return im; });
 // what a card says about a run (or about the best score, from the profile)
 function cardInfo(sc, isRun) {
-  const best = bestNow(), daily = mode === 'daily', isBest = sc >= best;
-  const chips = daily ? [['Daily Challenge', 1], [new Date(dailyFor ? dailyFor + 'T12:00' : Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), 0], [`${N} columns`, 0]]
-    : [[mode === 'infinite' ? 'Infinite' : mode === 'zen' ? 'Zen' : 'Normal', 1], [NAMES[bucket()], 0], [`${N} columns`, 0]];
-  return { score: sc, cols: N, label: isRun ? (isBest && newBest ? 'NEW BEST' : 'SCORE') : 'PERSONAL BEST', chips, daily,
-    combo: isRun && fx.maxCombo > 1 ? fx.maxCombo : 0, name: shownName(), gold: ent >= 4 && prof.sup.cards, badge: ent >= 4 && prof.sup.badge,
-    date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) }; }
-// The card, drawn at any scale from a 720 x 900 design (4:5, the shape Messages, Photos and Instagram show best).
-// A white ticket on the menu's pink-to-cyan backdrop: the wordmark, a strip of the game with the real balls,
-// the score with its reflection (it is Mirror Drop), the mode, and a stub with the App Store link and a QR code.
+  const best = bestNow(), daily = mode === 'daily', hot = isRun ? sc >= best && newBest : true, diff = NAMES[bucket()];
+  const title = daily ? 'Daily Challenge' : mode === 'infinite' ? `Infinite · ${diff}` : mode === 'zen' ? 'Zen run' : `${diff} run`;
+  const when = new Date(daily && dailyFor ? dailyFor + 'T12:00' : Date.now()).toLocaleDateString(undefined, daily ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+  const stats = [];
+  if (isRun) {
+    if (fx.maxCombo > 1) stats.push([`×${fx.maxCombo}`, 'COMBO', 'best combo']);
+    if (daily) { const st = dailyStreak(); if (st > 1) stats.push([String(st), 'DAYS', 'daily streak']); }
+    if (!hot && best > sc) stats.push([best.toLocaleString(), 'BEST', 'personal best']);
+    if (runEarned > 0) stats.push([`+${runEarned.toLocaleString()}`, '', 'Mirror Shards']);
+  } else {
+    if (prof.combo > 1) stats.push([`×${prof.combo}`, 'COMBO', 'best combo ever']);
+    if (prof.runs > 0) stats.push([prof.runs.toLocaleString(), prof.runs === 1 ? 'RUN' : 'RUNS', 'played']);
+  }
+  return { score: sc, cols: N, title, sub: `${N} columns  ·  ${when}`, tag: isRun ? (hot ? 'NEW BEST' : daily ? 'DAILY' : 'RUN') : 'PERSONAL BEST', hot, stats: stats.slice(0, 3),
+    daily, name: shownName(), gold: ent >= 4 && prof.sup.cards, badge: ent >= 4 && prof.sup.badge, ring: supRing(), avColor: PCOL[prof.c], avText: AVSYM[prof.sym] || initial(shownName()) }; }
+// The card: a full-screen 9:16 picture (the shape of an Instagram or Snapchat story), drawn from a 360 x 640 design at any
+// scale (4x for sharing: 1440 x 2560). The game itself fills the frame: the menu's pink-and-cyan halves, the lanes of the run,
+// mirrored blocks falling and the two real balls with their trails. Over it: what was played, the score in big type, a row of
+// stats, and the app's mark in the corner (the App Store link travels with the message, as in Slopes and FaceKit).
 function scoreCard(o) {
-  const S = o.scale || 2.5, W0 = 720, H0 = 900, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
-  const g = c.getContext('2d'), F = CARD_FONT, gold = !!o.gold, INK = '43,45,66';
-  g.scale(S, S); g.textBaseline = 'alphabetic'; g.textAlign = 'center';
+  const S = o.scale || 4, W0 = 360, H0 = 640, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
+  const g = c.getContext('2d'), F = CARD_FONT, gold = !!o.gold, INK = '43,45,66', L = 24, R = W0 - 24;
+  g.scale(S, S); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   const sp = px => { if ('letterSpacing' in g) g.letterSpacing = px + 'px'; };
   const lin = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([k, col]) => gr.addColorStop(k, col)); return gr; };
-  const glow = (x, y, r, rgba) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgba); rg.addColorStop(1, rgba.replace(/[\d.]+\)$/, '0)')); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); };
-  // backdrop: the menu's mirrored tint, pink on the left and cyan on the right (champagne for a Supporter's gold card)
-  g.fillStyle = gold ? lin(0, 0, W0, 0, [[0, '#fbecd0'], [.5, '#f8f2ea'], [1, '#f6e6c4']]) : lin(0, 0, W0, 0, [[0, '#fde2e6'], [.5, '#f8f2eb'], [1, '#dbf2f1']]); g.fillRect(0, 0, W0, H0);
-  glow(30, 40, 430, gold ? 'rgba(240,189,69,.20)' : 'rgba(255,107,129,.20)'); glow(690, 880, 450, gold ? 'rgba(217,160,40,.18)' : 'rgba(46,196,214,.20)');
-  g.fillStyle = `rgba(${INK},.05)`; g.fillRect(W0 / 2 - .5, 0, 1, H0); // the mirror line
-  // the ticket: rounded, with a notch on each side where the stub tears off
-  const X = 40, Y = 44, CW = 640, CH = 812, R = 46, NY = 700, NR = 17;
-  const ticket = () => { g.beginPath(); g.moveTo(X + R, Y); g.lineTo(X + CW - R, Y); g.arcTo(X + CW, Y, X + CW, Y + R, R); g.lineTo(X + CW, NY - NR); g.arc(X + CW, NY, NR, -Math.PI / 2, Math.PI / 2, true);
-    g.lineTo(X + CW, Y + CH - R); g.arcTo(X + CW, Y + CH, X + CW - R, Y + CH, R); g.lineTo(X + R, Y + CH); g.arcTo(X, Y + CH, X, Y + CH - R, R); g.lineTo(X, NY + NR); g.arc(X, NY, NR, Math.PI / 2, -Math.PI / 2, true); g.lineTo(X, Y + R); g.arcTo(X, Y, X + R, Y, R); g.closePath(); };
-  g.save(); g.shadowColor = gold ? 'rgba(125,82,10,.22)' : `rgba(${INK},.17)`; g.shadowBlur = 54; g.shadowOffsetY = 24; ticket(); g.fillStyle = '#fff'; g.fill(); g.restore();
-  g.save(); ticket(); g.clip();
-  g.fillStyle = lin(0, Y, 0, Y + CH, [[0, '#ffffff'], [1, gold ? '#fffaf0' : '#fbfaf9']]); g.fillRect(X, Y, CW, CH);
-  g.fillStyle = gold ? lin(X, 0, X + CW, 0, [[0, 'rgba(240,189,69,.07)'], [.5, 'rgba(255,255,255,0)'], [1, 'rgba(240,189,69,.07)']]) : lin(X, 0, X + CW, 0, [[0, 'rgba(255,107,129,.06)'], [.5, 'rgba(255,255,255,0)'], [1, 'rgba(46,196,214,.06)']]);
-  g.fillRect(X, Y, CW, NY - Y); // the mirrored tint carries faintly into the card, as on the menu's glass
-  if (gold) { g.globalCompositeOperation = 'soft-light'; g.fillStyle = lin(X, Y, X + CW, Y + CH, [[0, 'rgba(255,255,255,0)'], [.42, 'rgba(255,248,220,.0)'], [.5, 'rgba(255,244,205,.55)'], [.58, 'rgba(255,248,220,0)'], [1, 'rgba(255,255,255,0)']]); g.fillRect(X, Y, CW, CH); g.globalCompositeOperation = 'source-over'; } // a foil sheen across the gold card
-  // header: the wordmark, exactly as on the menu
-  let fs = 60; g.font = `900 ${fs}px ${F}`; sp(-.5); const full = g.measureText('MIRROR DROP').width; if (full > 520) { fs = Math.floor(fs * 520 / full); g.font = `900 ${fs}px ${F}`; }
-  const mw = g.measureText('MIRROR ').width, dw = g.measureText('DROP').width, x0 = (W0 - mw - dw) / 2;
-  const word = (t, x, top, mid, low) => { g.save(); g.textAlign = 'left'; g.shadowColor = `rgba(${INK},.10)`; g.shadowBlur = 12; g.shadowOffsetY = 4; g.fillStyle = lin(0, 136 - fs * .78, 0, 136, [[0, top], [.55, mid], [1, low]]); g.fillText(t, x, 136); g.restore(); };
-  if (gold) { word('MIRROR', x0, '#f7d98a', '#e9b545', '#c48a1d'); word('DROP', x0 + mw, '#f7d98a', '#e9b545', '#c48a1d'); }
-  else { word('MIRROR', x0, '#ff8c9d', '#ff6b81', '#ec4f6a'); word('DROP', x0 + mw, '#5fd6e3', '#2ec4d6', '#1aa9bc'); }
-  sp(1.2); g.font = `500 17px ${F}`; g.fillStyle = `rgba(${INK},.42)`; g.fillText('two balls. one tap.', W0 / 2, 168); sp(0);
-  // the game strip: lanes, a pair of mirrored blocks falling, and the two balls joined by their dotted line
-  const PX = 78, PY = 196, PW = 564, PH = 130, NL = o.cols === 4 ? 4 : 6, lane = PW / NL; // the columns of the run that was played
-  g.save(); g.beginPath(); g.roundRect(PX, PY, PW, PH, 26); g.clip();
-  g.fillStyle = gold ? lin(PX, 0, PX + PW, 0, [[0, 'rgba(240,189,69,.10)'], [.5, `rgba(${INK},.025)`], [1, 'rgba(240,189,69,.10)']]) : lin(PX, 0, PX + PW, 0, [[0, 'rgba(255,107,129,.09)'], [.5, `rgba(${INK},.025)`], [1, 'rgba(46,196,214,.09)']]); g.fillRect(PX, PY, PW, PH);
-  for (let i = 0; i < NL; i++) { g.fillStyle = `rgba(${INK},.07)`; g.fillRect(PX + lane * (i + .5) - .5, PY, 1, PH); }
-  g.fillStyle = `rgba(${INK},.11)`; g.fillRect(W0 / 2 - .5, PY, 1, PH);
-  const block = (x, y, w, h) => { const r = 9; g.fillStyle = `rgba(${INK},.13)`; g.beginPath(); g.roundRect(x - w / 2 + 2, y - h / 2 + 5, w - 4, h, r); g.fill();
-    g.fillStyle = lin(0, y - h / 2, 0, y + h / 2, [[0, '#41445f'], [1, '#25273b']]); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.roundRect(x - w / 2 + 5, y - h / 2 + 2.5, w - 10, 2.5, 1.5); g.fill();
-    g.fillStyle = lin(0, y - 3, 0, y + 3, [[0, '#ffc867'], [1, '#f08f1c']]); g.beginPath(); g.roundRect(x - w * .29, y - 3, w * .58, 6, 3); g.fill(); };
-  const bw = Math.min(lane * .74, 70); (NL === 4 ? [[0, 232]] : [[0, 240], [1, 214]]).forEach(([i, y]) => { block(PX + lane * (i + .5), y, bw, 26); block(PX + lane * (NL - 1 - i + .5), y, bw, 26); }); // a mirrored pair falling in each outer lane
+  const glow = (x, y, r, rgb, a) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${rgb},${a})`); rg.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const fit = (text, weight, size, maxW, min) => { let s = size; g.font = `${weight} ${s}px ${F}`; while (g.measureText(text).width > maxW && s > min) { s -= 1; g.font = `${weight} ${s}px ${F}`; } return s; };
+  const PINK = gold ? '240,189,69' : '255,107,129', CYAN = gold ? '217,160,40' : '46,196,214';
+  // the playfield, edge to edge
+  g.fillStyle = gold ? lin(0, 0, W0, 0, [[0, '#f7e2b6'], [.5, '#f9f2e7'], [1, '#f2ddb0']]) : lin(0, 0, W0, 0, [[0, '#fcdbe1'], [.5, '#f8f2eb'], [1, '#d3efee']]); g.fillRect(0, 0, W0, H0);
+  g.fillStyle = lin(0, 0, 0, H0, [[0, 'rgba(255,255,255,.42)'], [.42, 'rgba(255,255,255,0)'], [.62, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,.30)']]); g.fillRect(0, 0, W0, H0);
+  glow(0, 250, 230, PINK, .14); glow(W0, 250, 230, CYAN, .14);
+  const NL = o.cols === 4 ? 4 : 6, lane = W0 / NL;
+  for (let i = 0; i < NL; i++) { g.fillStyle = `rgba(${INK},.055)`; g.fillRect(lane * (i + .5) - .35, 0, .7, H0); }
+  g.fillStyle = `rgba(${INK},.09)`; g.fillRect(W0 / 2 - .4, 0, .8, H0); // the mirror line
+  const BW = Math.min(lane * .78, 48), BH = 17;
+  const block = (x, y) => { const x0 = x - BW / 2, y0 = y - BH / 2, r = 6;
+    g.fillStyle = `rgba(${INK},.13)`; g.beginPath(); g.roundRect(x0 + 1.5, y0 + 4, BW - 3, BH, r); g.fill();
+    g.fillStyle = lin(0, y0, 0, y0 + BH, [[0, '#41445f'], [1, '#25273b']]); g.beginPath(); g.roundRect(x0, y0, BW, BH, r); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.roundRect(x0 + 4, y0 + 2, BW - 8, 1.8, 1); g.fill();
+    g.fillStyle = lin(0, y - 2.2, 0, y + 2.2, [[0, '#ffc867'], [1, '#f08f1c']]); g.beginPath(); g.roundRect(x - BW * .29, y - 2.2, BW * .58, 4.4, 2.2); g.fill(); };
+  (NL === 4 ? [[0, 200]] : [[1, 160], [0, 228]]).forEach(([i, y]) => { block(lane * (i + .5), y); block(lane * (NL - 1 - i + .5), y); }); // mirrored pairs
+  const by = 292, br = 15, bx = [lane * (NL / 2 - .5), lane * (NL / 2 + .5)];
+  bx.forEach((x, i) => { const col = i ? CYAN : PINK; glow(x, by, 70, col, .16); // the trail it leaves as the world falls past
+    g.fillStyle = lin(0, by, 0, by - 96, [[0, `rgba(${col},.32)`], [1, `rgba(${col},0)`]]); g.beginPath(); g.moveTo(x - br * .8, by); g.lineTo(x - 1.2, by - 96); g.lineTo(x + 1.2, by - 96); g.lineTo(x + br * .8, by); g.closePath(); g.fill(); });
+  g.save(); g.strokeStyle = `rgba(${INK},.22)`; g.lineWidth = 1.2; g.setLineDash([1.2, 4]); g.lineCap = 'round'; g.beginPath(); g.moveTo(bx[0] + br + 5, by); g.lineTo(bx[1] - br - 5, by); g.stroke(); g.restore();
+  const keep = ctx; ctx = g; try { drawBall(bx[0], by, br, gold ? GOLDP : PAL[0], -1, 1, 1, .5); drawBall(bx[1], by, br, gold ? GOLDP : PAL[1], 1, 1, 1, .5); } finally { ctx = keep; } // the game's own gem and balls
+  // header: the app, then what was played
+  sp(-.7); fit(o.title || '', 800, 32, 226, 20); g.fillStyle = '#2b2d42'; g.fillText(o.title || '', L - 1, 82);
+  sp(0); g.font = `500 13.5px ${F}`; g.fillStyle = `rgba(${INK},.52)`; g.fillText(o.sub || '', L, 106);
+  const ic = CARD_ICONS[gold ? 1 : 0], AR = 23, ax = R - AR, ay = 47 + AR; // the player's picture, top right, as on the menu
+  g.save(); g.shadowColor = `rgba(${INK},.20)`; g.shadowBlur = 14; g.shadowOffsetY = 5; g.fillStyle = o.ring ? '#e9b545' : '#fff'; g.beginPath(); g.arc(ax, ay, AR + 3, 0, 7); g.fill(); g.restore();
+  if (o.ring) { g.fillStyle = lin(ax - AR, ay - AR, ax + AR, ay + AR, [[0, '#fff2c6'], [.5, '#e9b545'], [1, '#b47c14']]); g.beginPath(); g.arc(ax, ay, AR + 3, 0, 7); g.fill(); }
+  g.save(); g.beginPath(); g.arc(ax, ay, AR, 0, 7); g.clip();
+  const av = o.avatar; if (av && av.complete && av.naturalWidth) { const k = Math.max(2 * AR / av.naturalWidth, 2 * AR / av.naturalHeight), w = av.naturalWidth * k, h = av.naturalHeight * k; g.drawImage(av, ax - w / 2, ay - h / 2, w, h); }
+  else { g.fillStyle = o.avColor || '#2ec4d6'; g.fillRect(ax - AR, ay - AR, 2 * AR, 2 * AR); g.fillStyle = lin(0, ay - AR, 0, ay + AR, [[0, 'rgba(255,255,255,.22)'], [1, 'rgba(255,255,255,0)']]); g.fillRect(ax - AR, ay - AR, 2 * AR, 2 * AR);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `800 21px ${F}`; g.fillText(o.avText || 'P', ax, ay + 7.5); g.textAlign = 'left'; }
   g.restore();
-  const by = 290, bxL = PX + lane * (NL / 2 - .5), bxR = PX + lane * (NL / 2 + .5), br = 21;
-  g.save(); g.strokeStyle = `rgba(${INK},.22)`; g.lineWidth = 2; g.setLineDash([2, 6]); g.lineCap = 'round'; g.beginPath(); g.moveTo(bxL + br + 6, by); g.lineTo(bxR - br - 6, by); g.stroke(); g.restore();
-  const keep = ctx; ctx = g; try { drawBall(bxL, by, br, gold ? GOLDP : PAL[0], -1, 1, 1, .45); drawBall(bxR, by, br, gold ? GOLDP : PAL[1], 1, 1, 1, .45); } finally { ctx = keep; } // the game's own balls
-  // the label
-  const lab = o.label || 'SCORE', hot = lab !== 'SCORE'; g.font = `800 16px ${F}`; sp(3.2); const lw = g.measureText(lab).width + 3.2 + 34, ly = 378;
-  g.fillStyle = hot ? (gold ? 'rgba(217,160,40,.16)' : 'rgba(240,169,59,.14)') : `rgba(${INK},.06)`; g.beginPath(); g.roundRect(W0 / 2 - lw / 2, ly - 22, lw, 33, 16.5); g.fill();
-  g.fillStyle = hot ? (gold ? '#b47c14' : '#e3962a') : `rgba(${INK},.5)`; g.fillText(lab, W0 / 2 + 1.6, ly); sp(0);
-  // the score, with its reflection below
-  const txt = Number(o.score || 0).toLocaleString(); let ss = 178; g.font = `900 ${ss}px ${F}`; sp(-4); let tw = g.measureText(txt).width; if (tw > 540) { ss = Math.floor(ss * 540 / tw); g.font = `900 ${ss}px ${F}`; } sp(-ss * .022);
-  const B = 548, ink = gold ? lin(0, B - ss * .74, 0, B, [[0, '#f3cf6b'], [.5, '#d9a43a'], [1, '#9c650c']]) : lin(0, B - ss * .74, 0, B, [[0, '#3a3d5c'], [1, '#22243a']]);
-  g.save(); g.translate(0, 2 * B + 6); g.scale(1, -1); g.fillStyle = lin(0, B, 0, B - ss * .34, [[0, gold ? 'rgba(201,140,28,.20)' : `rgba(${INK},.13)`], [1, gold ? 'rgba(201,140,28,0)' : `rgba(${INK},0)`]]); g.fillText(txt, W0 / 2, B); g.restore();
-  g.save(); g.shadowColor = gold ? 'rgba(156,101,12,.22)' : `rgba(${INK},.16)`; g.shadowBlur = 22; g.shadowOffsetY = 10; g.fillStyle = ink; g.fillText(txt, W0 / 2, B); g.restore(); sp(0);
-  // the mode, as the menu's chips
-  g.font = `700 17px ${F}`; const chips = (o.chips || []).map(([t, on]) => ({ t, on, w: g.measureText(t).width + 34 })), gap = 10;
-  let cx = W0 / 2 - (chips.reduce((s, k) => s + k.w, 0) + gap * (chips.length - 1)) / 2; const cy = 616, ch = 38;
-  for (const k of chips) {
-    if (k.on) { g.save(); g.shadowColor = gold ? 'rgba(220,162,50,.35)' : o.daily ? 'rgba(80,140,245,.30)' : 'rgba(24,179,198,.30)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
-      g.fillStyle = gold ? lin(0, cy, 0, cy + ch, [[0, '#fff2c6'], [.45, '#f5d06e'], [1, '#dca232']]) : o.daily ? lin(0, cy, 0, cy + ch, [[0, '#6fb0ff'], [1, '#3f7ef0']]) : lin(0, cy, 0, cy + ch, [[0, '#36cbdc'], [1, '#16aec1']]);
-      g.beginPath(); g.roundRect(cx, cy, k.w, ch, ch / 2); g.fill(); g.restore(); g.fillStyle = gold ? '#7d520a' : '#fff'; }
-    else { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(cx, cy, k.w, ch, ch / 2); g.fill(); g.strokeStyle = `rgba(${INK},.12)`; g.lineWidth = 1.2; g.stroke(); g.fillStyle = `rgba(${INK},.78)`; }
-    g.fillText(k.t, cx + k.w / 2, cy + 25); cx += k.w + gap; }
-  // who and when
-  const meta = [o.combo ? `Best combo ×${o.combo}` : '', o.name || '', o.date || ''].filter(Boolean); g.font = `600 15.5px ${F}`;
-  const sep = '   ·   ', badge = gold && o.badge ? '✦ Supporter' : '', mtxt = meta.join(sep), mw2 = g.measureText(mtxt).width, bw2 = badge ? g.measureText(sep + badge).width : 0;
-  g.textAlign = 'left'; g.fillStyle = `rgba(${INK},.46)`; g.fillText(mtxt, W0 / 2 - (mw2 + bw2) / 2, 680); if (badge) { g.fillStyle = '#c48a1d'; g.fillText(sep + badge, W0 / 2 - (mw2 + bw2) / 2 + mw2, 680); } g.textAlign = 'center';
-  // the tear line
-  g.save(); g.strokeStyle = `rgba(${INK},.14)`; g.lineWidth = 1.5; g.setLineDash([6, 7]); g.beginPath(); g.moveTo(X + NR + 14, NY); g.lineTo(X + CW - NR - 14, NY); g.stroke(); g.restore();
-  // the stub: the challenge, and the way to the game
-  const link = o.link || '', M = link ? QR.encode(link) : null;
-  if (M) {
-    const qs = 100, qx = X + CW - 44 - qs, qy = NY + 26, n = M.length, cell = (qs - 14) / n;
-    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(qx, qy, qs, qs, 16); g.fill(); g.strokeStyle = `rgba(${INK},.12)`; g.lineWidth = 1.2; g.stroke();
-    g.fillStyle = gold ? '#5c3d08' : '#2b2d42'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (M[y][x]) g.fillRect(qx + 7 + x * cell, qy + 7 + y * cell, cell + .02, cell + .02); // a hair of overlap: no seams between modules
-    g.font = `800 9.5px ${F}`; sp(2); g.fillStyle = `rgba(${INK},.42)`; g.fillText('SCAN TO PLAY', qx + qs / 2 + 1, qy + qs + 17); sp(0);
-    g.textAlign = 'left'; const tx = X + 44;
-    g.font = `800 31px ${F}`; sp(-.4); g.fillStyle = '#2b2d42'; g.fillText('Can you beat it?', tx, NY + 62); sp(0);
-    g.font = `500 16.5px ${F}`; g.fillStyle = `rgba(${INK},.56)`; g.fillText('Get Mirror Drop on the App Store', tx, NY + 92);
-    g.font = `700 15px ${F}`; g.fillStyle = gold ? '#b47c14' : '#14a3b6'; let shown = link.replace(/^https:\/\//, ''); while (g.measureText(shown).width > qx - tx - 18 && shown.length > 12) shown = shown.slice(0, -2); if (shown !== link.replace(/^https:\/\//, '')) shown += '…'; g.fillText(shown, tx, NY + 120);
-    g.textAlign = 'center';
-  } else {
-    g.font = `800 34px ${F}`; sp(-.4); g.fillStyle = '#2b2d42'; g.fillText('Can you beat it?', W0 / 2, NY + 72); sp(0);
-    g.font = `500 17px ${F}`; g.fillStyle = `rgba(${INK},.56)`; g.fillText('Find Mirror Drop on the App Store', W0 / 2, NY + 106);
-  }
-  g.restore();
-  // the border: a hairline running pink to cyan (gold for Supporters), and a bright inner edge
-  g.save(); ticket(); g.lineWidth = 2.4; g.strokeStyle = gold ? lin(X, Y, X + CW, Y + CH, [[0, '#f6d77e'], [.5, '#d9a43a'], [1, '#f6d77e']]) : lin(X, 0, X + CW, 0, [[0, 'rgba(255,140,157,.75)'], [.5, `rgba(${INK},.10)`], [1, 'rgba(95,214,227,.75)']]); g.stroke(); g.restore();
-  return c.toDataURL('image/jpeg', o.quality || .95); }
+  // the score
+  const txt = Number(o.score || 0).toLocaleString(); g.font = `800 13px ${F}`; sp(1.6); const uw = g.measureText('POINTS').width + 10;
+  sp(-3); const ss = fit(txt, 900, 128, R - L - uw, 64); sp(-ss * .03); const nw = g.measureText(txt).width, B = 446;
+  g.save(); g.shadowColor = gold ? 'rgba(156,101,12,.20)' : `rgba(${INK},.14)`; g.shadowBlur = 18; g.shadowOffsetY = 8;
+  g.fillStyle = gold ? lin(0, B - ss * .74, 0, B, [[0, '#f3cf6b'], [.5, '#d9a43a'], [1, '#9c650c']]) : lin(0, B - ss * .74, 0, B, [[0, '#3a3d5c'], [1, '#22243a']]); g.fillText(txt, L - ss * .045, B); g.restore();
+  g.font = `800 13px ${F}`; sp(1.6); g.fillStyle = `rgba(${INK},.5)`; g.fillText('POINTS', L - ss * .045 + nw + 10, B - 2); sp(0);
+  // under it: a new best, or who played
+  if (o.hot) { const ly = 474, col = gold ? '#c48a1d' : '#e3962a'; g.fillStyle = col; g.save(); g.translate(L + 6.5, ly - 5); g.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const a = -Math.PI / 2 + k2 * Math.PI / 5, rr = k2 % 2 ? 2.9 : 6.8; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore();
+    g.font = `700 14px ${F}`; g.fillText('New personal best', L + 19, ly); } // only a new best is said; the rest stays quiet
+  // stats stacked on the left, the last one level with the app's mark
+  const st = (o.stats || []).slice(0, 2), base = 597 - (st.length - 1) * 54;
+  st.forEach(([v, u, label], i) => { const y = base + i * 54; g.font = `800 25px ${F}`; sp(-.5); g.fillStyle = '#2b2d42'; g.fillText(v, L, y - 18); const vw = g.measureText(v).width;
+    if (u) { g.font = `800 10.5px ${F}`; sp(1.2); g.fillStyle = `rgba(${INK},.5)`; g.fillText(u, L + vw + 4, y - 19); }
+    sp(0); g.font = `500 12.5px ${F}`; g.fillStyle = `rgba(${INK},.5)`; g.fillText(label, L, y); });
+  // the app's mark, bottom right: the challenge and the name, with its icon
+  const FS = 40, fx0 = R - FS, fy = 561;
+  g.save(); g.shadowColor = `rgba(${INK},.18)`; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(fx0, fy, FS, FS, 10); g.fill(); g.restore();
+  if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(fx0, fy, FS, FS, 10); g.clip(); g.drawImage(ic, fx0, fy, FS, FS); g.restore(); }
+  g.textAlign = 'right'; g.font = `500 12px ${F}`; g.fillStyle = `rgba(${INK},.55)`; g.fillText('Can you beat it?', fx0 - 9, fy + 16);
+  g.font = `800 18px ${F}`; sp(-.3); g.fillStyle = '#2b2d42'; g.fillText('Mirror Drop', fx0 - 9, fy + 35); sp(0); g.textAlign = 'left';
+  return c.toDataURL('image/jpeg', o.quality || .94); }
 // the Supporter showcase in the unlock sheet shows a small gold card
-function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, label: 'PERSONAL BEST', chips: [['Normal', 1], ['Hard', 0], ['6 columns', 0]], gold: true, badge: true, name: shownName(), scale: .5, quality: .9,
-  date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) }); }
+function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, ring: true, avColor: PCOL[prof.c], avText: AVSYM[prof.sym] || initial(shownName()), title: 'Hard run', sub: `6 columns  ·  ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`,
+  tag: 'PERSONAL BEST', hot: true, stats: [['×9', 'COMBO', 'best combo'], ['+85', '', 'Mirror Shards']], gold: true, name: shownName(), scale: .6, quality: .9 }); }
 // sharing: the card, a line of text and the App Store link, through the iPhone's share sheet
 async function shareScore(run, fromEl) { const best = bestNow(), sc = run || best; if (!sc || shareBusy) return; shareBusy = true; haptic('selection');
   if (fromEl) fromEl.setAttribute('aria-busy', 'true');
   try {
     if (IS_NATIVE && !storeLink) { try { const r = await capCall('App', 'storeLink'); if (r && /^https:\/\/apps\.apple\.com\//.test(r.url || '')) storeLink = r.url; } catch (e) {} }
-    const info = cardInfo(sc, !!run), img = scoreCard({ ...info, link: storeLink }), what = info.daily ? "today's Daily Challenge" : `${info.chips[1][0]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
-    const lead = { 'NEW BEST': 'New best:', 'PERSONAL BEST': 'My best:' }[info.label] || 'I scored';
+    const ph = prof.photo || (prof.useGc && gc.photo) || ''; let avatar = null; if (ph) { avatar = new Image(); avatar.src = ph; try { await avatar.decode(); } catch (e) { avatar = null; } }
+    const info = cardInfo(sc, !!run), img = scoreCard({ ...info, avatar }), what = `${NAMES[bucket()]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
+    const lead = { 'NEW BEST': 'New best:', 'PERSONAL BEST': 'My best:' }[info.tag] || 'I scored';
     const text = info.daily ? `${lead} ${sc.toLocaleString()} on today's Daily Challenge in Mirror Drop. Can you beat it?` : `${lead} ${sc.toLocaleString()} in Mirror Drop (${what}). Can you beat it?`, title = `Mirror Drop · ${sc.toLocaleString()}`;
     if (IS_NATIVE) { const r0 = fromEl && fromEl.getBoundingClientRect(), rect = r0 ? { x: r0.x, y: r0.y, w: r0.width, h: r0.height } : null;
       const r = await capCall('App', 'share', { image: img, text, url: storeLink, title, rect }); if (r && r.completed) haptic('success'); return; }
@@ -4737,7 +4666,7 @@ async function shareScore(run, fromEl) { const best = bestNow(), sc = run || bes
       if (navigator.share) { await navigator.share({ text: full, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(full); shareNote = 'Copied ✓'; } catch (e) { shareNote = 'Sharing isn\'t available here'; }
     if (pSheet.classList.contains('on')) renderSheet(); setTimeout(() => { shareNote = ''; if (pSheet.classList.contains('on')) renderSheet(); }, 2000);
-  } catch (e) { /* a share that fails simply doesn't open; the game carries on */ }
+  } catch (e) { if (IS_NATIVE) capCall('App', 'log', { msg: 'share failed: ' + (e && e.message || e) }).catch(() => {}); } // a share that fails simply doesn't open; the reason goes to the app's start-up log, not the console
   finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
 srows.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, i = +b.dataset.i;
