@@ -81,6 +81,14 @@ func upload(_ file: String, to iap: String) async throws -> (ok: Bool, why: Stri
     return (false, "Apple is still processing it after a minute")
 }
 
+/// the App Store category Apple requires: Games, with Arcade and Casual as its two subcategories
+func setCategory(_ infoID: String) async throws {
+    _ = try await call("PATCH", "/v1/appInfos/\(infoID)", ["data": ["type": "appInfos", "id": infoID, "relationships": [
+        "primaryCategory": ["data": ["type": "appCategories", "id": "GAMES"]],
+        "primarySubcategoryOne": ["data": ["type": "appCategories", "id": "GAMES_ARCADE"]],
+        "primarySubcategoryTwo": ["data": ["type": "appCategories", "id": "GAMES_CASUAL"]]]]])
+}
+
 if env["MODE"] == "bundle" { // used by upload-app.sh: print the Mirror Drop app's bundle ID
     do {
         var apps = (try await call("GET", "/v1/apps?filter[bundleId]=\(bundleID)"))["data"] as? [[String: Any]] ?? []
@@ -274,11 +282,7 @@ Privacy Policy: \(privacyURL)
         let info = infos.first(where: { ["PREPARE_FOR_SUBMISSION", "WAITING_FOR_REVIEW"].contains(attrs($0)["appStoreState"] as? String ?? attrs($0)["state"] as? String ?? "") }) ?? infos.first
         guard let infoID = info?["id"] as? String else { print("✗ No app information found."); exit(1) }
 
-        await step("category: Games → Arcade") {
-            _ = try await call("PATCH", "/v1/appInfos/\(infoID)", ["data": ["type": "appInfos", "id": infoID, "relationships": [
-                "primaryCategory": ["data": ["type": "appCategories", "id": "GAMES"]], "primarySubcategoryOne": ["data": ["type": "appCategories", "id": "GAMES_ARCADE"]],
-                "secondaryCategory": ["data": ["type": "appCategories", "id": "GAMES"]], "secondarySubcategoryOne": ["data": ["type": "appCategories", "id": "GAMES_CASUAL"]]]]])
-        }
+        await step("category: Games (Arcade, Casual)") { try await setCategory(infoID) }
         await step("privacy policy URL and subtitle") {
             let locs = (try await call("GET", "/v1/appInfos/\(infoID)/appInfoLocalizations"))["data"] as? [[String: Any]] ?? []
             guard let loc = locs.first(where: { (attrs($0)["locale"] as? String ?? "").hasPrefix("en") }) ?? locs.first, let lid = loc["id"] as? String else { throw AppleError(description: "no app info language") }
@@ -416,6 +420,12 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
         print("✓ build \(attrs(build)["version"] ?? "") attached")
         // released automatically the moment Apple approves it (nothing to remember afterwards)
         if (try? await call("PATCH", "/v1/appStoreVersions/\(verID)", ["data": ["type": "appStoreVersions", "id": verID, "attributes": ["releaseType": "AFTER_APPROVAL"]]])) != nil { print("✓ goes live automatically once approved") }
+        // the category Apple requires (Games: Arcade, Casual), set here too so a missing one never blocks the submission
+        let infos = (try await call("GET", "/v1/apps/\(appID)/appInfos"))["data"] as? [[String: Any]] ?? []
+        let editableInfo = ["PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"]
+        if let info = infos.first(where: { editableInfo.contains(attrs($0)["state"] as? String ?? attrs($0)["appStoreState"] as? String ?? "") }) ?? infos.first, let infoID = info["id"] as? String {
+            do { try await setCategory(infoID); print("✓ category: Games (Arcade, Casual)") } catch { print("✗ category: \(error)") }
+        }
         // every pack that is ready goes into the review together with the version
         let iaps = (try await call("GET", "/v1/apps/\(appID)/inAppPurchasesV2?limit=200"))["data"] as? [[String: Any]] ?? []
         // 1. the review submission (reuse an open draft), with version 1.0 in it: Apple only takes first packs alongside a version
@@ -432,7 +442,14 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
         } catch {
             if !"\(error)".contains("already") {
                 print("\n✗ Version 1.0 isn't ready to submit yet. What's missing, from Apple:\n\(error)")
-                print("\nFill those in on the 1.0 page in App Store Connect, then run this again. Nothing was submitted."); exit(1)
+                let said = "\(error)".lowercased()
+                if said.contains("data usage") {
+                    print("\nApp Privacy isn't published yet (Apple has no API for it, so it's done on the website, once):")
+                    print("  appstoreconnect.apple.com → Apps → \(attrs(app)["name"] ?? "Mirror Drop") → App Privacy (left side) → Get Started")
+                    print("  → \"No, we do not collect data from this app\" → Save → Publish (top right)")
+                }
+                if said.contains("primarycategory") { print("\nThe category was just set above; running this again picks it up.") }
+                print("\nThen run this line again. Nothing was submitted."); exit(1)
             }
         }
         // 2. every pack that's ready goes in with it
