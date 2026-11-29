@@ -84,12 +84,45 @@ func upload(_ file: String, to iap: String, sub: Bool = false) async throws -> (
     return (false, "Apple is still processing it after a minute")
 }
 
-/// the App Store category Apple requires: Games, with Arcade and Casual as its two subcategories
+/// the App Store category Apple requires: Games (Apple's game subcategories have no "Arcade", which it refused); if Apple
+/// refuses a subcategory, fewer are tried, so the primary category is always set
 func setCategory(_ infoID: String) async throws {
-    _ = try await call("PATCH", "/v1/appInfos/\(infoID)", ["data": ["type": "appInfos", "id": infoID, "relationships": [
-        "primaryCategory": ["data": ["type": "appCategories", "id": "GAMES"]],
-        "primarySubcategoryOne": ["data": ["type": "appCategories", "id": "GAMES_ARCADE"]],
-        "primarySubcategoryTwo": ["data": ["type": "appCategories", "id": "GAMES_CASUAL"]]]]])
+    let subs = ["GAMES_CASUAL", "GAMES_ACTION"]
+    var last: Error? = nil
+    for n in stride(from: subs.count, through: 0, by: -1) {
+        var rel: [String: Any] = ["primaryCategory": ["data": ["type": "appCategories", "id": "GAMES"]]]
+        if n > 0 { rel["primarySubcategoryOne"] = ["data": ["type": "appCategories", "id": subs[0]]] }
+        if n > 1 { rel["primarySubcategoryTwo"] = ["data": ["type": "appCategories", "id": subs[1]]] }
+        do { _ = try await call("PATCH", "/v1/appInfos/\(infoID)", ["data": ["type": "appInfos", "id": infoID, "relationships": rel]]); return }
+        catch { last = error }
+    }
+    throw last ?? AppleError(description: "no category accepted")
+}
+
+/// prices VIP at $3.99 in the US and Apple's matching price in every other country (what the website's price screen does)
+func priceVip(_ planID: String) async throws -> Int {
+    var url: String? = "/v1/subscriptions/\(planID)/pricePoints?filter[territory]=USA&limit=200"
+    var usa: String? = nil
+    while let u = url, usa == nil {
+        let j = try await call("GET", u)
+        usa = (j["data"] as? [[String: Any]] ?? []).first { (attrs($0)["customerPrice"] as? String) == "3.99" }?["id"] as? String
+        url = (j["links"] as? [String: Any])?["next"] as? String
+    }
+    guard let usa else { throw AppleError(description: "Apple has no $3.99 price point") }
+    var points = [usa]
+    url = "/v1/subscriptionPricePoints/\(usa)/equalizations?limit=200"
+    while let u = url {
+        let j = try await call("GET", u)
+        points += (j["data"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
+        url = (j["links"] as? [String: Any])?["next"] as? String
+    }
+    var done = 0
+    for p in points {
+        if (try? await call("POST", "/v1/subscriptionPrices", ["data": ["type": "subscriptionPrices", "attributes": ["preserveCurrentPrice": false],
+            "relationships": ["subscription": ["data": ["type": "subscriptions", "id": planID]],
+                              "subscriptionPricePoint": ["data": ["type": "subscriptionPricePoints", "id": p]]]]])) != nil { done += 1 }
+    }
+    return done
 }
 
 if env["MODE"] == "bundle" { // used by upload-app.sh: print the Mirror Drop app's bundle ID
@@ -285,7 +318,7 @@ Privacy Policy: \(privacyURL)
         let info = infos.first(where: { ["PREPARE_FOR_SUBMISSION", "WAITING_FOR_REVIEW"].contains(attrs($0)["appStoreState"] as? String ?? attrs($0)["state"] as? String ?? "") }) ?? infos.first
         guard let infoID = info?["id"] as? String else { print("✗ No app information found."); exit(1) }
 
-        await step("category: Games (Arcade, Casual)") { try await setCategory(infoID) }
+        await step("category: Games (Casual, Action)") { try await setCategory(infoID) }
         await step("privacy policy URL and subtitle") {
             let locs = (try await call("GET", "/v1/appInfos/\(infoID)/appInfoLocalizations"))["data"] as? [[String: Any]] ?? []
             guard let loc = locs.first(where: { (attrs($0)["locale"] as? String ?? "").hasPrefix("en") }) ?? locs.first, let lid = loc["id"] as? String else { throw AppleError(description: "no app info language") }
@@ -433,11 +466,11 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
         print("✓ build \(attrs(build)["version"] ?? "") attached")
         // released automatically the moment Apple approves it (nothing to remember afterwards)
         if (try? await call("PATCH", "/v1/appStoreVersions/\(verID)", ["data": ["type": "appStoreVersions", "id": verID, "attributes": ["releaseType": "AFTER_APPROVAL"]]])) != nil { print("✓ goes live automatically once approved") }
-        // the category Apple requires (Games: Arcade, Casual), set here too so a missing one never blocks the submission
+        // the category Apple requires (Games: Casual, Action), set here too so a missing one never blocks the submission
         let infos = (try await call("GET", "/v1/apps/\(appID)/appInfos"))["data"] as? [[String: Any]] ?? []
         let editableInfo = ["PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"]
         if let info = infos.first(where: { editableInfo.contains(attrs($0)["state"] as? String ?? attrs($0)["appStoreState"] as? String ?? "") }) ?? infos.first, let infoID = info["id"] as? String {
-            do { try await setCategory(infoID); print("✓ category: Games (Arcade, Casual)") } catch { print("✗ category: \(error)") }
+            do { try await setCategory(infoID); print("✓ category: Games (Casual, Action)") } catch { print("✗ category: \(error)") }
         }
         // every pack that is ready goes into the review together with the version
         let iaps = (try await call("GET", "/v1/apps/\(appID)/inAppPurchasesV2?limit=200"))["data"] as? [[String: Any]] ?? []
@@ -603,7 +636,11 @@ do {
                 if !good { print("   ✗ no review screenshot was accepted (reasons above)") }
             }
             let prices = (try? await call("GET", "/v1/subscriptions/\(planID)/prices?limit=1"))?["data"] as? [[String: Any]] ?? []
-            if prices.isEmpty { print("   ✗ no price yet: App Store Connect → the app → Subscriptions → Mirror Drop VIP → VIP Monthly → Subscription Prices → $3.99 (all countries)") }
+            if prices.isEmpty {
+                print("   setting the price: $3.99 in the US, Apple's matching price everywhere else (about a minute)…")
+                do { let n = try await priceVip(planID); print(n > 0 ? "   ✓ priced in \(n) countries" : "   ✗ Apple refused every price") }
+                catch { print("   ✗ price: \(error)") }
+            }
             let now = attrs(dataOf((try? await call("GET", "/v1/subscriptions/\(planID)")) ?? [:]))["state"] as? String ?? "?"
             print("   " + (now == "READY_TO_SUBMIT" ? "✓ ready to submit" : now == "MISSING_METADATA" ? "still missing something (above); Apple can take a minute to update" : "state: \(now)"))
         }
