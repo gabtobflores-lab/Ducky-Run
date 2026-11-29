@@ -229,6 +229,7 @@
   #vpbody{display:flex;flex-direction:column;gap:14px}.vpcta b{font-size:17px;font-weight:900;letter-spacing:.04em}.vpcta small{font-size:13px;font-weight:700;letter-spacing:.01em;opacity:.7}
   .vpcan{margin-top:-6px;text-align:center;font-size:12.5px;font-weight:700;opacity:.7}
   .spin{display:inline-block;width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(42,31,143,.25);border-top-color:#2a1f8f;animation:spin .8s linear infinite;margin:6px}@keyframes spin{to{transform:rotate(360deg)}}
+  .fsh.cv{z-index:43;background:#f3eef8}#cvimg{display:block;width:min(100%,420px);margin:0 auto;aspect-ratio:9/16;border-radius:22px;box-shadow:0 18px 48px rgba(40,30,110,.28),0 3px 10px rgba(40,30,110,.12);background:#d9d4f2;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}.cvbtns{display:flex;gap:10px;justify-content:center}.cvb{flex:1;max-width:200px;height:48px;border-radius:24px;border:0;display:grid;place-items:center;font:inherit;font-size:16px;font-weight:800;color:#fff;text-decoration:none;cursor:pointer;background:linear-gradient(180deg,#5b8cff,#3b6cf0);box-shadow:0 8px 20px rgba(59,108,240,.32)}.cvb.alt{color:var(--ink);background:#fff;box-shadow:0 0 0 1px rgba(43,45,66,.1),0 6px 16px rgba(43,45,66,.08)}.cvmsg{margin:0;text-align:center;font-size:13px;color:var(--ink-3)}
   .fsh.pol{z-index:42}.polb{display:flex;flex-direction:column;gap:6px;padding:4px 4px 12px;color:var(--ink-2);font-size:15px;line-height:1.5}.polb h2{margin:14px 0 0;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.01em}.polb p{margin:0}.polb .poltag{font-size:13px;color:var(--ink-3)}.polk{background:rgba(255,255,255,.7);border-radius:16px;padding:4px 16px 14px;box-shadow:0 0 0 1px rgba(43,45,66,.06)}.polb a{color:#14a3b6;font-weight:700;text-decoration:none}
   .fsh.vip .fx{background:rgba(255,255,255,.12)} .fsh.vip .fx svg{stroke:#fff}
   .vphero{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:10px 0 4px}
@@ -697,6 +698,9 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
 <div id="cshop" class="fsh" role="dialog" aria-modal="true" aria-labelledby="cstitle" aria-hidden="true"><div class="fin">
   <div class="fhd"><button class="fx" id="csclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="cstitle">Continues</b><span></span></div>
   <div id="csbody"></div></div></div>
+<div id="cardv" class="fsh cv" role="dialog" aria-modal="true" aria-labelledby="cvtitle" aria-hidden="true"><div class="fin">
+  <div class="fhd"><button class="fx" id="cvclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="cvtitle">Your score card</b><span></span></div>
+  <img id="cvimg" alt="Your Mirror Drop score card"><div class="cvbtns"><a class="cvb" id="cvsave" download="mirror-drop-score.jpg">Save Image</a><button class="cvb alt" id="cvcopy" type="button">Copy Text</button></div><p class="cvmsg" id="cvmsg" role="status">Touch and hold the card to save or share it.</p></div></div>
 <div id="policy" class="fsh pol" role="dialog" aria-modal="true" aria-labelledby="poltitle" aria-hidden="true"><div class="fin">
   <div class="fhd"><button class="fx" id="polclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="poltitle">Privacy Policy</b><span></span></div>
   <div class="polb"><p class="poltag">Effective November 29, 2026</p><div class="polk"> <h2>The short version</h2> <p>Mirror Drop doesn't collect, store or sell any personal information. There are no ads, no analytics and no tracking.</p> </div> <h2>What stays on your iPhone</h2> <p>Your best scores, settings, Mirror Shards, continues, profile name, colour and any profile photo you choose are saved on your device. They are never sent to us. A photo you pick is cropped on the device and never leaves it.</p> <p>So that your progress survives reinstalling the game, a copy is also kept in your iPhone's Keychain. If you use iCloud Keychain, Apple keeps that copy end-to-end encrypted and in sync on your other devices. We never receive it.</p> <h2>Game Center</h2> <p>If you're signed in to Game Center, your scores are sent to Apple's Game Center leaderboards, and the game shows your Game Center name and picture. This is handled by Apple under <a href="#" data-link="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</a>. We don't receive or keep this information.</p> <h2>Purchases</h2> <p>Packs, continues and the optional Mirror Drop VIP subscription are bought through the App Store. Apple handles all payment details; we never see your name, payment method or Apple ID. The game only learns what you own, so it can unlock it. You can manage or cancel VIP any time in your Apple Account settings.</p> <h2>The App Store link</h2> <p>To put a link to the game in the messages you share, the app may ask Apple's public App Store lookup service for the game's own page. That request contains only the game's identifier, nothing about you.</p> <h2>Sharing</h2> <p>When you share a score, the iPhone's share sheet sends the picture and text only where you choose. Nothing is sent automatically.</p> <h2>Children</h2> <p>Mirror Drop is suitable for all ages and collects no personal information from anyone, including children.</p> <h2>Changes and contact</h2> <p>If this policy changes, this page will be updated with a new date. Questions: gabtobflores@gmail.com.</p></div></div></div>
@@ -4705,10 +4709,8 @@ async function shareScore(run, fromEl) { // run: the score just played (null fro
       const r = await capCall('App', 'share', { image: img, text, url: storeLink, title, rect }); if (r && r.completed) haptic('success'); return; }
     const full = storeLink ? text + ' ' + storeLink : text;
     try { const file = new File([await (await fetch(img)).blob()], 'mirror-drop-score.jpg', { type: 'image/jpeg' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: full, title }); return; }
-      if (navigator.share) { await navigator.share({ text: full, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(full); shareNote = 'Copied ✓'; } catch (e) { shareNote = 'Sharing isn\'t available here'; }
-    if (pSheet.classList.contains('on')) renderSheet(); setTimeout(() => { shareNote = ''; if (pSheet.classList.contains('on')) renderSheet(); }, 2000);
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: full, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    showCard(img, full); // no share sheet here (a browser frame, an older browser): the card opens in the game, to save or copy
   } catch (e) { if (IS_NATIVE) capCall('App', 'log', { msg: 'share failed: ' + (e && e.message || e) }).catch(() => {}); } // a share that fails simply doesn't open; the reason goes to the app's start-up log, not the console
   finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
 srows.addEventListener('click', e => {
@@ -4921,6 +4923,13 @@ vpbody.addEventListener('click', e => { const b = e.target.closest('[data-vp]');
   else if (k === 'privacy') openPolicy(); });
 function openLink(u) { if (IS_NATIVE) capCall('App', 'open', { url: u }).catch(() => {}); else window.open(u, '_blank', 'noopener'); }
 $('#vpclose').onclick = () => closeFsh(vipsh);
+// the card viewer: the card full size, Save Image and Copy Text (where a browser has no share sheet of its own)
+const cardv = $('#cardv'); let cvText = '';
+function showCard(img, text) { cvText = text; $('#cvimg').src = img; $('#cvsave').href = img; $('#cvmsg').textContent = 'Touch and hold the card to save or share it.'; openFsh(cardv); }
+$('#cvclose').onclick = () => closeFsh(cardv); sheetDrag(cardv, cardv, '.fhd', () => closeFsh(cardv)); COVERS.push(cardv);
+$('#cvcopy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(cvText); ok = true; } catch (e) {
+    try { const t = document.createElement('textarea'); t.value = cvText; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch (e2) {} }
+  $('#cvmsg').textContent = ok ? 'Copied ✓' : cvText; haptic(ok ? 'success' : 'selection'); };
 // the privacy policy, inside the game: it opens offline, over whatever screen asked for it
 const policy = $('#policy'); const openPolicy = () => openFsh(policy); $('#polclose').onclick = () => closeFsh(policy);
 policy.addEventListener('click', e => { const a = e.target.closest('[data-link]'); if (a) { e.preventDefault(); openLink(a.dataset.link); } });

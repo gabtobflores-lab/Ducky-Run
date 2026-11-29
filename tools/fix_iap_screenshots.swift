@@ -97,6 +97,48 @@ if env["MODE"] == "appid" { // used by upload-app.sh: the app's Apple ID, for th
         exit(1)
     } catch { FileHandle.standardError.write(Data("\(error)\n".utf8)); exit(1) }
 }
+if env["MODE"] == "testflight" { // used by testflight-app.sh: the owner's Apple ID can install every new build on their iPhone with TestFlight
+    let email = (env["TESTER"] ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+    guard email.contains("@") else { print("✗ No email given."); exit(1) }
+    do {
+        var apps = (try await call("GET", "/v1/apps?filter[bundleId]=\(bundleID)"))["data"] as? [[String: Any]] ?? []
+        if apps.isEmpty { apps = ((try await call("GET", "/v1/apps?limit=200"))["data"] as? [[String: Any]] ?? []).filter { (attrs($0)["name"] as? String ?? "").lowercased().contains("mirror") } }
+        guard let app = apps.first, let appID = app["id"] as? String else { print("✗ No Mirror Drop app found."); exit(1) }
+        // 1. an internal TestFlight group that gets every build automatically
+        let groups = (try await call("GET", "/v1/apps/\(appID)/betaGroups?limit=50"))["data"] as? [[String: Any]] ?? []
+        var gid = groups.first(where: { (attrs($0)["isInternalGroup"] as? Bool) == true && (attrs($0)["hasAccessToAllBuilds"] as? Bool) == true })?["id"] as? String
+        if gid == nil {
+            gid = dataOf(try await call("POST", "/v1/betaGroups", ["data": ["type": "betaGroups", "attributes": ["name": "Mirror Drop testers", "isInternalGroup": true, "hasAccessToAllBuilds": true],
+                "relationships": ["app": ["data": ["type": "apps", "id": appID]]]]]))?["id"] as? String
+            print("✓ TestFlight group made: Mirror Drop testers (gets every new build)")
+        } else { print("✓ TestFlight group ready") }
+        guard let group = gid else { print("✗ Couldn't make the TestFlight group."); exit(1) }
+        // 2. the Apple ID in it (TestFlight's internal testers must be on the App Store Connect team: invite it first if needed)
+        let users = (try await call("GET", "/v1/users?filter[username]=\(email)&limit=1"))["data"] as? [[String: Any]] ?? []
+        if users.isEmpty {
+            let invites = (try await call("GET", "/v1/userInvitations?filter[email]=\(email)&limit=1"))["data"] as? [[String: Any]] ?? []
+            if invites.isEmpty {
+                _ = try await call("POST", "/v1/userInvitations", ["data": ["type": "userInvitations", "attributes": ["email": email, "firstName": "Mirror Drop", "lastName": "Tester",
+                    "roles": ["DEVELOPER"], "allAppsVisible": true, "provisioningAllowed": false]]])
+                print("✓ Apple is emailing an invitation to \(email)")
+            } else { print("· the invitation to \(email) is still waiting to be accepted") }
+            print("\nOpen that email, tap Accept (it opens App Store Connect: sign in with that Apple ID), then run this line again.")
+            exit(0)
+        }
+        do { _ = try await call("POST", "/v1/betaTesters", ["data": ["type": "betaTesters", "attributes": ["email": email, "firstName": "Mirror Drop", "lastName": "Tester"],
+                "relationships": ["betaGroups": ["data": [["type": "betaGroups", "id": group]]]]]])
+             print("✓ \(email) added to TestFlight")
+        } catch { if "\(error)".contains("409") || "\(error)".lowercased().contains("already") { print("✓ \(email) is already a TestFlight tester") } else { throw error } }
+        // 3. the newest build
+        if let b = ((try await call("GET", "/v1/builds?filter[app]=\(appID)&sort=-uploadedDate&limit=1"))["data"] as? [[String: Any]])?.first {
+            let st = attrs(b)["processingState"] as? String ?? "?"
+            print("Newest build \(attrs(b)["version"] ?? ""): " + (st == "VALID" ? "ready in TestFlight" : st == "PROCESSING" ? "Apple is still processing it (10 to 30 minutes)" : st))
+        } else { print("No build uploaded yet: run upload-app.sh first.") }
+        print("\nOn your iPhone: install TestFlight from the App Store, sign in with \(email), open the invitation (or TestFlight itself) and tap Install.")
+        print("Purchases in TestFlight are free test purchases: buy packs, continues and VIP as often as you like.")
+        exit(0)
+    } catch { print("✗ \(error)\nIf this mentions permissions, the API key needs the Admin role."); exit(1) }
+}
 if env["MODE"] == "status" { // used by status-app.sh: where the app and its purchases are in App Review, in plain words
     let plain: [String: String] = ["PREPARE_FOR_SUBMISSION": "not submitted yet", "READY_FOR_REVIEW": "ready, not submitted yet",
         "WAITING_FOR_REVIEW": "submitted: waiting for Apple (usually within 24 to 48 hours)", "IN_REVIEW": "Apple is reviewing it right now",

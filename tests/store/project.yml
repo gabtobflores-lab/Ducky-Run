@@ -16,6 +16,9 @@ targets:
     platform: iOS
     sources:
       - path: App/MirrorDropApp.swift
+      - path: App/index.html        # the game itself (the UI test copies it in; the StoreKit test runs without it)
+        buildPhase: resources
+        optional: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mirrordrop.storetest
@@ -39,7 +42,27 @@ targets:
         GENERATE_INFOPLIST_FILE: "YES"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MirrorDrop.app/MirrorDrop"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  MirrorDropUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: MirrorDrop
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mirrordrop.storetest.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: MirrorDrop
 schemes:
+  AppUI:
+    build:
+      targets:
+        MirrorDrop: all
+        MirrorDropUITests: [test]
+    test:
+      targets:
+        - MirrorDropUITests
   StoreTest:
     build:
       targets:
