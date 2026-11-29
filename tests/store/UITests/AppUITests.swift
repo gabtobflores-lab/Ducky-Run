@@ -36,7 +36,7 @@ final class AppUITests: XCTestCase {
         // no taps: the balls meet a block and the run ends
         let again = button(web, "TRY AGAIN")
         XCTAssertTrue(again.waitForExistence(timeout: 90), "the crash screen didn't appear")
-        let notNow = button(web, "Not Now"); if notNow.waitForExistence(timeout: 4) { notNow.tap(); sleep(1) } // the one-time unlock offer
+        let notNow = button(web, "Not Now"); if notNow.waitForExistence(timeout: 4), notNow.isHittable { notNow.tap(); sleep(1) } // the one-time unlock offer, only when it is really on screen (a closed sheet keeps its buttons off-screen)
         let share = web.buttons["Share this score"]
         XCTAssertTrue(share.waitForExistence(timeout: 10), "no share button after the run")
         keep(app, "crash screen")
