@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="e6f88fa">
+<meta name="build" content="06d6df7">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -228,7 +228,14 @@
   #vpbody{display:flex;flex-direction:column;gap:14px}.vpcta b{font-size:17px;font-weight:900;letter-spacing:.04em}.vpcta small{font-size:13px;font-weight:700;letter-spacing:.01em;opacity:.7}
   .vpcan{margin-top:-6px;text-align:center;font-size:12.5px;font-weight:700;opacity:.7}
   .spin{display:inline-block;width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(42,31,143,.25);border-top-color:#2a1f8f;animation:spin .8s linear infinite;margin:6px}@keyframes spin{to{transform:rotate(360deg)}}
-  .fsh.cv{z-index:43;background:#f3eef8}#cvimg{display:block;width:min(100%,420px);margin:0 auto;aspect-ratio:9/16;border-radius:22px;box-shadow:0 18px 48px rgba(40,30,110,.28),0 3px 10px rgba(40,30,110,.12);background:#d9d4f2;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}.cvbtns{display:flex;gap:10px;justify-content:center}.cvb{flex:1;max-width:200px;height:48px;border-radius:24px;border:0;display:grid;place-items:center;font:inherit;font-size:16px;font-weight:800;color:#fff;text-decoration:none;cursor:pointer;background:linear-gradient(180deg,#5b8cff,#3b6cf0);box-shadow:0 8px 20px rgba(59,108,240,.32)}.cvb.alt{color:var(--ink);background:#fff;box-shadow:0 0 0 1px rgba(43,45,66,.1),0 6px 16px rgba(43,45,66,.08)}.cvmsg{margin:0;text-align:center;font-size:13px;color:var(--ink-3)}
+  .fsh.cv{z-index:43;background:#f3eef8;overflow:hidden}#cardv .cvfin{height:100%;box-sizing:border-box;gap:10px;padding-bottom:max(16px,calc(10px + env(safe-area-inset-bottom)))}
+  .cvstage{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px 0 4px}
+  #cvimg{display:block;height:100%;max-height:600px;width:auto;max-width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:20px;box-shadow:0 16px 40px rgba(40,30,110,.26),0 3px 10px rgba(40,30,110,.12);background:#d9d4f2;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+  .cvsends{display:flex;align-items:flex-end;gap:8px;width:min(100%,400px);margin:0 auto}.cvpic{flex:none;width:24px;height:42px;border-radius:6px;background:center/cover no-repeat;box-shadow:0 0 0 1px rgba(43,45,66,.1)}.cvbub{flex:1;background:#e6e5ee;color:#1d1d24;border-radius:16px 16px 16px 5px;padding:7px 12px;font-size:12.5px;line-height:1.32;overflow-wrap:anywhere}.cvbub b{color:#0a7cf0;font-weight:600}
+  .cvb{display:flex;align-items:center;justify-content:center;gap:8px;border:0;font:inherit;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d9bff,#0a7cf0);box-shadow:0 8px 20px rgba(10,124,240,.3)}.cvb.send{width:min(100%,400px);margin:0 auto;height:52px;border-radius:26px;font-size:17px;flex:none}.cvb.send svg{fill:currentColor;width:21px;height:21px}
+  .cvacts{display:flex;justify-content:center;gap:26px;flex:none}.cvact{display:flex;flex-direction:column;align-items:center;gap:6px;width:72px;border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--ink-2);text-decoration:none;cursor:pointer}.cvact[hidden]{display:none}
+  .cvic{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 1px rgba(43,45,66,.08),0 6px 16px rgba(43,45,66,.1)}.cvic svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#cvmore .cvic svg{fill:var(--ink);stroke:none}
+  .cvmsg{margin:0;min-height:16px;text-align:center;font-size:12.5px;color:var(--ink-3);flex:none}
   .fsh.pol{z-index:42}.polb{display:flex;flex-direction:column;gap:6px;padding:4px 4px 12px;color:var(--ink-2);font-size:15px;line-height:1.5}.polb h2{margin:14px 0 0;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.01em}.polb p{margin:0}.polb .poltag{font-size:13px;color:var(--ink-3)}.polk{background:rgba(255,255,255,.7);border-radius:16px;padding:4px 16px 14px;box-shadow:0 0 0 1px rgba(43,45,66,.06)}.polb a{color:#14a3b6;font-weight:700;text-decoration:none}
   .fsh.vip .fx{background:rgba(255,255,255,.12)} .fsh.vip .fx svg{stroke:#fff}
   .vphero{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:10px 0 4px}
@@ -697,9 +704,13 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
 <div id="cshop" class="fsh" role="dialog" aria-modal="true" aria-labelledby="cstitle" aria-hidden="true"><div class="fin">
   <div class="fhd"><button class="fx" id="csclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="cstitle">Continues</b><span></span></div>
   <div id="csbody"></div></div></div>
-<div id="cardv" class="fsh cv" role="dialog" aria-modal="true" aria-labelledby="cvtitle" aria-hidden="true"><div class="fin">
-  <div class="fhd"><button class="fx" id="cvclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="cvtitle">Your score card</b><span></span></div>
-  <img id="cvimg" alt="Your Mirror Drop score card"><div class="cvbtns"><a class="cvb" id="cvsave" download="mirror-drop-score.jpg">Save Image</a><button class="cvb alt" id="cvcopy" type="button">Copy Text</button></div><p class="cvmsg" id="cvmsg" role="status">Touch and hold the card to save or share it.</p></div></div>
+<div id="cardv" class="fsh cv" role="dialog" aria-modal="true" aria-labelledby="cvtitle" aria-hidden="true"><div class="fin cvfin">
+  <div class="fhd"><button class="fx" id="cvclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="cvtitle">Share your score</b><span></span></div>
+  <div class="cvstage"><img id="cvimg" alt="Your Mirror Drop score card"></div>
+  <div class="cvsends" id="cvsends" aria-label="What Send to Contacts sends"><span class="cvpic" aria-hidden="true"></span><span class="cvbub" id="cvbub"></span></div>
+  <button class="cvb send" id="cvsend" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-5 0-9 3.3-9 7.4 0 2.3 1.3 4.4 3.3 5.8l-.8 3.3 3.6-1.9c.9.2 1.9.3 2.9.3 5 0 9-3.3 9-7.5S17 3.5 12 3.5z"/></svg>Send to Contacts</button>
+  <div class="cvacts"><button class="cvact" id="cvcopy" type="button"><span class="cvic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg></span>Copy Image</button><a class="cvact" id="cvsave" download="mirror-drop-score.jpg"><span class="cvic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></span>Save Image</a><button class="cvact" id="cvmore" type="button"><span class="cvic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></span>More</button></div>
+  <p class="cvmsg" id="cvmsg" role="status"></p></div></div>
 <div id="policy" class="fsh pol" role="dialog" aria-modal="true" aria-labelledby="poltitle" aria-hidden="true"><div class="fin">
   <div class="fhd"><button class="fx" id="polclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="poltitle">Privacy Policy</b><span></span></div>
   <div class="polb"><p class="poltag">Effective November 29, 2026</p><div class="polk"> <h2>The short version</h2> <p>Mirror Drop doesn't collect, store or sell any personal information. There are no ads, no analytics and no tracking.</p> </div> <h2>What stays on your iPhone</h2> <p>Your best scores, settings, Mirror Shards, continues, profile name, colour and any profile photo you choose are saved on your device. They are never sent to us. A photo you pick is cropped on the device and never leaves it.</p> <p>So that your progress survives reinstalling the game, a copy is also kept in your iPhone's Keychain. If you use iCloud Keychain, Apple keeps that copy end-to-end encrypted and in sync on your other devices. We never receive it.</p> <h2>Game Center</h2> <p>If you're signed in to Game Center, your scores are sent to Apple's Game Center leaderboards, and the game shows your Game Center name and picture. This is handled by Apple under <a href="#" data-link="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</a>. We don't receive or keep this information.</p> <h2>Purchases</h2> <p>Packs, continues and the optional Mirror Drop VIP subscription are bought through the App Store. Apple handles all payment details; we never see your name, payment method or Apple ID. The game only learns what you own, so it can unlock it. You can manage or cancel VIP any time in your Apple Account settings.</p> <h2>The App Store link</h2> <p>To put a link to the game in the messages you share, the app may ask Apple's public App Store lookup service for the game's own page. That request contains only the game's identifier, nothing about you.</p> <h2>Sharing</h2> <p>When you share a score, the iPhone's share sheet sends the picture and text only where you choose. Nothing is sent automatically.</p> <h2>Children</h2> <p>Mirror Drop is suitable for all ages and collects no personal information from anyone, including children.</p> <h2>Changes and contact</h2> <p>If this policy changes, this page will be updated with a new date. Questions: gabtobflores@gmail.com.</p></div></div></div>
@@ -1195,7 +1206,7 @@ const windHead = []; let windT = 0;
 let windDir = 1, rimA = 0, sunX = -999, tapT = -9, bhPar = 0;
 const ELEC = { base: '#7cc4ff', hi: '#ffffff', lo: '#3b82f6', deep: '#1f56c9', core: '238,248,255', rgb: '124,196,255' };
 const wxOn = k => wx.kind === k && wx.phase !== 'warn' && mode !== 'zen' && wx.a > .3; // an event's effect on play is live (never in Zen, never during the warning)
-const bxOf = o => o.ex !== undefined ? o.ex : LX[o.l]; // electrified blocks slide, so collisions use where they are drawn
+const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // electrified blocks slide, so collisions use where they are drawn; a lane past the edge (the columns changed under it) stays on the field
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
@@ -1256,7 +1267,7 @@ function startDaily() { // Hard, 3 per side, the day's seed; the player's own se
   if (ent < 3) { openUnlock(3, { what: 'the Daily Challenge', title: 'The Daily Challenge.', sub: 'A new run every day, the same for everyone, with its own leaderboard. Included with Max.' }); return; }
   if (!beforeDaily) beforeDaily = { sliderV, per, mode };
   const info = dayInfo(dkey()); sliderV = 70; diff = SECT_DIFF[3]; mode = 'daily'; if (per !== info.per) { per = info.per; layout(); } startGame(); }
-function endDaily() { dailyFor = null; if (!beforeDaily) return; ({ sliderV, mode } = beforeDaily); diff = SECT_DIFF[section()]; if (per !== beforeDaily.per) { per = beforeDaily.per; layout(); } beforeDaily = null; }
+function endDaily() { dailyFor = null; if (!beforeDaily) return; ({ sliderV, mode } = beforeDaily); diff = SECT_DIFF[section()]; if (per !== beforeDaily.per) { per = beforeDaily.per; layout(); things = []; } beforeDaily = null; } /* the field is cleared with the columns, as the columns toggle does */
 let freePause = false;
 function pauseGame(away) {
   if (state !== 'play' || resumeT > 0) return;
@@ -4704,12 +4715,8 @@ async function shareScore(run, fromEl) { // run: the score just played (null fro
     const info = cardInfo(sc, asRun), img = scoreCard(info), what = `${NAMES[bucket()]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
     const lead = !asRun ? 'My best:' : info.hot ? 'New best:' : 'I scored';
     const text = info.daily ? `${lead} ${sc.toLocaleString()} on today's Daily Challenge in Mirror Drop. Can you beat it?` : `${lead} ${sc.toLocaleString()} in Mirror Drop (${what}). Can you beat it?`, title = `Mirror Drop · ${sc.toLocaleString()}`;
-    if (IS_NATIVE) { const r0 = fromEl && fromEl.getBoundingClientRect(), rect = r0 ? { x: r0.x, y: r0.y, w: r0.width, h: r0.height } : null;
-      const r = await capCall('App', 'share', { image: img, text, url: storeLink, title, rect }); if (r && r.completed) haptic('success'); return; }
-    const full = storeLink ? text + ' ' + storeLink : text;
-    try { const file = new File([await (await fetch(img)).blob()], 'mirror-drop-score.jpg', { type: 'image/jpeg' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: full, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    showCard(img, full); // no share sheet here (a browser frame, an older browser): the card opens in the game, to save or copy
+    const r0 = fromEl && fromEl.getBoundingClientRect();
+    showCard({ img, text: storeLink || !IS_NATIVE ? text : text + ' Find Mirror Drop on the App Store.', title, url: storeLink, rect: r0 ? { x: r0.x, y: r0.y, w: r0.width, h: r0.height } : null }); // the share screen: the card, Send to Contacts, Copy Image, Save Image, More
   } catch (e) { if (IS_NATIVE) capCall('App', 'log', { msg: 'share failed: ' + (e && e.message || e) }).catch(() => {}); } // a share that fails simply doesn't open; the reason goes to the app's start-up log, not the console
   finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
 srows.addEventListener('click', e => {
@@ -4922,18 +4929,42 @@ vpbody.addEventListener('click', e => { const b = e.target.closest('[data-vp]');
   else if (k === 'privacy') openPolicy(); });
 function openLink(u) { if (IS_NATIVE) capCall('App', 'open', { url: u }).catch(() => {}); else window.open(u, '_blank', 'noopener'); }
 $('#vpclose').onclick = () => closeFsh(vipsh);
-// the card viewer: the card full size, Save Image and Copy Text (where a browser has no share sheet of its own)
-const cardv = $('#cardv'); let cvText = '';
-function showCard(img, text) { cvText = text; $('#cvimg').src = img; $('#cvsave').href = img; $('#cvmsg').textContent = 'Touch and hold the card to save or share it.'; openFsh(cardv); }
-$('#cvclose').onclick = () => closeFsh(cardv);
-$('#cvsave').addEventListener('click', async e => { // framed by claude.ai (the tester), a plain download link is blocked: its own save is used instead
-  if (!(window.claude && typeof window.claude.use === 'function')) return; e.preventDefault();
-  try { const d = await window.claude.use('downloads'); if (!d) { $('#cvmsg').textContent = 'Touch and hold the card to save it.'; return; }
-    const blob = await (await fetch($('#cvimg').src)).blob(); await d.save({ filename: 'mirror-drop-score.jpg', data: blob }); $('#cvmsg').textContent = 'Saved ✓'; haptic('success');
-  } catch (err) { $('#cvmsg').textContent = err && err.code === 'declined' ? 'Not saved.' : 'Touch and hold the card to save it.'; } }); sheetDrag(cardv, cardv, '.fhd', () => closeFsh(cardv)); COVERS.push(cardv);
-$('#cvcopy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(cvText); ok = true; } catch (e) {
-    try { const t = document.createElement('textarea'); t.value = cvText; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch (e2) {} }
-  $('#cvmsg').textContent = ok ? 'Copied ✓' : cvText; haptic(ok ? 'success' : 'selection'); };
+// the share screen: the card full size, then Send to Contacts (the picture with the line of text as its own message),
+// Copy Image, Save Image, and More options (the iPhone's full share sheet)
+const cardv = $('#cardv'); let cvData = null;
+const cvMsg = t => { $('#cvmsg').textContent = t; };
+const cvFull = () => cvData.url ? `${cvData.text} ${cvData.url}` : cvData.text;
+const cvFile = async () => new File([await (await fetch(cvData.img)).blob()], 'mirror-drop-score.jpg', { type: 'image/jpeg' });
+function showCard(d) { cvData = d; $('#cvimg').src = d.img; $('#cvsave').href = d.img; cvMsg(''); $('#cvsends .cvpic').style.backgroundImage = `url(${d.img})`;
+  $('#cvbub').innerHTML = esc(d.text) + ' ' + (d.url ? `<b>${esc(d.url.replace(/^https:\/\//, ''))}</b>` : '<b>App Store link</b>'); // the message exactly as it goes: the picture, the line, the link
+  $('#cvmore').hidden = !(IS_NATIVE || (navigator.share && navigator.canShare)); openFsh(cardv); }
+$('#cvclose').onclick = () => closeFsh(cardv); sheetDrag(cardv, cardv, '.fhd', () => closeFsh(cardv)); COVERS.push(cardv);
+let cvBusy = false; const cvAct = f => async e => { if (cvBusy || !cvData) return; cvBusy = true; try { await f(e); } finally { cvBusy = false; } };
+const shareSheet = () => capCall('App', 'share', { image: cvData.img, text: cvData.text, url: cvData.url, title: cvData.title, rect: cvData.rect });
+// a PNG of the card for the clipboard (browsers copy PNG pictures, not JPEG)
+const cardPng = () => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); c.toBlob(res, 'image/png'); }; im.onerror = () => res(null); im.src = cvData.img; });
+async function copyPicture() { // true when the picture is on the clipboard
+  if (IS_NATIVE) { try { const r = await capCall('App', 'copyImage', { image: cvData.img }); return !!(r && r.copied); } catch (e) { return false; } }
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': cardPng() })]); return true; } catch (e) { return false; } }
+$('#cvsend').onclick = cvAct(async () => { haptic('selection');
+  if (IS_NATIVE) { let r = null; try { r = await capCall('App', 'message', { image: cvData.img, text: cvData.text, url: cvData.url }); } catch (e) { r = { error: String(e && e.message || e) }; }
+    if (r && r.sent) { cvMsg('Sent ✓'); haptic('success'); return; } if (r && r.cancelled) return;
+    try { const s2 = await shareSheet(); if (s2 && s2.completed) { cvMsg('Sent ✓'); haptic('success'); } } catch (e) {} return; } // no Messages on this device: the share sheet, which has the contacts too
+  try { const file = await cvFile(); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: cvFull() }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const copied = await copyPicture(); // a browser can't attach a picture to a text message: it goes on the clipboard, and Messages opens with the text
+  cvMsg(copied ? 'Card copied: paste it into the message that opens.' : 'Copy the card first (touch and hold it), then paste it into the message.');
+  const a = document.createElement('a'); a.href = 'sms:?&body=' + encodeURIComponent(cvFull()); a.target = '_top'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); });
+$('#cvcopy').onclick = cvAct(async () => { const ok = await copyPicture(); cvMsg(ok ? 'Picture copied ✓' : 'Touch and hold the card, then tap Copy.'); haptic(ok ? 'success' : 'selection'); });
+$('#cvsave').addEventListener('click', cvAct(async e => {
+  if (IS_NATIVE) { e.preventDefault(); let r = null; try { r = await capCall('App', 'saveImage', { image: cvData.img }); } catch (err) { r = null; }
+    if (r && r.saved) { cvMsg('Saved to Photos ✓'); haptic('success'); } else { try { await shareSheet(); } catch (err) {} } return; } // no Photos access: the share sheet has Save Image
+  if (!(window.claude && typeof window.claude.use === 'function')) { cvMsg('Saved ✓'); return; } // a plain browser downloads it through the link
+  e.preventDefault(); // framed by claude.ai (the tester), a plain download link is blocked: its own save is used instead
+  try { const d = await window.claude.use('downloads'); if (!d) { cvMsg('Touch and hold the card to save it.'); return; }
+    await d.save({ filename: 'mirror-drop-score.jpg', data: await (await fetch(cvData.img)).blob() }); cvMsg('Saved ✓'); haptic('success');
+  } catch (err) { cvMsg(err && err.code === 'declined' ? 'Not saved.' : 'Touch and hold the card to save it.'); } }));
+$('#cvmore').onclick = cvAct(async () => { if (IS_NATIVE) { try { await shareSheet(); } catch (e) {} return; }
+  try { const file = await cvFile(); await navigator.share({ files: [file], text: cvFull(), title: cvData.title }); } catch (e) {} });
 // the privacy policy, inside the game: it opens offline, over whatever screen asked for it
 const policy = $('#policy'); const openPolicy = () => openFsh(policy); $('#polclose').onclick = () => closeFsh(policy);
 policy.addEventListener('click', e => { const a = e.target.closest('[data-link]'); if (a) { e.preventDefault(); openLink(a.dataset.link); } });

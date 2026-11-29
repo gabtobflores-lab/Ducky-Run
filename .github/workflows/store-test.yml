@@ -24,7 +24,8 @@ jobs:
       - name: Make the test project
         run: |
           brew install xcodegen >/dev/null 2>&1 || brew install xcodegen
-          mkdir -p tests/store/App && cp swift-app/MirrorDropApp.swift app-update/index.html xcode/MirrorDrop/Products.storekit tests/store/App/
+          mkdir -p tests/store/App && cp swift-app/MirrorDropApp.swift xcode/MirrorDrop/Products.storekit tests/store/App/
+          echo '<!doctype html><title>blank</title>' > tests/store/App/index.html   # a blank page: here the Store code is tested on its own (the game would claim the paid continues, as it should; the App UI test covers the game)
           cd tests/store && xcodegen generate
       - name: Compile with a brand-new Xcode project's settings
         run: |

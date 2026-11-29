@@ -9,6 +9,7 @@ import GameKit
 import StoreKit
 import AVFoundation
 import LinkPresentation
+import MessageUI
 
 @main
 struct MirrorDropApp: App {
@@ -126,7 +127,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "e6f88fa"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "06d6df7"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -254,6 +255,15 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         // Sharing: the iPhone's own share sheet with the score card, a line of text and the App Store link
         case ("App", "share"):
             return await share(opts)
+        // The share screen's three actions: Messages with the card and a line of text, the picture on the clipboard, the picture in Photos
+        case ("App", "message"):
+            return await sendMessage(opts)
+        case ("App", "copyImage"):
+            guard let data = await cardData(opts["image"] as? String ?? ""), let image = UIImage(data: data) else { return (nil, "no picture") }
+            UIPasteboard.general.image = image
+            return (["copied": true], nil)
+        case ("App", "saveImage"):
+            return await saveImage(opts)
         // The App Store page for the share card, when the game doesn't carry it yet (see Store.lookUpLink)
         case ("App", "storeLink"):
             return (["url": Store.shared.storeLink ?? ""], nil)
@@ -330,11 +340,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         let text = opts["text"] as? String ?? ""
         let title = opts["title"] as? String ?? "Mirror Drop"
         let link = (opts["url"] as? String).flatMap { URL(string: $0) }.flatMap { $0.scheme == "https" ? $0 : nil }
-        // the card arrives as a data URL of a few hundred KB: unpacked off the main thread, so the tap never stutters
-        let data = await Task.detached(priority: .userInitiated) { () -> Data? in
-            guard let comma = dataURL.firstIndex(of: ",") else { return nil }
-            return Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...]))
-        }.value
+        let data = await cardData(dataURL)
         var items: [Any] = []
         if let data, let image = UIImage(data: data) { items.append(ShareCard(image: image, title: title, url: link)) }
         if !text.isEmpty || link != nil { items.append(ShareText(text: text, url: link)) }
@@ -364,6 +370,53 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             }
             top.present(sheet, animated: true)
         }
+    }
+
+    /// the card arrives as a data URL of a few hundred KB: unpacked off the main thread, so a tap never stutters
+    private func cardData(_ dataURL: String) async -> Data? {
+        await Task.detached(priority: .userInitiated) { () -> Data? in
+            guard let comma = dataURL.firstIndex(of: ",") else { return nil }
+            return Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...]))
+        }.value
+    }
+
+    private let messageDelegate = MessageDelegate()
+    /// Send to Contacts: Apple's Messages sheet with the card attached and the line of text (plus the App Store link) as the
+    /// message itself; the player picks who it goes to. "unavailable" where the device can't send messages (the game then
+    /// opens the share sheet instead).
+    private func sendMessage(_ opts: [String: Any]) async -> (Any?, String?) {
+        guard !sharing else { return (nil, "busy") }
+        guard MFMessageComposeViewController.canSendText(), let top = topViewController() else { return (nil, "unavailable") }
+        sharing = true
+        defer { sharing = false }
+        let text = opts["text"] as? String ?? ""
+        let link = (opts["url"] as? String).flatMap { URL(string: $0) }.flatMap { $0.scheme == "https" ? $0 : nil }
+        let data = await cardData(opts["image"] as? String ?? "")
+        let sheet = MFMessageComposeViewController()
+        sheet.body = link.map { text + " " + $0.absoluteString } ?? text
+        if MFMessageComposeViewController.canSendAttachments(), let data { sheet.addAttachmentData(data, typeIdentifier: "public.jpeg", filename: "mirror-drop-score.jpg") }
+        sheet.messageComposeDelegate = messageDelegate
+        return await withCheckedContinuation { (done: CheckedContinuation<(Any?, String?), Never>) in
+            messageDelegate.done = { result in done.resume(returning: (["sent": result == .sent, "cancelled": result == .cancelled], nil)) }
+            top.present(sheet, animated: true)
+        }
+    }
+
+    private var saveDone: CheckedContinuation<(Any?, String?), Never>?
+    /// Save Image: straight into Photos (iOS asks once, for add-only access)
+    private func saveImage(_ opts: [String: Any]) async -> (Any?, String?) {
+        guard Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") != nil else { return (nil, "unavailable") }
+        guard saveDone == nil else { return (nil, "busy") }
+        guard let data = await cardData(opts["image"] as? String ?? ""), let image = UIImage(data: data) else { return (nil, "no picture") }
+        return await withCheckedContinuation { (done: CheckedContinuation<(Any?, String?), Never>) in
+            saveDone = done
+            UIImageWriteToSavedPhotosAlbum(image, self, #selector(savedImage(_:didFinishSavingWithError:contextInfo:)), nil)
+        }
+    }
+    @objc private func savedImage(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeMutableRawPointer?) {
+        let done = saveDone
+        saveDone = nil
+        if let error { done?.resume(returning: (nil, error.localizedDescription)) } else { done?.resume(returning: (["saved": true], nil)) }
     }
 
     private var impacts: [String: UIImpactFeedbackGenerator] = [:]
@@ -499,6 +552,16 @@ final class ShareCard: NSObject, UIActivityItemSource {
         meta.imageProvider = NSItemProvider(object: image)
         meta.iconProvider = NSItemProvider(object: image)
         return meta
+    }
+}
+
+/// Closes Apple's Messages sheet and reports how it ended.
+final class MessageDelegate: NSObject, MFMessageComposeViewControllerDelegate {
+    var done: ((MessageComposeResult) -> Void)?
+    func messageComposeViewController(_ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) {
+        controller.dismiss(animated: true)
+        done?(result)
+        done = nil
     }
 }
 

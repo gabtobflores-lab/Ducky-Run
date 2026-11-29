@@ -41,12 +41,40 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(share.waitForExistence(timeout: 10), "no share button after the run")
         keep(app, "crash screen")
         share.tap()
-        // the iPhone's own share sheet: its header carries the card's title, with actions such as Copy and Save Image
+        // the share screen: the card, Send to Contacts, Copy Image, Save Image, More
+        let send = button(web, "Send to Contacts")
+        XCTAssertTrue(send.waitForExistence(timeout: 15), "the share screen didn't open")
+        sleep(1); keep(app, "share screen")
+
+        // Copy Image: the picture itself on the iPhone's clipboard
+        UIPasteboard.general.items = []
+        button(web, "Copy Image").tap()
+        XCTAssertTrue(web.staticTexts["Picture copied ✓"].waitForExistence(timeout: 10), "Copy Image didn't confirm")
+        XCTAssertTrue(UIPasteboard.general.hasImages, "no picture on the clipboard")
+
+        // Save Image: into Photos (iOS asks once for add-only access)
+        let allow = addUIInterruptionMonitor(withDescription: "Photos") { alert in
+            for label in ["Allow", "Allow Access", "OK"] where alert.buttons[label].exists { alert.buttons[label].tap(); return true }
+            return false
+        }
+        let save = web.links.matching(NSPredicate(format: "label CONTAINS[c] 'Save Image'")).firstMatch
+        (save.exists ? save : button(web, "Save Image")).tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for label in ["Allow", "Allow Access", "OK"] { let b = springboard.buttons[label]; if b.waitForExistence(timeout: 3) { b.tap(); break } }
+        app.tap() // lets the interruption monitor answer an alert shown inside the app
+        let saved = web.staticTexts["Saved to Photos ✓"].waitForExistence(timeout: 15)
+        sleep(1); keep(app, "after Save Image")
+        removeUIInterruptionMonitor(allow)
+        XCTAssertTrue(saved, "Save Image didn't confirm")
+
+        // Send to Contacts: Messages where the device can send; a simulator can't, so the share sheet opens with the card,
+        // the line of text and the link (Messages is one of its rows on a phone)
+        send.tap()
         let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Mirror Drop'")).firstMatch
         let opened = app.otherElements["ActivityListView"].waitForExistence(timeout: 20) || title.waitForExistence(timeout: 5)
             || app.buttons["Copy"].waitForExistence(timeout: 3) || app.cells["Copy"].waitForExistence(timeout: 2)
-        sleep(2); keep(app, "share sheet")
-        XCTAssertTrue(opened, "the share sheet didn't open")
+        sleep(2); keep(app, "send to contacts")
+        XCTAssertTrue(opened, "Send to Contacts opened nothing")
     }
 
     @MainActor func testPayButtonReachesTheAppStoreCode() throws {
