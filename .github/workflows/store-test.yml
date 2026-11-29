@@ -36,8 +36,16 @@ jobs:
       - name: Buy everything in the simulator
         run: |
           DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']]; c.sort(key=lambda t:t[0]); print(c[-1][1]['udid']); print(c[-1][0], c[-1][1]['name'], file=sys.stderr)")
-          cd tests/store
-          code=0; xcodebuild test -project StoreTest.xcodeproj -scheme StoreTest -destination "id=$DEV" CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || code=$?
-          grep -E "Test Case .*(passed|failed)|error:|XCTAssert|restore answered|Executed|TEST (SUCCEEDED|FAILED)" test.log | head -200
-          [ $code -eq 0 ] || { grep -E "error|failed|Failing|Testing failed" test.log | sort -u | head -60; tail -60 test.log; }
+          xcrun simctl boot "$DEV" 2>/dev/null || true
+          xcrun simctl bootstatus "$DEV" -b >/dev/null 2>&1 || true; echo "simulator booted"
+          cd tests/store; rm -f code.txt
+          # each test may take 3 minutes at most (a stuck one fails by name instead of freezing the job); the whole run 25
+          ( xcodebuild test -project StoreTest.xcodeproj -scheme StoreTest -destination "id=$DEV" CODE_SIGNING_ALLOWED=NO \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180 > test.log 2>&1; echo $? > code.txt ) &
+          pid=$!
+          for i in $(seq 1 150); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+          if kill -0 $pid 2>/dev/null; then echo "still running after 25 minutes: stopping it"; pkill -f "xcodebuild test" || true; sleep 5; echo 124 > code.txt; fi
+          code=$(cat code.txt 2>/dev/null || echo 1)
+          grep -E "Test Case .*(started|passed|failed)|error:|XCTAssert|restore answered|Executed|TEST (SUCCEEDED|FAILED)|exceeded|Restarting" test.log | head -200
+          [ "$code" = 0 ] || { grep -E "error|failed|Failing|Testing failed" test.log | sort -u | head -60; tail -60 test.log; }
           exit $code
