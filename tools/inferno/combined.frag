@@ -355,7 +355,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float fM=smoothstep(.05,.3,th)*smoothstep(1.3,.95,th)*smoothstep(.15,.10,dy+(sn-.5)*.035);  // the lava field
     float dB=min(fT,1.-fT);                                              // distance to the big gully (facet units)
     float lenB=mix(.05,.13,hs(vec2(k,4.)))*(1.+.3*right)+fM*.03;
-    float hasB=step(hs(vec2(k,5.)),mix(.3,.75,right));
+    float hasB=0.;
     float wB=(.0012+.018*dy)/(.3*(dy+.015))*(1.+fM*.8);
     float segB=1.;
     float lv=hasB*smoothstep(wB,wB*.7,dB+(vn(vec2(dy*60.,k))-.5)*.03)*smoothstep(lenB,lenB*.72,dy)*segB;
