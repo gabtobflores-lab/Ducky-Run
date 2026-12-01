@@ -50,14 +50,14 @@ vec4 plumeL(vec2 uv,float asp,float t){
   float al=smoothstep(.40-soft*.5,.40+soft*.5,D+(br-.5)*.12*crisp);
   al*=smoothstep(-.03,.02,h);
   float depth=clamp((D-.4)/1.3,0.,1.);                                  // 0 at rims, 1 deep inside
-  float under=smoothstep(-.06,.16,n-nb);
-  float topf=smoothstep(.0,-.18,n-nb);                                 // upward-facing surfaces                              // lower-facing surfaces
+  float under=smoothstep(-.06,.16,n-nb);                              // lower-facing surfaces
+  float topf=smoothstep(.0,-.18,n-nb);                                 // upward-facing surfaces
   float up=smoothstep(.03,.33,hc);                                      // 0 fire-lit base .. 1 ash column
   // palette (moody)
   vec3 ash=vec3(.30,.27,.29),ashLt=vec3(.40,.36,.37),deep=vec3(.13,.09,.10);
   vec3 ember=vec3(.62,.16,.05),orng=vec3(.95,.42,.11),gold=vec3(1.,.76,.34);
   // cool body: lighter grey on rims (sky light from the upper left), dark thick interior
-  float sky=(1.-depth)*smoothstep(.2,-.6,dx*.5+ad.x*.0+.0)*.6;
+  float sky=(1.-depth)*smoothstep(.2,-.6,dx*.5)*.6;
   vec3 c=mix(mix(ash,ashLt,sky),deep,depth*.65);
   c=mix(c,vec3(.42,.37,.39),topf*(1.-depth*.6)*smoothstep(.08,.35,hc)*.55); // sky-lit ash tops, cool
   c=mix(c,deep,under*depth*up*.5);                                     // shadowed bellies up high

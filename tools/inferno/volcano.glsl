@@ -20,17 +20,18 @@ float river(float x,float dy,float a,float b,float sd,float wid,float len,float 
   float m=smoothstep(w,w*.3,abs(x-cx)+(sn-.5)*.006);
   return m*smoothstep(len,len*.7,dy)*(.55+.45*smoothstep(.35,.6,vn(vec2(dy*25.,sd+9.))+(1.-dy/len)*.5));
 }
-vec3 rangeCol(float x,float y,float top,float slope,float sn,float fa,float near,float lit){
+// jagged mountain line: 3 octaves of sharp crests
+float mtn(float x,float sd){return crest(x,sd)+.38*crest(x*2.7+.4,sd+1.)+.14*crest(x*7.3,sd+2.);}
+vec3 rangeCol(float x,float y,float top,float slope,float sn,float fa,float lit){
   float h=y-top;
-  // facets: boundaries hang down from the crests, broken by stroke noise
-  float fc=vn(vec2(x*26.+h*35.*sign(slope+1e-4),h*9.+fa*13.));
-  float face=clamp(.5+slope*.9+(fc-.5)*1.4+(sn-.5)*.5,0.,1.);
-  face=smoothstep(.35,.65,face);
-  vec3 sh=mix(vec3(.16,.13,.17),vec3(.30,.26,.31),fa);
-  vec3 li=mix(vec3(.40,.27,.27),vec3(.52,.38,.37),fa)*(.8+.35*lit);
-  vec3 c=mix(sh,li,face*smoothstep(.07,.0,h)*(.6+.4*near));
-  c=mix(c,sh*1.12,smoothstep(.01,.06,h)*.5);
-  return c*(.9+.2*sn);
+  // facets hang diagonally down from the crests, broken by stroke noise
+  float fc=vn(vec2(x*30.-h*40.,h*10.+fa*13.))-vn(vec2(x*30.+h*40.,h*10.+fa*7.));
+  float face=.5+clamp(slope,-1.,1.)*.6*exp(-h*60.)+fc*.9+(sn-.5)*.45;
+  face=smoothstep(.42,.58,face);
+  vec3 sh=mix(vec3(.13,.11,.14),vec3(.27,.23,.28),fa);
+  vec3 li=mix(vec3(.38,.25,.25),vec3(.50,.36,.35),fa)*(.75+.4*lit);
+  vec3 c=mix(sh,li,face*(1.-smoothstep(.0,.05,h)*.6));
+  return c*(.88+.24*sn);
 }
 vec4 volcanoL(vec2 uv,float asp,float t){
   float x=uv.x,y=uv.y;
@@ -93,39 +94,38 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   // ---------------- mist + ranges (back to front) ----------------
   float m1=fbm(vec2(P.x*4.5-t*.010,P.y*24.));             // drifting mist                        [5]
   float m2=vn(vec2(P.x*13.+t*.018,P.y*55.));
-  vec3 mistC=mix(vec3(.42,.33,.36),vec3(.66,.44,.38),lit);
+  vec3 mistC=mix(vec3(.46,.35,.37),vec3(.72,.47,.40),lit);
   float mb=smoothstep(.595,.64,y)*smoothstep(.5,.78,m1+m2*.25+(y-.62)*2.5)*.7;
   o=over(o,vec4(mistC*(.85+.25*m2),mb));
   // range A: left peaks + right foothill ridge
-  float rA=fbm3(vec2(x*5.,23.));                          //                                      [6]
-  float cA=crest(x*7.,31.),cA2=crest(x*7.+.03,31.);
-  float tA=.676-(rA-.45)*.05-.022*cA;
-  float fh=.635+.05*smoothstep(.86,.6,x)*1.+(rA-.5)*.03-.012*crest(x*16.,4.);  // right foothill
-  float wA=smoothstep(.55,.65,x);
-  float sA=(cA2-cA)*8.;
-  if(fh<tA&&x>.5){tA=mix(tA,fh,wA);sA=mix(sA,.6,wA);}
+  float rA=fbm3(vec2(x*4.,23.));                          //                                      [6]
+  float tA=.684-(rA-.45)*.05-.018*mtn(x*6.,31.);
+  float fh=.638+.045*smoothstep(.85,.58,x)+(rA-.5)*.025-.012*mtn(x*14.,4.);  // right foothill
+  float wA=smoothstep(.5,.62,x);
+  tA=mix(tA,min(tA,fh),wA);
+  float sA=(mtn(x*6.,31.)-mtn(x*6.+.06,31.))*3.;
+  sA=mix(sA,fh<tA?(mtn(x*14.,4.)-mtn(x*14.+.1,4.))*2.+.5:sA,wA);
   if(y>tA-.004){
-    float a=smoothstep(tA-.002,tA+mix(.006,.002,calm),y+(sn-.5)*.005);
-    o=over(o,vec4(rangeCol(x,y,tA,sA,sn,.55,.5,lit),a));
+    float a=smoothstep(tA-.002,tA+mix(.006,.0015,calm),y+(sn-.5)*.005);
+    o=over(o,vec4(rangeCol(x,y,tA,sA,sn,.5,lit),a));
   }
-  float mA=smoothstep(.665,.715,y)*smoothstep(.45,.72,m1+m2*.3+(y-.69)*3.5)*.65;
-  o=over(o,vec4(mistC*(.88+.2*m2),mA));
+  float mA=smoothstep(.668,.715,y)*smoothstep(.5,.72,m1+m2*.3+(y-.69)*3.)*.6;
+  o=over(o,vec4(mistC*(.88+.25*m2),mA));
   // range B
-  float rB=fbm3(vec2(x*4.,41.));                          //                                      [7]
-  float cB=crest(x*6.5+1.3,57.),cB2=crest(x*6.5+1.33,57.);
-  float tB=.727-(rB-.45)*.05-.024*cB;
+  float rB=fbm3(vec2(x*3.5,41.));                         //                                      [7]
+  float tB=.733-(rB-.45)*.05-.022*mtn(x*5.5+1.3,57.);
   if(y>tB-.004){
-    float a=smoothstep(tB-.002,tB+.004,y+(sn-.5)*.005);
-    o=over(o,vec4(rangeCol(x,y,tB,(cB2-cB)*8.,sn,.3,.8,lit),a));
+    float a=smoothstep(tB-.002,tB+.003,y+(sn-.5)*.005);
+    o=over(o,vec4(rangeCol(x,y,tB,(mtn(x*5.5+1.3,57.)-mtn(x*5.5+1.36,57.))*3.,sn,.28,lit),a));
   }
-  float mB=smoothstep(.72,.755,y)*smoothstep(.5,.75,m1*.7+m2*.45+(y-.74)*4.)*.55;
+  float mB=smoothstep(.725,.758,y)*smoothstep(.5,.75,m1*.7+m2*.45+(y-.74)*4.)*.5;
   o=over(o,vec4(mistC*.9,mB));
   // range C: low dark shore hills
-  float tC=.758-.02*smoothstep(.0,.2,x)*smoothstep(.45,.22,x)-.012*smoothstep(.62,.85,x)*smoothstep(1.05,.88,x)
-          -.006*crest(x*30.,5.);
+  float tC=.759-.018*smoothstep(.0,.2,x)*smoothstep(.45,.22,x)-.011*smoothstep(.62,.85,x)*smoothstep(1.05,.88,x)
+          -.005*mtn(x*25.,5.);
   if(y>tC-.003){
     float a=smoothstep(tC-.002,tC+.003,y+(sn-.5)*.004);
-    o=over(o,vec4(rangeCol(x,y,tC,0.,sn,.08,1.,lit)*.85,a));
+    o=over(o,vec4(rangeCol(x,y,tC,0.,sn,.06,lit)*.85,a));
   }
   return o;
 }
