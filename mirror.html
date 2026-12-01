@@ -3619,6 +3619,8 @@ const EVPAINT = {
     x.lineTo(W + ex + 10, H + 10); x.lineTo(-ex - 10, H + 10); x.fill();
     x.save(); x.globalCompositeOperation = 'screen'; blob(x, W * .55, H * .44, 90, 'rgba(255,170,70,.9)'); blob(x, W * .55, H * .36, 220, 'rgba(255,80,30,.4)'); x.restore();
     for (let i = 0; i < 7; i++) { const sx = W * .55 + (R() - .5) * 20; x.strokeStyle = `rgba(255,${120 + R() * 90 | 0},${40 + R() * 40 | 0},${.5 + R() * .4})`; x.lineWidth = 1 + R() * 2.5; x.beginPath(); x.moveTo(sx, H * .45); let px = sx, py = H * .45; while (py < H * .8) { px += (R() - .5) * 14 + (i - 3) * 3; py += 8 + R() * 10; x.lineTo(px, py); } x.stroke(); } // glowing lava channels down the flanks
+    x.save(); x.globalCompositeOperation = 'screen'; x.strokeStyle = 'rgba(255,110,50,.55)'; x.lineWidth = 2.5; x.shadowColor = 'rgba(255,90,30,.9)'; x.shadowBlur = 14; x.beginPath(); // the crater's glow catching the cone's edges
+    for (let px = W * .2; px <= W * .9; px += 6) { const d = Math.abs(px - W * .55) / (W * .55), cone = H * .44 + Math.pow(Math.max(0, d), .8) * H * .34 + (d < .09 ? H * .012 * (1 - d / .09) : 0); px === W * .2 ? x.moveTo(px, cone) : x.lineTo(px, cone); } x.stroke(); x.restore();
     ridge(x, ex, H * .86, 34, .02, .4, '#0b0304', 23); },
 };
 const LEAVES = Array.from({ length: 40 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: .5 + Math.random() * .9, r: Math.random() * 7, sp: .4 + Math.random() * .6, c: ['#d9822f', '#c4512c', '#e8b03a', '#a83a2a', '#f0c24a'][i % 5] }));
@@ -3629,15 +3631,24 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
     LEAVES.forEach((L, i) => { const y = ((L.y + t * .04 * L.sp) % 1.1 - .05) * H, x = ((L.x + t * .018 * L.sp) * (W + 2 * ex) + Math.sin(t * L.sp * 1.2 + i) * 34) % (W + 2 * ex) - ex, fl = Math.cos(t * L.sp * 2.6 + i);
       ctx.save(); ctx.translate(x, y); ctx.rotate(t * L.sp * 1.4 + L.r); ctx.scale(L.s, L.s * (.25 + .75 * Math.abs(fl))); ctx.globalAlpha = a * (.6 + .4 * L.s);
       ctx.fillStyle = L.c; leafPath(ctx); ctx.fill(); ctx.fillStyle = 'rgba(255,240,200,.25)'; ctx.fillRect(-.5, -9, 1, 18); ctx.restore(); }); }
-  if (k === 'prism') { // thick glossy ribbons of colour, shaded across their width like Apple's wallpapers, sweeping slowly over each other
-    const cols = [['255,64,129', '255,150,90'], ['255,170,50', '255,230,120'], ['40,210,180', '120,240,220'], ['70,120,255', '140,190,255'], ['170,80,255', '230,150,255']];
-    for (let i = 0; i < 5; i++) { const ph = t * (.09 + i * .015) + i * 1.25, y0 = H * (.06 + i * .19), th = 110 + 30 * Math.sin(ph * .7), pts = [];
-      for (let px = -ex - 30; px <= W + ex + 30; px += 12) pts.push([px, y0 + Math.sin(px * .0055 + ph) * 110 + Math.sin(px * .012 - ph * 1.3) * 26]);
-      ctx.globalAlpha = a * .35; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.beginPath(); pts.forEach(([px, py], j) => j ? ctx.lineTo(px, py + 18) : ctx.moveTo(px, py + 18)); for (let j = pts.length - 1; j >= 0; j--) ctx.lineTo(pts[j][0], pts[j][1] + th + 26); ctx.fill(); // soft shadow on what is behind
-      const g = ctx.createLinearGradient(0, y0 - 110, 0, y0 + th + 110); g.addColorStop(0, `rgba(${cols[i][1]},1)`); g.addColorStop(.5, `rgba(${cols[i][0]},1)`); g.addColorStop(1, `rgba(${cols[(i + 1) % 5][0]},.95)`);
-      ctx.globalAlpha = a * .92; ctx.fillStyle = g; ctx.beginPath(); pts.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); for (let j = pts.length - 1; j >= 0; j--) ctx.lineTo(pts[j][0], pts[j][1] + th); ctx.fill();
-      ctx.globalAlpha = a * .5; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach(([px, py], j) => j ? ctx.lineTo(px, py + 2) : ctx.moveTo(px, py + 2)); ctx.stroke(); // the glossy top edge
-      ctx.globalAlpha = a * .25; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 14; ctx.beginPath(); pts.forEach(([px, py], j) => j ? ctx.lineTo(px, py + th * .3) : ctx.moveTo(px, py + th * .3)); ctx.stroke(); } }
+  if (k === 'prism') { // glossy ribbons of colour that twist as they flow, showing their darker underside where they fold, like Apple's iPad wallpapers
+    const cols = [[[255, 64, 129], [255, 160, 100]], [[255, 176, 46], [255, 232, 130]], [[38, 206, 176], [130, 242, 222]], [[66, 118, 255], [150, 196, 255]], [[168, 78, 255], [232, 156, 255]]];
+    ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < 4; i++) { const ph = t * .05 + i * 1.7, c = cols[(i + 2) % 5][0]; ctx.globalAlpha = a * .35; // out-of-focus ribbons far behind
+      for (let px = -ex - 60; px <= W + ex + 60; px += 70) ctx.drawImage(softBlob(c.join(',')), px - 90, H * (.15 + i * .22) + Math.sin(px * .005 + ph) * 120 - 70, 180, 140); }
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 5; i++) { const ph = t * (.09 + i * .015) + i * 1.25, y0 = H * (.06 + i * .19), base = 120, pts = [];
+      for (let px = -ex - 30; px <= W + ex + 30; px += 6) { const tw = Math.cos(px * .006 + ph * 1.3 + i), y = y0 + Math.sin(px * .0055 + ph) * 110 + Math.sin(px * .012 - ph * 1.3) * 26; pts.push([px, y, tw]); }
+      ctx.globalAlpha = a * .3; ctx.fillStyle = '#000'; ctx.beginPath(); pts.forEach(([px, py, tw], j) => j ? ctx.lineTo(px, py + 20) : ctx.moveTo(px, py + 20)); for (let j = pts.length - 1; j >= 0; j--) ctx.lineTo(pts[j][0], pts[j][1] + 26 + base * (.25 + .75 * Math.abs(pts[j][2]))); ctx.fill(); // its shadow
+      const hh = tw => base * (.12 + .88 * Math.abs(tw)), top = pts.map(([px, py, tw]) => [px, py + (base - hh(tw)) / 2]), bot = pts.map(([px, py, tw]) => [px, py + (base + hh(tw)) / 2]);
+      const [c0, c1] = cols[i], m = (u, v, k) => u + (v - u) * k, X0 = pts[0][0], X1 = pts[pts.length - 1][0], g = ctx.createLinearGradient(X0, 0, X1, 0); // the colour along the ribbon: bright where it faces us, deep where it shows its back
+      pts.forEach(([px, py, tw], j) => { if (j % 2) return; const fr = Math.min(1, Math.max(0, (tw + .3) / .6)), f = fr * fr * (3 - 2 * fr), lit = .55 + .45 * Math.abs(tw), col = c0.map((v, q) => m(v * (.42 + .28 * lit), m(v, c1[q], lit * .55), f));
+        g.addColorStop((px - X0) / (X1 - X0), `rgb(${col.map(v => v.toFixed(1)).join(',')})`); });
+      const poly = () => { ctx.beginPath(); top.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); for (let j = bot.length - 1; j >= 0; j--) ctx.lineTo(bot[j][0], bot[j][1]); ctx.closePath(); };
+      ctx.globalAlpha = a; ctx.fillStyle = g; poly(); ctx.fill();
+      ctx.save(); poly(); ctx.clip(); ctx.lineJoin = 'round'; // shading across its width: a soft sheen near the top edge, deeper colour toward the bottom
+      const edge = (L, col, al, w) => { ctx.strokeStyle = col; ctx.beginPath(); L.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); for (let q = 1; q <= 6; q++) { ctx.globalAlpha = a * al; ctx.lineWidth = base * w * q / 6; ctx.stroke(); } }; // soft, graded bands
+      edge(top, '#fff', .045, .7); edge(bot, '#000', .06, .9); ctx.restore();
+      ctx.globalAlpha = a * .55; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach(([px, py, tw], j) => { const yy = py + (base - base * (.12 + .88 * Math.abs(tw))) / 2 + 1.5; j ? ctx.lineTo(px, yy) : ctx.moveTo(px, yy); }); ctx.stroke(); } } // the glossy edge
   if (k === 'skybound') { [[.2, .3, 1], [.8, .2, .72], [.62, .52, .55]].forEach(([fx, fy, sc], i) => { const x = fx * W, y = fy * H + Math.sin(t * .45 + i * 2) * 7; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;
       const rk = ctx.createLinearGradient(-80, 0, 80, 0); rk.addColorStop(0, '#5a4a3e'); rk.addColorStop(.4, '#9a8470'); rk.addColorStop(1, '#4a3c32'); ctx.fillStyle = rk; ctx.beginPath(); ctx.moveTo(-86, 0);
       for (let j = 0; j <= 12; j++) { const u = j / 12, xx = -86 + u * 172, yy = 20 + Math.sin(u * Math.PI) * 120 * (1 - Math.abs(u - .5) * .6) + (j % 2) * 8; ctx.lineTo(xx, yy); } ctx.lineTo(86, 0); ctx.fill(); // rocky underside
@@ -3661,7 +3672,7 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
     ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(120,30,10,.55)'; for (let i = 0; i < 18; i++) { const px = ((i * 47 + t * 18) % (W + 2 * ex + 80)) - ex - 40, py = H * (.93 + (i % 4) * .016); ctx.beginPath(); ctx.ellipse(px, py, 26 + (i % 3) * 10, 3, 0, 0, 7); ctx.fill(); } // crust drifting on the flow
     ctx.globalCompositeOperation = 'screen';
     EMBERS.forEach((e, i) => { const y = H * (1 - ((e.y + t * .06 * e.s) % 1)), x = -ex + ((e.x + Math.sin(t * .8 + e.ph) * .02) % 1) * (W + 2 * ex), r = 1 + e.s * 1.8, fl = .5 + .5 * Math.sin(t * 6 + e.ph);
-      ctx.globalAlpha = a * fl * Math.min(1, (H - y) / 200) * .9; ctx.fillStyle = i % 3 ? '#ffb347' : '#ff6a2a'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha *= .3; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 7); ctx.fill(); });
+      ctx.globalAlpha = a * fl * Math.min(1, (H - y) / 200) * .5; ctx.drawImage(softBlob(i % 3 ? '255,170,70' : '255,100,40'), x - r * 4, y - r * 4, r * 8, r * 8); ctx.globalAlpha *= 1.8; ctx.fillStyle = i % 3 ? '#ffd28a' : '#ff8a4a'; ctx.beginPath(); ctx.arc(x, y, r * .7, 0, 7); ctx.fill(); });
     ctx.globalCompositeOperation = 'source-over'; }
   ctx.restore(); ctx.globalAlpha = 1; }
 function drawCloudSea(key, a, par, sp, ph) { // the sea of cloud drifting slowly past: a wide baked layer sliding across, the near rows faster than the far ones, so it moves with depth
