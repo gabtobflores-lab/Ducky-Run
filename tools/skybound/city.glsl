@@ -59,7 +59,7 @@ vec4 cBuild(vec2 q,float bx,float w,float h,float ty,float sd,float L,float ps,f
       float rr=length(vec2(dx,q.y-h+.13));if(w>.13&&rr<.04){win=step(rr,.03);id=vec2(77.);if(win<.5)c=lit?vec3(.80,.72,.64):vec3(.46,.44,.60);}
       if(win>.5){float hh=hs(id+sd*7.1);
         float tw=.8+.2*sin(t*(.7+1.6*hh)+hh*50.);tw*=step(.05,fract(t*.04+hh*7.))*.35+.65;
-        c=hh>.45?vec3(1.,.72,.38)*tw:(lit?vec3(.48,.52,.66):vec3(.30,.32,.47));}
+        c=hh>.45?vec3(1.,.62,.28)*tw:(lit?vec3(.48,.52,.66):vec3(.30,.32,.47));}
     }
   }else if(spire>.5&&roof<.5){c=lit?vec3(1.,.86,.52):vec3(.62,.50,.42);}
   else{ // roof: slate teal, cel split
@@ -91,7 +91,7 @@ vec4 cCastle(vec2 q,float sd,float L,float ps,float t,float det){
      else{c=q.x*L<-.38?vec3(.62,.60,.75):vec3(.90,.84,.78);if(q.y>.47)c*=.8;
        vec2 g=vec2(q.x/.1+.5,q.y/.22);vec2 f=fract(g);
        if(step(abs(f.x-.5),.14)*step(.3,f.y)*step(length(vec2(f.x-.5,max(f.y-.6,0.))),.14)*step(f.y,.78)*step(.05,q.y)*step(q.y,.44)>.5){
-         float hh=hs(floor(g)+sd);c=hh>.55?vec3(1.,.72,.40)*(.85+.15*sin(t*.9+hh*40.)):vec3(.34,.35,.50);}}
+         float hh=hs(floor(g)+sd);c=hh>.55?vec3(1.,.63,.30)*(.85+.15*sin(t*.9+hh*40.)):vec3(.34,.35,.50);}}
      o=over(o,vec4(c,m));}}
   for(int i=0;i<7;i++){
     float fi=float(i);float sg=mod(fi,2.)<.5?1.:-1.;float k=floor((fi+1.)/2.);
@@ -113,7 +113,7 @@ vec4 cCastle(vec2 q,float sd,float L,float ps,float t,float det){
     if(q.y>wh-.03&&q.y<wh)c*=.8;
     float f=fract(q.x/.11+.5),cx=f-.5;vec2 aid=vec2(floor(q.x/.11+.5),sd);
     float arch=step(abs(cx),.3)*step(.02,q.y)*step(length(vec2(cx*1.,max(q.y/.11-1.05,0.)*.9)),.3)*step(q.y,.17);
-    if(arch>.5){float hh=hs(aid);c=hh>.62?vec3(1.,.76,.45)*(.85+.15*sin(t*1.3+hh*30.)):vec3(.36,.36,.50);}
+    if(arch>.5){float hh=hs(aid);c=hh>.62?vec3(1.,.66,.34)*(.85+.15*sin(t*1.3+hh*30.)):vec3(.36,.36,.50);}
     o=over(o,vec4(c,wm));
   }
   // cypress trees in front of the wall
@@ -126,6 +126,153 @@ vec4 cCastle(vec2 q,float sd,float L,float ps,float t,float det){
     if(tm>.01){vec3 c=(q.x-tx)*L>-.01?vec3(.38,.55,.30):vec3(.13,.27,.25);o=over(o,vec4(c,tm));}
   }
   return o;
+}
+
+// ---- a domed sky-temple (a second architecture style): podium, colonnade, drum + gold dome, two slim minarets
+vec4 cTemple(vec2 q,float sd,float L,float ps,float t){
+  vec4 o=vec4(0.);
+  if(abs(q.x)>1.15||q.y>1.9||q.y<-.3)return o;
+  float ax=abs(q.x);bool lit=q.x*L>-.02;
+  // minarets
+  for(int i=0;i<2;i++){float sx=i==0?-.98:.98;float dx=q.x-sx,a2=abs(dx);
+    float sh=cSat((.065-a2)/ps)*cSat((1.25-q.y)/ps)*step(-.3,q.y);
+    float bal=cSat((.10-a2)/ps)*step(abs(q.y-.95),.025);
+    float dm=cSat((.085-length(vec2(dx,(q.y-1.25)*1.1)))/ps)*step(1.25,q.y);
+    float fn=cSat((.012-a2)/ps)*step(1.3,q.y)*step(q.y,1.48);
+    float m=max(max(sh,bal),max(dm,fn));
+    if(m>.01){bool l2=dx*L>-.01;vec3 c=l2?vec3(.97,.91,.82):vec3(.60,.59,.75);
+      if(l2&&a2>.045&&sh>.5)c=vec3(1.,.95,.84);
+      if(bal>.5)c*=.85;
+      if(dm>.5&&q.y>1.25)c=l2?vec3(1.,.82,.46):vec3(.62,.47,.42);
+      if(fn>.5&&dm<.5)c=vec3(1.,.86,.52);
+      if(sh>.5&&abs(q.y-.62)<.06&&a2<.025)c=vec3(1.,.64,.30)*(.85+.15*sin(t*1.1+sx));
+      o=over(o,vec4(c,m));}}
+  // dome on drum + lantern + finial
+  float dd=length(vec2(q.x,(q.y-.74)*1.02));
+  float dome=cSat((.42-dd)/ps)*step(.74,q.y);
+  float drum=cSat((.40-ax)/ps)*step(.50,q.y)*cSat((.75-q.y)/ps);
+  float lan=cSat((.07-ax)/ps)*step(1.1,q.y)*cSat((1.26-q.y)/ps);
+  float fin=cSat((.012-ax)/ps)*step(1.2,q.y)*step(q.y,1.42);
+  float m=max(max(dome,drum),max(lan,fin));
+  if(m>.01){vec3 c;
+    if(dome>.5&&q.y>.745){c=lit?vec3(1.,.80,.44):vec3(.60,.44,.42);
+      float rib=abs(fract(q.x/.12+.5)-.5);c*=1.-.10*step(.42,rib);
+      if(lit&&dd>.38)c=vec3(1.,.93,.70);
+      if(!lit&&dd>.39)c=mix(c,vec3(.70,.62,.74),.5);}
+    else if(lan>.5||fin>.5){c=lit?vec3(1.,.88,.58):vec3(.62,.50,.44);}
+    else{c=lit?vec3(.95,.89,.80):vec3(.58,.57,.73);if(q.y>.70)c*=.82;
+      float f=fract(q.x/.10+.5);if(step(abs(f-.5),.16)*step(.54,q.y)*step(q.y,.68)>.5)c=hs(vec2(floor(q.x/.1+.5),sd))>.5?vec3(1.,.64,.30):vec3(.34,.34,.50);}
+    o=over(o,vec4(c,m));}
+  // colonnade + entablature + podium steps
+  float ent=cSat((.80-ax)/ps)*step(.40,q.y)*cSat((.50-q.y)/ps);
+  float col=cSat((.74-ax)/ps)*step(.10,q.y)*step(q.y,.40);
+  float pod=cSat((.95-ax+max(0.,.10-q.y)*1.5)/ps)*step(-.3,q.y)*step(q.y,.10);
+  float m2=max(max(ent,col),pod);
+  if(m2>.01){vec3 c;
+    if(ent>.5&&q.y>=.40){c=lit||ax<.2?vec3(.98,.92,.82):vec3(.62,.60,.76);if(q.y<.425)c*=.78;if(q.y>.48)c=lit?vec3(1.,.96,.86):vec3(.70,.68,.80);}
+    else if(col>.5&&q.y>.10){float f=fract(q.x/.12+.5)-.5;float cl=step(abs(f),.17);
+      c=cl>.5?(f*L>0.?vec3(1.,.95,.86):vec3(.80,.74,.74)):vec3(.40,.40,.56);
+      if(cl<.5&&hs(vec2(floor(q.x/.12+.5),sd+3.))>.6)c=mix(c,vec3(1.,.66,.36),.55);
+      if(q.x*L<-.5)c*=.78;}
+    else{c=lit?vec3(.92,.86,.78):vec3(.56,.55,.70);if(fract(q.y/.033)>.8)c*=.85;}
+    o=over(o,vec4(c,m2));}
+  return o;
+}
+
+// ---- distant floating spire-tower with a long hanging root of rock (reads as civilization in the haze)
+vec4 cTower(vec2 p,vec2 c,float s,float hz,float sd,float asp,float t){
+  vec2 q=vec2(p.x-c.x,c.y-p.y)/s;
+  if(abs(q.x)>1.25||q.y>6.4||q.y<-2.4)return vec4(0.);
+  float ps=.0013/s;float ax=abs(q.x);float L=sign(SUN.x*asp-c.x);
+  float h1=hs(vec2(sd,1.)),h2=hs(vec2(sd,2.));
+  // rock: disc + hanging spikes
+  float top=-.03*vn(vec2(q.x*4.,sd));
+  float yy=-q.y;
+  float sp=1.0*pow(max(1.-yy/(1.6+h1*.5),0.),1.7);
+  float s2=.30*pow(max(1.-yy/(.9+h2*.4),0.),1.5);
+  float rock=max(cSat((sp-ax)/ps),max(cSat((s2-abs(q.x-.55))/ps),cSat((s2*.8-abs(q.x+.5))/ps)));
+  rock*=cSat((top-q.y)/ps+.5)*step(ax,1.12);
+  // stepped tower + side turrets + spire
+  float tw=cSat((.52-ax)/ps)*cSat((1.7-q.y)/ps)
+          +cSat((.36-ax)/ps)*cSat((3.2+h1*.5-q.y)/ps)*step(1.6,q.y)
+          +cSat((.22-ax)/ps)*cSat((4.1+h1*.6-q.y)/ps)*step(3.,q.y);
+  float ht=4.1+h1*.6;float sy=q.y-ht;
+  tw+=cSat((.22*(1.-sy/(1.3+h2*.5))-ax)/ps)*step(0.,sy);
+  tw+=step(abs(q.y-1.7),.05)*cSat((.60-ax)/ps)+step(abs(q.y-3.2-h1*.5),.05)*cSat((.42-ax)/ps);
+  float tx=abs(ax-.70);float tr=cSat((.12-tx)/ps)*cSat((2.0-q.y)/ps)+cSat((.13*(1.-(q.y-2.)/.6)-tx)/ps)*step(2.,q.y);
+  tw=cSat(max(tw,tr))*step(top-.02,q.y);
+  float m=max(rock,tw);
+  if(m<.01)return vec4(0.);
+  bool lit=q.x*L>-.04;
+  vec3 col;
+  if(tw>.5){col=lit?vec3(.96,.89,.80):vec3(.60,.60,.76);
+    if(lit&&abs(ax-.50)<.05&&q.y<1.1)col=vec3(1.,.94,.82);
+    if(fract(q.y/.8)<.05)col*=.86;
+    if(s>.012&&step(abs(fract(q.x/.16+.5)-.5),.12)*step(.4,fract(q.y/.32))*step(fract(q.y/.32),.75)*step(ax,.40)>.5){
+      float hh=hs(vec2(floor(q.x/.16),floor(q.y/.32))+sd);if(hh>.55)col=vec3(1.,.66,.34)*(.85+.15*sin(t*1.2+hh*30.));}}
+  else{col=lit?vec3(.86,.70,.58):vec3(.42,.38,.52);float yn=cSat(-q.y/2.6);col=mix(col,vec3(.50,.46,.62),yn*.6);
+    if(q.y>-.12)col=lit?vec3(.50,.66,.38):vec3(.20,.36,.34);}
+  return vec4(mix(col,cHaze(p,asp),hz),m);
+}
+
+// ---- a great far floating city (skyline of spires, domes and halls on a long disc, spikes hanging below)
+vec4 cSkyline(vec2 p,vec2 c,float W,float hz,float asp,float t){
+  if(p.x<c.x-W*1.02||p.x>c.x+W*1.02||p.y<c.y-W*.95||p.y>c.y+W*1.25)return vec4(0.);
+  float u=(p.x-c.x)/W,au=abs(u);float A=max(1.-u*u,0.);float ps=.0012;
+  // underside: shallow belly + hanging spikes
+  float cw=.022;float id=floor(u/cw);float fu=fract(u/cw)-.5;float hh=hs(vec2(id,7.));
+  float bot=c.y+W*(.22*sqrt(A)+.55*pow(A,2.5)*(.5+.5*vn(vec2(u*4.,3.))))+W*.45*pow(hh,5.)*A*max(1.-abs(fu)*2.2,0.);
+  float ytop=c.y;
+  // skyline above: cells with a type; the centre rises highest
+  float bc=.06;float bid=floor(u/bc);float bu=fract(u/bc)-.5;float b1=hs(vec2(bid,1.)),b2=hs(vec2(bid,2.));
+  float env=pow(max(1.-au*au,0.),.7);
+  float hgt=W*(.06+.30*b1)*pow(env,1.3);
+  float sk=0.;
+  if(b2<.30){float hs2=hgt*2.4;sk=cSat((bc*W*.5*(1.-(ytop-p.y)/hs2)-abs(bu*bc*W))/ps)*step(ytop-hs2,p.y);}
+  else if(b2<.50){float r=bc*W*.42;sk=max(cSat((r-length(vec2(bu*bc*W,p.y-(ytop-hgt*.7))))/ps),step(ytop-hgt*.7,p.y));}
+  else sk=step(ytop-hgt,p.y)*step(abs(bu),.40)+step(ytop-hgt*.45,p.y)*step(abs(bu),.5);
+  // great central dome + spire
+  float dc=length(vec2(p.x-c.x,(p.y-(ytop-W*.16))*1.05));sk=max(sk,cSat((W*.13-dc)/ps)*step(p.y,ytop-W*.10)+step(ytop-W*.16,p.y)*cSat((W*.13-abs(p.x-c.x))/ps));
+  sk=max(sk,cSat((W*.012*(1.-(ytop-W*.29-p.y)/(W*.22))-abs(p.x-c.x))/ps)*step(ytop-W*.51,p.y));
+  sk*=step(au,.95)*step(p.y,ytop+.002);
+  float rock=cSat((p.y-ytop)/ps+.5)*cSat((bot-p.y)/ps+.5)*step(au,1.);
+  float m=max(sk,rock);if(m<.01)return vec4(0.);
+  float L=sign(SUN.x*asp-c.x);
+  vec3 col;
+  if(sk>.5&&p.y<ytop){bool lit=(b2<.50?bu*L>-.05:bu*L>.0)||abs(p.x-c.x)<W*.13&&(p.x-c.x)*L>0.;
+    col=lit?vec3(.95,.88,.80):vec3(.66,.66,.80);
+    if(abs(p.x-c.x)<W*.13&&p.y<ytop-W*.16)col=(p.x-c.x)*L>0.?vec3(1.,.84,.56):vec3(.68,.58,.62);
+    float wn=step(.6,hs(vec2(bid,floor(p.y/.005))))*step(abs(abs(bu)-.18),.07)*step(.5,fract(p.y/.005))*step(.5,b2);
+    if(wn>.5)col=mix(col,vec3(1.,.70,.40),.6+.25*sin(t*.8+bid));}
+  else{col=mix(vec3(.80,.68,.62),vec3(.52,.48,.64),cSat((p.y-ytop)/(W*.25)));if(u*L>.4)col=mix(col,vec3(.98,.82,.62),.35);}
+  return vec4(mix(col,cHaze(p,asp),hz),m);
+}
+
+// ---- small sky-ship: balloon envelope, fin, gondola with lit windows, spinning prop. dir = travel direction
+vec4 cShip(vec2 p,vec2 c,float s,float dir,float hz,float asp,float t){
+  vec2 q=(p-c)/s;q.x*=dir;
+  if(abs(q.x)>1.35||q.y<-.55||q.y>1.05)return vec4(0.);
+  float ps=.0013/s;
+  float e=length(vec2(q.x/(q.x>0.?1.:1.08),q.y/.36));
+  float env=cSat((1.-e)/(ps*2.2));
+  float fin=cSat(((.30-abs(q.y+.0))*1.-(-q.x-.82)*1.2)/ps)*step(q.x,-.78)*step(-1.22,q.x)*cSat((.40-abs(q.y))/ps);
+  float gq=q.y-.62;float gw=.40-max(gq,0.)*1.4;
+  float gon=cSat((gw-abs(q.x+.05))/ps)*cSat((.10-abs(gq))/ps);
+  float rig=step(abs(abs(q.x+.05)-.22-(.45-q.y)*.15),.018)*step(.30,q.y)*step(q.y,.53);
+  float pr=cSat((.16-length(vec2((q.x+.5)/.25,(gq)/1.)))/ps)*step(q.x,-.42);
+  pr=0.;float prop=step(abs(q.x+.52),.025)*step(abs(gq),.14+.04*sin(t*40.));
+  float m=max(max(env,fin),max(max(gon,rig*.8),prop*.7));if(m<.01)return vec4(0.);
+  float L=sign(SUN.x*asp-c.x)*dir;
+  vec3 col;
+  if(env>.5){bool lit=q.y-q.x*L*.18<-.04;col=lit?vec3(.99,.94,.86):vec3(.62,.62,.78);
+    if(lit&&e>.86&&q.x*L>-.2)col=vec3(1.,.90,.70);
+    if(abs(fract(q.x/.5)-.5)>.47)col*=.86;
+    if(abs(q.y-.02)<.07)col=mix(col,lit?vec3(.92,.42,.36):vec3(.52,.30,.40),.85);}
+  else if(fin>.5)col=vec3(.86,.40,.36)*(q.y<0.?1.:.7);
+  else if(gon>.5){col=gq<-.02?vec3(.80,.58,.40):vec3(.42,.30,.32);
+    if(abs(gq+.01)<.035&&step(.5,fract(q.x/.10))>.5)col=vec3(1.,.70,.38);}
+  else col=vec3(.40,.38,.48);
+  return vec4(mix(col,cHaze(p,asp),hz),m);
 }
 
 float cBot(float u,float ty,float D,float sd){float A=max(1.-u*u,0.);
@@ -141,7 +288,25 @@ vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf)
   float u=(p.x-cx)/W,au=abs(u);
   // architecture
   if(p.y<ty+.01&&S>0.){
-    o=cCastle(vec2((p.x-cx)/S,(ty+.006-p.y)/S),sd,L,ps/S,t,det);
+    vec2 cq=vec2((p.x-cx)/S,(ty+.006-p.y)/S);
+    o=sd>99.?cTemple(cq,sd,L,ps/S,t):cCastle(cq,sd,L,ps/S,t,det);
+  }
+  // small round trees on the rim (one blossom tree), in front of the architecture
+  if(det>.5&&p.y<ty+.01&&p.y>ty-W*.30){
+    for(int j=0;j<4;j++){float fj=float(j);float th=hs(vec2(fj,sd+31.));
+      float tu=(j<2?-1.:1.)*(.70+.22*fract(fj*.5+th*.6));
+      float r=W*(.045+.03*th);float tbx=cx+tu*W;float tby=ty+W*.22*smoothstep(.78,1.02,abs(tu))-r*.9;
+      vec2 d=p-vec2(tbx,tby);
+      float cm=0.;vec2 off;
+      for(int k=0;k<3;k++){float fk=float(k);off=vec2((fk-1.)*r*.62,fk==1.?-r*.42:0.);
+        cm=max(cm,cSat((r*(fk==1.?.82:.66)-length(d-off))/ps));}
+      float trunk=cSat((r*.10-abs(d.x))/ps)*step(0.,d.y)*step(d.y,r*1.);
+      float tm=max(cm,trunk);
+      if(tm>.01){bool bl=th>.78;float side=(d.x*L+(-d.y)*.6)/r;
+        vec3 tc=bl?(side>-.05?vec3(1.,.80,.84):vec3(.74,.50,.62)):(side>-.05?vec3(.58,.74,.38):vec3(.18,.38,.32));
+        if(cm>.5&&side>.45)tc=bl?vec3(1.,.92,.90):vec3(.84,.92,.56);
+        if(cm<.5)tc=vec3(.32,.24,.28);
+        o=over(o,vec4(tc,tm));}}
   }
   // rock body
   float A=max(1.-u*u,0.);
@@ -152,7 +317,7 @@ vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf)
   float rm=cSat((p.y-ytg)/ps+.5)*cSat((bot-p.y)/(ps*sqrt(1.+sl*sl))+.5);
   // grass cap + hanging greenery
   float gl=W*.03*(.6+.8*vn(vec2(u*9.,sd+5.)));
-  float vl=pow(vn(vec2(u*75.,sd+7.)),7.)*D*.45*A+pow(vn(vec2(u*17.,sd+8.)),3.)*D*.10*A;
+  float vl=pow(vn(vec2(u*75.,sd+7.)),6.)*D*.55*A+pow(vn(vec2(u*17.,sd+8.)),3.)*D*.14*A+pow(vn(vec2(u*140.,sd+2.)),9.)*D*.35*A;
   if(rm>.002){
     float yn=cSat((p.y-ty)/D);float s=u*L;
     float n1=vn(vec2(u*5.,yn*1.3)+sd*3.1);
@@ -161,13 +326,17 @@ vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf)
     vec3 cL=mix(vec3(.92,.76,.58),vec3(.84,.64,.52),yn),cM=mix(vec3(.62,.50,.52),vec3(.50,.42,.50),yn),cS=vec3(.30,.28,.42);
     vec3 c=mix(cS,mix(cM,cL,smoothstep(.10,.13,v)),smoothstep(-.26,-.23,v));
     if(det>.5)c*=.93+.14*fbm3(vec2(u*5.,p.y*26.)+sd);
+    // sedimentary strata: gently tilted bands of slightly different stone, with a fine dark seam at each base
+    float sy=yn*6.5+u*L*.5+(vn(vec2(u*2.5,sd+13.))-.5)*.9;float fb=fract(sy);
+    c*=.95+.08*hs(vec2(floor(sy),sd));
+    if(v>.12)c=mix(c,vec3(1.,.88,.70),.18*smoothstep(.0,.06,fb)*(1.-smoothstep(.06,.14,fb)));
     float n2=vn(vec2(u*30.,yn*2.)+sd*5.7);
     c*=1.-.22*smoothstep(.70,.76,n2);                                         // thin vertical crevices
     if(v>.12)c=mix(c,vec3(1.,.86,.66),.35*step(.86,fract(u*7.+(vn(vec2(yn*2.2,sd))-.5)*1.4)));  // lit facet edges
     float e=(bot-p.y)/D;
-    if(v>-.1&&e<.045&&s>.0)c=mix(c,vec3(1.,.84,.60),.85);                    // sun rim on the underside
+    if(v>-.1&&e<.05&&s>.0)c=mix(c,vec3(1.,.78,.50),.88);                    // sun rim on the underside
     else if(e<.03)c=mix(c,vec3(.60,.64,.82),.55);                             // cool cloud-sea bounce
-    if(au>.8&&s>.0&&p.y-ytop<W*.07*smoothstep(.8,1.,au)+.004)c=mix(c,vec3(1.,.86,.62),.7); // lit shoulder
+    if(au>.8&&s>.0&&p.y-ytop<W*.07*smoothstep(.8,1.,au)+.004)c=mix(c,vec3(1.,.82,.56),.75); // lit shoulder
     // greenery
     float gy=ytop+gl,gv=gy+vl;
     if(p.y<gv){
@@ -190,8 +359,8 @@ vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf)
     float x0=cx+uw*W,yt=ty+W*.012;float yy=p.y-yt;
     float len=D*1.25;
     if(yy>0.&&yy<len){
-      float ww=W*(.028+.045*yy/len);float dxw=p.x-x0-W*.01*sin(yy*40.);
-      float m=cSat((ww-abs(dxw))/ps);
+      float ww=W*(.040+.055*yy/len);float dxw=p.x-x0-W*.01*sin(yy*40.);
+      float m=cSat((ww-abs(dxw))/(ps+ww*.45));
       if(m>.01){
         float st=vn(vec2(dxw/ww*3.,yy*30.-t*3.));float st2=vn(vec2(dxw/ww*7.,yy*60.-t*5.));
         float fade=1.-smoothstep(len*.45,len,yy);
@@ -204,6 +373,9 @@ vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf)
     // mist puff at the fall's end
     vec2 mp=(p-vec2(x0,yt+len*.72))/vec2(W*.2,D*.3);float md=dot(mp,mp);
     if(md<1.){float mm=(1.-md)*(.35+.3*vn(mp*3.+vec2(0.,-t*.6)));o=over(o,vec4(vec3(.95,.96,.99),mm*.6));}
+    if(det>.5&&k==0){vec2 rp=(p-vec2(x0,yt+len*.80))/vec2(W*.30,W*.30);float rr=length(rp);
+      if(rr>.70&&rr<1.&&rp.y<0.){float hr=(rr-.70)/.30;vec3 rb=clamp(abs(fract(hr*.85+vec3(0.,.66,.33))*6.-3.)-1.,0.,1.);
+        float ra=sin(hr*3.14159)*smoothstep(0.,-.6,rp.y)*.15*(.75+.25*sin(t*.4+sd));o=over(o,vec4(mix(rb,vec3(1.),.35),ra));}}
   }
   o.rgb=mix(o.rgb,cHaze(p,asp),hz);
   return o;
@@ -231,25 +403,42 @@ vec4 cityL(vec2 uv,float asp,float t){
   vec2 p=vec2(uv.x*asp,uv.y);
   float X=asp; // screen width in P units
   vec4 o=vec4(0.);
-  float b1=sin(t*.31)*.004,b2=sin(t*.23+2.)*.0035,b3=sin(t*.19+4.)*.002,b4=sin(t*.27+1.)*.0025;
-  // far haze islands near the horizon
-  o=over(o,cIsland(p,vec3(X*.46,.585+b3,.040),vec3(.05,.022,3.),.78,t,0.,asp,0.));
-  o=over(o,cIsland(p,vec3(X*.72,.615-b3,.028),vec3(.035,.016,7.),.82,t,0.,asp,0.));
-  o=over(o,cIsland(p,vec3(X*.20,.630+b4*.5,.032),vec3(.04,.0,5.),.84,t,0.,asp,0.));
-  o=over(o,cBridge(p,vec2(X*.46+.033,.586+b3),vec2(X*.72-.02,.612-b3),.012,.0016,.82,asp));
-  // mid-far island at the top
-  o=over(o,cIsland(p,vec3(X*.50,.115+b4,.055),vec3(.075,.040,11.),.50,t,1.,asp,1.));
+  float b1=sin(t*.31)*.004,b2=sin(t*.23+2.)*.0035,b3=sin(t*.19+4.)*.002,b4=sin(t*.27+1.)*.0025,b5=sin(t*.17+3.)*.003;
+  if(uv.y>.70)return o; // everything sits above the cloud sea
+  // the great far city, deep in the haze behind everything
+  o=over(o,cSkyline(p,vec2(X*.48,.528+b3*.6),X*.21,.78,asp,t));
+  // far spire-towers scattered through the depth (hazier = farther)
+  o=over(o,cTower(p,vec2(X*.83,.505+b5),.0085,.80,3.,asp,t));
+  o=over(o,cTower(p,vec2(X*.66,.455-b3),.0065,.84,5.,asp,t));
+  o=over(o,cTower(p,vec2(X*.13,.500+b4),.0078,.82,9.,asp,t));
+  o=over(o,cTower(p,vec2(X*.30,.395+b5*.5),.0055,.86,13.,asp,t));
+  o=over(o,cTower(p,vec2(X*.555,.300-b4*.5),.0048,.88,21.,asp,t));
+  // a very far sky-ship crossing slowly
+  {float f=fract(t/420.+.15);o=over(o,cShip(p,vec2(X*(1.08-1.2*f),.472+.002*sin(t*.5)),.0065,-1.,.74,asp,t)*smoothstep(0.,.03,f)*smoothstep(1.,.97,f));}
+  // far haze islands near the horizon + the long aqueduct joining them
+  o=over(o,cIsland(p,vec3(X*.46,.585+b3,.040),vec3(.05,.022,3.),.74,t,0.,asp,0.));
+  o=over(o,cIsland(p,vec3(X*.72,.615-b3,.028),vec3(.035,.016,7.),.78,t,0.,asp,0.));
+  o=over(o,cIsland(p,vec3(X*.20,.630+b4*.5,.032),vec3(.04,.014,5.),.80,t,0.,asp,0.));
+  o=over(o,cBridge(p,vec2(X*.46+.033,.586+b3),vec2(X*.72-.02,.612-b3),.012,.0016,.78,asp));
+  o=over(o,cBridge(p,vec2(X*.20+.028,.630+b4*.5),vec2(X*.46-.036,.586+b3),.004,.0020,.78,asp));
+  // nearer towers
+  o=over(o,cTower(p,vec2(X*.74,.395+b2*.6),.0075,.66,17.,asp,t));
+  o=over(o,cTower(p,vec2(X*.40,.215+b5),.0072,.80,27.,asp,t));
+  // mid-far castle island at the top
+  o=over(o,cIsland(p,vec3(X*.50,.115+b4,.055),vec3(.075,.040,11.),.46,t,1.,asp,1.));
+  // a sky-ship drifting across the upper sky, mid distance
+  {float f=fract(t/300.+.55);o=over(o,cShip(p,vec2(X*(-.12+1.24*f),.255+.004*sin(t*.4)),.0115,1.,.48,asp,t)*smoothstep(0.,.03,f)*smoothstep(1.,.97,f));}
+  // domed sky-temple island, right of the lane
+  o=over(o,cIsland(p,vec3(X*.87,.285+b5,.058),vec3(.075,.044,101.),.32,t,1.,asp,1.));
   // right hero (mid depth, low right)
-  o=over(o,cIsland(p,vec3(X*.95,.575+b2,.105),vec3(.16,.085,17.),.14,t,1.,asp,1.));
-  // small satellite rocks + bridges
-  vec3 sa=vec3(X*.62,.600+b4,.019);
-  o=over(o,cIsland(p,sa,vec3(.045,.0,23.),.22,t,1.,asp,0.));
-  o=over(o,cBridge(p,vec2(sa.x+.013,sa.y+.001),vec2(X*.95-.088,.586+b2),.007,.0036,.16,asp));
-  vec3 sb=vec3(X*.47,.415+b1*.7,.020);
-  o=over(o,cIsland(p,sb,vec3(.045,.0,29.),.18,t,1.,asp,0.));
-  o=over(o,cBridge(p,vec2(X*.12+.11,.398+b1),vec2(sb.x-.014,sb.y+.001),.006,.0042,.10,asp));
+  o=over(o,cIsland(p,vec3(X*.95,.575+b2,.105),vec3(.16,.085,17.),.12,t,1.,asp,1.));
+  vec3 sa=vec3(X*.70,.640+b4,.017);
+  o=over(o,cIsland(p,sa,vec3(.040,.0,23.),.20,t,1.,asp,0.));
+  o=over(o,cBridge(p,vec2(sa.x+.012,sa.y+.001),vec2(X*.95-.088,.586+b2),.007,.0034,.14,asp));
   // left hero (nearest)
   o=over(o,cIsland(p,vec3(X*.12,.39+b1,.125),vec3(.27,.125,41.),0.,t,1.,asp,2.));
+  // a near sky-ship on the left, slowly cruising out of frame and back
+  {float f=fract(t/260.+.05);o=over(o,cShip(p,vec2(X*(.30-.42*f),.565+.005*sin(t*.35)),.020,-1.,.06,asp,t)*smoothstep(0.,.04,f)*smoothstep(1.,.96,f));}
   // a few small birds gliding on the breeze (left side, well away from the play lane)
   if(uv.x<.42&&uv.y>.05&&uv.y<.30){
     for(int i=0;i<4;i++){float fi=float(i);float h=hs(vec2(fi,4.2));
