@@ -5924,7 +5924,7 @@ void main(){vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;float asp=res.x/res.y;vec4 
   vec2 g=gl_FragCoord.xy;float weave=(sin(g.x*1.9)*sin(g.y*1.9))*.008;c+=weave;  /* faint canvas weave */
   c+=(hs(gl_FragCoord.xy+fract(t*13.)*91.)-.5)*.012;gl_FragColor=vec4(c,1.);}
 `/*END_INFERNO_FS*/, INFGL = INFERNO_FS ? glLayer(INFERNO_FS, .75) : () => null;
-function newEvent(k, a) { if (k === 'inferno' || SCENE_FS[k]) { const G3 = k === 'inferno' ? INFGL() : sceneGL(k); if (G3) { const ex3 = offX / scale, ey3 = offY / scale; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(G3, -ex3, -ey3, W + 2 * ex3, H + 2 * ey3); ctx.restore(); return; } }
+function newEvent(k, a) { if ((k === 'inferno' || SCENE_FS[k]) && !(EVART[k] || (window.__evArt && window.__evArt[k]))) { /* a baked realistic scene (art/<event>.jpg, animated by ARTGL) wins over the live painted one */ const G3 = k === 'inferno' ? INFGL() : sceneGL(k); if (G3) { const ex3 = offX / scale, ey3 = offY / scale; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(G3, -ex3, -ey3, W + 2 * ex3, H + 2 * ey3); ctx.restore(); return; } }
   const B = evArt(k) ? { ex: offX / scale, w: W + 2 * offX / scale } : evBack(k), ex = B.ex; /* with painted art, the code-drawn scene is never built */ ctx.save(); ctx.globalAlpha = a; const ART = evArt(k), SB = ART ? 1 : SCENES[k] && SCENES[k][0].top === 0 ? SCENE.get(k + '0') : null;
   if (ART) { const MK = evMask(k), ex2 = offX / scale, ey2 = offY / scale, sw = W + 2 * ex2, sh2 = H + 2 * ey2, G2 = MK && ARTGL(k, ART, MK, sw * scale / dpr, sh2 * scale / dpr);
     if (G2) { ctx.globalAlpha = a; ctx.drawImage(G2, -ex2, -ey2, sw, sh2); } else drawArt(ART, a, scPar || 0); ctx.globalAlpha = a; } // the painting itself moves; a still image only where WebGL is missing
