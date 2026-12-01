@@ -53,14 +53,14 @@ vec4 plumeL(vec2 uv,float asp,float t){
   float al=smoothstep(.33,.52,D+(vn(P*12.+vec2(0.,-t*.05))-.5)*.12);
   al*=smoothstep(-.03,.02,h);
   // fire exposure: strongest low and toward the left/centre of the column, the far right flank sits in shadow
-  float side=smoothstep(.2,-.02,dxr-.04*hc/.2)*.8+.2;
-  float fire=clamp(exp(-hc*3.6)*side*(.9+.2*vn(vec2(P.x*5.,P.y*5.-t*.8))),0.,1.);
+  float side=smoothstep(.17,-.03,dxr-.04*hc/.2)*.85+.15;
+  float fire=clamp(exp(-hc*hc/.05)*side*(.9+.2*vn(vec2(P.x*5.,P.y*5.-t*.8))),0.,1.);
   float up=smoothstep(.05,.45,hc);                                      // 0 near the crater .. 1 high (hazy, cool)
   // flat tones: lit (fire-facing) and shade, blended from fire-lit low column to ash high up
-  vec3 litLo=vec3(1.,.45,.12),shLo=vec3(.60,.14,.06);
-  vec3 litHi=mix(vec3(.47,.39,.40),vec3(.86,.31,.12),.4*side*(1.-up*.4)),shHi=vec3(.21,.16,.18);
+  vec3 litLo=vec3(1.,.52,.15),shLo=vec3(.68,.17,.06);
+  vec3 litHi=mix(vec3(.42,.36,.39),vec3(.86,.31,.12),.32*side*(1.-up*.5)),shHi=vec3(.18,.14,.17);
   vec3 lit=mix(litHi,litLo,fire),shd=mix(shHi,shLo,fire);
-  vec3 haze=mix(vec3(.33,.28,.30),vec3(.74,.24,.08),fire);
+  vec3 haze=mix(vec3(.29,.25,.28),vec3(.78,.25,.08),fire);
   // three overlapping sheets (back -> front); a sheet is lit where its shifted copy is absent
   vec3 c=mix(shd,haze,.55);
   float th[3];th[0]=.05;th[1]=.35;th[2]=.65;
@@ -75,10 +75,14 @@ vec4 plumeL(vec2 uv,float asp,float t){
     c=mix(c,sTone,inS);
     c=mix(c,lTone,litA);
   }
-  c=mix(c,vec3(.40,.34,.37),up*.2);                                     // cool aerial haze up high
+  c=mix(c,vec3(.34,.30,.34),up*.2);                                     // cool aerial haze up high
   // dense fiery mass just above the crater
   float hot=exp(-hc*8.)*smoothstep(-.3,.9,col)*side;
-  c=mix(c,mix(vec3(.80,.20,.06),vec3(1.,.48,.12),smoothstep(.3,.8,n)),clamp(hot*1.2,0.,1.));
+  c=mix(c,mix(vec3(.80,.19,.05),vec3(1.,.47,.12),smoothstep(.35,.7,n)),clamp(hot*1.3,0.,1.));
+  // the fan of fire-lit smoke right above the crater is always dense (no see-through glow)
+  float fan=smoothstep(1.05,.55,abs(uv.x-CRATER.x-.025*smoothstep(0.,.1,hc))/(.035+.75*hc)+(n-.5)*.6)
+           *smoothstep(.16,.07,hc)*smoothstep(-.02,.004,h);
+  al=max(al,fan);
   // licking flames: a tongue-y fan rising out of the vent, yellow only right at the vent
   float fw=.10+.7*hc;
   float fx=(uv.x-CRATER.x-.03*smoothstep(0.,.1,hc))/fw;
