@@ -122,7 +122,7 @@ vec4 plumeL(vec2 uv,float asp,float t){
   vec2 ad=vec2((uv.x-ac.x)/.19,(uv.y-ac.y)/.06);
   ad.y+=ad.x*.5;                                                        // tilts up toward the left
   float arm=(1.-length(ad))*.85;
-  if(col<-.6&&arm<-.6)return vec4(0.);                                 // early out far from the plume
+  if(col<-.6&&arm<-.6&&(uv.x<.72||h<.0))return vec4(0.);                                 // early out far from the plume
   float sh=max(col,arm);
   // cross-faded advection (period 2*HP seconds)
   const float HP=40.;
@@ -133,7 +133,8 @@ vec4 plumeL(vec2 uv,float asp,float t){
   // density a little lower (toward the fire): positive n-nb means we sit on the underside of a billow
   vec2 qb=q-vec2(0.,.3);
   float nb=mix(fbm3(vec2(qb.x*1.6,qb.y-ph1)*1.35),fbm3(vec2(qb.x*1.6,qb.y-ph2)*1.35),k);
-  float D=(sh+.3)*1.25+(n-.5)*2.2+.4*exp(-hc*12.)*(1.-abs(dx));
+  float D=(sh+.3)*1.25+(n-.5)*2.2+.4*exp(-hc*12.)*(1.-abs(dx))
+         +.45*smoothstep(.72,.95,uv.x)*smoothstep(.01,.1,hc)*step(0.,dxr);  // smoke banked against the right edge
   // oil-paint edges: palette-knife flakes (canvas-fixed, stretched sideways) break up every contour
   vec2 P=vec2(uv.x*asp,uv.y);
   float f1=vn(vec2(P.x*26.,P.y*48.)),f2=vn(vec2(P.x*60.,P.y*95.)+3.7);

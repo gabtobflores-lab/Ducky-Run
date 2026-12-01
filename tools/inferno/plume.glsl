@@ -30,7 +30,7 @@ vec4 plumeL(vec2 uv,float asp,float t){
   vec2 ad=vec2((uv.x-ac.x)/.19,(uv.y-ac.y)/.06);
   ad.y+=ad.x*.5;                                                        // tilts up toward the left
   float arm=(1.-length(ad))*.85;
-  if(col<-.6&&arm<-.6)return vec4(0.);                                 // early out far from the plume
+  if(col<-.6&&arm<-.6&&(uv.x<.72||h<.0))return vec4(0.);                                 // early out far from the plume
   float sh=max(col,arm);
   // cross-faded advection (period 2*HP seconds)
   const float HP=40.;
@@ -41,7 +41,8 @@ vec4 plumeL(vec2 uv,float asp,float t){
   // density a little lower (toward the fire): positive n-nb means we sit on the underside of a billow
   vec2 qb=q-vec2(0.,.3);
   float nb=mix(fbm3(vec2(qb.x*1.6,qb.y-ph1)*1.35),fbm3(vec2(qb.x*1.6,qb.y-ph2)*1.35),k);
-  float D=(sh+.3)*1.25+(n-.5)*2.2+.4*exp(-hc*12.)*(1.-abs(dx));
+  float D=(sh+.3)*1.25+(n-.5)*2.2+.4*exp(-hc*12.)*(1.-abs(dx))
+         +.45*smoothstep(.72,.95,uv.x)*smoothstep(.01,.1,hc)*step(0.,dxr);  // smoke banked against the right edge
   // oil-paint edges: palette-knife flakes (canvas-fixed, stretched sideways) break up every contour
   vec2 P=vec2(uv.x*asp,uv.y);
   float f1=vn(vec2(P.x*26.,P.y*48.)),f2=vn(vec2(P.x*60.,P.y*95.)+3.7);
@@ -52,7 +53,7 @@ vec4 plumeL(vec2 uv,float asp,float t){
   float under=smoothstep(-.08,.14,n-nb);                               // lower-facing surfaces
   float up=smoothstep(.12,.32,hc);                                      // 0 fire-lit lower half .. 1 ash column
   // fire exposure: strongest low and toward the left/centre of the column, the far right flank sits in shadow
-  float side=smoothstep(.75,.05,dx)*.82+.18;
+  float side=smoothstep(.2,-.02,dxr-.04*hc/.2)*.82+.18;
   float fire=exp(-hc*3.2)*side;
   // palette (a touch darker than the painting)
   vec3 ashD=vec3(.17,.13,.14),ash=vec3(.36,.28,.29),ashLt=vec3(.50,.41,.41);
@@ -83,7 +84,7 @@ vec4 plumeL(vec2 uv,float asp,float t){
   float fw=.06+.8*hc;
   float fx=(uv.x-CRATER.x-.03*smoothstep(0.,.1,hc))/fw;
   float fn=fbm(vec2(fx*2.2,hc*30.-t*3.6));                             // flame tongues racing up
-  float fm=1.05-abs(fx)*1.05-hc*10.+(fn-.5)*2.2;
+  float fm=1.05-abs(fx)*1.05-hc*11.+(fn-.5)*1.9;
   fm=smoothstep(0.,.5,fm)*smoothstep(-.02,.01,h);
   float flick=.9+.1*sin(t*17.+hc*40.)*sin(t*6.3);
   float tongue=smoothstep(.35,.75,fn+.25*(1.-hc*8.));                  // streaky tongues inside the fan
