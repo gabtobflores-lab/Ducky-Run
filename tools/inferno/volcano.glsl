@@ -128,9 +128,9 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float segB=1.;
     float lv=hasB*smoothstep(wB,wB*.7,dB+(vn(vec2(dy*60.,k))-.5)*.03)*smoothstep(lenB,lenB*.72,dy)*segB;
     float dF=min(ff,1.-ff);
-    float lenF=mix(.025,.12,hs(vec2(kf,6.)))*(1.+.4*right)+fM*.04;
-    float hasF=step(hs(vec2(kf,4.)),mix(.18,.5,right)+fM*.6);
-    float wF=(.04+.09*smoothstep(.0,.12,dy))*(1.+fM*.9);
+    float lenF=mix(.03,.13,hs(vec2(kf,6.)))*(1.+.4*right)+fM*.05;
+    float hasF=step(hs(vec2(kf,4.)),mix(.22,.6,right)+fM*.6);
+    float wF=(.05+.11*smoothstep(.0,.12,dy))*(1.+fM*.9);
     float segF=1.;
     lv=max(lv,hasF*smoothstep(wF,wF*.65,dF+(vn(vec2(dy*70.,kf))-.5)*.03)*smoothstep(lenF,lenF*.7,dy)*segF*smoothstep(.02,.045,dy));
     // where lava runs wide it carries a cracked crust: dark plates (facet interiors) drifting on glowing seams
@@ -140,7 +140,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     lv=max(lv,smoothstep(.03,.0,dy)*smoothstep(.6,.2,abs(th-.2)));    // molten lip at the vent
     // lava light: the rock around the lava and across the field glows red-orange
     float near=max(hasF*smoothstep(wF*2.,wF,dF)*smoothstep(lenF*1.1,lenF*.6,dy),hasB*smoothstep(wB*1.7,wB,dB)*smoothstep(lenB,lenB*.6,dy));
-    c=mix(c,vec3(.48,.11,.05)*(.85+.3*fl),clamp(near*.45+fM*.18,0.,.7));
+    c=mix(c,vec3(.46,.11,.06)*(.85+.3*fl),clamp(near*.5+fM*.28,0.,.75));
     float heat=exp(-dy*15.);
     vec3 lc=mix(vec3(.86,.20,.04),vec3(1.,.47,.10),clamp(heat*1.2+fl*.6+.05,0.,1.));
     lc=mix(lc,vec3(1.,.82,.42),smoothstep(.6,1.05,heat+fl*.3));
