@@ -2918,6 +2918,11 @@ float disc(vec2 d,float r,float soft){float l=length(d);return smoothstep(r,r-so
 vec3 bokeh(vec2 P,float sc,float sd,vec2 S,float dens){vec2 g=P/sc;vec3 c=vec3(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 id=floor(g)+vec2(float(i),float(j));
   float h=hs(id+sd);if(h>dens)continue;vec2 o=(id+.5+(vec2(hs(id+sd+3.),hs(id+sd+7.))-.5)*.8)*sc;float r=sc*(.22+.3*hs(id+sd+11.));
   float k=disc(P-o,r,r*.3),near=exp(-length(o-S)*2.4);c+=mix(vec3(1.,.55,.18),vec3(1.,.9,.6),hs(id+sd+5.))*k*(.25+1.1*near)*(.5+.5*hs(id+sd+9.));}return c;}
+vec4 leafL(vec2 P,float sc,float sd,float soft,vec2 S){vec2 g=P/sc;vec2 id=floor(g),f=fract(g);vec4 o=vec4(0.); /* one layer of fallen leaves: each its own shape, colour and angle, lit on the side toward the sun */
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 cid=id+vec2(float(i),float(j));float h=hs(cid+sd);if(h>.85)continue;vec2 cen=vec2(float(i),float(j))+vec2(hs(cid+sd+1.),hs(cid+sd+2.));float an=hs(cid+sd+3.)*6.28;
+    vec2 q=f-cen;q=mat2(cos(an),-sin(an),sin(an),cos(an))*q;float sz=.45+.4*hs(cid+sd+4.);q/=sz;float sh=length(q*vec2(1.,2.1))-.42+.06*cos(atan(q.y,q.x)*5.)*(hs(cid+sd+6.)>.5?1.:0.);float a=smoothstep(soft,-soft,sh);if(a<=0.)continue;
+    vec3 col=mix(vec3(.85,.32,.06),vec3(.98,.68,.16),hs(cid+sd+5.));col=mix(col,vec3(.62,.12,.06),step(.78,hs(cid+sd+7.)));float vein=smoothstep(.03,.0,abs(q.y))*step(abs(q.x),.38);col*=1.-vein*.35;col*=.8+.4*clamp(q.x*1.2+.5,0.,1.);
+    o=vec4(mix(o.rgb,col,a),max(o.a,a));}return o;}
 float trunk(vec2 P,float x0,float w,float lean){float x=x0+lean*(P.y-1.);return smoothstep(w,w*.6,abs(P.x-x));}
 vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);float d=length(P-S);
   vec3 c=mix(vec3(.55,.22,.06),vec3(.98,.62,.2),exp(-d*1.4));c=mix(c,vec3(1.,.88,.55),exp(-d*4.));c+=vec3(1.,.95,.8)*exp(-d*14.)*.9; /* the glow of the sun behind the trees */
@@ -2925,9 +2930,10 @@ vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);float d=length(P-S);
   float far=0.;for(int i=0;i<9;i++){float fi=float(i);far=max(far,trunk(P,(fi+.5)/9.*asp*1.2-.1+(hs(vec2(fi,2.))-.5)*.1,.008+.006*hs(vec2(fi,4.)),(hs(vec2(fi,5.))-.5)*.05));}
   c=mix(c,c*vec3(.45,.25,.15)+vec3(.08,.03,.01),far*.75*smoothstep(1.,.15,uv.y)); /* far trunks, softened by the haze */
   c+=bokeh(P,.075,1.,S,.4)*.38;c+=bokeh(P,.04,7.,S,.5)*.3;c+=bokeh(P+vec2(.3,.1),.13,13.,S,.22)*.28;c+=bokeh(P+.7,.022,19.,S,.55)*.35; /* three depths of out-of-focus light */
-  float ground=smoothstep(.7,.82,uv.y+.03*fbm(vec2(P.x*3.,1.)));float lf=fbm3(P*vec2(9.,16.)),lf2=fbm(P*vec2(18.,30.)+3.);
-  vec3 leaves=mix(vec3(.42,.12,.04),vec3(.95,.48,.12),lf);leaves=mix(leaves,vec3(.75,.2,.06),smoothstep(.55,.75,lf2)*.6);leaves*=(.35+.9*exp(-length(vec2(P.x-S.x,(P.y-.85)*2.))*1.3))*mix(1.,.45,smoothstep(.85,1.,uv.y)); /* the leaf carpet, lit where the sun falls */
-  leaves+=vec3(1.,.7,.3)*smoothstep(.62,.7,lf2)*.35*exp(-abs(P.x-S.x)*2.);c=mix(c,leaves,ground);
+  float ground=smoothstep(.7,.8,uv.y+.03*fbm(vec2(P.x*3.,1.)));vec3 leaves=mix(vec3(.3,.09,.03),vec3(.6,.24,.06),fbm(P*vec2(8.,14.)));vec2 GP=vec2(P.x,(P.y-.7)*1.6); /* the floor seen at a low angle: far leaves small and sharp, near ones large and out of focus */
+  for(int L=0;L<3;L++){float fl=float(L),sc=mix(.03,.085,fl/2.);vec4 lv=leafL(GP+vec2(fl*1.7,fl*.9),sc,fl*11.,mix(.04,.25,fl/2.)*smoothstep(.75,1.,P.y)+.03,vec2(0.));leaves=mix(leaves,lv.rgb,lv.a*(.9-fl*.1));}
+  float lightF=exp(-length(vec2(P.x-S.x,(P.y-.86)*2.2))*1.6);leaves*=.35+1.1*lightF;leaves*=mix(1.,.4,smoothstep(.88,1.,uv.y)); /* lit where the sun falls, darker toward us */
+  leaves+=vec3(1.,.7,.3)*lightF*.12;c=mix(c,leaves,ground);
   float near=max(trunk(P,.06*asp,.05,.04),trunk(P,.93*asp,.065,-.03));near=max(near,trunk(P,.78*asp,.022,.02)*smoothstep(.1,.5,uv.y));
   float rim=near*(1.-smoothstep(.0,.5,near))*0.;vec3 bark=vec3(.07,.035,.02)+vec3(.35,.16,.05)*fbm(P*vec2(30.,4.));
   float edge=smoothstep(.98,.5,near)*near;c=mix(c,bark,near);c+=vec3(1.,.6,.25)*edge*.6; /* near trunks, dark, their edges catching the light */
