@@ -222,29 +222,45 @@ vec4 cSkyline(vec2 p,vec2 c,float W,float hz,float asp,float t){
   // underside: shallow belly + hanging spikes
   float cw=.022;float id=floor(u/cw);float fu=fract(u/cw)-.5;float hh=hs(vec2(id,7.));
   float bot=c.y+W*(.22*sqrt(A)+.55*pow(A,2.5)*(.5+.5*vn(vec2(u*4.,3.))))+W*.45*pow(hh,5.)*A*max(1.-abs(fu)*2.2,0.);
-  float ytop=c.y;
-  // skyline above: cells with a type; the centre rises highest
-  float bc=.06;float bid=floor(u/bc);float bu=fract(u/bc)-.5;float b1=hs(vec2(bid,1.)),b2=hs(vec2(bid,2.));
-  float env=pow(max(1.-au*au,0.),.7);
-  float hgt=W*(.06+.30*b1)*pow(env,1.3);
-  float sk=0.;
-  if(b2<.30){float hs2=hgt*2.4;sk=cSat((bc*W*.5*(1.-(ytop-p.y)/hs2)-abs(bu*bc*W))/ps)*step(ytop-hs2,p.y);}
-  else if(b2<.50){float r=bc*W*.42;sk=max(cSat((r-length(vec2(bu*bc*W,p.y-(ytop-hgt*.7))))/ps),step(ytop-hgt*.7,p.y));}
-  else sk=step(ytop-hgt,p.y)*step(abs(bu),.40)+step(ytop-hgt*.45,p.y)*step(abs(bu),.5);
-  // great central dome + spire
-  float dc=length(vec2(p.x-c.x,(p.y-(ytop-W*.16))*1.05));sk=max(sk,cSat((W*.13-dc)/ps)*step(p.y,ytop-W*.10)+step(ytop-W*.16,p.y)*cSat((W*.13-abs(p.x-c.x))/ps));
-  sk=max(sk,cSat((W*.012*(1.-(ytop-W*.29-p.y)/(W*.22))-abs(p.x-c.x))/ps)*step(ytop-W*.51,p.y));
-  sk*=step(au,.95)*step(p.y,ytop+.002);
+  float ytop=c.y+W*.012*(vn(vec2(u*9.,5.))-.5);
+  float env=pow(max(1.-au*au,0.),.5);float L=sign(SUN.x*asp-c.x);
+  float Hd=ytop-p.y; // height above the deck (P units, up)
+  // two rows of buildings: a taller paler back row, then a front row of halls and towers; each cell has a type
+  float sk=0.,lit=0.,row=0.,win=0.;
+  for(int r=0;r<2;r++){
+    float fr=float(r);float bc=fr<.5?.075:.055;float off=fr<.5?.37:0.;
+    float bid=floor(u/bc+off);float bu=fract(u/bc+off)-.5;float b1=hs(vec2(bid,1.+fr*9.)),b2=hs(vec2(bid,2.+fr*9.));
+    float bw=bc*W*(.34+.12*b1);float bx=bu*bc*W;float ab=abs(bx);
+    float hgt=W*(fr<.5?(.10+.26*b1):(.04+.12*b1))*pow(env,1.2);
+    float rf;float body=cSat((bw-ab)/ps)*step(0.,Hd+.001)*cSat((hgt-Hd)/ps);
+    if(b2<.40)rf=cSat((bw*1.15*(1.-(Hd-hgt)/(bw*3.6))-ab)/ps)*step(hgt-.001,Hd);       // cone spire
+    else if(b2<.65)rf=cSat((bw-length(vec2(bx,Hd-hgt)))/ps)*step(hgt,Hd);                 // dome
+    else rf=cSat((bw*1.05*(1.-(Hd-hgt)/(bw*.9))-ab)/ps)*step(hgt-.001,Hd);              // gable
+    float fin=cSat((bw*.12-ab)/ps)*step(hgt,Hd)*step(Hd,hgt+bw*(b2<.40?4.6:1.9));
+    float m=max(max(body,rf),fin);
+    if(m>.01){sk=max(sk,m);row=fr;lit=bx*L>-bw*.1?1.:0.;
+      win=body*step(.55,hs(vec2(bid,floor(Hd/.0042)+fr*3.)))*step(abs(ab-bw*.45),bw*.18)*step(.45,fract(Hd/.0042))*step(.004,Hd)*step(Hd,hgt-.004);
+      if(rf>body)win=-1.;}
+  }
+  // the great central dome and its spire, rising over everything
+  float dx=p.x-c.x;float dc=length(vec2(dx,(Hd-W*.24)*1.05));
+  float dm=max(cSat((W*.12-dc)/ps)*step(W*.24,Hd),cSat((W*.12-abs(dx))/ps)*step(0.,Hd)*step(Hd,W*.24));
+  float spv=cSat((W*.012*(1.-(Hd-W*.36)/(W*.26))-abs(dx))/ps)*step(W*.30,Hd);
+  float cdm=max(dm,spv);
+  sk=max(sk,cdm);
+  sk*=step(au,.97)*step(-.002,Hd);
   float rock=cSat((p.y-ytop)/ps+.5)*cSat((bot-p.y)/ps+.5)*step(au,1.);
   float m=max(sk,rock);if(m<.01)return vec4(0.);
-  float L=sign(SUN.x*asp-c.x);
   vec3 col;
-  if(sk>.5&&p.y<ytop){bool lit=(b2<.50?bu*L>-.05:bu*L>.0)||abs(p.x-c.x)<W*.13&&(p.x-c.x)*L>0.;
-    col=lit?vec3(.95,.88,.80):vec3(.66,.66,.80);
-    if(abs(p.x-c.x)<W*.13&&p.y<ytop-W*.16)col=(p.x-c.x)*L>0.?vec3(1.,.84,.56):vec3(.68,.58,.62);
-    float wn=step(.6,hs(vec2(bid,floor(p.y/.005))))*step(abs(abs(bu)-.18),.07)*step(.5,fract(p.y/.005))*step(.5,b2);
-    if(wn>.5)col=mix(col,vec3(1.,.70,.40),.6+.25*sin(t*.8+bid));}
-  else{col=mix(vec3(.80,.68,.62),vec3(.52,.48,.64),cSat((p.y-ytop)/(W*.25)));if(u*L>.4)col=mix(col,vec3(.98,.82,.62),.35);}
+  if(sk>.5&&Hd>-.0005){
+    if(cdm>.5){col=dx*L>0.?vec3(.99,.88,.70):vec3(.62,.58,.72);if(Hd>W*.24&&dx*L>0.)col=vec3(1.,.82,.52);if(Hd>W*.24&&dx*L<=0.)col=vec3(.66,.54,.58);
+      if(Hd<W*.24&&step(abs(fract(dx/(W*.04)+.5)-.5),.18)*step(W*.06,Hd)*step(Hd,W*.20)>.5)col=dx*L>0.?vec3(.72,.66,.74):vec3(.44,.44,.60);}
+    else{col=lit>.5?vec3(.97,.90,.80):vec3(.58,.59,.76);
+      if(win<-.5)col=lit>.5?vec3(.55,.72,.78):vec3(.32,.40,.56);                    // roofs: slate teal
+      if(win>.5)col=vec3(1.,.66,.34)*(.8+.2*sin(t*.9+p.x*400.));
+      if(row<.5)col=mix(col,cHaze(p,asp),.30);}}                                    // back row sits farther in the haze
+  else{col=mix(vec3(.82,.70,.62),vec3(.52,.48,.64),cSat((p.y-ytop)/(W*.25)));if(u*L>.35)col=mix(col,vec3(1.,.84,.62),.35);
+    if(p.y-ytop<W*.03)col=mix(vec3(.58,.70,.44),vec3(.94,.90,.70),step(p.y-ytop,W*.008));}
   return vec4(mix(col,cHaze(p,asp),hz),m);
 }
 
@@ -406,7 +422,7 @@ vec4 cityL(vec2 uv,float asp,float t){
   float b1=sin(t*.31)*.004,b2=sin(t*.23+2.)*.0035,b3=sin(t*.19+4.)*.002,b4=sin(t*.27+1.)*.0025,b5=sin(t*.17+3.)*.003;
   if(uv.y>.70)return o; // everything sits above the cloud sea
   // the great far city, deep in the haze behind everything
-  o=over(o,cSkyline(p,vec2(X*.48,.528+b3*.6),X*.21,.78,asp,t));
+  o=over(o,cSkyline(p,vec2(X*.48,.528+b3*.6),X*.21,.68,asp,t));
   // far spire-towers scattered through the depth (hazier = farther)
   o=over(o,cTower(p,vec2(X*.83,.505+b5),.0085,.80,3.,asp,t));
   o=over(o,cTower(p,vec2(X*.66,.455-b3),.0065,.84,5.,asp,t));

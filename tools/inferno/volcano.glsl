@@ -18,7 +18,7 @@ vec3 vor(vec2 q){
   vec2 i=floor(q),f=fract(q);float d1=8.,d2=8.,id=0.;
   for(int yy=-1;yy<=1;yy++)for(int xx=-1;xx<=1;xx++){
     vec2 g=vec2(float(xx),float(yy)),cid=i+g;
-    vec2 r=g+vec2(hs(cid),hs(cid+17.3))*.85+.075-f;float d=dot(r,r);
+    vec2 r=g+vec2(hs(cid),hs(cid+17.3))-f;float d=dot(r,r);
     if(d<d1){d2=d1;d1=d;id=hs(cid+5.1);}else if(d<d2)d2=d;
   }
   d1=sqrt(d1);return vec3(d1,sqrt(d2)-d1,id);
@@ -37,20 +37,27 @@ float rline(float x,float f,float sd){
   return .85*vn(vec2(X*.8,sd))+.35*crest(X*1.9+.3,sd+1.)+.2*crest(X*4.7,sd+2.)+.08*crest(X*11.,sd+3.);
 }
 // a flat range silhouette: one body colour, a warm lit band along its crest, haze painted in toward its base
-vec3 rangeCol(float x,float y,float top,float sn,float far,float lit,float sd){
+vec3 rangeCol(float x,float y,float top,float sn,float far,float lit,float sd,float f,float sd2,float amp){
   float h=y-top;
   float pt=smoothstep(.35,.65,vn(vec2(x*9.,sd))+(sn-.5)*.6);                 // soft colour patches along the range
-  vec3 body=mix(vec3(.17,.11,.14),vec3(.36,.26,.30),far);
+  vec3 body=mix(vec3(.12,.085,.105),vec3(.28,.20,.24),far);
   body=mix(body,body*1.18+vec3(.03,.01,0.),pt*.6);
-  // craggy faces: steep flat strokes running down from the crest - a lit rock face, then a dark gully beside it
-  float gs=vn(vec2(x*58.+h*30.*(hs(vec2(floor(x*29.),sd))-.5),h*9.+sd));
-  float near=1.-far*.75,dn=smoothstep(.0,.004,h)*smoothstep(.05,.012,h);
-  body=mix(body,body*1.35+vec3(.06,.025,.01)*(.4+lit),smoothstep(.66,.74,gs)*dn*near*.7);
-  body=mix(body,body*.6,smoothstep(.34,.26,gs)*dn*near*.75);
+  // peaks painted as two flat faces: the face turned toward the sun (crest rising to the right) lit warm, the other in
+  // shade. The split runs down and away from each summit (slope read further up-left the deeper we are)
+  float xs=x-h*1.1,e=.006;
+  float X1=(xs+e)*f,X0=(xs-e)*f;
+  float rise=amp*(.85*(vn(vec2(X1*.8,sd2))-vn(vec2(X0*.8,sd2)))+.35*(crest(X1*1.9+.3,sd2+1.)-crest(X0*1.9+.3,sd2+1.)))/(2.*e);
+  float face=smoothstep(-.015,.015,rise+(sn-.5)*.02);
+  float near=1.-far*.7,dn=smoothstep(.0,.003,h)*smoothstep(.09,.02,h);
+  body=mix(body,body*1.38+vec3(.07,.03,.012)*(.4+lit),face*dn*near*.85);
+  body=mix(body,body*.72,(1.-face)*dn*near*.6);
+  // a few gullies down the faces, following the same diagonal
+  float gq=vn(vec2((x-h*1.1*sign(rise))*70.,sd2));
+  body=mix(body,body*.78,smoothstep(.26,.2,gq)*dn*near*.35);
   float bw=mix(.002,.007,vn(vec2(x*14.,sd+4.)))*(.5+lit);                    // warm edge band, uneven width
   float band=smoothstep(bw,bw*.4,h)*smoothstep(.3,.6,vn(vec2(x*6.,sd+8.))+lit*.4);
-  vec3 c=mix(body,mix(vec3(.55,.32,.27),vec3(.70,.42,.32),far)*(.85+.3*lit),band*.8);
-  vec3 haze=mix(vec3(.34,.24,.27),vec3(.55,.37,.34),far)*(.85+.3*lit);
+  vec3 c=mix(body,mix(vec3(.44,.25,.22),vec3(.58,.35,.29),far)*(.85+.3*lit),band*.6);
+  vec3 haze=mix(vec3(.26,.19,.22),vec3(.44,.30,.29),far)*(.85+.3*lit);
   return mix(c,haze,smoothstep(.0,.06,h)*(.25+.45*far));
 }
 vec4 volcanoL(vec2 uv,float asp,float t){
@@ -63,7 +70,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   float lit=1.-smoothstep(.0,.75,abs(x-SUN.x));          // warmer toward the sun
   float m1=fbm(vec2(P.x*4.5-t*.010,P.y*20.));             // drifting mist                         [2]
   float m2=vn(vec2(P.x*9.+t*.018,P.y*28.));
-  vec3 mistC=mix(vec3(.52,.33,.31),vec3(.72,.43,.32),lit);
+  vec3 mistC=mix(vec3(.40,.27,.28),vec3(.56,.34,.29),lit);
   vec4 o=vec4(0.);
   // ---------------- volcano ----------------
   float ed=fbm3(vec2(x*22.,2.7));                        //                                       [3]
@@ -82,32 +89,35 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float T=(th+1.5)/.3+wob;
     float k=floor(T),fT=fract(T);
     float gB=.38+.3*hs(vec2(k,2.))+(vn(vec2(dy*14.,k))-.5)*.25;
-    float bigLit=smoothstep(gB+.07,gB-.07,fT);
+    float bigLit=smoothstep(gB+.035,gB-.035,fT);
     float Tf=(th+1.5)/.12+wob*2.4+(vn(vec2(dy*30.,th*11.))-.5)*.7;
+    float rowJ=dy*(46.+14.*hs(vec2(floor(Tf),7.)))+hs(vec2(floor(Tf),8.))*3.;
+    Tf+=(hs(vec2(floor(rowJ),floor(Tf)))-.5)*.22*smoothstep(.02,.06,dy);      // stepped, broken rib edges (rock, not cloth)
     float kf=floor(Tf),ff=fract(Tf);
     float gs=.5+.3*(hs(vec2(kf,2.))-.5)+(vn(vec2(dy*20.,kf*3.))-.5)*.22;
     float fade=smoothstep(.012,.05,dy);                                  // ribs converge at the vent: let them merge there
-    float ribLit=smoothstep(gs+.05,gs-.05,ff);
-    vec3 shC=mix(vec3(.17,.13,.16),vec3(.23,.17,.20),sunSide);
-    vec3 liC=mix(vec3(.36,.26,.29),vec3(.47,.33,.33),sunSide);
+    float ribLit=smoothstep(gs+.025,gs-.025,ff);
+    vec3 shC=mix(vec3(.12,.09,.12),vec3(.16,.12,.15),sunSide);
+    vec3 liC=mix(vec3(.27,.19,.22),vec3(.35,.24,.26),sunSide);
     float pv=hs(vec2(kf,3.))-.5;
     vec3 c=mix(shC,liC,clamp(bigLit*.6+ribLit*.4*fade+(1.-fade)*bigLit*.4,0.,1.))*(1.+pv*.14*fade);
     float rim=smoothstep(gs-.2,gs-.05,ff)*smoothstep(gs+.01,gs-.03,ff)*fade;  // warm light catching each spine
-    c=mix(c,mix(vec3(.50,.33,.32),vec3(.70,.45,.38),sunSide),rim*(.35+.4*bigLit));
+    c=mix(c,mix(vec3(.46,.27,.25),vec3(.62,.36,.30),sunSide),rim*(.35+.4*bigLit));
     float crease=max(smoothstep(.08,.0,ff),smoothstep(.92,1.,ff))*fade;
     c=mix(c,c*.55,crease*.7);
     // broken rock: angular palette-knife facets laid along the ribs (elongated downhill). Each facet one flat tone,
     // tilted lighter or darker on its own; thin dark cracks between facets with a lighter lip of paint on the upper side
-    vec3 vr=vor(vec2(Tf*.9,dy*58.));
+    vec3 vr=vor(vec2(Tf*1.5,dy*44.));
     float fz=fade*smoothstep(.0,.03,dy);
-    c*=1.+(vr.z-.5)*.32*fz;
-    c=mix(c,c*1.25+vec3(.06,.025,.012)*(.3+sunSide),smoothstep(.08,.14,vr.y)*smoothstep(.22,.14,vr.y)*step(.55,vr.z)*fz*.5);
-    float crack=smoothstep(.07,.02,vr.y)*fz;
-    c=mix(c,c*.58,crack*.65);
-    c+=vec3(.14,.07,.04)*smoothstep(.82,.88,vr.z)*smoothstep(.25,.1,vr.x)*ribLit*fz*(.4+.6*sunSide);
+    float vis=smoothstep(.3,.6,vn(vec2(Tf*.7,dy*24.)+3.));               // cracks drawn in some places, left out in others
+    c*=1.+(vr.z-.5)*.24*fz;
+    c=mix(c,c*1.22+vec3(.05,.02,.01)*(.3+sunSide),smoothstep(.06,.12,vr.y)*smoothstep(.2,.12,vr.y)*step(.6,vr.z)*fz*vis*.45);
+    float crack=smoothstep(.06,.015,vr.y)*fz;
+    c=mix(c,c*.6,crack*vis*.55);
+    c+=vec3(.14,.07,.04)*smoothstep(.84,.9,vr.z)*smoothstep(.3,.1,vr.x)*ribLit*fz*(.4+.6*sunSide);
     c*=.95+.1*sn;
     // atmospheric: lower slopes sink into the haze, the lower-left falls into shade under the mist
-    c=mix(c,vec3(.34,.24,.27),smoothstep(.07,.17,dy)*.3);
+    c=mix(c,vec3(.25,.18,.21),smoothstep(.07,.17,dy)*.2);
     c=mix(c,c*.78,smoothstep(.06,.12,dy)*sunSide*.35);
     c+=vec3(.5,.15,.04)*exp(-dy*45.)*(.3+.7*smoothstep(-.3,.15,th))*(.5+.5*ribLit); // orange glow near the vent
     // ---- lava. It runs where lava would: down the gullies. Broad rivers in the big gullies, thinner tongues in the
@@ -117,26 +127,30 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float dB=min(fT,1.-fT);                                              // distance to the big gully (facet units)
     float lenB=mix(.05,.13,hs(vec2(k,4.)))*(1.+.3*right)+fM*.03;
     float hasB=step(hs(vec2(k,5.)),mix(.3,.95,right));
-    float wB=(.0015+.03*dy)/(.3*(dy+.015))*(1.+fM*.5);
-    float segB=smoothstep(.28,.48,vn(vec2(dy*26.,k*7.))+(1.-dy/lenB)*.45);
+    float wB=(.0015+.03*dy)/(.3*(dy+.015))*(1.+fM*1.6);
+    float segB=1.;
     float lv=hasB*smoothstep(wB,wB*.4,dB+(vn(vec2(dy*60.,k))-.5)*.03)*smoothstep(lenB,lenB*.72,dy)*segB;
     float dF=min(ff,1.-ff);
     float lenF=mix(.025,.12,hs(vec2(kf,6.)))*(1.+.4*right)+fM*.04;
-    float hasF=step(hs(vec2(kf,4.)),mix(.1,.45,right)+fM*.45);
-    float wF=.05+.16*smoothstep(.0,.12,dy);
-    float segF=smoothstep(.3,.5,vn(vec2(dy*30.,kf*5.+1.))+(1.-dy/lenF)*.5);
+    float hasF=step(hs(vec2(kf,4.)),mix(.16,.5,right)+fM*.4);
+    float wF=(.05+.16*smoothstep(.0,.12,dy))*(1.+fM*.9);
+    float segF=1.;
     lv=max(lv,hasF*smoothstep(wF,wF*.35,dF+(vn(vec2(dy*70.,kf))-.5)*.06)*smoothstep(lenF,lenF*.7,dy)*segF*smoothstep(.006,.02,dy));
-    float fc=fM*smoothstep(.09,.025,vr.y)*smoothstep(.3,.55,vn(vec2(Tf*.4,dy*20.)+vec2(0.,-t*.03))+fM*.3)*fz;
-    lv=max(lv,fc);
+    // where lava runs wide it carries a cracked crust: dark plates (facet interiors) drifting on glowing seams
+    float wide=smoothstep(.4,.9,lv)*smoothstep(.02,.05,dy)*(.35+.65*fM);
+    float plate=smoothstep(.07,.14,vr.y+(vn(vec2(Tf*2.,dy*60.-t*.6))-.5)*.05)*step(.3,vr.z)*wide;
+    float fc=0.;
     lv=max(lv,smoothstep(.03,.0,dy)*smoothstep(.6,.2,abs(th-.2)));    // molten lip at the vent
     // lava light: the rock around the lava and across the field glows red-orange
     float near=max(fc*.0+hasF*smoothstep(wF*3.,wF,dF)*smoothstep(lenF*1.1,lenF*.6,dy),hasB*smoothstep(wB*3.,wB,dB)*smoothstep(lenB,lenB*.6,dy));
-    c=mix(c,vec3(.50,.16,.07)*(.85+.3*fl),clamp(near*.5+fM*.35,0.,.75));
+    c=mix(c,vec3(.50,.12,.05)*(.85+.3*fl),clamp(near*.55+fM*.4,0.,.8));
     float heat=exp(-dy*15.);
-    vec3 lc=mix(vec3(.90,.26,.05),vec3(1.,.55,.13),clamp(heat*1.2+fl*.6+.12,0.,1.));
+    vec3 lc=mix(vec3(.86,.20,.04),vec3(1.,.47,.10),clamp(heat*1.2+fl*.6+.05,0.,1.));
     lc=mix(lc,vec3(1.,.82,.42),smoothstep(.6,1.05,heat+fl*.3));
-    lc=mix(lc,vec3(1.,.80,.42),smoothstep(.85,1.,lv)*(.3+.45*fl));       // bright molten core down each stream
+    lc=mix(lc,vec3(1.,.70,.30),smoothstep(.85,1.,lv)*(.25+.4*fl));       // bright molten core down each stream
     lc*=.82+.36*fl;
+    vec3 crust=mix(vec3(.24,.10,.08),vec3(.36,.15,.09),vr.z)*(1.+.3*smoothstep(.2,.08,vr.y));
+    lc=mix(lc,crust,plate*.92);
     c=mix(c,lc,clamp(lv,0.,1.));
     // vent glow, flickering
     vec2 vd=vec2((x-CRATER.x)*asp,(y-CRATER.y)*1.7);
@@ -152,7 +166,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   // mist is painted as soft cloud banks: a lit warm top where the bank is denser here than just above, cool shade below
   float m1u=fbm3(vec2(P.x*4.5-t*.010,(P.y-.012)*20.));
   float topL=clamp((m1-m1u)*5.+.15,0.,1.);
-  vec3 mistL=mix(mix(vec3(.40,.29,.31),vec3(.50,.34,.33),lit),mix(vec3(.70,.47,.42),vec3(.86,.56,.44),lit),topL);
+  vec3 mistL=mix(mix(vec3(.30,.22,.25),vec3(.38,.26,.27),lit),mix(vec3(.62,.38,.35),vec3(.78,.47,.38),lit),topL);
   // ---------------- mist + ranges (back to front: farther = lighter, hazier, less contrast) ----------------
   float mb=smoothstep(.6,.65,y)*smoothstep(.6,.7,m1+m2*.25+(y-.63)*1.5)*.45;
   o=over(o,vec4(mistC*(.8+.35*m2)*(.9+.3*smoothstep(.5,.8,m1)),mb));
@@ -163,7 +177,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   tA=useF?fh:tA;
   if(y>tA-.004){
     float a=smoothstep(tA-.002,tA+.004,y+(sn-.5)*.006);
-    o=over(o,vec4(rangeCol(x,y,tA,sn,mix(.75,.5,smoothstep(.5,.7,x)),lit,31.),a));
+    o=over(o,vec4(useF?rangeCol(x,y,tA,sn,.5,lit,31.,9.,4.,.025):rangeCol(x,y,tA,sn,mix(.75,.5,smoothstep(.5,.7,x)),lit,31.,4.5,31.,.04),a));
   }
   float mA=smoothstep(.01,.04,y-tA)*smoothstep(.56,.66,m1+m2*.3+(y-.705)*3.);
   o=over(o,vec4(mistL*(.9+.2*m2),mA*.7*(.6+.7*smoothstep(.45,.9,x))));
@@ -174,7 +188,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   float tB=.75-.042*rline(x,4.,57.);
   if(y>tB-.004){
     float a=smoothstep(tB-.002,tB+.004,y+(sn-.5)*.006);
-    o=over(o,vec4(rangeCol(x,y,tB,sn,.4,lit,57.),a));
+    o=over(o,vec4(rangeCol(x,y,tB,sn,.4,lit,57.,4.,57.,.042),a));
   }
   float mB=smoothstep(.01,.03,y-tB)*smoothstep(.56,.66,m1*.7+m2*.45+(y-.75)*4.);
   o=over(o,vec4(mistL*(.9+.2*m2),mB*.6*(.6+.8*smoothstep(.45,.9,x))));
@@ -183,7 +197,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
           -.012*rline(x,5.,5.);
   if(y>tC-.003){
     float a=smoothstep(tC-.002,tC+.003,y+(sn-.5)*.004);
-    o=over(o,vec4(rangeCol(x,y,tC,sn,.08,lit,5.),a));
+    o=over(o,vec4(rangeCol(x,y,tC,sn,.08,lit,5.,5.,5.,.012),a));
   }
   return o;
 }

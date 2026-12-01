@@ -14,7 +14,7 @@ vec3 skyL(vec2 uv,float asp,float t){
   float side=exp(-abs(dS.x)*1.6);                                       // warmest on the sun's side
   float wp=fbm3(P*vec2(2.,6.)+vec2(t*.01,t*.003));                      // slow warp / evolution of every shape
   // ---------- base gradient (painted in broad horizontal bands) ----------
-  vec3 c=mix(vec3(.15,.16,.21),vec3(.22,.22,.27),smoothstep(0.,.18,y));
+  vec3 c=mix(vec3(.20,.21,.27),vec3(.27,.27,.32),smoothstep(0.,.18,y));
   c=mix(c,mix(vec3(.34,.28,.31),vec3(.44,.32,.32),side),smoothstep(.15,.30,y));
   c=mix(c,mix(vec3(.60,.33,.24),vec3(.74,.42,.26),side),smoothstep(.28,.41,y));
   c=mix(c,mix(vec3(.78,.37,.15),vec3(.90,.47,.15),side),smoothstep(.39,.49,y));
@@ -31,8 +31,8 @@ vec3 skyL(vec2 uv,float asp,float t){
   c=mix(c,sunC,disc);
   // ---------- far wisps: fine glowing gold threads near the horizon, slowest (cross the sun disc) ----------
   if(y>.42&&y<.68){
-    vec2 qf=vec2(P.x*2.4-t*.007,(P.y+dS.x*.05)*70.)+vec2(wp*2.,0.);
-    float dry=vn(vec2(qf.x*14.,qf.y*.9));
+    vec2 qf=vec2(P.x*5.-t*.025,(P.y+dS.x*.05)*70.)+vec2(wp*2.,0.);
+    float dry=vn(vec2(qf.x*11.,qf.y*3.));
     float df=fbm3(qf)+(dry-.5)*.10;
     float mf=smoothstep(.43,.49,df)*smoothstep(.44,.5,y)*(1.-smoothstep(.63,.68,y));
     vec3 colF=mix(vec3(.66,.30,.25),vec3(1.,.66,.33),side*smoothstep(.45,.6,y));
@@ -50,11 +50,11 @@ vec3 skyL(vec2 uv,float asp,float t){
   // ---------- mid streaks: long dabbed strokes, plum bodies, gold/rose light along their undersides ----------
   float bandB=smoothstep(.17,.3,y)*(1.-smoothstep(.6,.67,y));
   if(bandB>0.){
-    vec2 qb=vec2(P.x*1.15-t*.015,(P.y+dS.x*.07)*36.)+vec2(wp*1.6,wp*.35);
-    float dry=vn(vec2(qb.x*18.,qb.y*1.1))*.65+vn(vec2(qb.x*41.,qb.y*2.3)+3.7)*.35;   // dry-brush dabs, travel with the cloud
+    vec2 qb=vec2(P.x*3.5-t*.032,(P.y+dS.x*.07)*40.)+vec2(wp*1.6,wp*.35);
+    float dry=vn(vec2(qb.x*16.,qb.y*5.))*.65+vn(vec2(qb.x*37.,qb.y*11.)+3.7)*.35;   // dry-brush dabs, travel with the cloud
     float brk=(dry-.5)*.16;
     float db=fbm3(qb)+brk;
-    float dbU=fbm3(qb+vec2(0.,.40))+brk;                                  // same shape ~.011 lower on screen
+    float dbU=fbm3(qb+vec2(0.,.44))+brk;                                  // same shape ~.011 lower on screen
     const float thB=.50;
     float mb=smoothstep(thB-.02,thB+.025,db)*bandB*(1.-.8*exp(-ds*45.));
     float under=mb*(1.-smoothstep(thB-.03,thB+.02,dbU));                  // lit where the cloud ends just below
@@ -72,23 +72,23 @@ vec3 skyL(vec2 uv,float asp,float t){
   // ---------- near cloud masses: big broken shapes, slate-violet, a flat fire-lit band underneath, fastest ----------
   float bandA=1.-smoothstep(.24,.44,y);
   if(bandA>0.){
-    vec2 qa=vec2(P.x*1.7-t*.026,P.y*4.+P.x*.4)+vec2(wp*.7,wp*.28);
-    float dry=vn(vec2(qa.x*9.,qa.y*26.))*.6+vn(vec2(qa.x*23.,qa.y*60.)+5.1)*.4;
+    vec2 qa=vec2(P.x*6.-t*.075,P.y*11.+P.x*1.2)+vec2(wp*.9,wp*.4);
+    float dry=vn(vec2(qa.x*9.5,qa.y*19.))*.6+vn(vec2(qa.x*22.,qa.y*44.)+5.1)*.4;
     float brk=(dry-.5)*.13;
     float da=fbm3(qa)+brk;
-    float daU=fbm3(qa+vec2(0.,.07))+brk;                                  // ~.018 lower on screen
-    float daT=fbm3(qa-vec2(0.,.05))+brk;                                  // a little higher: cool top light
-    float thA=.40-.03*(1.-smoothstep(0.,.3,y));
+    float daU=fbm3(qa+vec2(0.,.19))+brk;                                  // ~.018 lower on screen
+    float daT=fbm3(qa-vec2(0.,.12))+brk;                                  // a little higher: cool top light
+    float thA=.37-.03*(1.-smoothstep(0.,.3,y));
     float ma=smoothstep(thA-.02,thA+.02,da)*bandA;
     float under=ma*(1.-smoothstep(thA-.03,thA+.01,daU));
     float topE=ma*(1.-smoothstep(thA-.02,thA+.02,daT))*(1.-under);
     float deep=smoothstep(thA+.08,thA+.15,da);
     float warm=smoothstep(.04,.38,y)*(.4+.6*side);
-    vec3 body=mix(vec3(.27,.26,.31),vec3(.46,.32,.31),warm);
-    body=mix(body,mix(vec3(.21,.20,.25),vec3(.34,.24,.25),warm),deep*.85);
+    vec3 body=mix(vec3(.38,.36,.41),vec3(.55,.39,.36),warm);
+    body=mix(body,mix(vec3(.28,.27,.32),vec3(.40,.28,.28),warm),deep*.85);
     body*=.92+dry*.16;
     vec3 litU=mix(vec3(.62,.40,.38),vec3(.98,.56,.32),warm);
-    vec3 colA=mix(body,vec3(.40,.39,.45),topE*.45);
+    vec3 colA=mix(body,vec3(.50,.48,.53),topE*.4);
     colA=mix(colA,litU,under*(.55+.45*warm)*(.7+.3*dry));
     c=mix(c,colA,ma*.95);
   }

@@ -26,7 +26,7 @@ float cMass(float X,float s,float sq,float sd,float zt,float asp,float drift){
     float c=i+float(k),a=hs(vec2(c,sd+.7)),b=hs(vec2(sd+2.9,c)),d=hs(vec2(c+.3,sd+8.1));
     float cx=(c+.5+(a-.5)*.4)*cw;
     float hw=s*(.72+.6*b);
-    float ht=hw*sq*mix(.2,.85,d*d);                            // a few heaped masses, many low ones
+    float ht=hw*sq*mix(.1,1.15,pow(d,1.4))*mix(1.,.5,smoothstep(.5,.85,s/.33)); // heaped masses beside low ones and gaps; near ones kept low for play
     float ux=(cx-drift)/asp;                                   // where this mass sits on screen
     float tw=zt*(exp(-cl2((ux-.03)/.09))+.9*exp(-cl2((ux-.98)/.08)));
     ht=max(ht,hw*sq*2.6*tw);                                    // towering cumulus by the islands, never mid-lane
@@ -52,9 +52,11 @@ vec4 cLayer(vec2 P,vec2 uv,float t,float z,float id,float n,float asp){
   float dl=clamp((SUN.x-uv.x)*5.,-1.,1.)*s*.3;                                         // silhouette shift toward the sun
   float sd=id*13.7;
   float E=cMass(X,s,sq,sd,zt,asp,drift),Es=cMass(X+dl,s,sq,sd,zt,asp,drift);
-  float r0=s*.22,r1=s*.3,r2=s*.36;
-  float top0=E+(cLobes(X,r0,sd+1.,tt)+.5*cLobes(X,r0*.42,sd+61.,tt*1.3))*sq,
-        top0s=Es+(cLobes(X+dl,r0,sd+1.,tt)+.5*cLobes(X+dl,r0*.42,sd+61.,tt*1.3))*sq;
+  float fz=mix(1.,.72,smoothstep(.5,1.,z));                  // near layers: finer lobes (more cauliflower, less blob)
+  float r0=s*.22*fz,r1=s*.3*fz,r2=s*.36*fz;
+  float vg=.3+.7*smoothstep(0.,s*.3*sq,E);                    // valleys between masses stay low: shadow pockets show through
+  float top0=E+(cLobes(X,r0,sd+1.,tt)+.7*cLobes(X,r0*.45,sd+61.,tt*1.3))*sq*vg,
+        top0s=Es+(cLobes(X+dl,r0,sd+1.,tt)+.7*cLobes(X+dl,r0*.45,sd+61.,tt*1.3))*sq*vg;
   float top1=E*.62+(cLobes(X+r1*.6,r1,sd+21.,tt*1.1)+.4*cLobes(X+r1*.6,r1*.4,sd+71.,tt))*sq-s*.06*sq,
         top1s=Es*.62+(cLobes(X+dl+r1*.6,r1,sd+21.,tt*1.1)+.4*cLobes(X+dl+r1*.6,r1*.4,sd+71.,tt))*sq-s*.06*sq;
   float top2=E*.26+cLobes(X+r2*.3,r2,sd+41.,tt*.9)*sq-s*.17*sq, top2s=Es*.26+cLobes(X+dl+r2*.3,r2,sd+41.,tt*.9)*sq-s*.17*sq;
@@ -67,11 +69,12 @@ vec4 cLayer(vec2 P,vec2 uv,float t,float z,float id,float n,float asp){
   float cov=max(c0,max(c1,c2));
   if(cov<=0.)return vec4(0.);
   // palette: white-cream highlight -> peach transition -> lavender shadow -> deep violet pockets
-  vec3 litC=mix(vec3(1.,.985,.955),vec3(1.,.93,.8),sx*.7);
-  vec3 peachC=mix(vec3(.96,.84,.86),vec3(1.,.8,.66),sx*.7);
+  float sw=.25+.75*sx;                                        // warmth of the light: golden toward the sun
+  vec3 litC=mix(vec3(1.,.98,.95),vec3(1.,.9,.72),sw*.75);
+  vec3 peachC=mix(vec3(.96,.83,.86),vec3(1.,.76,.58),sw*.8);
   vec3 shC=mix(vec3(.52,.55,.82),vec3(.66,.58,.8),sx*.45)*(.97+.06*n);
   vec3 deepC=mix(vec3(.33,.35,.64),vec3(.45,.37,.62),sx*.4);
-  vec3 rimC=mix(vec3(1.,.95,.88),vec3(1.,.86,.6),sx);
+  vec3 rimC=mix(vec3(1.,.95,.86),vec3(1.,.84,.52),sw);
   vec3 col=vec3(0.);
   float topss[3];float ds[3];float rs[3];float cs[3];
   topss[0]=top0s;topss[1]=top1s;topss[2]=top2s;
@@ -84,10 +87,10 @@ vec4 cLayer(vec2 P,vec2 uv,float t,float z,float id,float n,float asp){
     float lit=smoothstep(px*1.2+r*.02,-px*1.2-r*.02,y-yter);
     float lg=clamp(d/max(band+(yb-topss[k])-(y-d),1e-4),0.,1.); // 0 at the top edge .. 1 at the terminator
     float pocket=smoothstep(0.,r*1.3,y-yter);
-    vec3 sc=mix(shC,deepC,pocket*(.8-.2*fk));
+    vec3 sc=mix(shC,deepC,pocket*(.9-.2*fk));
     // the crown is in full sun; lower tiers sit in the shade of the mass above and only catch softer light
     float sun=k==0?1.:k==1?.62:.42;
-    vec3 lc=mix(litC,peachC,smoothstep(.35,1.,lg));
+    vec3 lc=mix(litC,peachC,smoothstep(.7,.95,lg));
     lc=mix(mix(shC,peachC,.5),lc,sun);
     vec3 c=mix(sc,lc,lit);
     float rim=exp(-max(d,0.)/(r*.05+px*1.2))*(.3+.7*sx)*sun;  // light bleeding through the thin top edge
@@ -122,26 +125,26 @@ float tCl(vec2 q,float W,float Ht,float sd,float tt){
   }
   return d;
 }
-vec4 tower(vec2 P,float t,vec2 base,float W,float Ht,float sd,float n){
+vec4 tower(vec2 P,float t,vec2 base,float W,float Ht,float sd,float n,float asp){
   vec2 q=P-base;
   if(abs(q.x)>W*1.4||q.y<-Ht-W*.4||q.y>W*.8)return vec4(0.);
-  vec2 L=normalize(vec2(SUN.x*(P.x/max(P.x,1e-4))*0.+SUN.x,SUN.y)-vec2(base.x/1.,base.y-Ht*.5)); // toward the sun
+  vec2 L=normalize(vec2(SUN.x*asp,SUN.y)-vec2(base.x,base.y-Ht*.6));     // toward the sun
   float tt=t*.15+sd;
   float d=tCl(q,W,Ht,sd,tt);
   float px=1.2/852.,e=px*1.3;
   float cov=smoothstep(e,-e,d+(n-.5)*W*.015);
   if(cov<=0.)return vec4(0.);
-  float ds=tCl(q+L*W*.2,W,Ht,sd,tt);
+  float ds=tCl(q+L*W*.42,W,Ht,sd,tt);
   float lit=smoothstep(-px*1.5,px*1.5,ds+(n-.5)*W*.02);
   float pocket=smoothstep(0.,W*.35,-ds);
   float hgt=clamp(-q.y/Ht,0.,1.);
   vec3 litC=vec3(1.,.95,.86),peachC=vec3(1.,.81,.7);
   vec3 shC=vec3(.56,.57,.82)*(.97+.06*n),deepC=vec3(.38,.38,.66);
-  vec3 lc=mix(peachC,litC,smoothstep(0.,W*.12,ds));
+  vec3 lc=mix(peachC,litC,smoothstep(0.,W*.06,ds));
   vec3 c=mix(mix(shC,deepC,pocket*(.6+.3*(1.-hgt))),lc,lit);
   float rim=exp(d/(W*.03+px))*(.4+.6*lit);
   c=mix(c,vec3(1.,.9,.72),clamp(rim*.5,0.,1.));
-  c=mix(c,mix(vec3(.84,.86,.95),vec3(.98,.9,.84),hgt*.5),.3+.25*(1.-hgt)); // aerial haze, base sinks into mist
+  c=mix(c,mix(vec3(.84,.86,.95),vec3(.98,.9,.84),hgt*.5),.12+.38*smoothstep(.5,0.,hgt)); // aerial haze, base sinks into mist
   return vec4(c,cov*smoothstep(W*.8,0.,q.y));
 }
 
@@ -163,8 +166,8 @@ vec4 cloudsL(vec2 uv,float asp,float t){
   const int N=9;
   for(int i=N-1;i>=0;i--){                                    // front-to-back
     if(i==2&&(uv.x<.32||uv.x>.72)){                           // towers stand between the middle and far layers
-      vec4 tw=tower(P,t,vec2(.045*asp,.79),.08,.27,3.,n);
-      tw=over(tower(P,t,vec2(.985*asp,.8),.068,.2,7.,n),tw);
+      vec4 tw=tower(P,t,vec2(.045*asp,.79),.08,.27,3.,n,asp);
+      tw=over(tower(P,t,vec2(.985*asp,.8),.068,.2,7.,n,asp),tw);
       col+=T*tw.a*tw.rgb;T*=1.-tw.a;
     }
     float z=float(i)/float(N-1);
