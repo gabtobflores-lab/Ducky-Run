@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fills in everything on Mirror Drop's 1.0 page that Apple's API can set (text, URLs, category, age rating, screenshots,
+# Fills in everything on the version page that Apple's API can set (text, URLs, category, age rating, screenshots,
 # review contact, copyright, Game Center). Paste into Terminal:
 #   curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/fill-app.sh | bash
 set -uo pipefail
@@ -24,6 +24,10 @@ SHOTS=""
 for n in 01-aurora 02-blossom 03-eclipse 04-golden 05-halo 06-storm 07-meteor 08-firefly 09-alien 10-menu; do
   curl -fsSL "$BASE/appstore/screenshots-v3/$n.png" -o "$W/$n.png" && SHOTS="$SHOTS${SHOTS:+|}$W/$n.png"
 done
-echo "Filling in Mirror Drop's 1.0 page…"
+IPADSHOTS=""
+for n in 01-prism 02-inferno 03-autumn 04-skybound 05-menu; do
+  curl -fsSL "$BASE/appstore/screenshots-ipad/$n.png" -o "$W/ipad-$n.png" && IPADSHOTS="$IPADSHOTS${IPADSHOTS:+|}$W/ipad-$n.png"
+done
+echo "Filling in the version page…"
 MODE=fill SITE="$SITE" OWNER="$OWNER" PHONE="$PHONE" EMAIL="$EMAIL" BUNDLE=com.claudineaguilera.mirrordrop \
-  KEY_ID="$KEY_ID" ISSUER_ID="$ISSUER" P8="$P8" SHOTS="$SHOTS" swift "$W/asc.swift"
+  KEY_ID="$KEY_ID" ISSUER_ID="$ISSUER" P8="$P8" SHOTS="$SHOTS" IPADSHOTS="$IPADSHOTS" swift "$W/asc.swift"

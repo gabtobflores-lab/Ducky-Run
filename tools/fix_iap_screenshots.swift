@@ -6,7 +6,7 @@ import CryptoKit
 
 let env = ProcessInfo.processInfo.environment
 let keyID = env["KEY_ID"] ?? "", issuer = env["ISSUER_ID"] ?? "", bundleID = env["BUNDLE"] ?? "com.gabtobflores.mirrordrop"
-let shots = (env["SHOTS"] ?? "").split(separator: "|").map(String.init)   // candidate files, best first
+let shots = (env["SHOTS"] ?? "").split(separator: "|").map(String.init), ipadShots = (env["IPADSHOTS"] ?? "").split(separator: "|").map(String.init)   // candidate files, best first
 let key: P256.Signing.PrivateKey
 do { key = try P256.Signing.PrivateKey(pemRepresentation: try String(contentsOfFile: env["P8"] ?? "", encoding: .utf8)) }
 catch { print("✗ Couldn't read the API key file: \(error.localizedDescription)"); exit(1) }
@@ -83,6 +83,19 @@ func upload(_ file: String, to iap: String, sub: Bool = false) async throws -> (
     }
     return (false, "Apple is still processing it after a minute")
 }
+
+/// the version being released (APP_VERSION, default 1.2): reused if it exists, else an unreleased one is renamed, else it is created
+let appVersion = env["APP_VERSION"] ?? "1.2"
+func ensureVersion(_ appID: String) async throws -> [String: Any]? {
+    let versions = (try await call("GET", "/v1/apps/\(appID)/appStoreVersions?filter[platform]=IOS&limit=20"))["data"] as? [[String: Any]] ?? []
+    if let v = versions.first(where: { (attrs($0)["versionString"] as? String) == appVersion }) { return v }
+    let editable = ["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"]
+    if let v = versions.first(where: { editable.contains(attrs($0)["appStoreState"] as? String ?? "") }), let id = v["id"] as? String {
+        return dataOf(try await call("PATCH", "/v1/appStoreVersions/\(id)", ["data": ["type": "appStoreVersions", "id": id, "attributes": ["versionString": appVersion]]])) }
+    return dataOf(try await call("POST", "/v1/appStoreVersions", ["data": ["type": "appStoreVersions", "attributes": ["platform": "IOS", "versionString": appVersion, "releaseType": "AFTER_APPROVAL"],
+        "relationships": ["app": ["data": ["type": "apps", "id": appID]]]]]))
+}
+let whatsNew = "Mirror Drop 1.2\n\n• Four new events: Autumn, Prism, Skybound and Inferno\n• Cherry Blossom: new water and a spring shore\n• Friends through Game Center: friends leaderboard, compare and challenge\n• Statistics and Achievements in your profile\n• Made for iPad and iPhone Duo, in every orientation\n• Smoother events, faster everywhere\n\nStill no ads, no tracking, and it plays fully offline."
 
 /// the App Store category Apple requires: Games (Apple's game subcategories have no "Arcade", which it refused); if Apple
 /// refuses a subcategory, fewer are tried, so the primary category is always set
@@ -312,8 +325,8 @@ Privacy Policy: \(privacyURL)
         var apps = (try await call("GET", "/v1/apps?filter[bundleId]=\(bundleID)"))["data"] as? [[String: Any]] ?? []
         if apps.isEmpty { apps = ((try await call("GET", "/v1/apps?limit=200"))["data"] as? [[String: Any]] ?? []).filter { (attrs($0)["name"] as? String ?? "").lowercased().contains("mirror") } }
         guard let app = apps.first, let appID = app["id"] as? String else { print("✗ No Mirror Drop app found."); exit(1) }
-        let versions = (try await call("GET", "/v1/apps/\(appID)/appStoreVersions?filter[platform]=IOS&limit=20"))["data"] as? [[String: Any]] ?? []
-        guard let ver = versions.first(where: { (attrs($0)["appStoreState"] as? String ?? "") == "PREPARE_FOR_SUBMISSION" }) ?? versions.first, let verID = ver["id"] as? String else { print("✗ No version 1.0 found."); exit(1) }
+        guard let ver = try await ensureVersion(appID), let verID = ver["id"] as? String else { print("✗ Couldn't open version \(appVersion)."); exit(1) }
+        print("Version \(appVersion)")
         let infos = (try await call("GET", "/v1/apps/\(appID)/appInfos"))["data"] as? [[String: Any]] ?? []
         let info = infos.first(where: { ["PREPARE_FOR_SUBMISSION", "WAITING_FOR_REVIEW"].contains(attrs($0)["appStoreState"] as? String ?? attrs($0)["state"] as? String ?? "") }) ?? infos.first
         guard let infoID = info?["id"] as? String else { print("✗ No app information found."); exit(1) }
@@ -334,6 +347,9 @@ Privacy Policy: \(privacyURL)
                 "supportUrl": supportURL, "marketingUrl": supportURL,
                 "promotionalText": "Two balls, one tap, sixteen living skies: an eclipse, Mt Fuji in blossom, golden hour over the clouds, the northern lights. No ads, no tracking, plays fully offline."]]])
         }
+        await step("What's New in \(appVersion)") { // an update needs its release notes (Apple refuses them on a first release, so this is its own step)
+            for l in (try await call("GET", "/v1/appStoreVersions/\(verID)/appStoreVersionLocalizations"))["data"] as? [[String: Any]] ?? [] { guard let lid = l["id"] as? String else { continue }
+                _ = try await call("PATCH", "/v1/appStoreVersionLocalizations/\(lid)", ["data": ["type": "appStoreVersionLocalizations", "id": lid, "attributes": ["whatsNew": whatsNew]]]) } }
         await step("copyright") {
             _ = try await call("PATCH", "/v1/appStoreVersions/\(verID)", ["data": ["type": "appStoreVersions", "id": verID, "attributes": ["copyright": "2026 " + (env["OWNER"] ?? "")]]])
         }
@@ -395,6 +411,39 @@ Privacy Policy: \(privacyURL)
                 print("   uploaded \((file as NSString).lastPathComponent)")
             }
         }
+        if !ipadShots.isEmpty {
+        await step("\(ipadShots.count) App Store screenipadShots (iPad 13\")") {
+            guard !verLocID.isEmpty else { throw AppleError(description: "no version language") }
+            let sets = (try await call("GET", "/v1/appStoreVersionLocalizations/\(verLocID)/appScreenshotSets"))["data"] as? [[String: Any]] ?? []
+            var setID = sets.first(where: { (attrs($0)["screenshotDisplayType"] as? String) == "APP_IPAD_PRO_3GEN_129" })?["id"] as? String
+            if let sid = setID {
+                let have = (try await call("GET", "/v1/appScreenshotSets/\(sid)/appScreenipadShots"))["data"] as? [[String: Any]] ?? []
+                let mine = try ipadShots.map { f in Insecure.MD5.hash(data: try Data(contentsOf: URL(fileURLWithPath: f))).map { String(format: "%02x", $0) }.joined() }
+                if have.map({ attrs($0)["sourceFileChecksum"] as? String ?? "" }) == mine { print("   already up to date"); return } // exactly these, in this order
+                for h in have { _ = try? await call("DELETE", "/v1/appScreenipadShots/\(h["id"] as! String)") }                                 // anything else is replaced
+            } else {
+                setID = dataOf(try await call("POST", "/v1/appScreenshotSets", ["data": ["type": "appScreenshotSets", "attributes": ["screenshotDisplayType": "APP_IPAD_PRO_3GEN_129"],
+                    "relationships": ["appStoreVersionLocalization": ["data": ["type": "appStoreVersionLocalizations", "id": verLocID]]]]]))?["id"] as? String
+            }
+            guard let sid = setID else { throw AppleError(description: "couldn't make a screenshot set") }
+            for file in ipadShots {
+                let bytes = try Data(contentsOf: URL(fileURLWithPath: file))
+                let res = dataOf(try await call("POST", "/v1/appScreenipadShots", ["data": ["type": "appScreenipadShots",
+                    "attributes": ["fileName": (file as NSString).lastPathComponent, "fileSize": bytes.count],
+                    "relationships": ["appScreenshotSet": ["data": ["type": "appScreenshotSets", "id": sid]]]]]))!
+                for op in attrs(res)["uploadOperations"] as? [[String: Any]] ?? [] {
+                    let off = op["offset"] as? Int ?? 0, len = op["length"] as? Int ?? bytes.count
+                    var r = URLRequest(url: URL(string: op["url"] as! String)!); r.httpMethod = op["method"] as? String ?? "PUT"
+                    for h in op["requestHeaders"] as? [[String: String]] ?? [] { r.setValue(h["value"], forHTTPHeaderField: h["name"] ?? "") }
+                    _ = try await URLSession.shared.upload(for: r, from: bytes.subdata(in: off..<min(off + len, bytes.count)))
+                }
+                let md5 = Insecure.MD5.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+                _ = try await call("PATCH", "/v1/appScreenipadShots/\(res["id"] as! String)", ["data": ["type": "appScreenipadShots", "id": res["id"] as! String,
+                    "attributes": ["uploaded": true, "sourceFileChecksum": md5]]])
+                print("   uploaded \((file as NSString).lastPathComponent)")
+            }
+        }
+        }
         await step("Game Center for this version") {
             var gcd = dataOf((try? await call("GET", "/v1/apps/\(appID)/gameCenterDetail")) ?? [:])?["id"] as? String
             if gcd == nil {
@@ -435,10 +484,7 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
         guard let app = apps.first, let appID = app["id"] as? String else { print("✗ No Mirror Drop app found."); exit(1) }
         print("App: \(attrs(app)["name"] ?? "")")
         // the version waiting to be submitted
-        let versions = (try await call("GET", "/v1/apps/\(appID)/appStoreVersions?filter[platform]=IOS&limit=20"))["data"] as? [[String: Any]] ?? []
-        let editable = ["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"]
-        guard let ver = versions.first(where: { editable.contains(attrs($0)["appStoreState"] as? String ?? attrs($0)["appVersionState"] as? String ?? "") }) ?? versions.first,
-              let verID = ver["id"] as? String else { print("✗ No app version found. Add version 1.0 in App Store Connect first."); exit(1) }
+        guard let ver = try await ensureVersion(appID), let verID = ver["id"] as? String else { print("✗ Couldn't open version \(appVersion)."); exit(1) }
         print("Version \(attrs(ver)["versionString"] ?? "") (\(attrs(ver)["appStoreState"] ?? attrs(ver)["appVersionState"] ?? ""))")
         // the newest upload onto the version. WANT_BUILD is the build upload-app.sh just sent: Apple takes a few minutes to
         // even list a new upload, so wait until it shows up and is processed, never attaching the older build meanwhile
@@ -484,10 +530,10 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
         guard let sub = subID else { print("✗ Couldn't start a review submission."); exit(1) }
         do { _ = try await call("POST", "/v1/reviewSubmissionItems", ["data": ["type": "reviewSubmissionItems", "relationships": [
                 "reviewSubmission": ["data": ["type": "reviewSubmissions", "id": sub]], "appStoreVersion": ["data": ["type": "appStoreVersions", "id": verID]]]]])
-             print("✓ version 1.0 added to the review")
+             print("✓ version \(appVersion) added to the review")
         } catch {
             if !"\(error)".contains("already") {
-                print("\n✗ Version 1.0 isn't ready to submit yet. What's missing, from Apple:\n\(error)")
+                print("\n✗ Version \(appVersion) isn't ready to submit yet. What's missing, from Apple:\n\(error)")
                 let said = "\(error)".lowercased()
                 if said.contains("data usage") {
                     print("\nApp Privacy isn't published yet (Apple has no API for it, so it's done on the website, once):")
@@ -558,7 +604,7 @@ if env["MODE"] == "submit" { // used by submit-app.sh: build on 1.0, packs into 
         exit(0)
     } catch {
         print("\n✗ Apple didn't accept the submission:\n\(error)")
-        print("\nThat usually names a field that's still empty on the 1.0 page. Fill it in, then run this again."); exit(1)
+        print("\nThat usually names a field that's still empty on the version page. Fill it in, then run this again."); exit(1)
     }
 }
 print("Connecting to App Store Connect…")

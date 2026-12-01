@@ -1,5 +1,5 @@
 #!/bin/bash
-# Puts the newest build on version 1.0, adds every ready pack to the review and submits Mirror Drop to App Review. Paste into Terminal:
+# Puts the newest build on the new version, adds every ready pack to the review and submits Mirror Drop to App Review. Paste into Terminal:
 #   curl -fsSL https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game/submit-app.sh | bash
 set -uo pipefail
 BASE="https://raw.githubusercontent.com/gabtobflores-lab/ducky-run/claude/ducky-run-game"

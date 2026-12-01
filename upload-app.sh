@@ -63,7 +63,7 @@ fi
 for pdir in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
   mkdir -p "$pdir"; cp "$SIGN/app.mobileprovision" "$pdir/$PROFILE_UUID.mobileprovision"
 done
-echo "App: $BUNDLE · team $TEAM · version 1.0 ($BUILD)"
+echo "App: $BUNDLE · team $TEAM · version ${APP_VERSION:-1.2} ($BUILD)"
 
 # the newest game into the project before building, with our own pre-rendered aurora video (replaces any older aurora.mp4)
 curl -fsSL "$BASE/app-update/index.html" -o "$W/index.html" && [ "$(wc -c < "$W/index.html")" -gt 100000 ] && cp "$W/index.html" "$APPDIR/index.html" || { echo "✗ Couldn't download the game. Check your internet and try again."; exit 1; }
@@ -103,7 +103,7 @@ for PL in "$APPDIR/Info.plist" "$APPDIR"/*/Info.plist "$APPDIR"/../Info.plist; d
 echo; echo "Archiving (a few minutes)…"
 ARCH="$HOME/Desktop/MirrorDrop-$BUILD.xcarchive"
 xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCH" archive \
-  DEVELOPMENT_TEAM="$TEAM" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION="$BUILD" \
+  DEVELOPMENT_TEAM="$TEAM" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" MARKETING_VERSION="${APP_VERSION:-1.2}" CURRENT_PROJECT_VERSION="$BUILD" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
   INFOPLIST_KEY_ITSAppUsesNonExemptEncryption=NO INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone=YES \
   INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription="$PHOTO_TEXT" TARGETED_DEVICE_FAMILY="1,2" INFOPLIST_KEY_NSGKFriendListUsageDescription="Mirror Drop shows your Game Center friends and their best scores so you can compare and challenge them." INFOPLIST_KEY_UIRequiresFullScreen=NO \
@@ -129,5 +129,5 @@ echo "Uploading to App Store Connect…"
 xcodebuild -exportArchive -archivePath "$ARCH" -exportOptionsPlist "$W/export.plist" -exportPath "$W/out" -allowProvisioningUpdates "${AUTH[@]}" > "$W/upload.log" 2>&1
 if grep -q "EXPORT SUCCEEDED\|Upload succeeded\|Uploaded" "$W/upload.log"; then
   echo "$BUILD" > "$CFG/lastbuild" # the submit step waits for this exact build
-  echo "✅ Uploaded. Apple processes it in about 10–30 minutes; then pick it under Build on the 1.0 version page, and in TestFlight."
+  echo "✅ Uploaded. Apple processes it in about 10–30 minutes; then pick it under Build on the version page, and in TestFlight."
 else echo "✗ Upload failed. The important lines:"; grep -E "error|Error|failed" "$W/upload.log" | sort -u | head -20; exit 1; fi
