@@ -3463,7 +3463,6 @@ const SCENES = { // which events have scenery rendered once, in which layers
   halo: [{ name: 'halo', v: 0, top: .44 }, { name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* the peaks; the far and near rows of the sea of cloud, baked wide so they can drift */ /* the valley and the mist (no trees); the banner cloud on its own layer so it can move */
   blossom: [{ name: 'sakura', v: 0, top: .48 }, { name: 'sakura', v: 1, top: .6 }, { name: 'sakura', v: 2, top: .8 }],
   firefly: [{ name: 'dusk', v: 0, top: .62 }, { name: 'dusk', v: 1, top: .66 }],
-  inferno: [{ name: 'inferno', v: 0, top: 0 }],
   skybound: [{ name: 'skybound', v: 0, top: 0 }],
   golden: [{ name: 'gold', v: 0, top: .6 }, { name: 'gold', v: 1, top: .6 }, { name: 'gold', v: 2, top: .6 }],
 };
@@ -3779,18 +3778,34 @@ const EVPAINT = {
     cloud(W * .05, H * .5, 1.6, .55, 1); cloud(W * .95, H * .44, 1.9, .55, 1); cloud(W * .55, H * .32, .9, .4, 1);
     for (let i = 0; i < 3; i++) { const ix = -ex + (.15 + i * .33) * w, iy = H * (.24 + (i % 2) * .08); x.globalAlpha = .5; x.fillStyle = '#a7bddf'; x.beginPath(); x.moveTo(ix - 34, iy); x.lineTo(ix - 12, iy + 34); x.lineTo(ix + 4, iy + 46); x.lineTo(ix + 16, iy + 30); x.lineTo(ix + 34, iy); x.fill(); x.fillStyle = '#b9d3c4'; x.beginPath(); x.ellipse(ix, iy, 35, 6, 0, 0, 7); x.fill(); x.fillStyle = '#c4d3ea'; x.beginPath(); x.arc(ix - 16, iy - 6, 7, 0, 7); x.arc(ix + 14, iy - 5, 6, 0, 7); x.fill(); x.fillRect(ix - 4, iy - 22, 7, 18); x.beginPath(); x.moveTo(ix - 6, iy - 22); x.lineTo(ix - .5, iy - 32); x.lineTo(ix + 5, iy - 22); x.fill(); x.globalAlpha = 1; } // far islands in the haze
     for (let i = 0; i < 12; i++) cloud(-ex + (i / 11) * w, H * (.87 + R() * .05), 1.1, .9, 0); },
-  inferno(x, ex, w) { const R = evRand(31);
-    x.fillStyle = grad(x, 0, H, [[0, '#0c0306'], [.3, '#2a080b'], [.55, '#6e1a10'], [.7, '#c9461a'], [.8, '#6a160c'], [1, '#160404']]); x.fillRect(-ex, 0, w, H);
-    for (let i = 0; i < 14; i++) blob(x, -ex + R() * w, H * (.1 + R() * .35), 90 + R() * 120, `rgba(${90 + R() * 60 | 0},30,22,.35)`); // ash clouds lit red from below
-    ridge(x, ex, H * .7, 90, .005, 2, '#2a0a0a', 21);
-    x.fillStyle = '#130506'; x.beginPath(); x.moveTo(-ex - 10, H * .78); // the volcano: a broad cone with a notched crater, hills at its feet
-    for (let px = -ex - 10; px <= W + ex + 10; px += 6) { const d = Math.abs(px - W * .55) / (W * .55), cone = H * .44 + Math.pow(Math.max(0, d), .8) * H * .34 + (d < .09 ? H * .012 * (1 - d / .09) : 0); x.lineTo(px, Math.min(H * .8, cone + Math.sin(px * .07) * 3)); }
-    x.lineTo(W + ex + 10, H + 10); x.lineTo(-ex - 10, H + 10); x.fill();
-    x.save(); x.globalCompositeOperation = 'screen'; blob(x, W * .55, H * .44, 90, 'rgba(255,170,70,.9)'); blob(x, W * .55, H * .36, 220, 'rgba(255,80,30,.4)'); x.restore();
-    for (let i = 0; i < 7; i++) { const sx = W * .55 + (R() - .5) * 20; x.strokeStyle = `rgba(255,${120 + R() * 90 | 0},${40 + R() * 40 | 0},${.5 + R() * .4})`; x.lineWidth = 1 + R() * 2.5; x.beginPath(); x.moveTo(sx, H * .45); let px = sx, py = H * .45; while (py < H * .8) { px += (R() - .5) * 14 + (i - 3) * 3; py += 8 + R() * 10; x.lineTo(px, py); } x.stroke(); } // glowing lava channels down the flanks
-    x.save(); x.globalCompositeOperation = 'screen'; x.strokeStyle = 'rgba(255,110,50,.55)'; x.lineWidth = 2.5; x.shadowColor = 'rgba(255,90,30,.9)'; x.shadowBlur = 14; x.beginPath(); // the crater's glow catching the cone's edges
-    for (let px = W * .2; px <= W * .9; px += 6) { const d = Math.abs(px - W * .55) / (W * .55), cone = H * .44 + Math.pow(Math.max(0, d), .8) * H * .34 + (d < .09 ? H * .012 * (1 - d / .09) : 0); px === W * .2 ? x.moveTo(px, cone) : x.lineTo(px, cone); } x.stroke(); x.restore();
-    ridge(x, ex, H * .86, 34, .02, .4, '#0b0304', 23); },
+  inferno(x, ex, w) { // 1.2: painted, not rendered: a colour layout, then thousands of brush strokes laid coarse to fine, each following the form (stroke-based painterly rendering)
+    let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const hsh = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const vn = (px, py) => { const i = Math.floor(px), j = Math.floor(py), fx = px - i, fy = py - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hsh(i, j) * (1 - u) + hsh(i + 1, j) * u) * (1 - v) + (hsh(i, j + 1) * (1 - u) + hsh(i + 1, j + 1) * u) * v; };
+    const fbm = (px, py) => vn(px, py) * .5 + vn(px * 2.1, py * 2.1) * .3 + vn(px * 4.3, py * 4.3) * .2;
+    const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), cl = v => Math.max(0, Math.min(1, v)), sm = (a, b, v) => { const k = cl((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+    const PX = W * .5, PY = H * .37, BY = H * .66, LY = H * .675;
+    const volTop = px => { const d = (px - PX) / (W * .62); const ad = Math.max(0, Math.abs(d) - .03); return BY - (BY - PY) * Math.exp(-ad * (d < 0 ? 3.2 : 2.6)) * (1 - .04 * Math.max(0, .03 - Math.abs(d)) / .03) + 10 * (fbm(px * .04, 3) - .5) * Math.min(1, ad * 4); }; // concave flanks sweeping out to a broad base, a notched crater
+    const sky = (px, py) => { const u = (px + ex) / w, v = py / H; let c = mix([42, 112, 206], [96, 186, 236], sm(0, .5, v)); // blue sky, upper right
+      const fire = sm(.75, .1, Math.hypot(u * 1.1, (v - .5) * 1.6)); c = mix(c, mix([255, 214, 90], [235, 70, 40], sm(.1, .6, Math.abs(v - .5) * 2 + u * .6)), fire); // a blazing sunset on the left
+      const cn = fbm(px * .012 + v * 2, py * .03); c = mix(c, mix([28, 44, 92], [70, 80, 140], v), sm(.55, .72, cn) * (.75 - fire * .4)); // dark blue streaks of cloud
+      c = mix(c, [255, 236, 170], sm(.62, .75, fbm(px * .02, py * .05 + 9)) * fire * .7); return c; };
+    const plume = (px, py) => { const h = (PY - py) / (H * .3), wv = W * (.05 + .2 * Math.max(0, h)), dx = px - PX - h * 30; if (h < 0 || h > 1.25) return null;
+      const e = Math.abs(dx) / wv + (fbm(px * .03, py * .03) - .5) * .9; if (e > 1) return null; const core = sm(1, 0, e) * sm(1.1, .2, h);
+      return [mix(mix([60, 70, 120], [210, 80, 60], sm(1.2, .3, h)), [255, 205, 80], core), e]; }; // fire at its heart, blue-grey smoke at its edges and top
+    const col = (px, py) => { if (py > LY) { const ry = 2 * LY - py, c = col(px, Math.max(0, ry)), k = sm(LY, H, py); return mix(mix(c, [30, 50, 90], .3 + k * .35), [20, 30, 60], k * .3); } // the lake mirrors it all
+      const vt = volTop(px); if (py > vt && py < LY) { const slope = (px - PX) / Math.max(20, py - PY), lit = sm(.6, -.6, slope); let c = mix([44, 40, 52], [120, 80, 70], lit * .6); // the dark slate cone, warm on the fire side
+        const lv = fbm(slope * 9, py * .01) , ch = sm(.58, .66, lv) * sm(LY, PY, py) * (1 - sm(.3, 1.2, Math.abs(slope))); c = mix(c, [255, 150, 50], ch); c = mix(c, [255, 230, 140], ch * sm(.66, .72, lv)); // lava channels
+        c = mix(c, [255, 140, 60], sm(PY + 40, PY, py) * .6); return c; }
+      const p = plume(px, py); if (p) return p[0]; return sky(px, py); };
+    const dirAt = (px, py) => { if (py > LY) return 0; const vt = volTop(px); if (py > vt) return Math.atan2(py - PY, px - PX); const p = plume(px, py); if (p) return Math.atan2(-1, (px - PX) * .02 + Math.sin(py * .05)); return (fbm(px * .006, py * .01) - .5) * 1.6; };
+    x.fillStyle = 'rgb(40,60,110)'; x.fillRect(-ex, 0, w, H); x.lineCap = 'round';
+    for (const [sz, alpha] of [[22, .9], [11, .85], [5, .8], [2.6, .7]]) { const step = sz * .9; for (let py = -sz; py < H + sz; py += step) for (let px = -ex - sz; px < W + ex + sz; px += step) { // coarse to fine
+      const jx = px + (R() - .5) * step, jy = py + (R() - .5) * step; if (sz < 4 && R() < .5 && Math.abs(jy - PY) > H * .25 && jy < LY) continue; // fine detail where it matters
+      let c = col(jx, jy); const j = (R() - .5) * 26; c = c.map(v => Math.max(0, Math.min(255, v + j))); const a = dirAt(jx, jy) + (R() - .5) * .35, L = sz * (1.8 + R() * 1.6);
+      x.strokeStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${alpha})`; x.lineWidth = sz; x.beginPath(); x.moveTo(jx - Math.cos(a) * L / 2, jy - Math.sin(a) * L / 2); x.lineTo(jx + Math.cos(a) * L / 2, jy + Math.sin(a) * L / 2); x.stroke(); } }
+    x.globalCompositeOperation = 'screen'; for (let i = 0; i < 120; i++) { const yy = LY + 6 + R() * (H - LY), xx = -ex + R() * w, L = 10 + R() * 50; x.strokeStyle = `rgba(255,${180 + R() * 60 | 0},120,${.15 + R() * .25})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + L, yy); x.stroke(); } x.globalCompositeOperation = 'source-over'; // glints on the water
+  },
 };
 const LEAVES = Array.from({ length: 40 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: .5 + Math.random() * .9, r: Math.random() * 7, sp: .4 + Math.random() * .6, c: ['#d9822f', '#c4512c', '#e8b03a', '#a83a2a', '#f0c24a'][i % 5] }));
 const EMBERS = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), s: .4 + Math.random(), ph: Math.random() * 7 }));
@@ -3869,9 +3884,9 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
       const g = ctx.createRadialGradient(-12, -20, 4, 0, 0, 44); g.addColorStop(0, c2); g.addColorStop(.25, c1); g.addColorStop(1, 'rgba(40,30,60,.95)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 46); ctx.bezierCurveTo(-46, 10, -40, -44, 0, -44); ctx.bezierCurveTo(40, -44, 46, 10, 0, 46); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; for (const k of [-.45, 0, .45]) { ctx.beginPath(); ctx.moveTo(0, -44); ctx.quadraticCurveTo(k * 70, 0, 0, 46); ctx.stroke(); }
       ctx.strokeStyle = 'rgba(70,50,40,.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-8, 44); ctx.lineTo(-6, 58); ctx.moveTo(8, 44); ctx.lineTo(6, 58); ctx.stroke(); ctx.fillStyle = '#7a5236'; ctx.fillRect(-8, 58, 16, 11); ctx.restore(); }); }
-  if (k === 'inferno' && SB) { const asp = cv.width / cv.height, gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, cx = gx(.56), cy = gy(.288); // the eruption, alive, over the painted scene
+  if (k === 'inferno') { const asp = cv.width / cv.height, gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, cx = W * .5, cy = H * .37; // the eruption, alive, over the painted scene
     ctx.save(); ctx.globalCompositeOperation = 'screen';
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 7; j++) { const f = ((t * .12 + j / 7 + i * .13) % 1), dy = f * .22, xx = .56 * asp + (i - 1) * .025 + dy * (.15 + i * .12) + .01 * Math.sin(dy * 40 + i * 2); // bright pulses flowing down the lava channels
+    if (false) for (let i = 0; i < 3; i++) for (let j = 0; j < 7; j++) { const f = ((t * .12 + j / 7 + i * .13) % 1), dy = f * .22, xx = .56 * asp + (i - 1) * .025 + dy * (.15 + i * .12) + .01 * Math.sin(dy * 40 + i * 2); // bright pulses flowing down the lava channels
       const x = gx(xx / asp), y = gy(.288 + dy); ctx.globalAlpha = a * (1 - f) * .9; ctx.drawImage(softBlob('255,200,90'), x - 7, y - 7, 14, 14); }
     for (let i = 0; i < 46; i++) { const r = (i * .618034) % 1, per = 1.6 + r * 1.2, f = ((t + i * .37) % per) / per, an = -Math.PI / 2 + (r - .5) * 1.5, v = 150 + 170 * ((i * .7548) % 1); // lava fountaining from the crater in glowing arcs
       const x = cx + Math.cos(an) * v * f * per * .55, y = cy + Math.sin(an) * v * f * per * .55 + 260 * (f * per * .55) ** 2; if (f > .92) continue;
@@ -3882,10 +3897,10 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
       ctx.globalAlpha = a * fl; ctx.strokeStyle = '#efe9ff'; ctx.lineWidth = 2; ctx.shadowColor = '#b9a8ff'; ctx.shadowBlur = 12; let x = cx + (R() - .5) * 160, y = cy - 300 - R() * 60; ctx.beginPath(); ctx.moveTo(x, y);
       for (let s2 = 0; s2 < 9; s2++) { x += (R() - .5) * 44; y += 14 + R() * 20; ctx.lineTo(x, y); if (R() < .3) { const bx = x, by = y; ctx.moveTo(bx, by); ctx.lineTo(bx + (R() - .5) * 60, by + 20 + R() * 20); ctx.moveTo(bx, by); } } ctx.stroke(); ctx.shadowBlur = 0; }
     ctx.restore(); ctx.globalAlpha = a; }
-  if (k === 'inferno') { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * (.3 + .12 * Math.sin(t * 1.1)); ctx.drawImage(softBlob('255,110,40'), -ex - 60, H * .75, W + 2 * ex + 120, H * .35);
+  if (k === 'inferno') { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0; ctx.drawImage(softBlob('255,110,40'), -ex - 60, H * .75, W + 2 * ex + 120, H * .35);
     ctx.globalAlpha = a * .5; for (let i = 0; i < 6; i++) { const sy = H * .42 - ((t * 14 + i * 40) % 240), sw = 60 + (H * .42 - sy) * .8; ctx.globalAlpha = a * .12 * (1 - (H * .42 - sy) / 240); ctx.drawImage(softBlob('120,60,50'), W * .55 - sw / 2 + Math.sin(t * .3 + i) * 20, sy - sw * .3, sw, sw * .6); } // smoke rising from the crater
     ctx.globalCompositeOperation = 'source-over';
-    if (!SB) { const lv = ctx.createLinearGradient(0, H * .88, 0, H); lv.addColorStop(0, '#ffcf6a'); lv.addColorStop(.4, '#ff7a22'); lv.addColorStop(1, '#a8200a'); ctx.globalAlpha = a; ctx.fillStyle = lv; ctx.beginPath(); ctx.moveTo(-ex, H);
+    if (false) { const lv = ctx.createLinearGradient(0, H * .88, 0, H); lv.addColorStop(0, '#ffcf6a'); lv.addColorStop(.4, '#ff7a22'); lv.addColorStop(1, '#a8200a'); ctx.globalAlpha = a; ctx.fillStyle = lv; ctx.beginPath(); ctx.moveTo(-ex, H);
     for (let px = -ex; px <= W + ex + 12; px += 12) ctx.lineTo(px, H * .9 + Math.sin(px * .03 + t * 1.2) * 3 + Math.sin(px * .011 - t * .7) * 5); ctx.lineTo(W + ex, H); ctx.fill();
     ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(120,30,10,.55)'; for (let i = 0; i < 18; i++) { const px = ((i * 47 + t * 18) % (W + 2 * ex + 80)) - ex - 40, py = H * (.93 + (i % 4) * .016); ctx.beginPath(); ctx.ellipse(px, py, 26 + (i % 3) * 10, 3, 0, 0, 7); ctx.fill(); } } /* crust drifting on the flow */
     ctx.globalCompositeOperation = 'screen';
