@@ -37,14 +37,15 @@ float peaks(float x,float f,float sd,out float lit){
 }
 vec3 rangeCol(float x,float y,float top,float f,float sd,float sn,float fa,float lit){
   float h=y-top,side;
-  float xw=x+(vn(vec2(x*35.,h*45.+sd))-.5)*min(h,.04)*3.+h*.5;      // ragged spine, leaning
+  float xw=x+(vn(vec2(x*35.,h*45.+sd))-.5)*min(h,.04)*3.+h*.5;       // ragged, leaning spine
   peaks(xw,f,sd,side);
-  float p1=smoothstep(.44,.56,vn(vec2(x*70.+h*40.,h*60.)+sn*2.));     // broken strokes
-  float face=side*exp(-h*mix(18.,45.,p1));
-  vec3 sh=mix(vec3(.13,.11,.14),vec3(.25,.21,.26),fa);
-  vec3 li=mix(vec3(.38,.23,.21),vec3(.46,.31,.29),fa)*(.75+.4*lit);
-  vec3 c=mix(sh*(1.08-smoothstep(.0,.05,h)*.15),li,face*(.6+.4*p1));
-  return c*(.88+.2*sn)*mix(.94,1.06,p1);
+  float p1=smoothstep(.42,.58,vn(vec2(x*70.+h*40.,h*60.)+sn*2.));     // broken strokes
+  float face=side*exp(-h*mix(20.,50.,p1))*(.5+.5*p1);
+  vec3 sh=mix(vec3(.22,.15,.19),vec3(.38,.28,.33),fa);
+  vec3 li=mix(vec3(.50,.31,.30),vec3(.62,.42,.40),fa)*(.8+.35*lit);
+  vec3 c=mix(sh,li,face*.75);
+  c=mix(c,mix(vec3(.46,.33,.36),vec3(.66,.44,.40),lit),smoothstep(.008,.05,h)*(.35+.4*fa)); // haze toward the base
+  return c*(.9+.18*sn)*mix(.95,1.05,p1);
 }
 vec4 volcanoL(vec2 uv,float asp,float t){
   float x=uv.x,y=uv.y;
@@ -69,8 +70,8 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float w=fract(s);
     float face=smoothstep(.25,.75,w+(rg-.6)*.5*calm+(sn-.5)*.35); // 0 lit (sun-facing), 1 shadow
     float sunSide=smoothstep(.2,-.3,dxA);                 // left flank faces the sunset
-    vec3 shC=vec3(.18,.15,.20),miC=vec3(.29,.25,.29);
-    vec3 liC=mix(vec3(.31,.27,.30),vec3(.43,.31,.30),sunSide);
+    vec3 shC=vec3(.23,.17,.20),miC=vec3(.36,.27,.29);
+    vec3 liC=mix(vec3(.42,.30,.30),vec3(.52,.36,.33),sunSide);
     float k=mix(.25,.75,calm);                            // contrast: calm areas stay flat
     vec3 c=mix(miC,mix(liC,shC,face),k);
     float chunk=smoothstep(.58,.68,rg+(sn-.5)*.3)*calm;              // sunlit rock edges, only in detailed areas
@@ -82,13 +83,25 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float p2=smoothstep(.40,.60,vn(q*vec2(1.9,1.4)+7.3));
     c*=mix(.8,1.12,mix(.5,p1,.35+.65*calm))*mix(.92,1.06,p2);
     c=mix(c,mix(liC,vec3(.55,.37,.33),sunSide)*1.05,p1*p2*(1.-face)*.3*calm);
-    c=mix(c,vec3(.33,.27,.31),smoothstep(.05,.15,dy)*.4);  // hazy lower slopes
+    c=mix(c,vec3(.40,.29,.31),smoothstep(.05,.15,dy)*.4);  // hazy lower slopes
+    c+=vec3(.30,.08,.02)*exp(-dy*22.)*(.6+.4*smoothstep(-.1,.08,dxA)); // red-orange glow over the upper slopes
     // ---- lava: 3 uneven rivers ----
     float r1=river(x,dy,1.55,1.8,1.,.01,.108,sn);       // main: down the right flank
     float r2=river(x,dy,-1.05,-2.5,7.,.006,.078,sn)*.9; // left of the cone, thinner, broken
     float r3=river(x,dy,.35,3.5,13.,.004,.05,sn)*.75;     // short centre tongue
     float br=river(x,dy-.045,1.9,-3.,21.,.0035,.06,sn)*step(.045,dy)*.8; // branch off the main
     float lv=max(max(r1,r2),max(r3,br));
+    // many thinner streams in the gullies: braided field on the right flank, several on the left
+    float rightF=smoothstep(-.02,.05,dxA);
+    float s2=u*10.+(wp-.5)*3.+(rg-.5)*.8;float w2=fract(s2),id2=floor(s2);
+    float hh=hs(vec2(id2,3.3));
+    float gl=mix(.03,.075,hs(vec2(id2,5.1)))*mix(.9,1.6,rightF);
+    float gs=step(hh,mix(.5,.95,rightF))*smoothstep(gl,gl*.6,dy)*smoothstep(.0,.01,dy);
+    float gw=mix(.07,.13,hh)*(1.+rightF*dy*6.);
+    lv=max(lv,gs*smoothstep(gw,gw*.4,abs(w2-.5)+(sn-.5)*.08)*(.6+.4*smoothstep(.4,.6,vn(vec2(id2,dy*40.)))));
+    float s3=s2*2.1+.7;float w3=fract(s3);                // braids on the right flank
+    float fld=rightF*smoothstep(.02,.05,dy)*smoothstep(.115,.085,dy)*smoothstep(.0,.03,dxA-dy*.25)*smoothstep(.14,.09,dxA-dy*.5);
+    lv=max(lv,fld*step(hs(vec2(floor(s3),8.)),.7)*smoothstep(.14,.05,abs(w3-.5)+(sn-.5)*.1));
     lv*=1.-.55*smoothstep(.55,.75,sn+rg*.3-.15)*smoothstep(.02,.06,dy); // dark crust floating on the flow
     float halo=smoothstep(.0,1.,max(river(x,dy,1.55,1.8,1.,.022,.12,.5),river(x,dy,-1.05,-2.5,7.,.015,.085,.5)*.6));
     // flowing pulses
@@ -97,7 +110,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     vec3 lc=mix(vec3(.62,.09,.03),vec3(1.,.40,.06),clamp(heat*1.2+fl*.4,0.,1.));
     lc=mix(lc,vec3(1.,.80,.40),smoothstep(.6,1.05,heat+fl*.3));
     lc*=.7+.5*fl;
-    c+=vec3(.40,.10,.03)*halo*halo*(.3+.25*fl)*(1.-face*.3);
+    c+=vec3(.42,.11,.03)*(halo*halo+fld*.6+gs*.25)*(.3+.25*fl)*(1.-face*.3);
     c=mix(c,lc,clamp(lv,0.,1.));
     // vent glow, flickering
     vec2 vd=vec2(dxA,(y-CRATER.y)*1.7);
@@ -111,8 +124,8 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   // ---------------- mist + ranges (back to front) ----------------
   float m1=fbm(vec2(P.x*4.5-t*.010,P.y*24.));             // drifting mist                        [5]
   float m2=vn(vec2(P.x*13.+t*.018,P.y*55.));
-  vec3 mistC=mix(vec3(.52,.36,.35),vec3(.80,.50,.38),lit);
-  float mb=smoothstep(.6,.65,y)*smoothstep(.56,.68,m1+m2*.25+(y-.63)*2.)*.5;
+  vec3 mistC=mix(vec3(.60,.41,.40),vec3(.86,.55,.42),lit);
+  float mb=smoothstep(.6,.65,y)*smoothstep(.54,.66,m1+m2*.25+(y-.63)*2.)*.7;
   o=over(o,vec4(mistC*(.85+.25*m2),mb));
   // range A: left peaks + right foothill ridge
   float dum;
@@ -123,25 +136,25 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   tA=useF?fh:tA;
   if(y>tA-.004){
     float a=smoothstep(tA-.002,tA+mix(.006,.0015,calm),y+(sn-.5)*.005);
-    o=over(o,vec4(rangeCol(x,y,tA,useF?11.:4.5,useF?4.:31.,sn,.5,lit),a));
+    o=over(o,vec4(rangeCol(x,y,tA,useF?11.:4.5,useF?4.:31.,sn,.75,lit),a));
   }
   float mA=smoothstep(.01,.04,y-tA)*smoothstep(.52,.64,m1+m2*.3+(y-.705)*3.);
-  o=over(o,vec4(mistC*(.85+.3*m2),mA*.6));
+  o=over(o,vec4(mistC*(.85+.3*m2),mA*.75));
   // range B
   float rB=fbm3(vec2(x*3.5,41.));                         //                                      [7]
   float tB=.745-(rB-.45)*.03-.045*peaks(x,4.,57.,dum);
   if(y>tB-.004){
     float a=smoothstep(tB-.002,tB+.003,y+(sn-.5)*.005);
-    o=over(o,vec4(rangeCol(x,y,tB,4.,57.,sn,.28,lit),a));
+    o=over(o,vec4(rangeCol(x,y,tB,4.,57.,sn,.45,lit),a));
   }
   float mB=smoothstep(.01,.03,y-tB)*smoothstep(.52,.64,m1*.7+m2*.45+(y-.75)*4.);
-  o=over(o,vec4(mistC*(.85+.25*m2),mB*.55));
+  o=over(o,vec4(mistC*(.85+.25*m2),mB*.65));
   // range C: low dark shore hills
   float tC=.764-.016*smoothstep(.0,.2,x)*smoothstep(.45,.22,x)-.01*smoothstep(.62,.85,x)*smoothstep(1.05,.88,x)
           -.012*peaks(x,9.,5.,dum);
   if(y>tC-.003){
     float a=smoothstep(tC-.002,tC+.003,y+(sn-.5)*.004);
-    o=over(o,vec4(rangeCol(x,y,tC,9.,5.,sn,.06,lit)*.85,a));
+    o=over(o,vec4(rangeCol(x,y,tC,9.,5.,sn,.15,lit)*.8,a));
   }
   return o;
 }

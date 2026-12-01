@@ -12,73 +12,75 @@ const vec2 SUN=vec2(.205,.585);     // uv of the setting sun
 const float WATER=.765;             // uv.y of the waterline
 
 // OWNER: sky agent. sky + drifting clouds (everything behind the plume and mountains). Must return an opaque colour.
-// painted dusk: grey-violet zenith, orange-gold band around the low sun, streaky impasto cloud banks drifting per depth.
-// noise budget: fbm x3 + fbm3 x4 + 2 vn taps (~29 value-noise lookups, under 6 fbm).
+// oil-painted dusk after reference.png: grey-violet zenith, broad orange-gold band (y~.35-.62) around the low sun,
+// many layered horizontal streaks lit orange-pink from below, impasto broken-stroke texture. Each band drifts at its own speed.
+// noise budget: fbm x3 + fbm3 x4 + 1 vn tap (~28 value-noise lookups, under 6 fbm).
 vec3 skyL(vec2 uv,float asp,float t){
   vec2 P=vec2(uv.x*asp,uv.y);
   vec2 S=vec2(SUN.x*asp,SUN.y);
   vec2 dS=P-S;
   float y=uv.y;
-  // how strongly the sunset warms this column (left side hottest)
-  float side=exp(-abs(dS.x)*3.2);
-  // ---------- base gradient ----------
-  vec3 c=mix(vec3(.21,.20,.25),vec3(.29,.26,.30),smoothstep(0.,.28,y));
-  c=mix(c,mix(vec3(.33,.28,.31),vec3(.39,.30,.31),side),smoothstep(.22,.42,y));
-  c=mix(c,mix(vec3(.45,.29,.24),vec3(.66,.36,.20),side),smoothstep(.38,.52,y));
-  c=mix(c,mix(vec3(.55,.29,.18),vec3(.88,.48,.15),side),smoothstep(.51,.575,y));
-  c=mix(c,mix(vec3(.40,.22,.21),vec3(.56,.26,.19),side),smoothstep(.595,.65,y));
-  c=mix(c,vec3(.30,.21,.24),smoothstep(.66,.78,y));
+  float side=exp(-abs(dS.x)*1.5);                                      // left half + centre warmest
   // ---------- shared painterly texture ----------
   float wp=fbm3(P*vec2(2.2,7.)+vec2(t*.008,t*.004));                  // slow warp / evolution
-  float br=fbm3(vec2(P.x*26.-t*.01,P.y*95.)+wp*3.);                    // horizontal brush drag
-  float fl=vn(P*vec2(140.,260.)+wp*9.);                                // flecks / broken edges
-  float busy=smoothstep(.42,.62,wp);                                   // where the brush is active; elsewhere quiet passages
-  float tex=((br-.5)*.13+(fl-.5)*.05)*(.25+.75*busy);
-  c*=.93+.14*wp;                                                       // broad, soft value shifts in the open sky (no texture)
-  // ---------- sun glow + disc ----------
+  float br=fbm3(vec2(P.x*24.-t*.012,P.y*80.)+wp*3.);                   // horizontal brush drag
+  float fl=vn(P*vec2(130.,240.)+wp*9.);                                // flecks / broken stroke edges
+  float tex=(br-.5)*.2+(fl-.5)*.09;
+  // ---------- base gradient ----------
+  vec3 c=mix(vec3(.23,.22,.27),vec3(.29,.27,.31),smoothstep(0.,.2,y));
+  c=mix(c,mix(vec3(.36,.29,.31),vec3(.45,.34,.33),side),smoothstep(.16,.31,y));
+  c=mix(c,mix(vec3(.62,.34,.24),vec3(.76,.44,.27),side),smoothstep(.29,.41,y));
+  c=mix(c,mix(vec3(.80,.38,.15),vec3(.90,.47,.15),side),smoothstep(.39,.49,y));
+  c=mix(c,mix(vec3(.86,.42,.13),vec3(.97,.58,.17),side),smoothstep(.48,.56,y));
+  c=mix(c,mix(vec3(.58,.25,.18),vec3(.70,.30,.19),side),smoothstep(.595,.645,y));
+  c=mix(c,vec3(.38,.24,.26),smoothstep(.65,.77,y));
+  c*=.94+.12*wp+tex*.35;
+  // ---------- sun glow ----------
   float ds=length(dS);
-  float glow=exp(-ds*18.)*.6+exp(-abs(dS.y)*24.-abs(dS.x)*3.5)*.22;
-  c+=vec3(1.,.55,.18)*glow*(1.+tex);
-  // ---------- high cloud masses (grey-violet, slow) ----------
-  vec2 qa=vec2(P.x*2.1-t*.010,P.y*5.2+P.x*.5)+vec2(wp*1.0,wp*.45);
-  float da=fbm(qa)+tex;
-  float dab=fbm3(qa+vec2(0.,.22));                                     // density a little lower: bottom-edge light
-  float ew=mix(.015,.13,smoothstep(.35,.65,vn(P*vec2(3.,5.)+7.3)*.6+wp*.4)); // crisp..lost edges
-  float cover=smoothstep(.3,.55,wp+.25*(1.-y));                         // clouds gather in a few banks, open sky elsewhere
-  float ma=smoothstep(.47-ew*.3,.47+ew,da)*(1.-smoothstep(.40,.56,y))*cover;
-  float la=clamp((da-dab)*10.+.15,0.,1.);
-  la=smoothstep(.15,.45,la)*.55+smoothstep(.55,.85,la)*.45;              // stepped like laid-in paint values
-  float warmA=smoothstep(.15,.46,y)*(.35+.65*side);
-  vec3 coreA=mix(vec3(.24,.22,.27),vec3(.31,.22,.24),warmA);
-  vec3 litA=mix(vec3(.38,.33,.37),vec3(.82,.45,.28),warmA);
+  float glow=exp(-ds*15.)*.5+exp(-abs(dS.y)*20.-abs(dS.x)*2.6)*.25;
+  c+=vec3(1.,.58,.2)*glow*(1.+tex);
+  // ---------- high cloud masses (grey-violet with warm undersides, slow) ----------
+  vec2 qa=vec2(P.x*2.0-t*.010,P.y*4.6+P.x*.5)+vec2(wp*1.3,wp*.5);
+  float da=fbm(qa)+tex*.7;
+  float dab=fbm3(qa+vec2(0.,.2));                                      // density a little lower: bottom-edge light
+  float ew=mix(.012,.07,smoothstep(.3,.7,wp));                         // crisp..soft paint edges
+  float ma=smoothstep(.455-ew*.3,.455+ew,da)*(1.-smoothstep(.36,.52,y));
+  float la=clamp((da-dab)*8.+.25,0.,1.);
+  la=smoothstep(.1,.45,la)*.55+smoothstep(.5,.85,la)*.45;
+  float warmA=smoothstep(.06,.4,y)*(.45+.55*side);
+  vec3 coreA=mix(vec3(.27,.25,.29),vec3(.42,.28,.27),warmA);
+  vec3 litA=mix(vec3(.39,.35,.38),vec3(.90,.52,.33),warmA);
   vec3 colA=mix(coreA,litA,la);
-  float edgeA=(smoothstep(.46,.48,da)-smoothstep(.48,.53,da))*(1.-smoothstep(.02,.06,ew));          // dark crack line at the paint edge
-  colA*=(1.-edgeA*.12)*(.9+br*.2);
-  c=mix(c,colA,ma*.92);
-  // ---------- sunset streaks (thin horizontal banks, faster) ----------
-  vec2 qb=vec2(P.x*2.2-t*.018,(P.y+dS.x*.08)*36.)+vec2(wp*2.4,wp*.9);
-  float db=fbm(qb)+tex*1.2;
-  float dbb=fbm3(qb+vec2(0.,1.3));
-  float bandB=smoothstep(.33,.45,y)*(1.-smoothstep(.62,.69,y));
-  float mb=smoothstep(.47-ew*.2,.48+ew*.5,db)*bandB;
-  mb*=1.-.75*exp(-ds*55.);                                             // let the sun read through
-  float lb=clamp((db-dbb)*5.+.2,0.,1.);
-  lb=smoothstep(.2,.5,lb)*.5+smoothstep(.55,.8,lb)*.5;
-  float hot=smoothstep(.44,.57,y)*side;
-  vec3 coreB=mix(vec3(.29,.21,.24),vec3(.40,.18,.16),hot);
-  vec3 litB=mix(vec3(.52,.36,.33),vec3(.95,.55,.22),hot);
-  vec3 colB=mix(coreB,litB,lb*(.6+.4*hot));
-  colB*=.88+br*.24;
-  c=mix(c,colB,mb*.9);
+  float edgeA=(smoothstep(.44,.46,da)-smoothstep(.46,.51,da))*(1.-smoothstep(.02,.05,ew));
+  colA*=(1.-edgeA*.3)*(.88+br*.24);                                    // dark cracked rim at crisp edges
+  c=mix(c,colA,ma*.93);
+  // ---------- sunset streaks: many thin layered banks lit orange-pink from below ----------
+  vec2 qb=vec2(P.x*1.6-t*.018,(P.y+dS.x*.07)*36.)+vec2(wp*2.0,wp*.7);
+  float db=fbm(qb)+tex*.8;
+  float dbb=fbm3(qb+vec2(0.,1.2));
+  float bandB=smoothstep(.27,.36,y)*(1.-smoothstep(.62,.68,y));
+  float mb=smoothstep(.465-ew*.2,.475+ew*.6,db)*bandB;
+  mb*=1.-.8*exp(-ds*55.);                                              // keep the sun readable
+  float lb=clamp((db-dbb)*5.+.25,0.,1.);
+  lb=smoothstep(.15,.45,lb)*.5+smoothstep(.5,.8,lb)*.5;
+  float hot=smoothstep(.33,.55,y)*(.35+.65*side);
+  vec3 coreB=mix(vec3(.36,.25,.27),vec3(.50,.20,.16),hot);
+  vec3 litB=mix(vec3(.78,.46,.38),vec3(1.,.62,.26),hot);
+  vec3 colB=mix(coreB,litB,lb);
+  colB*=.86+br*.28;
+  float edgeB=(smoothstep(.44,.455,db)-smoothstep(.455,.49,db))*(1.-smoothstep(.02,.05,ew));
+  colB*=1.-edgeB*.25;
+  c=mix(c,colB,mb*.92);
   // ---------- low haze banks behind the mountains ----------
   vec2 qc=vec2(P.x*3.-t*.025,P.y*30.)+wp*1.5;
   float dc=fbm(qc)+tex;
-  float mc=smoothstep(.47-ew*.3,.49+ew,dc)*smoothstep(.6,.67,y);
-  vec3 colC=mix(vec3(.36,.25,.28),vec3(.66,.32,.21),side*(1.-smoothstep(.64,.74,y)));
+  float mc=smoothstep(.46-ew*.3,.48+ew,dc)*smoothstep(.6,.67,y);
+  vec3 colC=mix(vec3(.40,.27,.29),vec3(.74,.36,.22),side*(1.-smoothstep(.64,.74,y)));
   c=mix(c,colC,mc*.75);
-  // canvas tooth + moodier grade
-  c*=.92+tex*.4;
-  c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),.06)*.92;
+  // canvas tooth + touch darker grade
+  c*=.93+tex*.35;
+  c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),.04)*.93;
+  // ---------- sun disc ----------
   float R=.0148;
   float disc=1.-smoothstep(R-.001,R+.0022,ds+(fl-.5)*.0016);
   vec3 sunC=mix(vec3(1.,.80,.40),vec3(1.,.95,.72),1.-smoothstep(0.,R,ds+dS.y*.6));
@@ -214,14 +216,15 @@ float peaks(float x,float f,float sd,out float lit){
 }
 vec3 rangeCol(float x,float y,float top,float f,float sd,float sn,float fa,float lit){
   float h=y-top,side;
-  float xw=x+(vn(vec2(x*35.,h*45.+sd))-.5)*min(h,.04)*3.+h*.5;      // ragged spine, leaning
+  float xw=x+(vn(vec2(x*35.,h*45.+sd))-.5)*min(h,.04)*3.+h*.5;       // ragged, leaning spine
   peaks(xw,f,sd,side);
-  float p1=smoothstep(.44,.56,vn(vec2(x*70.+h*40.,h*60.)+sn*2.));     // broken strokes
-  float face=side*exp(-h*mix(18.,45.,p1));
-  vec3 sh=mix(vec3(.13,.11,.14),vec3(.25,.21,.26),fa);
-  vec3 li=mix(vec3(.38,.23,.21),vec3(.46,.31,.29),fa)*(.75+.4*lit);
-  vec3 c=mix(sh*(1.08-smoothstep(.0,.05,h)*.15),li,face*(.6+.4*p1));
-  return c*(.88+.2*sn)*mix(.94,1.06,p1);
+  float p1=smoothstep(.42,.58,vn(vec2(x*70.+h*40.,h*60.)+sn*2.));     // broken strokes
+  float face=side*exp(-h*mix(20.,50.,p1))*(.5+.5*p1);
+  vec3 sh=mix(vec3(.22,.15,.19),vec3(.38,.28,.33),fa);
+  vec3 li=mix(vec3(.50,.31,.30),vec3(.62,.42,.40),fa)*(.8+.35*lit);
+  vec3 c=mix(sh,li,face*.75);
+  c=mix(c,mix(vec3(.46,.33,.36),vec3(.66,.44,.40),lit),smoothstep(.008,.05,h)*(.35+.4*fa)); // haze toward the base
+  return c*(.9+.18*sn)*mix(.95,1.05,p1);
 }
 vec4 volcanoL(vec2 uv,float asp,float t){
   float x=uv.x,y=uv.y;
@@ -246,8 +249,8 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float w=fract(s);
     float face=smoothstep(.25,.75,w+(rg-.6)*.5*calm+(sn-.5)*.35); // 0 lit (sun-facing), 1 shadow
     float sunSide=smoothstep(.2,-.3,dxA);                 // left flank faces the sunset
-    vec3 shC=vec3(.18,.15,.20),miC=vec3(.29,.25,.29);
-    vec3 liC=mix(vec3(.31,.27,.30),vec3(.43,.31,.30),sunSide);
+    vec3 shC=vec3(.23,.17,.20),miC=vec3(.36,.27,.29);
+    vec3 liC=mix(vec3(.42,.30,.30),vec3(.52,.36,.33),sunSide);
     float k=mix(.25,.75,calm);                            // contrast: calm areas stay flat
     vec3 c=mix(miC,mix(liC,shC,face),k);
     float chunk=smoothstep(.58,.68,rg+(sn-.5)*.3)*calm;              // sunlit rock edges, only in detailed areas
@@ -259,13 +262,25 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float p2=smoothstep(.40,.60,vn(q*vec2(1.9,1.4)+7.3));
     c*=mix(.8,1.12,mix(.5,p1,.35+.65*calm))*mix(.92,1.06,p2);
     c=mix(c,mix(liC,vec3(.55,.37,.33),sunSide)*1.05,p1*p2*(1.-face)*.3*calm);
-    c=mix(c,vec3(.33,.27,.31),smoothstep(.05,.15,dy)*.4);  // hazy lower slopes
+    c=mix(c,vec3(.40,.29,.31),smoothstep(.05,.15,dy)*.4);  // hazy lower slopes
+    c+=vec3(.30,.08,.02)*exp(-dy*22.)*(.6+.4*smoothstep(-.1,.08,dxA)); // red-orange glow over the upper slopes
     // ---- lava: 3 uneven rivers ----
     float r1=river(x,dy,1.55,1.8,1.,.01,.108,sn);       // main: down the right flank
     float r2=river(x,dy,-1.05,-2.5,7.,.006,.078,sn)*.9; // left of the cone, thinner, broken
     float r3=river(x,dy,.35,3.5,13.,.004,.05,sn)*.75;     // short centre tongue
     float br=river(x,dy-.045,1.9,-3.,21.,.0035,.06,sn)*step(.045,dy)*.8; // branch off the main
     float lv=max(max(r1,r2),max(r3,br));
+    // many thinner streams in the gullies: braided field on the right flank, several on the left
+    float rightF=smoothstep(-.02,.05,dxA);
+    float s2=u*10.+(wp-.5)*3.+(rg-.5)*.8;float w2=fract(s2),id2=floor(s2);
+    float hh=hs(vec2(id2,3.3));
+    float gl=mix(.03,.075,hs(vec2(id2,5.1)))*mix(.9,1.6,rightF);
+    float gs=step(hh,mix(.5,.95,rightF))*smoothstep(gl,gl*.6,dy)*smoothstep(.0,.01,dy);
+    float gw=mix(.07,.13,hh)*(1.+rightF*dy*6.);
+    lv=max(lv,gs*smoothstep(gw,gw*.4,abs(w2-.5)+(sn-.5)*.08)*(.6+.4*smoothstep(.4,.6,vn(vec2(id2,dy*40.)))));
+    float s3=s2*2.1+.7;float w3=fract(s3);                // braids on the right flank
+    float fld=rightF*smoothstep(.02,.05,dy)*smoothstep(.115,.085,dy)*smoothstep(.0,.03,dxA-dy*.25)*smoothstep(.14,.09,dxA-dy*.5);
+    lv=max(lv,fld*step(hs(vec2(floor(s3),8.)),.7)*smoothstep(.14,.05,abs(w3-.5)+(sn-.5)*.1));
     lv*=1.-.55*smoothstep(.55,.75,sn+rg*.3-.15)*smoothstep(.02,.06,dy); // dark crust floating on the flow
     float halo=smoothstep(.0,1.,max(river(x,dy,1.55,1.8,1.,.022,.12,.5),river(x,dy,-1.05,-2.5,7.,.015,.085,.5)*.6));
     // flowing pulses
@@ -274,7 +289,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     vec3 lc=mix(vec3(.62,.09,.03),vec3(1.,.40,.06),clamp(heat*1.2+fl*.4,0.,1.));
     lc=mix(lc,vec3(1.,.80,.40),smoothstep(.6,1.05,heat+fl*.3));
     lc*=.7+.5*fl;
-    c+=vec3(.40,.10,.03)*halo*halo*(.3+.25*fl)*(1.-face*.3);
+    c+=vec3(.42,.11,.03)*(halo*halo+fld*.6+gs*.25)*(.3+.25*fl)*(1.-face*.3);
     c=mix(c,lc,clamp(lv,0.,1.));
     // vent glow, flickering
     vec2 vd=vec2(dxA,(y-CRATER.y)*1.7);
@@ -288,8 +303,8 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   // ---------------- mist + ranges (back to front) ----------------
   float m1=fbm(vec2(P.x*4.5-t*.010,P.y*24.));             // drifting mist                        [5]
   float m2=vn(vec2(P.x*13.+t*.018,P.y*55.));
-  vec3 mistC=mix(vec3(.52,.36,.35),vec3(.80,.50,.38),lit);
-  float mb=smoothstep(.6,.65,y)*smoothstep(.56,.68,m1+m2*.25+(y-.63)*2.)*.5;
+  vec3 mistC=mix(vec3(.60,.41,.40),vec3(.86,.55,.42),lit);
+  float mb=smoothstep(.6,.65,y)*smoothstep(.54,.66,m1+m2*.25+(y-.63)*2.)*.7;
   o=over(o,vec4(mistC*(.85+.25*m2),mb));
   // range A: left peaks + right foothill ridge
   float dum;
@@ -300,25 +315,25 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   tA=useF?fh:tA;
   if(y>tA-.004){
     float a=smoothstep(tA-.002,tA+mix(.006,.0015,calm),y+(sn-.5)*.005);
-    o=over(o,vec4(rangeCol(x,y,tA,useF?11.:4.5,useF?4.:31.,sn,.5,lit),a));
+    o=over(o,vec4(rangeCol(x,y,tA,useF?11.:4.5,useF?4.:31.,sn,.75,lit),a));
   }
   float mA=smoothstep(.01,.04,y-tA)*smoothstep(.52,.64,m1+m2*.3+(y-.705)*3.);
-  o=over(o,vec4(mistC*(.85+.3*m2),mA*.6));
+  o=over(o,vec4(mistC*(.85+.3*m2),mA*.75));
   // range B
   float rB=fbm3(vec2(x*3.5,41.));                         //                                      [7]
   float tB=.745-(rB-.45)*.03-.045*peaks(x,4.,57.,dum);
   if(y>tB-.004){
     float a=smoothstep(tB-.002,tB+.003,y+(sn-.5)*.005);
-    o=over(o,vec4(rangeCol(x,y,tB,4.,57.,sn,.28,lit),a));
+    o=over(o,vec4(rangeCol(x,y,tB,4.,57.,sn,.45,lit),a));
   }
   float mB=smoothstep(.01,.03,y-tB)*smoothstep(.52,.64,m1*.7+m2*.45+(y-.75)*4.);
-  o=over(o,vec4(mistC*(.85+.25*m2),mB*.55));
+  o=over(o,vec4(mistC*(.85+.25*m2),mB*.65));
   // range C: low dark shore hills
   float tC=.764-.016*smoothstep(.0,.2,x)*smoothstep(.45,.22,x)-.01*smoothstep(.62,.85,x)*smoothstep(1.05,.88,x)
           -.012*peaks(x,9.,5.,dum);
   if(y>tC-.003){
     float a=smoothstep(tC-.002,tC+.003,y+(sn-.5)*.004);
-    o=over(o,vec4(rangeCol(x,y,tC,9.,5.,sn,.06,lit)*.85,a));
+    o=over(o,vec4(rangeCol(x,y,tC,9.,5.,sn,.15,lit)*.8,a));
   }
   return o;
 }
@@ -364,13 +379,13 @@ vec4 waterL(vec2 uv,float asp,float t){
   float m=fbm3(vec2(X*.22+t*.02,Q*.35-t*.12));
   // anisotropic ripple field rolling toward the viewer, domain-warped by m so rows never repeat
   float r=fbm(vec2(X*.45+m*1.3,Q*2.1+m*3.1+t*.7));
-  float amp=mix(.25,1.5,smoothstep(.35,.75,m));          // large quiet areas vs rippled patches
+  float amp=mix(.55,1.4,smoothstep(.3,.75,m));          // large quiet areas vs rippled patches
   float far=smoothstep(.0,.04,d);                        // detail fades at the horizon (fine streaks only)
   float h=(r-.5)*amp;
   // thin irregular horizontal strokes: phase warped by both noises so spacing/length keep changing
   float tw=vn(vec2(X*5.,Q*4.+t*2.3));
   float sp=Q*(5.+2.*m)+r*9.+m*5.+tw*3.5+t*1.6;
-  float stk=smoothstep(.7,.97,sin(sp))*smoothstep(.45,.75,r*.8+tw*.45+m*.3-.1)*far;
+  float stk=smoothstep(.65,.97,sin(sp))*smoothstep(.35,.7,r*.8+tw*.45+m*.3-.1)*far;
   // --- reflection: one above() sample, mirrored and wobbled
   float ry=WATER-d*.55+h*(.003+d*.09)*far;               // compressed mirror (low view angle), wobbled
   float rx=uv.x+(m-.5)*.01+h*.004;
@@ -378,31 +393,34 @@ vec4 waterL(vec2 uv,float asp,float t){
   vec3 refl=above(vec2(rx,ry));
   // rocks reflected in the water (outcrop + its dark mirror)
   float oRef=smoothstep(oT,oT+.015,oB-(uv.y-oB)*1.6+h*.03)*smoothstep(oB-.004,oB+.003,uv.y)*smoothstep(.62,.7,uv.x);
-  // --- colour
-  vec3 plum=vec3(.17,.08,.11),deep=vec3(.09,.045,.07);
-  vec3 c=refl*vec3(.6,.46,.48);
-  float trough=smoothstep(.0,-.35,h)*far;               // dark plum troughs
-  float crest=smoothstep(.12,.45,h)*far;                // crests catching sky
-  c=mix(c,plum*(.6+refl*.6),trough*.75);
-  c=mix(c,deep,smoothstep(.0,.235,d)*.55);              // darker toward the viewer
-  c+=refl*crest*.22+refl*stk*.18;
-  c=mix(c,deep*.8+refl*.06,oRef*.85);
-  // --- sun glitter column: meandering, widening, broken irregularly by ripples + twinkle
-  float cx=SUN.x+(m-.5)*.07+h*.02;
-  float col=exp(-pow((uv.x-cx)*asp/(.014+d*.16),2.));
-  float brk=smoothstep(.4,.8,r*.6+tw*.45+(m-.5)*.4)*(.35+stk*1.6);
-  vec3 sunC=vec3(1.,.5,.16);
-  float colA=(1.-oRef)*(1.-.4*smoothstep(.03,.235,d));
-  c+=sunC*col*(brk*1.6+.12+.25*smoothstep(.06,.0,d)*(.5+r))*colA;
-  c=mix(c,c*vec3(1.15,.85,.75)+vec3(.12,.04,.02),col*.5*colA);   // warm the column body
-  c+=vec3(1.,.85,.5)*col*pow(brk,3.)*smoothstep(.62,.95,tw)*.8;
-  // --- lava glow reflected under the volcano, redder and broader
-  float lx=CRATER.x-.05+(m-.5)*.08+h*.03;
-  float lav=exp(-pow((uv.x-lx)*asp/(.03+d*.2),2.))*smoothstep(.0,.03,d+.01);
-  float lbrk=smoothstep(.45,.85,r*.7+tw*.35+m*.3)*(.3+stk);
-  c+=vec3(.9,.25,.06)*lav*(lbrk*.85+.14)*(1.-oRef*.9);
+  // --- colour: glowing red-orange lake reflecting the sunset sky, cooling to plum-grey toward the viewer
+  float dn=d/(1.-WATER);
+  vec3 base=mix(vec3(.54,.25,.20),vec3(.30,.22,.23),smoothstep(.1,1.,dn));
+  float rl=dot(refl,vec3(.3,.5,.2));
+  vec3 c=base*(.8+.45*rl)+refl*vec3(.12,.08,.07);
+  // broad horizon glow (sky reflection between sun and volcano)
+  c+=vec3(.26,.10,.03)*exp(-pow((uv.x-.45)/.28,2.))*(1.-smoothstep(.0,.13,d));
+  float trough=smoothstep(.0,-.35,h)*far;               // plum troughs
+  float crest=smoothstep(.1,.45,h)*far;                 // crests catching the sky
+  c=mix(c,c*vec3(.62,.55,.66),trough*.6);
+  c+=vec3(.2,.08,.04)*crest*(1.-dn*.5)+vec3(.22,.1,.05)*stk;
+  c=mix(c,vec3(.17,.11,.11)+refl*.04,oRef*.85);
+  // --- sun glitter column: continuous body, meandering, widening, broken by ripples + twinkling glints
+  float cx=SUN.x+(m-.5)*.05+h*.015;
+  float col=exp(-pow((uv.x-cx)*asp/(.026+d*.11),2.));
+  float brk=smoothstep(.35,.8,r*.6+tw*.45+(m-.5)*.3)*(.45+stk*1.2);
+  float colA=(1.-oRef)*(1.-.75*smoothstep(.1,.2,d));
+  vec3 sunB=mix(vec3(.88,.46,.15),vec3(.98,.58,.2),brk);
+  c=mix(c,sunB*(.75+.35*brk),col*colA*(.55+.45*smoothstep(.1,.6,brk+trough*-.3+.3)));
+  c+=vec3(1.,.8,.45)*col*colA*pow(brk,2.)*smoothstep(.55,.95,tw)*.6;
+  // --- lava glow reflected under the volcano: redder, broader, broken
+  float lx=CRATER.x-.07+(m-.5)*.06+h*.02;
+  float lav=exp(-pow((uv.x-lx)*asp/(.045+d*.12),2.))*(1.-oRef*.9)*(1.-.7*smoothstep(.12,.22,d));
+  float lbrk=smoothstep(.35,.85,r*.7+tw*.35+m*.3)*(.5+stk*.8);
+  c=mix(c,mix(vec3(.6,.22,.12),vec3(.85,.34,.13),lbrk),lav*(.4+.5*lbrk));
   // waterline mist line
-  c+=vec3(.35,.18,.14)*exp(-d*400.)*.4;
+  c+=vec3(.3,.16,.13)*exp(-d*400.)*.4;
+  c*=.94;
   // outcrop edge pixels blend over water
   float ea=max(inO,inF);
   if(ea>0.)c=mix(c,wRock(uv,asp,inF>inO?uv.y-fT:uv.y-oT,0.),ea);

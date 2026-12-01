@@ -27,26 +27,26 @@ vec3 skyL(vec2 uv,float asp,float t){
   float glow=exp(-ds*15.)*.5+exp(-abs(dS.y)*20.-abs(dS.x)*2.6)*.25;
   c+=vec3(1.,.58,.2)*glow*(1.+tex);
   // ---------- high cloud masses (grey-violet with warm undersides, slow) ----------
-  vec2 qa=vec2(P.x*2.6-t*.010,P.y*6.+P.x*.5)+vec2(wp*1.3,wp*.5);
-  float da=fbm(qa)+tex*1.3;
+  vec2 qa=vec2(P.x*2.0-t*.010,P.y*4.6+P.x*.5)+vec2(wp*1.3,wp*.5);
+  float da=fbm(qa)+tex*.7;
   float dab=fbm3(qa+vec2(0.,.2));                                      // density a little lower: bottom-edge light
   float ew=mix(.012,.07,smoothstep(.3,.7,wp));                         // crisp..soft paint edges
   float ma=smoothstep(.455-ew*.3,.455+ew,da)*(1.-smoothstep(.36,.52,y));
   float la=clamp((da-dab)*8.+.25,0.,1.);
   la=smoothstep(.1,.45,la)*.55+smoothstep(.5,.85,la)*.45;
   float warmA=smoothstep(.06,.4,y)*(.45+.55*side);
-  vec3 coreA=mix(vec3(.25,.23,.28),vec3(.40,.26,.26),warmA);
-  vec3 litA=mix(vec3(.43,.38,.41),vec3(.92,.52,.32),warmA);
+  vec3 coreA=mix(vec3(.27,.25,.29),vec3(.42,.28,.27),warmA);
+  vec3 litA=mix(vec3(.39,.35,.38),vec3(.90,.52,.33),warmA);
   vec3 colA=mix(coreA,litA,la);
   float edgeA=(smoothstep(.44,.46,da)-smoothstep(.46,.51,da))*(1.-smoothstep(.02,.05,ew));
   colA*=(1.-edgeA*.3)*(.88+br*.24);                                    // dark cracked rim at crisp edges
   c=mix(c,colA,ma*.93);
   // ---------- sunset streaks: many thin layered banks lit orange-pink from below ----------
-  vec2 qb=vec2(P.x*2.3-t*.018,(P.y+dS.x*.07)*34.)+vec2(wp*2.4,wp*.9);
-  float db=fbm(qb)+tex*1.4;
+  vec2 qb=vec2(P.x*1.6-t*.018,(P.y+dS.x*.07)*36.)+vec2(wp*2.0,wp*.7);
+  float db=fbm(qb)+tex*.8;
   float dbb=fbm3(qb+vec2(0.,1.2));
   float bandB=smoothstep(.27,.36,y)*(1.-smoothstep(.62,.68,y));
-  float mb=smoothstep(.45-ew*.2,.46+ew*.6,db)*bandB;
+  float mb=smoothstep(.465-ew*.2,.475+ew*.6,db)*bandB;
   mb*=1.-.8*exp(-ds*55.);                                              // keep the sun readable
   float lb=clamp((db-dbb)*5.+.25,0.,1.);
   lb=smoothstep(.15,.45,lb)*.5+smoothstep(.5,.8,lb)*.5;
