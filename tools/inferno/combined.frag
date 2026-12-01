@@ -221,7 +221,7 @@ float river(float x,float dy,float a,float b,float sd,float wid,float len,float 
 // soft, broken mountain silhouette line (0..~1.4)
 float rline(float x,float f,float sd){
   float X=x*f;
-  return .9*vn(vec2(X*.8,sd))+.35*crest(X*1.9+.3,sd+1.)+.1*crest(X*4.7,sd+2.)+.04*crest(X*11.,sd+3.);
+  return .85*vn(vec2(X*.8,sd))+.35*crest(X*1.9+.3,sd+1.)+.2*crest(X*4.7,sd+2.)+.08*crest(X*11.,sd+3.);
 }
 // a flat range silhouette: one body colour, a warm lit band along its crest, haze painted in toward its base
 vec3 rangeCol(float x,float y,float top,float sn,float far,float lit,float sd){
@@ -274,7 +274,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     c=mix(c,mix(vec3(.46,.31,.30),vec3(.72,.44,.34),sunSide),edge*litF*.5);
     c*=.94+.12*sn;
     // atmospheric: lower slopes lighter and hazier, lower-left darker under the mist
-    c=mix(c,vec3(.40,.27,.28),smoothstep(.06,.16,dy)*.35);
+    c=mix(c,vec3(.36,.25,.27),smoothstep(.06,.16,dy)*.25);
     c=mix(c,c*.75,smoothstep(.06,.12,dy)*sunSide*.4);
     c+=vec3(.5,.15,.04)*exp(-dy*45.)*(.3+.7*smoothstep(-.3,.15,th))*(.5+.5*litF); // orange glow near the vent
     // ---- lava: bright painted strokes ----
@@ -290,8 +290,8 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float g2=mix(g,pk1,.55);
     lv=max(lv,field*smoothstep(wid*.8,wid*.3,abs(T-g2))*smoothstep(.13,.10,dy)*smoothstep(.35,.55,vn(vec2(dy*22.,k*5.+2.))));
     // hand-placed strands of the braided field (right) and the streams on the left, as painted strokes
-    float bf=max(max(river(x,dy,1.05,4.,31.,.0035,.125,sn),river(x,dy,1.4,3.,37.,.003,.12,sn)),
-                 max(river(x,dy,1.75,1.5,41.,.0032,.115,sn),river(x,dy,.75,5.5,43.,.0028,.11,sn)));
+    float bf=max(max(river(x,dy,1.05,4.,31.,.0045,.125,sn),river(x,dy,1.4,3.,37.,.004,.12,sn)),
+                 max(river(x,dy,1.75,1.5,41.,.0042,.115,sn),river(x,dy,.75,5.5,43.,.0035,.11,sn)));
     bf=max(bf,river(x,dy,2.1,.5,47.,.0025,.10,sn)*.9);
     float lf=max(max(river(x,dy,-1.05,-2.5,7.,.0026,.09,sn),river(x,dy,-.45,-1.5,11.,.0022,.075,sn)),
                  max(river(x,dy,-1.7,-3.,13.,.002,.08,sn)*.85,river(x,dy,.15,1.,17.,.0024,.07,sn)));
@@ -301,15 +301,16 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     vec3 lc=mix(vec3(.95,.30,.05),vec3(1.,.58,.14),clamp(heat*1.2+fl*.6+.2,0.,1.));
     lc=mix(lc,vec3(1.,.82,.42),smoothstep(.6,1.05,heat+fl*.3));
     lc*=.82+.36*fl;
-    c+=vec3(.30,.07,.02)*field*smoothstep(.14,.09,dy)*(.6+.4*fl)*.25;   // lava light washing the field's rock
-    c=mix(c,lc,clamp(lv,0.,1.));return vec4(lv,bf,litF,1.);
+    float fz=smoothstep(.75,1.35,(x-CRATER.x)/(dy+.01))*smoothstep(2.6,2.0,(x-CRATER.x)/(dy+.01))*smoothstep(.125,.10,dy+(sn-.5)*.02)*smoothstep(.0,.02,dy);
+    c=mix(c,vec3(.50,.17,.08)*(.85+.3*fl),fz*.6);                    // flat red-orange glow patch under the braids   // lava light washing the field's rock
+    c=mix(c,lc,clamp(lv,0.,1.));
     // vent glow, flickering
     vec2 vd=vec2((x-CRATER.x)*asp,(y-CRATER.y)*1.7);
     float fk=.78+.22*vn(vec2(t*6.,1.))+.12*sin(t*13.+vn(vec2(t*3.,4.))*6.);
     c+=vec3(1.,.52,.16)*exp(-length(vd)*40.)*fk*1.3;
     // mist puffs around the lower-left foot
     float pf=smoothstep(.565,.6,y)*smoothstep(.6,.45,x)*smoothstep(.55,.7,m1+m2*.3+(y-.59)*3.);
-    c=mix(c,mistC*(.85+.25*m2),pf*.6);
+    c=mix(c,mistC*(.85+.25*m2),pf*.45);
     float a=smoothstep(vtop-.0015,vtop+.003,y);
     o=vec4(c,a);
   }
@@ -324,7 +325,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   tA=useF?fh:tA;
   if(y>tA-.004){
     float a=smoothstep(tA-.002,tA+.004,y+(sn-.5)*.006);
-    o=over(o,vec4(rangeCol(x,y,tA,sn,useF?.45:.75,lit,useF?4.:31.),a));
+    o=over(o,vec4(rangeCol(x,y,tA,sn,mix(.75,.5,smoothstep(.5,.7,x)),lit,31.),a));
   }
   float mA=smoothstep(.01,.04,y-tA)*smoothstep(.56,.66,m1+m2*.3+(y-.705)*3.);
   o=over(o,vec4(mistC*(.8+.35*m2)*(.9+.3*smoothstep(.5,.8,m1)),mA*.6*(.6+.7*smoothstep(.45,.9,x))));
