@@ -3643,18 +3643,19 @@ function drawLake(key, a, par) { // the lake, alive: the rendered water drawn in
   ctx.save(); ctx.setTransform(z, 0, 0, z, cx * (1 - z), cy * (1 - z)); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = a * fin * clamp01(skyE * 1.15);
   if (lk > 0) ctx.drawImage(L.c, 0, 0, w, lk + 1, x0, y0, w, lk + 1); // everything above the water as it is
   const dpr = cv.height / H, stp = Math.max(2, Math.round(2 * dpr));
-  for (let y = lk; y < sh; y += stp) { const k = (y - lk) / (sh - lk), hh = Math.min(stp, sh - y), amp = (1.2 + 9 * k * k) * dpr; // the swell grows toward us
+  for (let y = lk; y < sh; y += stp) { const k = (y - lk) / (sh - lk), hh = Math.min(stp, sh - y), amp = (.5 + 3.2 * k * k) * dpr; // the swell grows toward us
     const dx = Math.sin(t * 1.1 - Math.log(k + .02) * 9) * amp + Math.sin(t * .63 + k * 23 + 1.3) * amp * .5; // slow waves rolling in toward the shore
     const ho = Math.min(hh + 1, sh - y); ctx.drawImage(L.c, 0, y, w, ho, x0 + dx, y0 + y, w, ho + .5); } // each strip overlaps the next a little: no seams
   ctx.restore(); ctx.globalAlpha = 1; }
 // 1.2 Cherry Blossom: the water gains depth, drifting light and sparkle on the sun's path; the dark reeds give way to a spring bank of grass and flowers
-function lakeLight(a) { const y0 = H * .8, g = clamp01(skyE * 1.15) * a; if (g < .01) return; ctx.save();
-  const d = ctx.createLinearGradient(0, y0, 0, H); d.addColorStop(0, 'rgba(40,70,140,0)'); d.addColorStop(1, 'rgba(22,40,96,.32)'); ctx.globalAlpha = g; ctx.fillStyle = d; ctx.fillRect(-60 - offX / scale, y0, W + 120 + 2 * offX / scale, H - y0); // deeper toward us
-  ctx.globalCompositeOperation = 'screen';
-  for (let i = 0; i < 7; i++) { const k = (i + .5) / 7, y = y0 + (H - y0) * k * k * .9 + 3, ph = t * (.25 + i * .03) + i * 1.9; // slow bands of light travelling across the surface
-    ctx.globalAlpha = g * (.05 + .05 * Math.sin(ph * 1.7)) ; ctx.fillStyle = '#dfe9ff'; ctx.beginPath(); for (let x = -40; x <= W + 40; x += 20) { const yy = y + Math.sin(x * .02 + ph) * (1 + k * 3); x < -39 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); } ctx.lineTo(W + 40, y + 1.2 + k * 2); ctx.lineTo(-40, y + 1.2 + k * 2); ctx.fill(); }
-  const sx = W * .27; for (let i = 0; i < 26; i++) { const r = (i * 0.618034) % 1, k = ((i * .37 + t * .05) % 1), y = y0 + 4 + (H - y0) * .85 * k * k, x = sx + (r - .5) * (30 + 160 * k) + Math.sin(t * .9 + i) * 6; // glints on the sun's path, wider toward us
-    const tw = Math.max(0, Math.sin(t * (2.2 + r * 2) + i * 2.3)); if (tw < .35) continue; ctx.globalAlpha = g * (tw - .35) * 1.3 * (1 - k * .5); ctx.fillStyle = '#fffaf0'; ctx.fillRect(x - (2 + k * 5), y - .6, 4 + k * 10, 1.2 + k); }
+function lakeLight(a) { const y0 = H * .8, g = clamp01(skyE * 1.15) * a; if (g < .01) return; const ex = offX / scale; ctx.save(); // 1.2: a calm, glassy lake after the reference: clear mirror, teal deepening toward us, long streaks of light, sparkles
+  const d = ctx.createLinearGradient(0, y0, 0, H); d.addColorStop(0, 'rgba(150,215,225,.05)'); d.addColorStop(.5, 'rgba(90,195,205,.28)'); d.addColorStop(1, 'rgba(55,165,185,.45)'); ctx.globalAlpha = g; ctx.fillStyle = d; ctx.fillRect(-60 - ex, y0, W + 120 + 2 * ex, H - y0);
+  ctx.globalCompositeOperation = 'screen'; const hl = ctx.createLinearGradient(0, y0 - 2, 0, y0 + 10); hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(.35, 'rgba(240,250,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(-60 - ex, y0 - 2, W + 120 + 2 * ex, 12); // the bright seam where the lake meets the shore
+  for (let i = 0; i < 38; i++) { const r = (i * .618034) % 1, k = ((i * .271 + .05) % 1), y = y0 + 6 + (H - y0 - 8) * k * k, len = 40 + 220 * r * (.4 + k), x = ((r * 997 + t * (4 + 6 * k)) % (W + 2 * ex + len)) - ex - len; // long thin streaks of light, gliding slowly
+    ctx.globalAlpha = g * (.1 + .16 * k) * (.6 + .4 * Math.sin(t * .7 + i)); const sg = ctx.createLinearGradient(x, 0, x + len, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(235,250,255,1)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = sg; ctx.fillRect(x, y, len, .8 + k * 1.2); }
+  const sx = W * .27; for (let i = 0; i < 34; i++) { const r = (i * .618034) % 1, k = ((i * .37 + t * .03) % 1), y = y0 + 5 + (H - y0) * .9 * k * k, x = i < 20 ? sx + (r - .5) * (40 + 180 * k) + Math.sin(t * .9 + i) * 5 : -ex + r * (W + 2 * ex); // sparkles: on the sun's path, and a few scattered
+    const tw = Math.max(0, Math.sin(t * (2.4 + r * 2.5) + i * 2.3)); if (tw < .5) continue; const sz = (1.5 + 3.5 * k) * (tw - .4) * 2; ctx.globalAlpha = g * (tw - .5) * 2 * (i < 20 ? 1 : .6);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x - sz, y - .35, sz * 2, .7); ctx.fillRect(x - .35, y - sz * .7, .7, sz * 1.4); ctx.drawImage(softBlob('255,255,255'), x - sz, y - sz, sz * 2, sz * 2); }
   ctx.restore(); ctx.globalAlpha = 1; }
 const SPRING_GRASS = (() => { let c = null; return () => { if (c) return c; c = []; for (let v = 0; v < 4; v++) { const s = 3, w = 150, h = 110, cv2 = document.createElement('canvas'); cv2.width = w * s; cv2.height = h * s; const x = cv2.getContext('2d'); x.scale(s, s);
     let seed = v * 97 + 13; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
