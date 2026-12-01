@@ -67,7 +67,14 @@ final class AppUITests: XCTestCase {
         let save = web.links.matching(NSPredicate(format: "label CONTAINS[c] 'Save Image'")).firstMatch
         (save.exists ? save : button(web, "Save Image")).tap()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for label in ["Allow", "Allow Access", "OK"] { let b = springboard.buttons[label]; if b.waitForExistence(timeout: 3) { b.tap(); break } }
+        // the add-to-Photos alert: shown by SpringBoard on older iOS, inside the app's own process on iOS 26.5; wait for either
+        let deadline = Date().addingTimeInterval(10)
+        search: while Date() < deadline {
+            for label in ["Allow", "Allow Access", "OK"] {
+                for b in [springboard.buttons[label], app.alerts.buttons[label], app.buttons[label]] where b.exists && b.isHittable { b.tap(); break search }
+            }
+            usleep(300_000)
+        }
         app.tap() // lets the interruption monitor answer an alert shown inside the app
         let saved = web.staticTexts["Saved to Photos ✓"].waitForExistence(timeout: 15)
         sleep(1); keep(app, "after Save Image")
