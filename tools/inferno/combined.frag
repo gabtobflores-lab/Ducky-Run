@@ -355,14 +355,14 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float fM=smoothstep(.05,.3,th)*smoothstep(1.3,.95,th)*smoothstep(.15,.10,dy+(sn-.5)*.035);  // the lava field
     float dB=min(fT,1.-fT);                                              // distance to the big gully (facet units)
     float lenB=mix(.05,.13,hs(vec2(k,4.)))*(1.+.3*right)+fM*.03;
-    float hasB=0.;
-    float wB=(.0012+.018*dy)/(.3*(dy+.015))*(1.+fM*.8);
+    float hasB=step(hs(vec2(k,5.)),mix(.15,.55,right));
+    float wB=(.0007+.010*dy)/(.3*(dy+.015))*(1.+fM*.8);
     float segB=1.;
     float lv=hasB*smoothstep(wB,wB*.7,dB+(vn(vec2(dy*60.,k))-.5)*.03)*smoothstep(lenB,lenB*.72,dy)*segB;
     float dF=min(ff,1.-ff);
     float lenF=mix(.025,.12,hs(vec2(kf,6.)))*(1.+.4*right)+fM*.04;
     float hasF=step(hs(vec2(kf,4.)),mix(.16,.5,right)+fM*.5);
-    float wF=(.04+.09*smoothstep(.0,.12,dy))*(1.+fM*.35);
+    float wF=(.04+.09*smoothstep(.0,.12,dy))*(1.+fM*.6);
     float segF=1.;
     lv=max(lv,hasF*smoothstep(wF,wF*.65,dF+(vn(vec2(dy*70.,kf))-.5)*.03)*smoothstep(lenF,lenF*.7,dy)*segF*smoothstep(.02,.045,dy));
     // where lava runs wide it carries a cracked crust: dark plates (facet interiors) drifting on glowing seams

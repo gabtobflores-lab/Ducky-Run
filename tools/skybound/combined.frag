@@ -615,11 +615,12 @@ vec4 cityL(vec2 uv,float asp,float t){
 // No normals, no volumetrics. Layers composited front-to-back with early exit.
 
 float cl2(float x){return x*x;}
+float ch(float c,float sd){float p=fract((c+sd*57.13)*.1031+.37);p*=p+33.33;p*=p+p;return fract(p);} // cheap hash (no sin) for the lobe loops
 // union of round lobes along X (P units), lobe radius ~r; returns height above the lobe baseline (uv units)
 float cLobes(float X,float r,float sd,float tt){
   float cw=r*1.25,x=X/cw,i=floor(x),h=0.;
   for(int k=-1;k<=1;k++){
-    float c=i+float(k),a=hs(vec2(c,sd)),b=hs(vec2(sd+5.3,c));
+    float c=i+float(k),a=ch(c,sd),b=ch(c+.5,sd+5.3);
     float cx=(c+.5+(a-.5)*.5)*cw;
     float rr=r*(.68+.52*b)*(1.+.07*sin(tt+a*6.283));          // lobes breathe slowly
     float u=(X-cx)/rr;
@@ -631,15 +632,15 @@ float cLobes(float X,float r,float sd,float tt){
 float cMass(float X,float s,float sq,float sd,float zt,float asp,float drift){
   float cw=s*1.7,x=X/cw,i=floor(x),h=0.;
   for(int k=-1;k<=1;k++){
-    float c=i+float(k),a=hs(vec2(c,sd+.7)),b=hs(vec2(sd+2.9,c)),d=hs(vec2(c+.3,sd+8.1));
+    float c=i+float(k),a=ch(c,sd+.7),b=ch(c+.5,sd+2.9),d=ch(c+.25,sd+8.1);
     float cx=(c+.5+(a-.5)*.4)*cw;
     float hw=s*(.72+.6*b);
-    float ht=hw*sq*mix(.1,1.15,pow(d,1.4))*mix(1.,.5,smoothstep(.5,.85,s/.33)); // heaped masses beside low ones and gaps; near ones kept low for play
+    float ht=hw*sq*mix(.1,1.9,pow(d,2.4))*mix(1.,.5,smoothstep(.5,.85,s/.33)); // heaped masses beside low ones and gaps; near ones kept low for play
     float ux=(cx-drift)/asp;                                   // where this mass sits on screen
-    float tw=zt*(exp(-cl2((ux-.03)/.09))+.9*exp(-cl2((ux-.98)/.08)));
-    ht=max(ht,hw*sq*2.6*tw);                                    // towering cumulus by the islands, never mid-lane
+    ht=min(ht,hw*sq*mix(1.9,.85,smoothstep(.2,.55,s/.33)));    // middle/near masses never get cliff-steep flanks
+    ht*=1.-.45*smoothstep(.3,.08,abs(ux-.5))*smoothstep(.15,.45,s/.33); // middle/near heaps stay lower in the play lane
     float u=(X-cx)/hw;
-    h=max(h,ht*pow(max(0.,1.-u*u),.55));
+    h=max(h,ht*pow(max(0.,1.-u*u),1.05));                      // rounded mound, no vertical cliff at its edges
   }
   return h;
 }
@@ -647,10 +648,10 @@ float cMass(float X,float s,float sq,float sd,float zt,float asp,float drift){
 // one depth layer: straight colour + coverage
 vec4 cLayer(vec2 P,vec2 uv,float t,float z,float id,float n,float asp){
   float s=mix(.016,.33,pow(z,1.45));                          // mass half-width (perspective: far small)
-  float sq=mix(.42,.95,z);                                    // far masses seen edge-on: flatter
+  float sq=mix(.52,.95,z);                                    // far masses seen edge-on: flatter
   float yb=CLOUDSEA+.01+(1.2-CLOUDSEA)*pow(z,1.6);            // where this layer's masses sit
   float zt=0.;
-  float maxH=s*sq*max(1.25,3.4*zt)+s*.7*sq;
+  float maxH=s*sq*2.6+s*.7*sq;
   if(uv.y<yb-maxH)return vec4(0.);
   float spd=.0025+.03*z*z;                                    // parallax drift
   float drift=t*spd+id*3.7;
@@ -665,8 +666,8 @@ vec4 cLayer(vec2 P,vec2 uv,float t,float z,float id,float n,float asp){
   float vg=.3+.7*smoothstep(0.,s*.3*sq,E);                    // valleys between masses stay low: shadow pockets show through
   float top0=E+(cLobes(X,r0,sd+1.,tt)+.7*cLobes(X,r0*.45,sd+61.,tt*1.3))*sq*vg,
         top0s=Es+(cLobes(X+dl,r0,sd+1.,tt)+.7*cLobes(X+dl,r0*.45,sd+61.,tt*1.3))*sq*vg;
-  float top1=E*.62+(cLobes(X+r1*.6,r1,sd+21.,tt*1.1)+.4*cLobes(X+r1*.6,r1*.4,sd+71.,tt))*sq-s*.06*sq,
-        top1s=Es*.62+(cLobes(X+dl+r1*.6,r1,sd+21.,tt*1.1)+.4*cLobes(X+dl+r1*.6,r1*.4,sd+71.,tt))*sq-s*.06*sq;
+  float top1=E*.62+cLobes(X+r1*.6,r1,sd+21.,tt*1.1)*sq-s*.06*sq,
+        top1s=Es*.62+cLobes(X+dl+r1*.6,r1,sd+21.,tt*1.1)*sq-s*.06*sq;
   float top2=E*.26+cLobes(X+r2*.3,r2,sd+41.,tt*.9)*sq-s*.17*sq, top2s=Es*.26+cLobes(X+dl+r2*.3,r2,sd+41.,tt*.9)*sq-s*.17*sq;
   float wob=(n-.5)*s*.02*z;                                   // painterly wobble on near edges
   float y=uv.y;
@@ -690,7 +691,7 @@ vec4 cLayer(vec2 P,vec2 uv,float t,float z,float id,float n,float asp){
   for(int k=0;k<3;k++){
     float fk=float(k);
     float r=rs[k]*sq,d=ds[k];
-    float band=r*(.3+.35*sx)*(1.-.25*fk);
+    float band=r*(.38+.4*sx)*(1.-.25*fk);
     float yter=yb-topss[k]+band+(n-.5)*r*.12;                // terminator: shifted silhouette, a band lower
     float lit=smoothstep(px*1.2+r*.02,-px*1.2-r*.02,y-yter);
     float lg=clamp(d/max(band+(yb-topss[k])-(y-d),1e-4),0.,1.); // 0 at the top edge .. 1 at the terminator
