@@ -14,7 +14,7 @@ vec3 skyL(vec2 uv,float asp,float t){
   float fl=vn(P*vec2(130.,240.)+wp*9.);                                // flecks / broken stroke edges
   float tex=(br-.5)*.2+(fl-.5)*.09;
   // ---------- base gradient ----------
-  vec3 c=mix(vec3(.23,.22,.27),vec3(.29,.27,.31),smoothstep(0.,.2,y));
+  vec3 c=mix(vec3(.25,.24,.29),vec3(.30,.28,.32),smoothstep(0.,.2,y));
   c=mix(c,mix(vec3(.36,.29,.31),vec3(.45,.34,.33),side),smoothstep(.16,.31,y));
   c=mix(c,mix(vec3(.62,.34,.24),vec3(.76,.44,.27),side),smoothstep(.29,.41,y));
   c=mix(c,mix(vec3(.80,.38,.15),vec3(.90,.47,.15),side),smoothstep(.39,.49,y));
@@ -28,10 +28,11 @@ vec3 skyL(vec2 uv,float asp,float t){
   c+=vec3(1.,.58,.2)*glow*(1.+tex);
   // ---------- high cloud masses (grey-violet with warm undersides, slow) ----------
   vec2 qa=vec2(P.x*2.0-t*.010,P.y*4.6+P.x*.5)+vec2(wp*1.3,wp*.5);
-  float da=fbm(qa)+tex*.7;
+  float da=fbm(qa)+tex*.55;
   float dab=fbm3(qa+vec2(0.,.2));                                      // density a little lower: bottom-edge light
   float ew=mix(.012,.07,smoothstep(.3,.7,wp));                         // crisp..soft paint edges
-  float ma=smoothstep(.455-ew*.3,.455+ew,da)*(1.-smoothstep(.36,.52,y));
+  float thA=.45-.04*(1.-smoothstep(0.,.3,y));
+  float ma=smoothstep(thA-ew*.3,thA+ew,da)*(1.-smoothstep(.36,.52,y));
   float la=clamp((da-dab)*8.+.25,0.,1.);
   la=smoothstep(.1,.45,la)*.55+smoothstep(.5,.85,la)*.45;
   float warmA=smoothstep(.06,.4,y)*(.45+.55*side);
@@ -52,6 +53,7 @@ vec3 skyL(vec2 uv,float asp,float t){
   lb=smoothstep(.15,.45,lb)*.5+smoothstep(.5,.8,lb)*.5;
   float hot=smoothstep(.33,.55,y)*(.35+.65*side);
   vec3 coreB=mix(vec3(.36,.25,.27),vec3(.50,.20,.16),hot);
+  coreB=mix(coreB,vec3(.62,.20,.20),smoothstep(.53,.6,y)*side);       // crimson banks under the sun
   vec3 litB=mix(vec3(.78,.46,.38),vec3(1.,.62,.26),hot);
   vec3 colB=mix(coreB,litB,lb);
   colB*=.86+br*.28;
