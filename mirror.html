@@ -2935,8 +2935,8 @@ vec3 bokeh(vec2 P,float sc,float sd,vec2 S,float dens){vec2 g=P/sc;vec3 c=vec3(0
   float h=hs(id+sd);if(h>dens)continue;vec2 o=(id+.5+(vec2(hs(id+sd+3.),hs(id+sd+7.))-.5)*.8)*sc;float r=sc*(.22+.3*hs(id+sd+11.));
   float k=disc(P-o,r,r*.3),near=exp(-length(o-S)*2.4);c+=mix(vec3(1.,.55,.18),vec3(1.,.9,.6),hs(id+sd+5.))*k*(.25+1.1*near)*(.5+.5*hs(id+sd+9.));}return c;}
 vec4 leafL(vec2 P,float sc,float sd,float soft,vec2 S){vec2 g=P/sc;vec2 id=floor(g),f=fract(g);vec4 o=vec4(0.); /* one layer of fallen leaves: each its own shape, colour and angle, lit on the side toward the sun */
-  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 cid=id+vec2(float(i),float(j));float h=hs(cid+sd);if(h>.85)continue;vec2 cen=vec2(float(i),float(j))+vec2(hs(cid+sd+1.),hs(cid+sd+2.));float an=hs(cid+sd+3.)*6.28;
-    vec2 q=f-cen;q=mat2(cos(an),-sin(an),sin(an),cos(an))*q;float sz=.45+.4*hs(cid+sd+4.);q/=sz;float sh=length(q*vec2(1.,2.1))-.42+.06*cos(atan(q.y,q.x)*5.)*(hs(cid+sd+6.)>.5?1.:0.);float a=smoothstep(soft,-soft,sh);if(a<=0.)continue;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 cid=id+vec2(float(i),float(j));float h=hs(cid+sd);if(h>.985)continue;vec2 cen=vec2(float(i),float(j))+vec2(hs(cid+sd+1.),hs(cid+sd+2.));float an=hs(cid+sd+3.)*6.28;
+    vec2 q=f-cen;q=mat2(cos(an),-sin(an),sin(an),cos(an))*q;float sz=.45+.4*hs(cid+sd+4.);q/=sz;float ang2=atan(q.y,q.x);float sh=hs(cid+sd+6.)>.45?length(q*vec2(1.,1.15))-.33-.13*pow(abs(cos(ang2*2.5)),5.):length(q*vec2(1.,2.1))-.42; /* maple leaves with five lobes, and long oak-like ones */float a=smoothstep(soft,-soft,sh);if(a<=0.)continue;
     vec3 col=mix(vec3(.85,.32,.06),vec3(.98,.68,.16),hs(cid+sd+5.));col=mix(col,vec3(.62,.12,.06),step(.78,hs(cid+sd+7.)));float vein=smoothstep(.03,.0,abs(q.y))*step(abs(q.x),.38);col*=1.-vein*.35;col*=.8+.4*clamp(q.x*1.2+.5,0.,1.);
     o=vec4(mix(o.rgb,col,a),max(o.a,a));}return o;}
 float trunk(vec2 P,float x0,float w,float lean){float x=x0+lean*(P.y-1.);return smoothstep(w*1.25,w*.35,abs(P.x-x));} /* soft-edged: out of focus */
@@ -2947,7 +2947,7 @@ vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);float d=length(P-S);
   c=mix(c,c*vec3(.45,.25,.15)+vec3(.08,.03,.01),far*.75*smoothstep(1.,.15,uv.y)); /* far trunks, softened by the haze */
   c+=bokeh(P,.07,1.,S,.5)*.42;c+=bokeh(P,.04,7.,S,.6)*.36;c+=bokeh(P+vec2(.3,.1),.12,13.,S,.25)*.26;c+=bokeh(P+.7,.022,19.,S,.65)*.42;c+=bokeh(P+1.3,.014,23.,S,.6)*.35; /* three depths of out-of-focus light */
   float ground=smoothstep(.7,.8,uv.y+.03*fbm(vec2(P.x*3.,1.)));vec3 leaves=mix(vec3(.3,.09,.03),vec3(.6,.24,.06),fbm(P*vec2(8.,14.)));vec2 GP=vec2(P.x,(P.y-.7)*1.6); /* the floor seen at a low angle: far leaves small and sharp, near ones large and out of focus */
-  for(int L=0;L<3;L++){float fl=float(L),sc=mix(.03,.085,fl/2.);vec4 lv=leafL(GP+vec2(fl*1.7,fl*.9),sc,fl*11.,mix(.04,.25,fl/2.)*smoothstep(.75,1.,P.y)+.03,vec2(0.));leaves=mix(leaves,lv.rgb,lv.a*(.9-fl*.1));}
+  for(int L=0;L<4;L++){float fl=float(L),sc=mix(.022,.085,fl/3.);vec4 lv=leafL(GP+vec2(fl*1.7,fl*.9),sc,fl*11.,mix(.04,.25,fl/2.)*smoothstep(.75,1.,P.y)+.03,vec2(0.));leaves=mix(leaves,lv.rgb,lv.a*(.9-fl*.1));}
   float lightF=exp(-length(vec2(P.x-S.x,(P.y-.86)*2.2))*1.6);leaves*=.35+1.1*lightF;leaves*=mix(1.,.4,smoothstep(.88,1.,uv.y)); /* lit where the sun falls, darker toward us */
   leaves+=vec3(1.,.7,.3)*lightF*.12;c=mix(c,leaves,ground);
   float near=max(trunk(P,.06*asp,.05,.04),trunk(P,.93*asp,.065,-.03));near=max(near,trunk(P,.78*asp,.022,.02)*smoothstep(.1,.5,uv.y));
@@ -3760,7 +3760,7 @@ const EVPAINT = {
 };
 const LEAVES = Array.from({ length: 40 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: .5 + Math.random() * .9, r: Math.random() * 7, sp: .4 + Math.random() * .6, c: ['#d9822f', '#c4512c', '#e8b03a', '#a83a2a', '#f0c24a'][i % 5] }));
 const EMBERS = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), s: .4 + Math.random(), ph: Math.random() * 7 }));
-function leafPath(c) { c.beginPath(); c.moveTo(0, -11); c.bezierCurveTo(8, -7, 8, 4, 0, 10); c.bezierCurveTo(-8, 4, -8, -7, 0, -11); c.moveTo(0, 10); c.lineTo(.6, 13); c.lineTo(-.6, 13); } // a falling leaf with its stem
+function leafPath(c) { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = -Math.PI / 2 + i / 60 * Math.PI * 2, lobe = Math.pow(Math.abs(Math.cos(a * 2.5 + Math.PI * 1.25)), 6) + .35 * Math.pow(Math.abs(Math.cos(a * 7.5)), 10), r = 6.5 + 5 * lobe - (Math.abs(Math.sin(a)) > .95 && Math.sin(a) > 0 ? 3 : 0); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.moveTo(0, 6); c.lineTo(.5, 13); c.lineTo(-.5, 13); } // a maple leaf: five pointed lobes and its stem
 function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.globalAlpha = a; const SB = SCENES[k] && SCENES[k][0].top === 0 ? SCENE.get(k + '0') : null;
   if (SB) { const fin = Math.min(1, (performance.now() - SB.t0) / 600); if (fin < 1) ctx.drawImage(B.c, -ex, 0, B.w, H); ctx.globalAlpha = a * fin; ctx.drawImage(SB.c, -offX / scale, -offY / scale, SB.c.width / scale, SB.c.height / scale); ctx.globalAlpha = a; } // the shader-painted scene, faded in once rendered
   else ctx.drawImage(B.c, -ex, 0, B.w, H);
@@ -3772,11 +3772,15 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
       ctx.globalAlpha = a * (big ? .3 : .95); const lg = ctx.createLinearGradient(0, -11, 0, 11); lg.addColorStop(0, big ? '#b4501c' : L.c); lg.addColorStop(1, big ? '#5a1e0a' : '#7a2a10'); ctx.fillStyle = lg; leafPath(ctx); ctx.fill(); // backlit: dark body, glowing edge toward the sun
       if (!big) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * (.25 + .6 * toward); ctx.strokeStyle = '#ffcf7a'; ctx.lineWidth = 1.4; leafPath(ctx); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(255,230,180,.35)'; ctx.fillRect(-.4, -9, .8, 18); }
       ctx.restore(); });
-    [[.25, .3, 0], [.75, .55, 2.7]].forEach(([fx, fy, ph]) => { const x = -ex + ((fx + t * .01 + .05 * Math.sin(t * .3 + ph)) % 1.2 - .1) * (W + 2 * ex), y = H * fy + Math.sin(t * .7 + ph) * 40 + Math.sin(t * 2.1 + ph) * 8, flap = Math.abs(Math.sin(t * 9 + ph));
-      ctx.save(); ctx.translate(x, y); ctx.rotate(.3 * Math.sin(t * .5 + ph)); ctx.scale(1.5, 1.5); ctx.globalAlpha = a; for (const sd of [-1, 1]) { ctx.save(); ctx.scale(sd * (.25 + .75 * flap), 1); // a butterfly: orange wings veined in black, opening and closing
-        const wg = ctx.createLinearGradient(0, 0, 18, 0); wg.addColorStop(0, '#5a2408'); wg.addColorStop(.4, '#ff8a1e'); wg.addColorStop(1, '#ffb347'); ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(0, -1); ctx.bezierCurveTo(8, -18, 22, -14, 18, -2); ctx.bezierCurveTo(16, 4, 6, 2, 0, 1); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(0, 1); ctx.bezierCurveTo(10, 4, 14, 14, 6, 14); ctx.bezierCurveTo(2, 12, 0, 6, 0, 2); ctx.fill(); ctx.strokeStyle = 'rgba(30,10,5,.9)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore(); }
-      ctx.fillStyle = '#1a0a05'; ctx.fillRect(-1, -6, 2, 14); ctx.restore(); }); }
+    [[.25, .3, 0], [.75, .55, 2.7]].forEach(([fx, fy, ph]) => { const x = -ex + ((fx + t * .01 + .05 * Math.sin(t * .3 + ph)) % 1.2 - .1) * (W + 2 * ex), y = H * fy + Math.sin(t * .7 + ph) * 40 + Math.sin(t * 2.1 + ph) * 8, fl = Math.sin(t * 11 + ph), open = .15 + .85 * (.5 + .5 * fl);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(.25 * Math.sin(t * .5 + ph) - .3); ctx.scale(1.7, 1.7); ctx.globalAlpha = a;
+      ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * .35; ctx.drawImage(softBlob('255,170,70'), -26, -22, 52, 44); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; // backlit by the sun
+      for (const sd of [-1, 1]) { ctx.save(); ctx.scale(sd * open, 1); // a monarch: forewing and hindwing, orange veined in black, white spots on the dark border, opening and closing
+        const fw = new Path2D('M0,-1 C4,-10 14,-17 21,-15 C24,-13 22,-6 17,-2 C11,1 5,1 0,1 Z'), hw = new Path2D('M0,1 C6,1 13,4 14,10 C14,15 8,17 4,14 C1,11 0,6 0,2 Z');
+        const g1 = ctx.createLinearGradient(0, 0, 22, -10); g1.addColorStop(0, '#7a2e06'); g1.addColorStop(.35, '#f07a12'); g1.addColorStop(1, '#ffb347'); ctx.fillStyle = g1; ctx.fill(fw); ctx.fill(hw);
+        ctx.strokeStyle = '#1b0b05'; ctx.lineWidth = 1.6; ctx.stroke(fw); ctx.stroke(hw); ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(1, -1); ctx.lineTo(18, -12); ctx.moveTo(2, 0); ctx.lineTo(19, -5); ctx.moveTo(6, -3); ctx.lineTo(13, -14); ctx.moveTo(1, 2); ctx.lineTo(11, 12); ctx.moveTo(2, 2); ctx.lineTo(13, 6); ctx.stroke();
+        ctx.fillStyle = '#fff6e8'; for (const [px, py] of [[19, -13], [21, -10], [16, -15], [12, 13], [9, 15]]) { ctx.beginPath(); ctx.arc(px, py, .8, 0, 7); ctx.fill(); } ctx.restore(); }
+      ctx.fillStyle = '#1a0a05'; ctx.beginPath(); ctx.ellipse(0, 2, 1.4, 7, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#1a0a05'; ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(-.5, -5); ctx.quadraticCurveTo(-3, -11, -5, -13); ctx.moveTo(.5, -5); ctx.quadraticCurveTo(3, -11, 5, -13); ctx.stroke(); ctx.restore(); }); }
   if (k === 'prism') { // glossy ribbons of colour that twist as they flow, showing their darker underside where they fold, like Apple's iPad wallpapers
     const cols = [[[255, 64, 129], [255, 160, 100]], [[255, 176, 46], [255, 232, 130]], [[38, 206, 176], [130, 242, 222]], [[66, 118, 255], [150, 196, 255]], [[168, 78, 255], [232, 156, 255]]];
     ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < 4; i++) { const ph = t * .05 + i * 1.7, c = cols[(i + 2) % 5][0]; ctx.globalAlpha = a * .35; // out-of-focus ribbons far behind
