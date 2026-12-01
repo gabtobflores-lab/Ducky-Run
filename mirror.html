@@ -3655,6 +3655,12 @@ function drawLake(key, a, par) { // the lake, alive: the rendered water drawn in
 function lakeLight(a) { const y0 = H * .8, g = clamp01(skyE * 1.15) * a; if (g < .01) return; const ex = offX / scale; ctx.save(); // 1.2: a calm, glassy lake after the reference: clear mirror, teal deepening toward us, long streaks of light, sparkles
   const d = ctx.createLinearGradient(0, y0, 0, H); d.addColorStop(0, 'rgba(150,215,225,.05)'); d.addColorStop(.5, 'rgba(90,195,205,.28)'); d.addColorStop(1, 'rgba(55,165,185,.45)'); ctx.globalAlpha = g; ctx.fillStyle = d; ctx.fillRect(-60 - ex, y0, W + 120 + 2 * ex, H - y0);
   ctx.globalCompositeOperation = 'screen'; const hl = ctx.createLinearGradient(0, y0 - 2, 0, y0 + 10); hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(.35, 'rgba(240,250,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(-60 - ex, y0 - 2, W + 120 + 2 * ex, 12); // the bright seam where the lake meets the shore
+  for (let i = 0; i < 130; i++) { const r = (i * .618034) % 1, r2 = (i * .41421) % 1, k = Math.pow((i + .5) / 130, 1.6), y = y0 + 4 + (H - y0 - 6) * k; // anime water: short tapered slivers of light and shadow, crowded toward the far shore
+    const len = (14 + 70 * r2) * (.35 + 1.2 * k), th = .7 + 2.2 * k, x = ((r * (W + 2 * ex + 200) + t * (2 + 5 * k) * (r2 > .5 ? 1 : -1)) % (W + 2 * ex + 200) + (W + 2 * ex + 200)) % (W + 2 * ex + 200) - ex - 100;
+    const life = .5 + .5 * Math.sin(t * (.5 + r2 * .7) + i * 2.1); if (life < .15) continue; const dark = i % 4 === 0;
+    ctx.globalCompositeOperation = dark ? 'multiply' : 'screen'; ctx.globalAlpha = g * (dark ? .4 : .75) * life * (.55 + .45 * k);
+    ctx.drawImage(softBlob(dark ? '40,90,140' : '235,248,255'), x - len / 2, y - th, len, th * 2); }
+  ctx.globalCompositeOperation = 'screen';
   const sx = W * .27; for (let i = 0; i < 34; i++) { const r = (i * .618034) % 1, k = ((i * .37 + t * .03) % 1), y = y0 + 5 + (H - y0) * .9 * k * k, x = i < 20 ? sx + (r - .5) * (40 + 180 * k) + Math.sin(t * .9 + i) * 5 : -ex + r * (W + 2 * ex); // sparkles: on the sun's path, and a few scattered
     const tw = Math.max(0, Math.sin(t * (2.4 + r * 2.5) + i * 2.3)); if (tw < .5) continue; const sz = (1.5 + 3.5 * k) * (tw - .4) * 2; ctx.globalAlpha = g * (tw - .5) * 2 * (i < 20 ? 1 : .6);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(x - sz, y - .35, sz * 2, .7); ctx.fillRect(x - .35, y - sz * .7, .7, sz * 1.4); ctx.drawImage(softBlob('255,255,255'), x - sz, y - sz, sz * 2, sz * 2); }
