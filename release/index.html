@@ -3741,12 +3741,12 @@ const EVPAINT = {
     const lg = (y0, y1, st) => { const g = x.createLinearGradient(0, y0, 0, y1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
     x.fillStyle = lg(0, H * .62, [[0, '#4f86c9'], [.45, '#9cbbe0'], [.78, '#f3d6a6'], [1, '#ffd38a']]); x.fillRect(-ex, 0, w, H);
     for (const [r, a] of [[W * 1.1, .35], [W * .45, .45], [W * .14, .8]]) { const g = x.createRadialGradient(sun[0], sun[1], 0, sun[0], sun[1], r); g.addColorStop(0, `rgba(255,246,214,${a})`); g.addColorStop(1, 'rgba(255,230,170,0)'); x.fillStyle = g; x.fillRect(-ex, 0, w, H); }
-    const cloud = (cx, cy, sc, n) => { const lobes = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) - .5; lobes.push([cx + u * 220 * sc + (R() - .5) * 30 * sc, cy - (1 - Math.abs(u) * 1.6) * 60 * sc * (.6 + .5 * R()), (34 + 34 * R()) * sc * (1 - Math.abs(u) * .7)]); }
-      const shape = () => { x.beginPath(); lobes.forEach(([lx, ly, lr]) => { x.moveTo(lx + lr, ly); x.arc(lx, ly, lr, 0, 7); }); x.moveTo(cx - 150 * sc, cy + 18 * sc); x.ellipse(cx, cy + 6 * sc, 150 * sc, 16 * sc, 0, 0, 7); };
-      x.save(); shape(); x.fillStyle = '#c7a3b8'; x.fill(); x.clip(); // anime cloud: a lavender-rose shadow body
-      x.fillStyle = '#ffe9c4'; lobes.forEach(([lx, ly, lr]) => { x.beginPath(); x.arc(lx + lr * .18, ly - lr * .2, lr * .92, 0, 7); x.fill(); }); // the sunlit tops, gold-cream
-      x.fillStyle = '#fff8e6'; lobes.forEach(([lx, ly, lr]) => { x.beginPath(); x.arc(lx + lr * .32, ly - lr * .38, lr * .55, 0, 7); x.fill(); }); // the brightest edges
-      x.fillStyle = 'rgba(150,110,150,.3)'; x.beginPath(); x.ellipse(cx, cy + 16 * sc, 150 * sc, 12 * sc, 0, 0, 7); x.fill(); x.restore(); };
+    const rg = (cx, cy, r, st) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+    const cloud = (cx, cy, sc, n) => { const L2 = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) - .5, up = 1 - Math.abs(u) * 1.7; L2.push([cx + u * 230 * sc + (R() - .5) * 26 * sc, cy - Math.max(.1, up) * 70 * sc * (.6 + .5 * R()), (30 + 34 * R()) * sc * (.5 + .6 * Math.max(.2, up))]); }
+      x.save(); x.beginPath(); L2.forEach(([lx, ly, lr]) => { x.moveTo(lx + lr, ly); x.arc(lx, ly, lr, 0, 7); }); x.moveTo(cx + 140 * sc, cy); x.ellipse(cx, cy, 140 * sc, 22 * sc, 0, 0, 7);
+      x.fillStyle = '#e6b9a8'; x.fill(); x.clip(); // body, then a soft violet shadow clipped inside, then each lobe lit gold toward the sun
+      x.fillStyle = rg(cx, cy + 46 * sc, 190 * sc, [[0, 'rgba(150,100,140,.55)'], [1, 'rgba(150,100,140,0)']]); x.fillRect(cx - 260 * sc, cy - 160 * sc, 520 * sc, 260 * sc);
+      L2.forEach(([lx, ly, lr]) => { x.fillStyle = rg(lx + lr * .3, ly - lr * .35, lr * 1.1, [[0, 'rgba(255,248,226,1)'], [.55, 'rgba(255,226,170,.55)'], [1, 'rgba(255,226,170,0)']]); x.fillRect(lx - lr * 1.5, ly - lr * 1.5, lr * 3, lr * 3); }); x.restore(); };
     cloud(W * .18, H * .2, 1.1, 7); cloud(W * .36, H * .33, .8, 6); cloud(-ex + 30, H * .38, .7, 5); cloud(W * .85, H * .42, .45, 5); cloud(W * .55, H * .12, .5, 5);
     const ridge = (base, amp, f, ph, col, hi) => { x.fillStyle = col; x.beginPath(); x.moveTo(-ex - 5, H); for (let px = -ex - 5; px <= W + ex + 5; px += 6) x.lineTo(px, base - amp * (.55 + .45 * Math.sin(px * f + ph)) - amp * .25 * Math.sin(px * f * 2.7 + ph * 3)); x.lineTo(W + ex + 5, H); x.fill();
       if (hi) { x.save(); x.clip(); x.fillStyle = hi; for (let px = -ex; px < W + ex; px += 46) { const ty = base - amp * (.55 + .45 * Math.sin(px * f + ph)); x.beginPath(); x.moveTo(px, ty); x.lineTo(px + 26, ty + amp * .9); x.lineTo(px - 8, ty + amp * .9); x.fill(); } x.restore(); } };
