@@ -30,7 +30,7 @@ vec4 nCanopy(vec2 m,vec2 L,float side,float tier,float px){
   for(int k=0;k<18;k++){
     float fk=float(k);if(fk>=N)break;
     float h=hs(vec2(fk*1.37,side*3.1+tier*11.));float h2=hs(vec2(fk+.3,side+tier));
-    float s=(fk+.5)/N+(h-.5)*.7/N;
+    float s=.10+.90*((fk+.5)/N+(h-.5)*.7/N);
     vec2 c=vec2(R.x*pow(s,pw),R.y*pow(1.-s,1.6)-.05);
     vec2 tg=normalize(vec2(R.x*pw*pow(max(s,.02),pw-1.),-R.y*1.6*pow(1.-s,.6)));
     c+=vec2(-tg.y,tg.x)*(h2-.5)*.09;                         // scatter across the band, not a single row
@@ -42,7 +42,9 @@ vec4 nCanopy(vec2 m,vec2 L,float side,float tier,float px){
     float a=1.-smoothstep(1.-px/r,1.+px/r,dd);
     if(a<=0.)continue;
     float hv=hs(vec2(fk,3.3+side*5.+tier));
-    float lit=smoothstep(1.18,1.24,length(d+L*.62)+e*.2+lp*.1);  // sun-side crescent (flat band)
+    vec2 Lk=nRot((hv-.5)*1.6)*normalize(L+vec2(0.,-.6*hv));
+    float off=mix(.45,.8,h2);
+    float lit=smoothstep(off+.56,off+.62,length(d+Lk*off)+e*.2+lp*.1)*step(.18,hv);  // sun-side crescent (flat band)
     float top=smoothstep(1.02,.96,length(d+vec2(-L.x*.2,.55))+e*.2)*(1.-lit); // cool sky-lit cap
     vec3 sh,md,cp;
     if(back>.5){
@@ -86,10 +88,11 @@ vec4 nTrunk(vec2 m,float side,float y,float px){
   vec3 col=mix(vec3(.10,.06,.08),vec3(.17,.09,.08),bk);
   // warm half-tone band, then thin hot rim on the sun side, broken by bark
   float sunH=1.-smoothstep(.1,.45,abs(y-.5));
-  float band=smoothstep(.70,.74,u+(bark-.5)*.12);
-  col=mix(col,vec3(.40,.17,.09),band*(.5+.5*sunH));
-  float rimW=1.-(.16+.12*sunH)/(hw*40.);
-  float rim=smoothstep(rimW-.02,rimW,u+(bark-.5)*.08);
+  float b2=vn(vec2(m.x*60.+side*4.,y*22.));
+  float band=smoothstep(.62,.66,u+(b2-.5)*.35);
+  col=mix(col,mix(vec3(.24,.11,.08),vec3(.38,.16,.09),bk),band*(.5+.5*sunH));
+  float rimW=1.-(.0022+.0022*sunH)/(2.*hw);
+  float rim=smoothstep(rimW-.03,rimW,u+(bark-.5)*.06)*step(.35,b2);
   col=mix(col,mix(vec3(.95,.52,.22),vec3(1.,.80,.45),sunH),rim*(.55+.45*sunH));
   // ground-bounce at the base
   col=mix(col,col*1.4+vec3(.10,.04,.0),smoothstep(.84,.95,y)*.6);
