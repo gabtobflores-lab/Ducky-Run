@@ -143,22 +143,22 @@ vec4 plumeL(vec2 uv,float asp,float t){
   al*=smoothstep(-.03,.02,h);
   float depth=clamp((D-.42)/1.2,0.,1.);                                // 0 at rims, 1 deep inside
   float under=smoothstep(-.08,.14,n-nb);                               // lower-facing surfaces
-  float up=smoothstep(.12,.32,hc);                                      // 0 fire-lit lower half .. 1 ash column
+  float up=smoothstep(.16,.38,hc);                                      // 0 fire-lit lower half .. 1 ash column
   // fire exposure: strongest low and toward the left/centre of the column, the far right flank sits in shadow
-  float side=smoothstep(.75,.05,dx)*.82+.18;
+  float side=smoothstep(.2,-.02,dxr-.04*hc/.2)*.82+.18;
   float fire=exp(-hc*3.2)*side;
   // palette (a touch darker than the painting)
   vec3 ashD=vec3(.17,.13,.14),ash=vec3(.36,.28,.29),ashLt=vec3(.50,.41,.41);
-  vec3 blood=vec3(.38,.10,.06),ember=vec3(.76,.20,.06),orng=vec3(.97,.40,.10),gold=vec3(1.,.74,.30);
+  vec3 blood=vec3(.38,.10,.06),ember=vec3(.76,.20,.06),orng=vec3(.97,.40,.10),gold=vec3(1.,.66,.20);
   // ash body: mauve-brown, darker in the thick interior, lighter on top faces
   vec3 c=mix(ash,ashD,depth*.6);
   c=mix(c,ashLt,(1.-under)*(1.-depth*.7)*.5);
   // fire-lit lower column: red-orange body, orange undersides, dark red crevices
   float lowF=clamp(fire*1.35,0.,1.);
-  vec3 lowC=mix(blood,mix(ember,orng,under*under),smoothstep(.2,.8,under*(1.-depth*.6)+fire*.3));
+  vec3 lowC=mix(blood,mix(ember,orng,under*(.6+.4*fire)),smoothstep(.15,.75,under*(1.-depth*.5)+fire*.45));
   c=mix(c,lowC,lowF*(1.-up*.6));
   // orange-red rims and lit undersides all the way up
-  float rim=smoothstep(.35,.9,(1.-depth)*under)*(.55+.45*side);
+  float rim=smoothstep(.25,.75,(1.-depth)*under)*(.55+.45*side);
   c=mix(c,mix(ember,orng,1.-up*.6),rim*mix(.95,.75,up));
   // overlapping billow contours inside the mass: a painted edge with a dark seam + lit lip (knife-cut layering)
   float e=fract(n*3.4+(flake-.5)*.22);
@@ -170,17 +170,18 @@ vec4 plumeL(vec2 uv,float asp,float t){
   c*=.86+.26*flake+.6*(f1-vn(vec2(P.x*26.,P.y*48.)+vec2(.15,.2)))*.5;
   c*=.85+.3*vn(vec2(P.x*6.,P.y*6.-t*.9))*lowF+.15*(1.-lowF);            // fire light flickers on the low billows
   // incandescent heart of the column just above the vent (broad, not a pillar)
-  float hot=exp(-hc*9.)*smoothstep(-.3,.9,col)*(.45+.8*n);
+  float hot=exp(-hc*6.5)*smoothstep(-.3,.9,col)*(.35+.9*n)*side;
   c=mix(c,mix(orng,gold,clamp(hot-.5,0.,1.)),clamp(hot*1.15,0.,1.));
   // licking flames: a broad tongue-y fan, yellow only in its hottest cores
   float fw=.06+.8*hc;
   float fx=(uv.x-CRATER.x-.03*smoothstep(0.,.1,hc))/fw;
   float fn=fbm(vec2(fx*2.2,hc*30.-t*3.6));                             // flame tongues racing up
-  float fm=1.05-abs(fx)*1.05-hc*10.+(fn-.5)*2.2;
+  float fm=1.05-abs(fx)*1.05-hc*11.+(fn-.5)*1.9;
   fm=smoothstep(0.,.5,fm)*smoothstep(-.02,.01,h);
-  float flick=.9+.1*sin(t*17.+hc*40.)*sin(t*6.3);
   float tongue=smoothstep(.35,.75,fn+.25*(1.-hc*8.));                  // streaky tongues inside the fan
-vec3 flame=mix(ember,mix(orng,gold,smoothstep(.7,1.,fm)*tongue),smoothstep(0.,.6,fm)*(.55+.45*tongue))*flick*(.85+.25*f1);
+  fm*=.55+.45*tongue;
+  float flick=.9+.1*sin(t*17.+hc*40.)*sin(t*6.3);
+  vec3 flame=mix(ember,mix(orng,mix(gold,vec3(1.,.86,.5),smoothstep(.85,1.,fm)),smoothstep(.45,.9,fm)*tongue),smoothstep(0.,.6,fm)*(.55+.45*tongue))*flick*(.92+.16*f1);
   c=mix(c,flame,fm*.85);
   al=max(al,fm);
   c=pow(c,vec3(1.05))*.95;                                              // a touch darker / moodier
