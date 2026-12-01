@@ -9,86 +9,79 @@ const vec2 SUN=vec2(.62,.42);   // uv of the low warm sun, glowing through the t
 const float HORIZON=.58;        // uv.y where the far valley meets the hills
 
 // ---- SKY: late-afternoon anime sky. Luminous gradient, low gold sun with bloom + soft rays,
-// painted cumulus (flat lobes with painted terminators / lit rims; no 3D), cirrus wisps & flecks.
+// painted cumulus built from flat overlapping lobes (painted terminators, lit rims; no 3D shading),
+// cirrus wisps & horizontal flecks. ~1 fbm + 1 fbm3 per pixel.
 vec3 skyGrad(vec2 uv,vec2 P,vec2 S){
   float y=uv.y;
-  vec3 top=vec3(.16,.38,.74), mid=vec3(.38,.62,.90), low=vec3(.80,.82,.86), warm=vec3(1.,.83,.60);
-  vec3 c=mix(top,mid,smoothstep(.0,.36,y));
-  c=mix(c,low,smoothstep(.26,.62,y));
-  float d=length((P-S)*vec2(1.,1.25));
-  c=mix(c,warm,exp(-d*3.4)*.9*smoothstep(.0,.45,y));        // warm air around the sun
-  c=mix(c,vec3(.93,.74,.70),smoothstep(.42,.75,y)*.35*(1.-exp(-d*2.5))); // rose haze away from sun
+  vec3 top=vec3(.13,.33,.70), mid=vec3(.33,.58,.88), low=vec3(.70,.78,.88);
+  vec3 c=mix(top,mid,smoothstep(.0,.34,y));
+  c=mix(c,low,smoothstep(.22,.56,y));
+  float d=length((P-S)*vec2(.8,1.2));
+  c=mix(c,vec3(.98,.86,.68),exp(-d*5.)*.85*smoothstep(.05,.40,y)); // warm air around the low sun
+  c=mix(c,vec3(.95,.80,.72),smoothstep(.40,.70,y)*.45);           // peach haze toward the horizon
   return c;
 }
-// one cloud lobe painted flat: soft-crisp silhouette, light/shadow split along a painted terminator, lit rim
-vec4 lobe(vec2 p,vec2 c,float r,float edge,vec2 L,float sunW,float base){
-  vec2 q=(p-c)/r;float d=length(q)-1.+edge;
-  float a=1.-smoothstep(-.035,.02,d);
+// one cumulus lobe painted flat: soft-crisp billowed silhouette, light/shadow split along a painted
+// terminator blended with the cloud's vertical value plan, glowing lining on the sun side.
+vec4 lobe(vec2 q,vec2 c,float r,float e,vec2 L,float sunW,float vy,vec3 skyc){
+  vec2 v=q-c;float d=length(v)-r+e*(.6+r);
+  float a=1.-smoothstep(-.025,.006,d);
   if(a<=0.)return vec4(0.);
-  float k=dot(q,L)+.28-.35*base;                                     // painted terminator line
-  float lit=smoothstep(-.10,.18,k);
-  vec3 shL=vec3(.62,.60,.80),shW=vec3(.86,.68,.70);                 // lavender -> rose shadow
-  vec3 sh=mix(shL,shW,sunW*.6+.25*(1.-base));
-  vec3 li=mix(vec3(1.,.97,.92),vec3(1.,.88,.66),sunW);               // cream -> gold light
-  vec3 col=mix(sh,li,lit*(1.-.55*base));
-  float rim=smoothstep(-.16,-.01,d)*smoothstep(.2,.7,dot(q,L));      // glowing silver/gold lining
-  col+=rim*mix(vec3(.10,.09,.07),vec3(.22,.14,.04),sunW)*(.6+sunW);
+  vec2 n=v/r;
+  float k=dot(n,L)+.35-.9*vy;
+  float lit=smoothstep(-.05,.22,k);
+  vec3 sh=mix(vec3(.60,.60,.82),vec3(.84,.68,.74),sunW*.7);       // lavender -> rose shadow
+  sh=mix(sh,skyc,.22+.25*vy);                                       // shadow takes sky colour
+  vec3 li=mix(vec3(1.,.97,.93),vec3(1.,.90,.72),sunW);              // cream -> gold
+  vec3 col=mix(sh,li,lit);
+  float rim=smoothstep(-.06,-.004,d)*smoothstep(.0,.6,dot(n,L));
+  col=mix(col,mix(vec3(1.,.99,.96),vec3(1.,.93,.75),sunW),rim*.8);
   return vec4(col,a);
 }
-vec4 cumulus(vec2 p,vec2 o,float s,float sd,vec2 S,float e){
-  vec2 q=(p-o)/s;                                  // cloud space, ~[-1,1] wide, base at y=0 (y down)
-  if(abs(q.x)>1.35||q.y<-1.25||q.y>.35)return vec4(0.);
-  vec2 L=normalize(vec2(S.x-o.x,(S.y-o.y)*.5-.9*s));    // sun mostly from above-side
-  float sunW=exp(-length(S-o)*2.2);
+vec4 cumulus(vec2 p,vec2 o,float s,float sd,vec2 S,float e,vec3 skyc,float W,float H){
+  vec2 q=(p-o)/s;                                  // cloud space; base at y=0, towers upward (y<0)
+  if(abs(q.x)>W+.6||q.y<-H-.7||q.y>.3)return vec4(0.);
+  vec2 L=normalize(vec2((S.x-o.x)*1.5,-1.));
+  float sunW=exp(-length(S-o)*2.5);
   vec4 acc=vec4(0.);
-  // back tier: tall towers
-  for(int i=0;i<5;i++){float fi=float(i);
-    float x=(fi-2.)*.36+(hs(vec2(sd,fi))-.5)*.16;
-    float h=(1.-x*x*.85)*(.42+.35*hs(vec2(fi,sd+3.)));
-    float r=.30+.18*hs(vec2(sd+fi,7.))*(1.-abs(x));
-    acc=over(acc,lobe(q,vec2(x,-h-.1),r,e,L,sunW,.15));}
-  // middle tier
-  for(int i=0;i<4;i++){float fi=float(i);
-    float x=(fi-1.5)*.45+(hs(vec2(sd+9.,fi))-.5)*.14;
-    float r=.24+.08*hs(vec2(fi,sd+11.));
-    acc=over(acc,lobe(q,vec2(x,-.16-.12*hs(vec2(sd,fi+5.))),r,e,L,sunW,.45));}
-  // flat shadowed base row
-  for(int i=0;i<5;i++){float fi=float(i);
-    float x=(fi-2.)*.38+(hs(vec2(sd+4.,fi))-.5)*.1;
-    float r=.15+.05*hs(vec2(fi,sd+2.));
-    acc=over(acc,lobe(q,vec2(x*.9,-.02),r,e,L,sunW,.85));}
-  acc.a*=1.-smoothstep(.0,.08,q.y);                // flattened base
+  for(int i=0;i<18;i++){float fi=float(i);
+    float tier=fi/17.;                              // back/top -> front/bottom
+    float x=(hs(vec2(sd,fi))*2.-1.)*W*(.55+.45*tier);
+    float prof=max(1.-(x*x)/(W*W),0.);
+    float yy=-H*prof*(1.-tier)*(.75+.25*hs(vec2(fi,sd+3.)))-.08;
+    float r=(.17+.17*hs(vec2(sd+fi,7.)))*(.7+.6*prof)*(1.-.35*tier);
+    float vy=tier*.8+.2*smoothstep(-.4,0.,yy);
+    acc=over(acc,lobe(q,vec2(x,yy),r,e,L,sunW,vy,skyc));}
+  acc.a*=1.-smoothstep(-.02,.10,q.y+e*.8);         // soft flat base
   return acc;
 }
 vec4 skyL(vec2 uv,float asp,float t){
   vec2 P=vec2(uv.x*asp,uv.y),S=vec2(SUN.x*asp,SUN.y);
   vec3 c=skyGrad(uv,P,S);
-  // high cirrus streaks, drawn as soft brushed horizontals
-  float ci=fbm(vec2(P.x*2.2+t*.006,P.y*16.)+vec2(0.,P.x*3.));
-  float cm=smoothstep(.55,.78,ci)*smoothstep(.04,.12,uv.y)*(1.-smoothstep(.22,.40,uv.y));
-  c=mix(c,vec3(.93,.95,1.),cm*.45);
+  // high cirrus: brushed horizontal veils
+  float ci=fbm(vec2(P.x*2.4+t*.005,P.y*14.)+vec2(0.,P.x*2.5));
+  float cm=smoothstep(.56,.80,ci)*smoothstep(.03,.10,uv.y)*(1.-smoothstep(.20,.38,uv.y));
+  c=mix(c,vec3(.94,.95,1.),cm*.40);
   // small horizontal cloud flecks
-  vec2 g=vec2(P.x*9.+t*.012,P.y*34.);vec2 gi=floor(g),gf=fract(g)-.5;float hr=hs(gi);
-  float fl=step(.83,hr)*smoothstep(.5,.2,length((gf-vec2(hs(gi+3.)-.5,0.)*.5)*vec2(1.,3.)/vec2(.9*hr,1.)));
-  c=mix(c,vec3(.96,.97,1.),fl*.75*smoothstep(.06,.14,uv.y)*(1.-smoothstep(.22,.32,uv.y)));
-  // cumulus: shared billow edge noise
-  vec2 w=P*vec2(7.,8.);
-  float e=(fbm3(w+vec2(t*.02,0.))-.5)*.32;
-  float span=asp+1.1;
-  float dr=t*.0035;
+  vec2 g=vec2(P.x*8.+t*.010,P.y*30.);vec2 gi=floor(g),gf=fract(g)-.5;float hr=hs(gi);
+  float fl=step(.86,hr)*smoothstep(.5,.15,length((gf-vec2((hs(gi+3.)-.5)*.5,0.))*vec2(1.,3.4)/(.35+.6*hs(gi+7.))));
+  c=mix(c,vec3(.97,.97,1.),fl*.7*smoothstep(.05,.12,uv.y)*(1.-smoothstep(.20,.30,uv.y)));
+  // cumulus with shared billow-edge noise (cauliflower sub-lobes)
+  float e=(fbm3(P*26.+vec2(t*.03,0.))-.5)*.22;
+  float span=asp+1.4,dr=t*.0035;
   vec4 cl=vec4(0.);
-  cl=over(cl,cumulus(P,vec2(mod(.85+dr,span)-.45,.20),.17,4.,S,e));   // right
-  cl=over(cl,cumulus(P,vec2(mod(.30+dr*.8,span)-.45,.12),.10,8.,S,e)); // small top-mid (far)
-  cl=over(cl,cumulus(P,vec2(mod(.32+dr,span)-.45,.30),.21,1.,S,e));    // big left
+  cl=over(cl,cumulus(P,vec2(mod(.25+dr*.7,span)-.55,.085),.075,8.,S,e,c,1.4,1.1)); // small far
+  cl=over(cl,cumulus(P,vec2(mod(1.02+dr,span)-.55,.215),.16,4.,S,e,c,1.3,1.2));   // right mass
+  cl=over(cl,cumulus(P,vec2(mod(.50+dr,span)-.55,.30),.17,2.,S,e,c,1.25,1.5));    // left mass
   c=mix(c,cl.rgb,cl.a);
   // sun disc + bloom
   vec2 dv=P-S;float d=length(dv);
-  c+=vec3(1.,.72,.38)*exp(-d*7.)*.35+vec3(1.,.86,.6)*exp(-d*22.)*.55;
-  c=mix(c,vec3(1.,.99,.94),smoothstep(.034,.026,d));
-  // gentle god rays, shimmering
+  c+=vec3(1.,.70,.35)*exp(-d*9.)*.22+vec3(1.,.88,.62)*exp(-d*30.)*.45;
+  c=mix(c,vec3(1.,.99,.95),smoothstep(.026,.020,d));
+  // gentle god rays, slow shimmer
   float an=atan(dv.y,dv.x);
-  float ry=vn(vec2(an*9.,t*.18))*.6+vn(vec2(an*23.+3.,-t*.25))*.4;
-  c+=vec3(1.,.85,.6)*smoothstep(.45,.85,ry)*exp(-d*2.6)*smoothstep(.03,.12,d)*.22;
+  float ry=vn(vec2(an*7.,t*.12))*.6+vn(vec2(an*17.+3.,-t*.17))*.4;
+  c+=vec3(1.,.86,.62)*smoothstep(.5,.9,ry)*exp(-d*3.5)*smoothstep(.03,.10,d)*.10;
   return vec4(c,1.);
 }
 
