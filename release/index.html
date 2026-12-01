@@ -3865,13 +3865,48 @@ function leafPath(c) { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = 
 // 1.2 painted event art: one finished painting per event, bundled with the app (events/<name>.jpg; the tester carries them inline),
 // drawn to cover any screen with a slow drift and a little depth sway; the live motion of each event plays on top. Until a painting
 // is present, the shader-painted scene is shown.
-const EVART = { autumn: '', inferno: '', skybound: '', prism: '' }, ARTIMG = {};
+const EVART = { autumn: '', inferno: '', skybound: '', prism: '' }, EVMASK = { autumn: '', inferno: '', skybound: '', prism: '' }, ARTIMG = {}, MASKIMG = {};
+function evMask(k) { const src = EVMASK[k] || (window.__evMask && window.__evMask[k]); if (!src) return null; let im = MASKIMG[k]; if (!im) { im = MASKIMG[k] = new Image(); im.src = src; } return im.complete && im.naturalWidth ? im : null; }
+// the painting itself, animated on the GPU: a mask marks water (R), smoke (G), sky clouds (B) and lava (A); each region moves in its own way,
+// with flow (two phases blended, so nothing stretches), ripples and glints on the water, a pulse in the lava and a fine moving grain
+const ARTGL = (() => { let cvg = null, gl = null, pr = null, tex = {}, fail = false, U = {};
+  const FS = `precision highp float;uniform vec2 res;uniform float t;uniform sampler2D img,msk;uniform vec4 fit;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int k=0;k<4;k++){v+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+vec3 flow(vec2 uv,vec2 dir,float amt,float spd,float sc){ /* two phases offset by half a cycle, cross-faded: endless motion without smearing */
+  float p0=fract(t*spd),p1=fract(t*spd+.5);vec2 w=vec2(fbm(uv*sc+t*.02),fbm(uv*sc+7.3-t*.02))-.5;
+  vec3 a=texture2D(img,uv-(dir+w*.6)*amt*p0).rgb,b=texture2D(img,uv-(dir+w*.6)*amt*p1).rgb;return mix(a,b,abs(p0*2.-1.));}
+void main(){vec2 sc=gl_FragCoord.xy/res;sc.y=1.-sc.y;vec2 uv=fit.xy+sc*fit.zw;vec4 m=texture2D(msk,uv);vec3 c=texture2D(img,uv).rgb;
+  if(m.g>.01){vec3 s=flow(uv,vec2(-.18,1.)*vec2(1.,1.),.035,.045,6.);c=mix(c,s,m.g);} /* smoke billowing up and leaning with the wind */
+  if(m.b>.01){vec3 s=flow(uv,vec2(-1.,.05),.02,.02,3.);c=mix(c,s,m.b*.9);} /* clouds drifting */
+  if(m.r>.01){float d=clamp((uv.y-.76)/.24,0.,1.);vec2 o=vec2(.006*d*(fbm(vec2(uv.x*3.,uv.y*60.-t*.6))-.5)+.003*sin(uv.y*240.-t*1.4+fbm(uv*8.)*6.)*d,.0015*sin(uv.x*30.+t*.9)*d);
+    vec3 s=texture2D(img,uv+o).rgb;float gl=smoothstep(.72,.9,fbm(vec2(uv.x*14.-t*.08,uv.y*120.+t*.3)))*smoothstep(.0,.5,dot(s,vec3(.5,.35,.15))); /* ripples and moving glints */
+    s+=vec3(1.,.75,.45)*gl*.35;c=mix(c,s,m.r);}
+  if(m.a>.01){float pl=.5+.5*sin(uv.y*80.-t*2.2+fbm(uv*20.)*5.);c*=1.+m.a*(.12+.28*pl);} /* lava pulsing as it runs down */
+  c+=(hs(gl_FragCoord.xy+fract(t*13.)*91.)-.5)*.035;c*=1.-.25*pow(length(sc-vec2(.5,.48))*1.25,2.6); /* fine film grain and a gentle lens fall-off */
+  gl_FragColor=vec4(c,1.);}`;
+  const init = () => { cvg = document.createElement('canvas'); gl = cvg.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }); if (!gl) return false;
+    const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
+    const v = sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'), f = sh(gl.FRAGMENT_SHADER, FS); if (!v || !f) return false;
+    pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false; gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    for (const n of ['res', 't', 'img', 'msk', 'fit']) U[n] = gl.getUniformLocation(pr, n); gl.uniform1i(U.img, 0); gl.uniform1i(U.msk, 1); return true; };
+  const up = (k, im, unit) => { const key = k + unit; if (tex[key] && tex[key].im === im) return; const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tx);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); tex[key] = { im, tx }; };
+  return (k, im, mk, sw, sh2) => { if (fail) return null; if (!gl && !init()) { fail = true; return null; }
+    const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(sw * d), h = Math.round(sh2 * d); if (cvg.width !== w || cvg.height !== h) { cvg.width = w; cvg.height = h; gl.viewport(0, 0, w, h); }
+    up(k, im, 0); up(k, mk, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[k + 0].tx); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[k + 1].tx);
+    const ia = im.naturalWidth / im.naturalHeight, sa = sw / sh2, z = 1.03; let fw = 1, fh = 1; if (sa > ia) fh = ia / sa; else fw = sa / ia; fw /= z; fh /= z; // cover the screen, a hair zoomed
+    gl.uniform4f(U.fit, (1 - fw) / 2 + Math.sin(t * .05) * .004, (1 - fh) / 2, fw, fh); gl.uniform2f(U.res, w, h); gl.uniform1f(U.t, t); gl.drawArrays(gl.TRIANGLES, 0, 3); return cvg; }; })();
 function evArt(k) { const src = EVART[k] || (window.__evArt && window.__evArt[k]); if (!src) return null; let im = ARTIMG[k]; if (!im) { im = ARTIMG[k] = new Image(); im.decoding = 'async'; im.src = src; } return im.complete && im.naturalWidth ? im : null; }
 function drawArt(im, a, par) { const ex = offX / scale, ey = offY / scale, w = W + 2 * ex, h = H + 2 * ey, z = 1.06 + .015 * Math.sin(t * .07), s2 = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z;
   const dw = im.naturalWidth * s2, dh = im.naturalHeight * s2, dx = -ex + (w - dw) / 2 + Math.sin(t * .05) * w * .012 - par * w * .02, dy = -ey + (h - dh) / 2 + Math.cos(t * .04) * h * .008;
   ctx.globalAlpha = a; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, dx, dy, dw, dh); }
 function newEvent(k, a) { const B = evArt(k) ? { ex: offX / scale, w: W + 2 * offX / scale } : evBack(k), ex = B.ex; /* with painted art, the code-drawn scene is never built */ ctx.save(); ctx.globalAlpha = a; const ART = evArt(k), SB = ART ? 1 : SCENES[k] && SCENES[k][0].top === 0 ? SCENE.get(k + '0') : null;
-  if (ART) { drawArt(ART, a, scPar || 0); ctx.globalAlpha = a; }
+  if (ART) { const MK = evMask(k), ex2 = offX / scale, ey2 = offY / scale, sw = W + 2 * ex2, sh2 = H + 2 * ey2, G2 = MK && ARTGL(k, ART, MK, sw * scale / dpr, sh2 * scale / dpr);
+    if (G2) { ctx.globalAlpha = a; ctx.drawImage(G2, -ex2, -ey2, sw, sh2); } else drawArt(ART, a, scPar || 0); ctx.globalAlpha = a; } // the painting itself moves; a still image only where WebGL is missing
   else if (SB) { const fin = Math.min(1, (performance.now() - SB.t0) / 600); if (fin < 1) ctx.drawImage(B.c, -ex, 0, B.w, H); ctx.globalAlpha = a * fin; ctx.drawImage(SB.c, -offX / scale, -offY / scale, SB.c.width / scale, SB.c.height / scale); ctx.globalAlpha = a; } // the shader-painted scene, faded in once rendered
   else ctx.drawImage(B.c, -ex, 0, B.w, H);
   if (k === 'autumn') { const S = [W * .6, H * .5];
@@ -3942,7 +3977,7 @@ function newEvent(k, a) { const B = evArt(k) ? { ex: offX / scale, w: W + 2 * of
     ctx.save(); ctx.globalAlpha = a; ctx.translate(px, py); ctx.transform(sw, 0, -lean, sh, 0, 0); ctx.translate(-px, -py); ctx.drawImage(pc, -ex, 0, B.w, H);
     ctx.globalAlpha = a * .45; ctx.translate(px, py); ctx.transform(1.03, 0, -.05 * Math.sin(t * .31), 1.04, Math.sin(t * .2) * 10, -6 - 4 * Math.sin(t * .27)); ctx.translate(-px, -py); ctx.drawImage(pc, -ex, 0, B.w, H); ctx.restore(); } // a second, offset pass so it churns
   if (k === 'inferno' && INFCL && !ART) { const cw2 = B.w, off = (t * 7) % cw2; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(INFCL, -ex + off, 0, cw2, H); ctx.drawImage(INFCL, -ex + off - cw2, 0, cw2, H); ctx.restore(); } // clouds drifting slowly, wrapping round
-  if (k === 'inferno') { const asp = cv.width / cv.height, gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, cx = ART ? gx(.5 + (.682 - .5) * 1.06) : W * .5, cy = ART ? gy(.5 + (.502 - .5) * 1.06) : H * .37; // on the painted crater // the eruption, alive, over the painted scene
+  if (k === 'inferno' && !ART) { const asp = cv.width / cv.height, gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, cx = ART ? gx(.5 + (.682 - .5) * 1.06) : W * .5, cy = ART ? gy(.5 + (.502 - .5) * 1.06) : H * .37; // on the painted crater // the eruption, alive, over the painted scene
     ctx.save(); ctx.globalCompositeOperation = 'screen';
     if (false) for (let i = 0; i < 3; i++) for (let j = 0; j < 7; j++) { const f = ((t * .12 + j / 7 + i * .13) % 1), dy = f * .22, xx = .56 * asp + (i - 1) * .025 + dy * (.15 + i * .12) + .01 * Math.sin(dy * 40 + i * 2); // bright pulses flowing down the lava channels
       const x = gx(xx / asp), y = gy(.288 + dy); ctx.globalAlpha = a * (1 - f) * .9; ctx.drawImage(softBlob('255,200,90'), x - 7, y - 7, 14, 14); }

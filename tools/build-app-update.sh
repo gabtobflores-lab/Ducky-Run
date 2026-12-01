@@ -40,6 +40,10 @@ for k in ['autumn', 'inferno', 'skybound', 'prism']:
         if os.path.exists(f):
             uri = 'data:%s;base64,%s' % (mime, base64.b64encode(open(f, 'rb').read()).decode())
             s, n = re.subn(r"(const EVART = \{[^}]*?\b%s: )''" % k, lambda m: m.group(1) + "'" + uri + "'", s, count=1); assert n == 1, k; break
+    f = 'art/%s-mask.png' % k
+    if os.path.exists(f):
+        uri = 'data:image/png;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
+        s, n = re.subn(r"(EVMASK = \{[^}]*?\b%s: )''" % k, lambda m: m.group(1) + "'" + uri + "'", s, count=1); assert n == 1, 'mask ' + k
 open(out + '/index.html', 'w').write(s)
 PY
 (cd native/MirrorDrop && ls *.swift) > app-update/native-files.txt
