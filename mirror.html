@@ -1515,7 +1515,7 @@ function update(dt) {
         }
       }
     }
-    if (o.k === 'g' && !o.got && o.y > BY + 70) { o.got = true; if (!wxOn('blossom')) { if (combo > 2) { beep(440, .3, 'sine', .028, -120); } combo = 1; } } // during cherry blossom a missed gem keeps the combo // a gentle falling note when a combo is lost
+    if (o.k === 'g' && !o.got && !o.miss && o.y > BY + 70) { o.miss = true; /* a missed gem keeps falling and leaves the screen on its own, never vanishing in place */ if (!wxOn('blossom')) { if (combo > 2) { beep(440, .3, 'sine', .028, -120); } combo = 1; } } // during cherry blossom a missed gem keeps the combo // a gentle falling note when a combo is lost
   }
   things = things.filter(o => o.y < H + 80 && !(o.got && o.k === 'g'));
   if (mode === 'normal' && !gate && score >= GOAL) { gate = { y: Math.min(nextY + 40, -80), t: 0 }; banner = 'FINAL STRETCH'; fxA = 1; beep(520, .5, 'sine', .06, 260); haptic('medium'); } // no new rows: the finish line comes down behind the last one
