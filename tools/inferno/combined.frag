@@ -13,7 +13,7 @@ const float WATER=.765;             // uv.y of the waterline
 
 // OWNER: sky agent. sky + drifting clouds (everything behind the plume and mountains). Must return an opaque colour.
 // painted dusk: grey-violet zenith, orange-gold band around the low sun, streaky impasto cloud banks drifting per depth.
-// noise budget: fbm x3 + fbm3 x3 + a few single vn taps.
+// noise budget: fbm x3 + fbm3 x4 + 2 vn taps (~29 value-noise lookups, under 6 fbm).
 vec3 skyL(vec2 uv,float asp,float t){
   vec2 P=vec2(uv.x*asp,uv.y);
   vec2 S=vec2(SUN.x*asp,SUN.y);
@@ -43,7 +43,7 @@ vec3 skyL(vec2 uv,float asp,float t){
   vec2 qa=vec2(P.x*2.1-t*.010,P.y*5.2+P.x*.5)+vec2(wp*1.0,wp*.45);
   float da=fbm(qa)+tex;
   float dab=fbm3(qa+vec2(0.,.22));                                     // density a little lower: bottom-edge light
-  float ew=mix(.015,.13,smoothstep(.35,.65,fbm3(P*vec2(3.,5.)+7.3)*.6+wp*.4)); // crisp..lost edges
+  float ew=mix(.015,.13,smoothstep(.35,.65,vn(P*vec2(3.,5.)+7.3)*.6+wp*.4)); // crisp..lost edges
   float cover=smoothstep(.3,.55,wp+.25*(1.-y));                         // clouds gather in a few banks, open sky elsewhere
   float ma=smoothstep(.47-ew*.3,.47+ew,da)*(1.-smoothstep(.40,.56,y))*cover;
   float la=clamp((da-dab)*10.+.15,0.,1.);
@@ -149,9 +149,10 @@ vec4 plumeL(vec2 uv,float asp,float t){
   vec3 c=mix(mix(ash,ashLt,sky),deep,depth*.65);
   c=mix(c,vec3(.42,.37,.39),topf*(1.-depth*.6)*smoothstep(.08,.35,hc)*.55); // sky-lit ash tops, cool
   c=mix(c,deep,under*depth*up*.5);                                     // shadowed bellies up high
+  c=mix(c,vec3(.42,.12,.06),(1.-up)*(1.-under*.5)*.55);              // red ambient bounce in the low column
   // fire light: falls off with height and with depth; low down it floods undersides, higher only glancing edges
-  float fl=under*1.25*exp(-hc*5.5)*(1.-depth*.45);
-  fl+=(1.-depth)*(1.-depth)*under*.3*(1.-up*.5);                                  // warm lip on lower edges higher up
+  float fl=under*under*1.3*exp(-hc*6.)*(1.-depth*.45);
+  fl+=smoothstep(.55,1.,(1.-depth)*under)*.55*(1.-up*.45);                // thin warm lip on lower rims                                  // warm lip on lower edges higher up
   fl+=exp(-hc*9.)*.5*(1.-depth*.4);                                    // base of column engulfed in glow
   fl*=.85+.3*vn(vec2(P.x*6.,P.y*6.-t*.9));                             // flicker of the light source
   fl=clamp(fl,0.,1.)*(1.-.25*(1.-under)*(1.-up));               // crevices stay darker
@@ -354,7 +355,7 @@ vec4 waterL(vec2 uv,float asp,float t){
   float sp=Q*(5.+2.*m)+r*9.+m*5.+tw*3.5+t*1.6;
   float stk=smoothstep(.7,.97,sin(sp))*smoothstep(.45,.75,r*.8+tw*.45+m*.3-.1)*far;
   // --- reflection: one above() sample, mirrored and wobbled
-  float ry=WATER-d*.6+h*(.003+d*.09)*far;               // compressed mirror (low view angle), wobbled
+  float ry=WATER-d*.55+h*(.003+d*.09)*far;               // compressed mirror (low view angle), wobbled
   float rx=uv.x+(m-.5)*.01+h*.004;
   ry=min(ry,WATER-.002);
   vec3 refl=above(vec2(rx,ry));
@@ -374,18 +375,20 @@ vec4 waterL(vec2 uv,float asp,float t){
   float col=exp(-pow((uv.x-cx)*asp/(.014+d*.16),2.));
   float brk=smoothstep(.4,.8,r*.6+tw*.45+(m-.5)*.4)*(.35+stk*1.6);
   vec3 sunC=vec3(1.,.5,.16);
-  c+=sunC*col*(brk*1.5+.18)*(1.-oRef)*(1.-.35*smoothstep(.05,.235,d));
+  float colA=(1.-oRef)*(1.-.4*smoothstep(.03,.235,d));
+  c+=sunC*col*(brk*1.6+.12+.25*smoothstep(.06,.0,d)*(.5+r))*colA;
+  c=mix(c,c*vec3(1.15,.85,.75)+vec3(.12,.04,.02),col*.5*colA);   // warm the column body
   c+=vec3(1.,.85,.5)*col*pow(brk,3.)*smoothstep(.62,.95,tw)*.8;
   // --- lava glow reflected under the volcano, redder and broader
   float lx=CRATER.x-.05+(m-.5)*.08+h*.03;
   float lav=exp(-pow((uv.x-lx)*asp/(.03+d*.2),2.))*smoothstep(.0,.03,d+.01);
   float lbrk=smoothstep(.45,.85,r*.7+tw*.35+m*.3)*(.3+stk);
-  c+=vec3(.9,.25,.06)*lav*(lbrk*.75+.12)*(1.-oRef*.9);
+  c+=vec3(.9,.25,.06)*lav*(lbrk*.85+.14)*(1.-oRef*.9);
   // waterline mist line
   c+=vec3(.35,.18,.14)*exp(-d*400.)*.4;
   // outcrop edge pixels blend over water
-  vec3 rk=wRock(uv,asp,uv.y-oT,0.);
-  c=mix(c,rk,max(inO,inF));
+  float ea=max(inO,inF);
+  if(ea>0.)c=mix(c,wRock(uv,asp,inF>inO?uv.y-fT:uv.y-oT,0.),ea);
   return vec4(c,1.);
 }
 

@@ -61,9 +61,10 @@ vec4 plumeL(vec2 uv,float asp,float t){
   vec3 c=mix(mix(ash,ashLt,sky),deep,depth*.65);
   c=mix(c,vec3(.42,.37,.39),topf*(1.-depth*.6)*smoothstep(.08,.35,hc)*.55); // sky-lit ash tops, cool
   c=mix(c,deep,under*depth*up*.5);                                     // shadowed bellies up high
+  c=mix(c,vec3(.42,.12,.06),(1.-up)*(1.-under*.5)*.55);              // red ambient bounce in the low column
   // fire light: falls off with height and with depth; low down it floods undersides, higher only glancing edges
-  float fl=under*1.25*exp(-hc*5.5)*(1.-depth*.45);
-  fl+=(1.-depth)*(1.-depth)*under*.3*(1.-up*.5);                                  // warm lip on lower edges higher up
+  float fl=under*under*1.3*exp(-hc*6.)*(1.-depth*.45);
+  fl+=smoothstep(.55,1.,(1.-depth)*under)*.55*(1.-up*.45);                // thin warm lip on lower rims                                  // warm lip on lower edges higher up
   fl+=exp(-hc*9.)*.5*(1.-depth*.4);                                    // base of column engulfed in glow
   fl*=.85+.3*vn(vec2(P.x*6.,P.y*6.-t*.9));                             // flicker of the light source
   fl=clamp(fl,0.,1.)*(1.-.25*(1.-under)*(1.-up));               // crevices stay darker

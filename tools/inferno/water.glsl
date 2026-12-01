@@ -46,7 +46,7 @@ vec4 waterL(vec2 uv,float asp,float t){
   float sp=Q*(5.+2.*m)+r*9.+m*5.+tw*3.5+t*1.6;
   float stk=smoothstep(.7,.97,sin(sp))*smoothstep(.45,.75,r*.8+tw*.45+m*.3-.1)*far;
   // --- reflection: one above() sample, mirrored and wobbled
-  float ry=WATER-d*.6+h*(.003+d*.09)*far;               // compressed mirror (low view angle), wobbled
+  float ry=WATER-d*.55+h*(.003+d*.09)*far;               // compressed mirror (low view angle), wobbled
   float rx=uv.x+(m-.5)*.01+h*.004;
   ry=min(ry,WATER-.002);
   vec3 refl=above(vec2(rx,ry));
@@ -66,17 +66,19 @@ vec4 waterL(vec2 uv,float asp,float t){
   float col=exp(-pow((uv.x-cx)*asp/(.014+d*.16),2.));
   float brk=smoothstep(.4,.8,r*.6+tw*.45+(m-.5)*.4)*(.35+stk*1.6);
   vec3 sunC=vec3(1.,.5,.16);
-  c+=sunC*col*(brk*1.5+.18)*(1.-oRef)*(1.-.35*smoothstep(.05,.235,d));
+  float colA=(1.-oRef)*(1.-.4*smoothstep(.03,.235,d));
+  c+=sunC*col*(brk*1.6+.12+.25*smoothstep(.06,.0,d)*(.5+r))*colA;
+  c=mix(c,c*vec3(1.15,.85,.75)+vec3(.12,.04,.02),col*.5*colA);   // warm the column body
   c+=vec3(1.,.85,.5)*col*pow(brk,3.)*smoothstep(.62,.95,tw)*.8;
   // --- lava glow reflected under the volcano, redder and broader
   float lx=CRATER.x-.05+(m-.5)*.08+h*.03;
   float lav=exp(-pow((uv.x-lx)*asp/(.03+d*.2),2.))*smoothstep(.0,.03,d+.01);
   float lbrk=smoothstep(.45,.85,r*.7+tw*.35+m*.3)*(.3+stk);
-  c+=vec3(.9,.25,.06)*lav*(lbrk*.75+.12)*(1.-oRef*.9);
+  c+=vec3(.9,.25,.06)*lav*(lbrk*.85+.14)*(1.-oRef*.9);
   // waterline mist line
   c+=vec3(.35,.18,.14)*exp(-d*400.)*.4;
   // outcrop edge pixels blend over water
-  vec3 rk=wRock(uv,asp,uv.y-oT,0.);
-  c=mix(c,rk,max(inO,inF));
+  float ea=max(inO,inF);
+  if(ea>0.)c=mix(c,wRock(uv,asp,inF>inO?uv.y-fT:uv.y-oT,0.),ea);
   return vec4(c,1.);
 }

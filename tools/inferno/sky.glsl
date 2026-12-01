@@ -1,6 +1,6 @@
 // OWNER: sky agent. sky + drifting clouds (everything behind the plume and mountains). Must return an opaque colour.
 // painted dusk: grey-violet zenith, orange-gold band around the low sun, streaky impasto cloud banks drifting per depth.
-// noise budget: fbm x3 + fbm3 x3 + a few single vn taps.
+// noise budget: fbm x3 + fbm3 x4 + 2 vn taps (~29 value-noise lookups, under 6 fbm).
 vec3 skyL(vec2 uv,float asp,float t){
   vec2 P=vec2(uv.x*asp,uv.y);
   vec2 S=vec2(SUN.x*asp,SUN.y);
@@ -30,7 +30,7 @@ vec3 skyL(vec2 uv,float asp,float t){
   vec2 qa=vec2(P.x*2.1-t*.010,P.y*5.2+P.x*.5)+vec2(wp*1.0,wp*.45);
   float da=fbm(qa)+tex;
   float dab=fbm3(qa+vec2(0.,.22));                                     // density a little lower: bottom-edge light
-  float ew=mix(.015,.13,smoothstep(.35,.65,fbm3(P*vec2(3.,5.)+7.3)*.6+wp*.4)); // crisp..lost edges
+  float ew=mix(.015,.13,smoothstep(.35,.65,vn(P*vec2(3.,5.)+7.3)*.6+wp*.4)); // crisp..lost edges
   float cover=smoothstep(.3,.55,wp+.25*(1.-y));                         // clouds gather in a few banks, open sky elsewhere
   float ma=smoothstep(.47-ew*.3,.47+ew,da)*(1.-smoothstep(.40,.56,y))*cover;
   float la=clamp((da-dab)*10.+.15,0.,1.);

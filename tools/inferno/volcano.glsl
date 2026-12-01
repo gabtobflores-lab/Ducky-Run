@@ -15,8 +15,8 @@ float vTop(float x){                       // volcano silhouette (uv.y of the ri
 float crest(float x,float sd){float n=vn(vec2(x,sd));return 1.-abs(n*2.-1.);}
 // one lava river: centre x as a function of depth below the vent
 float river(float x,float dy,float a,float b,float sd,float wid,float len,float sn){
-  float cx=CRATER.x+a*dy+b*dy*dy+(vn(vec2(dy*38.,sd))-.5)*.012*smoothstep(.0,.03,dy);
-  float w=wid*(.4+dy*14.)*(.75+.5*vn(vec2(dy*60.,sd+5.)));
+  float cx=CRATER.x+a*dy+b*dy*dy+(vn(vec2(dy*30.,sd))-.5)*.022*smoothstep(.0,.04,dy)+(vn(vec2(dy*90.,sd+2.))-.5)*.006;
+  float w=wid*(.5+dy*16.)*(.6+.8*vn(vec2(dy*45.,sd+5.)));
   float m=smoothstep(w,w*.3,abs(x-cx)+(sn-.5)*.006);
   return m*smoothstep(len,len*.7,dy)*(.55+.45*smoothstep(.35,.6,vn(vec2(dy*25.,sd+9.))+(1.-dy/len)*.5));
 }
@@ -51,9 +51,10 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float u=dxA/pow(dy+.03,.8);                           // fall-line coordinate (radiates from vent)
     float wp=fbm3(vec2(u*1.1+3.,dy*7.));                  // wander                               [3]
     float rg=ridged(vec2(u*2.2,dy*16.));                  // rugged break-up                      [4]
-    float s=u*3.6+(wp-.5)*3.+(rg-.5)*.8;
+    float s=u*6.5+(wp-.5)*4.+(rg-.5)*1.2;
     float w=fract(s);
-    float face=smoothstep(.3,.7,w+(sn-.5)*.45);           // 0 lit (sun-facing), 1 shadow
+    float st=vn(vec2(u*30.,dy*140.));                     // directional brush strokes along fall lines
+    float face=smoothstep(.25,.75,w+(sn-.5)*.5+(st-.5)*.35*calm);  // 0 lit (sun-facing), 1 shadow
     // ledges: horizontal breaks that interrupt the fall lines in detailed areas
     float ledge=smoothstep(.62,.8,vn(vec2(u*5.,dy*45.))+(sn-.5)*.3)*calm;
     face=mix(face,1.-face*.5,ledge*.6);
@@ -63,22 +64,22 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float k=mix(.35,1.,calm);                             // contrast: calm areas stay flat
     vec3 c=mix(miC,mix(liC,shC,face),k);
     c=mix(c,liC*1.12,.5*smoothstep(.06,.0,abs(w-.3))*(1.-face)*calm*sunSide); // sunlit crest strokes
-    c*=.86+.26*sn+.1*(rg-.5)*calm;
+    c*=.84+.24*sn+.14*(rg-.5)*calm+.1*(st-.5)*calm;
     c=mix(c,vec3(.33,.27,.31),smoothstep(.05,.15,dy)*.4);  // hazy lower slopes
     // ---- lava: 3 uneven rivers ----
-    float r1=river(x,dy,1.55,1.8,1.,.0035,.105,sn);       // main: down the right flank
-    float r2=river(x,dy,-1.05,-2.5,7.,.0022,.075,sn)*.85; // left of the cone, thinner, broken
-    float r3=river(x,dy,.35,3.5,13.,.0018,.05,sn)*.7;     // short centre tongue
-    float br=river(x,dy-.045,1.9,-3.,21.,.0016,.10,sn)*step(.045,dy)*.8; // branch off the main
+    float r1=river(x,dy,1.55,1.8,1.,.0075,.108,sn);       // main: down the right flank
+    float r2=river(x,dy,-1.05,-2.5,7.,.0045,.078,sn)*.9; // left of the cone, thinner, broken
+    float r3=river(x,dy,.35,3.5,13.,.004,.05,sn)*.75;     // short centre tongue
+    float br=river(x,dy-.045,1.9,-3.,21.,.0035,.06,sn)*step(.045,dy)*.8; // branch off the main
     float lv=max(max(r1,r2),max(r3,br));
-    float halo=smoothstep(.0,1.,max(river(x,dy,1.55,1.8,1.,.012,.12,.5),river(x,dy,-1.05,-2.5,7.,.009,.085,.5)*.6));
+    float halo=smoothstep(.0,1.,max(river(x,dy,1.55,1.8,1.,.02,.125,.5),river(x,dy,-1.05,-2.5,7.,.014,.09,.5)*.6));
     // flowing pulses
     float fl=.55*vn(vec2(x*60.,dy*50.-t*2.4))+.45*(.5+.5*sin(dy*85.-t*3.2+x*20.));
     float heat=exp(-dy*15.);
     vec3 lc=mix(vec3(.62,.09,.03),vec3(1.,.40,.06),clamp(heat*1.2+fl*.4,0.,1.));
     lc=mix(lc,vec3(1.,.80,.40),smoothstep(.6,1.05,heat+fl*.3));
     lc*=.7+.5*fl;
-    c+=vec3(.38,.10,.03)*halo*(.25+.25*fl)*(1.-face*.4);
+    c+=vec3(.45,.12,.03)*halo*(.35+.3*fl)*(1.-face*.3);
     c=mix(c,lc,clamp(lv,0.,1.));
     // vent glow, flickering
     vec2 vd=vec2(dxA,(y-CRATER.y)*1.7);
