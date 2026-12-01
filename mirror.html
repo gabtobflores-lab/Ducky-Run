@@ -2842,32 +2842,35 @@ function bakeLayer(k, a, par, top = .7) { // one layer across the full width of 
   const im = BK[k]; if (!im || !im.complete || !im.naturalWidth || a <= .004) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const h = cv.height * (1 - top) * 1.03, w = Math.max(cv.width * 1.05, h * im.naturalWidth / im.naturalHeight), x = (cv.width - w) / 2 - par * cv.width * .025; ctx.globalAlpha = a; ctx.drawImage(im, x, cv.height - h, w, h); ctx.restore(); ctx.globalAlpha = 1; }
 const SFS = { // the scenery shaders
-  skybound: `/* 1.2 Skybound, after the reference: a deep blue sky with towering pink-lit cumulus and wisps of cirrus, white spires far off on
-   the clouds, a sea of cloud below, and in the middle a floating island crowned with a castle, green with growth, its cliffs streaming with
-   waterfalls; green hills in front */
-float bil(vec2 p,float sd){return fbm3(p+sd)*.6+fbm(p*2.7+sd)*.4;}
-vec3 cumulus(vec3 c,vec2 P,vec2 o,vec2 sz,float sd,float y){vec2 q=(P-o)/sz;float sh=length(q*vec2(1.,1.3))-(.55+.6*bil(q*1.6,sd));float k=smoothstep(.06,-.06,sh);
-  float top=smoothstep(.3,-.6,q.y+.4*(bil(q*2.,sd+4.)-.5));vec3 cc=mix(vec3(.62,.62,.88),mix(vec3(1.,.97,.98),vec3(1.,.72,.85),smoothstep(-.3,.5,q.x)*.8),top); /* lit tops warm pink, lavender undersides */
-  return mix(c,cc,k);}
-float spire(vec2 P,vec2 b,float w,float h){float u=(b.y-P.y)/h;return step(0.,u)*step(u,1.)*step(abs(P.x-b.x),w*(1.-u)*(u<.25?1.:.7));}
-vec4 scene(vec2 uv,vec2 P){float y=uv.y,hz=.47;
-  vec3 c=mix(vec3(.02,.1,.48),vec3(.12,.38,.9),smoothstep(.0,.35,y));c=mix(c,vec3(.62,.8,.97),smoothstep(.3,hz,y));
-  float ci=fbm(vec2(P.x*1.5-y*2.,y*24.))*smoothstep(.0,.15,y)*smoothstep(.42,.2,y);c=mix(c,vec3(.95,.97,1.),smoothstep(.55,.75,ci)*.7); /* wisps of cirrus */
-  c=cumulus(c,P,vec2(.22*asp,.18),vec2(.3,.14),1.,y);c=cumulus(c,P,vec2(.95*asp,.3),vec2(.28,.12),5.,y);c=cumulus(c,P,vec2(.05*asp,.38),vec2(.22,.09),9.,y); /* towering cumulus */
-  for(int i=0;i<3;i++){float fi=float(i);float sp=spire(P,vec2((.72+fi*.07)*asp,hz+.01),.018-fi*.003,.17-fi*.04);vec3 sc=mix(vec3(.95,.97,1.),vec3(.7,.78,.95),step((.72+fi*.07)*asp,P.x));c=mix(c,sc,sp*.85);} /* white spires far off */
-  if(y>hz-.02){float sea=bil(vec2(P.x*4.,y*9.),13.),fl=smoothstep(.4,.55,sea+.2*(y-hz)*4.);vec3 sc=mix(vec3(.6,.75,.95),vec3(1.,.97,1.),smoothstep(.45,.75,bil(vec2(P.x*7.,y*12.),17.)));
-    sc=mix(sc,vec3(.75,.7,.88),smoothstep(.6,.3,bil(vec2(P.x*9.,y*14.+.3),21.))*.5);c=mix(c,sc,fl*smoothstep(hz-.02,hz+.03,y));} /* the sea of cloud */
-  vec2 I=vec2(.5*asp,.52);float wI=.36*asp,u=(P.x-I.x)/wI,top=I.y-.05*(1.-u*u)-.02*bil(vec2(P.x*10.,1.),3.),bot=I.y+.12*pow(max(0.,1.-u*u),.55)+.07*pow(max(0.,1.-abs(u)*1.5),1.5)+.035*(bil(vec2(P.x*9.,2.),5.)-.5)*(1.-u*u)-.02;
-  float isl=step(abs(u),1.)*smoothstep(top-.003,top+.003,y)*smoothstep(bot+.004,bot-.004,y);
-  if(isl>0.){vec3 rk=vec3(.72,.64,.6)*(.75+.35*fbm(vec2(P.x*40.,y*8.)));rk*=mix(1.05,.6,smoothstep(-.2,.9,u));rk=mix(rk,rk*.6,smoothstep(.0,.25,y-top)*.4); /* cliffs, streaked, shadowed on the right */
-    float green=smoothstep(.09,.02,y-top-.05*bil(vec2(P.x*14.,y*20.),7.));vec3 gr=mix(vec3(.15,.42,.12),vec3(.5,.85,.3),bil(P*vec2(30.,40.),9.));gr*=mix(1.1,.7,smoothstep(-.3,1.,u));rk=mix(rk,gr,green);
-    float fall=0.;for(int i=0;i<4;i++){float fi=float(i),fx=I.x+(-.6+fi*.38)*wI;fall=max(fall,smoothstep(.006,.0,abs(P.x-fx))*smoothstep(top+.04,top+.06,y));}rk=mix(rk,vec3(.95,.98,1.),fall*.8); /* waterfalls */
-    c=mix(c,rk,isl);}
-  float cs=0.;vec3 stone=vec3(.86,.76,.72);for(int i=0;i<9;i++){float fi=float(i),bx=I.x+(fi-4.)*.028*asp+.01*(hs(vec2(fi,8.))-.5),h=.025+.03*hs(vec2(fi,2.))+(i==4?.045:0.)+(i==3||i==5?.02:0.),w=.012+.008*hs(vec2(fi,4.));float tb=top+.01;
-    float body=step(abs(P.x-bx),w)*step(tb-h,y)*step(y,tb),sp=spire(P,vec2(bx,tb-h),w*1.2,.025+.02*hs(vec2(fi,6.)));float k=max(body,sp);cs=max(cs,k);
-    if(k>0.){vec3 sc=stone*mix(1.05,.7,step(bx,P.x))*(.85+.2*fbm(P*vec2(80.,60.)));sc=mix(sc,vec3(.35,.3,.35),step(.5,fract(y*90.))*step(abs(P.x-bx),w*.3)*body*.5);c=mix(c,sc,k);}} /* the castle: towers and spires, windows in shadow */
-  float hill=.86+.04*sin(P.x*5.)-.05*smoothstep(.15,.0,abs(P.x-.5*asp))*0.,fg=smoothstep(hill,hill+.004,y-.03*smoothstep(.2,.0,abs(uv.x-.5)));
-  vec3 gh=mix(vec3(.12,.42,.08),vec3(.55,.92,.3),bil(P*vec2(12.,18.),25.)*.6+fbm(P*vec2(70.,30.))*.4);gh*=.75+.3*smoothstep(1.,.86,y);float path=smoothstep(.05,.03,abs(uv.x-.5)-(y-.88)*.3)*step(.88,y);gh=mix(gh,vec3(.95,.88,.65),path*.8);c=mix(c,gh,fg);
+  skybound: `/* 1.2 Skybound, revamped: a realistic high sky. Clouds are lit as volumes (bright sunlit tops, cool shadowed bellies, silver
+   edges toward the sun); a floating island with rugged layered cliffs, a canopy of trees, a castle of round towers and slate spires, waterfalls
+   that turn to mist; a sea of cloud far below, distant islands in the haze, and a grassy edge in front */
+float cden(vec2 p,float sd){vec2 w=p+.35*vec2(fbm(p*1.3+sd),fbm(p*1.3+sd+4.));return fbm3(w*1.7+sd)*.6+fbm(w*4.3+sd)*.4;}
+vec4 cumu(vec2 P,vec2 o,vec2 sz,float sd,vec2 L){vec2 q=(P-o)/sz;float env=1.-length(q*vec2(.85,1.25)+vec2(0.,max(0.,q.y)*.6));
+  float d=smoothstep(.0,.22,env*.95+cden(q,sd)-.5),d2=smoothstep(.0,.22,(1.-length((q-L*.07)*vec2(.85,1.25)+vec2(0.,max(0.,q.y)*.6)))*.95+cden(q-L*.07,sd)-.5);
+  float lit=clamp((d-d2)*2.2+.55-q.y*.25,0.,1.);vec3 col=mix(vec3(.55,.6,.78),vec3(1.,.98,.95),lit);col=mix(col,vec3(1.,.95,.9),smoothstep(.35,.0,d)*smoothstep(.2,.9,lit)*.6); /* silver lining */
+  return vec4(col,d);}
+float strata(vec2 P){return fbm(P*vec2(6.,70.))*.5+fbm(P*vec2(60.,10.))*.5;}
+vec4 scene(vec2 uv,vec2 P){float y=uv.y,hz=.5;vec2 Sn=vec2(.8*asp,.1),L=normalize(Sn-vec2(.5*asp,.5));
+  vec3 c=mix(vec3(.08,.27,.72),vec3(.72,.85,.98),pow(clamp(y/hz,0.,1.),1.4));float sd=length(P-Sn);c+=vec3(1.,.95,.85)*(exp(-sd*7.)*.35+exp(-sd*30.)*.6);
+  float ci=fbm(vec2(P.x*1.2-y*1.5,y*26.));c=mix(c,vec3(.97,.98,1.),smoothstep(.58,.8,ci)*smoothstep(.02,.12,y)*smoothstep(.36,.18,y)*.55); /* high cirrus */
+  vec4 k;k=cumu(P,vec2(.0*asp,.3),vec2(.26,.13),1.,L);c=mix(c,k.rgb,k.a);k=cumu(P,vec2(1.02*asp,.22),vec2(.24,.12),5.,L);c=mix(c,k.rgb,k.a);k=cumu(P,vec2(.55*asp,.1),vec2(.12,.05),9.,L);c=mix(c,k.rgb,k.a*.9);k=cumu(P,vec2(.3*asp,.42),vec2(.1,.04),17.,L);c=mix(c,k.rgb,k.a*.85);
+  for(int i=0;i<3;i++){float fi=float(i);vec2 dI=vec2((.18+fi*.33)*asp,hz-.02-fi*.03);float wu=(P.x-dI.x)/(.028+.01*fi);float tp=dI.y-.004,bt=dI.y+.022*max(0.,1.-wu*wu);
+    float di=step(abs(wu),1.)*step(tp,y)*step(y,bt);c=mix(c,mix(vec3(.55,.66,.82),vec3(.62,.75,.86),step(y,tp+.006)),di*0.);} /* (distant islands left out: they read as odd shapes) */
+  if(y>hz-.03){float n=cden(vec2(P.x*2.2,(y-hz)*5.),13.),dd=smoothstep(.42,.58,n+(y-hz)*1.4);float n2=cden(vec2(P.x*2.2,(y-hz)*5.)-L*.05,13.);
+    float lit=clamp((n-n2)*3.+.6,0.,1.);vec3 sc=mix(vec3(.6,.68,.84),vec3(1.,.99,.97),lit);sc=mix(sc,vec3(.75,.85,.97),smoothstep(.12,.0,y-hz)*.6);c=mix(c,sc,dd*smoothstep(hz-.03,hz+.01,y));} /* the sea of cloud */
+  vec2 I=vec2(.5*asp,.5);float wI=.34*asp,u=(P.x-I.x)/wI,tp=I.y-.012-.012*(1.-u*u)-.008*fbm(vec2(P.x*12.,1.));
+  float bt=I.y+.17*pow(max(0.,1.-u*u),.6)+.05*pow(max(0.,1.-abs(u)*1.7),1.3)+.04*(ridge(vec2(P.x*7.,3.),4)-.5)*(1.-u*u);
+  if(abs(u)<1.&&y>tp&&y<bt){float dpt=(y-tp)/(bt-tp);vec3 rk=vec3(.62,.55,.5)*(.55+.6*strata(P))*(.75+.35*smoothstep(-.6,.8,u))*(1.-.45*dpt); /* layered cliffs lit from the sun's side */
+    rk=mix(rk,rk*.45,smoothstep(.04,.0,y-tp-.012)*.6);float gr=smoothstep(.035,.012,y-tp-.02*fbm(vec2(P.x*20.,2.)));vec3 gc=mix(vec3(.18,.42,.14),vec3(.5,.78,.3),fbm(P*vec2(60.,60.)))*(.8+.3*smoothstep(-.5,.9,u));rk=mix(rk,gc,gr); /* moss and grass spilling over the lip */
+    float fall=smoothstep(.006,.0,abs(P.x-(I.x+.62*wI)-.004*sin(y*80.)))*smoothstep(tp,tp+.02,y);rk=mix(rk,vec3(.92,.97,1.),fall*(.8-.4*dpt));c=mix(c,rk,smoothstep(.0,.004,bt-y));}
+  float mist=exp(-length((P-vec2(I.x+.62*wI,bt+.01))*vec2(5.,9.))*3.);c=mix(c,vec3(.95,.98,1.),mist*.5); /* the falls turn to mist */
+  float tr=(.012+.03*canopy(P.x,22.,4.)+.012*fbm(vec2(P.x*60.,7.)))*smoothstep(.95,.8,abs(u)),tl=tp-tr;if(abs(u)<.95&&y>tl&&y<tp+.01){float lf=fbm(P*vec2(90.,90.));vec3 tc=mix(vec3(.12,.33,.12),vec3(.45,.72,.28),lf)*(.7+.45*smoothstep(-.5,.9,u))*(.85+.3*smoothstep(tp,tl,y));c=mix(c,tc,smoothstep(tl,tl+.003,y));} /* the treeline */
+  for(int i=0;i<8;i++){float fi=float(i),bx=I.x+(fi-3.5)*.032*asp+.008*(hs(vec2(fi,3.))-.5),w=.011+.006*hs(vec2(fi,4.)),h=.04+.04*hs(vec2(fi,2.))+(i==3||i==4?.035:0.),base=tp+.004;
+    float lu=(P.x-bx)/w,tw=step(abs(lu),1.)*step(base-h,y)*step(y,base);float rh=w*2.4,ru2=(P.x-bx)/(w*1.25),roof=step(abs(ru2),1.-(base-h-y)/rh)*step(base-h-rh,y)*step(y,base-h);
+    if(tw>0.){float sh=sqrt(max(0.,1.-lu*lu));vec3 st=vec3(.93,.86,.78)*(.55+.55*clamp(sh*.6+lu*.45,0.,1.))*(.9+.15*fbm(P*vec2(120.,60.)));float win=step(.55,fract((base-y)*70.))*step(abs(lu),.22)*step(base-h+.008,y);st=mix(st,vec3(.25,.22,.3),win*.85);c=mix(c,st,tw);}
+    if(roof>0.){float ru3=ru2/(1.-(base-h-y)/rh+.001);vec3 rf=vec3(.36,.42,.56)*(.6+.6*clamp(ru3*.5+.5,0.,1.));c=mix(c,rf,roof);}} /* the castle: round towers lit from the sun's side, slate spires, windows */
+  float fy=.88+.03*sin(P.x*4.+.6)+.02*fbm(vec2(P.x*9.,5.)),fg=smoothstep(fy,fy+.004,y);if(fg>0.){float bl=fbm(vec2(P.x*140.,y*18.));vec3 gh=mix(vec3(.06,.2,.06),vec3(.34,.62,.2),bl*.6+.4*fbm(P*vec2(10.,14.)))*(1.-.45*smoothstep(fy,1.,y));gh+=vec3(.25,.3,.1)*smoothstep(.006,.0,y-fy)*.6; /* the grass's sunlit edge */c=mix(c,gh,fg);}
   return vec4(c,1.);}`,
   inferno: `/* 1.2 Inferno, after the reference: a great steep volcano filling the sky, its flanks glowing red-orange in its own fire, painterly
    facets and dark crevices, the far side in deep shadow; a plume billowing from the summit, cream near the vent and rose higher up; dark storm
