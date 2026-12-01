@@ -94,13 +94,20 @@ for PL in "$APPDIR/Info.plist" "$APPDIR"/*/Info.plist; do [ -f "$PL" ] && /usr/l
 # Save Image in the share sheet: iOS needs this sentence in Info.plist (also set as a build setting below, for projects without the file)
 PHOTO_TEXT="Mirror Drop saves your score card to your photo library when you choose Save Image."
 for PL in "$APPDIR/Info.plist" "$APPDIR"/*/Info.plist "$APPDIR"/../Info.plist; do [ -f "$PL" ] && plutil -replace NSPhotoLibraryAddUsageDescription -string "$PHOTO_TEXT" "$PL" 2>/dev/null && echo "✓ Save Image enabled ($(basename "$(dirname "$PL")")/Info.plist)"; done
+# 1.2: iPad and iPhone Duo (every orientation, Split View); the app itself keeps tall iPhones upright
+for PL in "$APPDIR/Info.plist" "$APPDIR"/*/Info.plist "$APPDIR"/../Info.plist; do [ -f "$PL" ] || continue
+  /usr/libexec/PlistBuddy -c "Delete :UIRequiresFullScreen" "$PL" >/dev/null 2>&1
+  for K in UISupportedInterfaceOrientations "UISupportedInterfaceOrientations~ipad"; do /usr/libexec/PlistBuddy -c "Delete :$K" -c "Add :$K array" -c "Add :$K: string UIInterfaceOrientationPortrait" -c "Add :$K: string UIInterfaceOrientationLandscapeLeft" -c "Add :$K: string UIInterfaceOrientationLandscapeRight" "$PL" >/dev/null 2>&1; done
+  /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad: string UIInterfaceOrientationPortraitUpsideDown" "$PL" >/dev/null 2>&1; done
 echo; echo "Archiving (a few minutes)…"
 ARCH="$HOME/Desktop/MirrorDrop-$BUILD.xcarchive"
 xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCH" archive \
   DEVELOPMENT_TEAM="$TEAM" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION="$BUILD" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
   INFOPLIST_KEY_ITSAppUsesNonExemptEncryption=NO INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone=YES \
-  INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription="$PHOTO_TEXT" > "$W/archive.log" 2>&1
+  INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription="$PHOTO_TEXT" TARGETED_DEVICE_FAMILY="1,2" INFOPLIST_KEY_UIRequiresFullScreen=NO \
+  INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone="UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight" \
+  INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad="UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight" > "$W/archive.log" 2>&1
 if [ ! -d "$ARCH" ]; then echo "✗ Archive failed. The important lines:"; grep -E "error:|failed" "$W/archive.log" | sort -u | head -20; exit 1; fi
 echo "✓ Archived"
 

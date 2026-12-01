@@ -13,6 +13,7 @@ import MessageUI
 
 @main
 struct MirrorDropApp: App {
+    @UIApplicationDelegateAdaptor(OrientationDelegate.self) private var orientation
     var body: some Scene {
         WindowGroup {
             GameView()
@@ -22,6 +23,17 @@ struct MirrorDropApp: App {
                 .background(Color(red: 0xf6 / 255, green: 0xf1 / 255, blue: 0xea / 255)) // the cream of the loading screen, so launch never flashes black
                 .onAppear { UIApplication.shared.isIdleTimerDisabled = true } // the screen stays on while playing
         }
+    }
+}
+
+/// 1.2: iPad and iPhone Duo turn freely (the game fits any screen shape: folded, open, sideways, half-folded, Split View);
+/// tall phones stay upright, where the game plays best. A screen closer to square than 16:9 counts as wide (Duo ~1.4, iPad ~1.4).
+final class OrientationDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        if UIDevice.current.userInterfaceIdiom == .pad { return .all }
+        let b = (window?.windowScene?.screen ?? UIScreen.main).nativeBounds
+        let ratio = max(b.width, b.height) / max(1, min(b.width, b.height))
+        return ratio < 1.7 ? .allButUpsideDown : .portrait
     }
 }
 
@@ -127,7 +139,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "7ff79d3"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "a2570ba"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
