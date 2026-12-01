@@ -37,6 +37,9 @@
 
   /* screens + transitions */
   .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;overflow-y:auto;padding:max(24px,max(env(safe-area-inset-top),var(--sat,0px))) 20px max(24px,env(safe-area-inset-bottom));text-align:center}
+  .sgrp.stat .gbody{display:none;padding:4px 14px 14px} .sgrp.stat.open .gbody{display:block;animation:in .3s var(--ios) both} .sgrp.stat .ghead{display:flex;align-items:center;width:100%;gap:10px;padding:12px 14px;text-align:left} .sgrp.stat .ghead .nm{flex:1;display:flex;flex-direction:column;font-weight:700} .sgrp.stat .ghead small{font-weight:500;opacity:.6;font-size:12px} .sgrp.stat .chev{transition:transform .25s} .sgrp.stat.open .chev{transform:rotate(90deg)}
+  .stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .stgrid div{background:rgba(127,127,127,.1);border-radius:12px;padding:10px 6px;text-align:center} .stgrid b{display:block;font-size:17px} .stgrid small{font-size:11px;opacity:.6} .stdiff h4{font-size:11px;letter-spacing:.08em;opacity:.55;margin:14px 0 6px} .strow{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0} .strow span{width:76px} .strow i{flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.15);position:relative;overflow:hidden} .strow i::after{content:'';position:absolute;inset:0;width:var(--w);background:var(--sc,#4da6ff);border-radius:3px} .strow b{width:36px;text-align:right}
+  .achbar{height:6px;border-radius:3px;background:rgba(127,127,127,.15);margin:2px 0 10px;overflow:hidden} .achbar i{display:block;height:100%;width:var(--w);background:linear-gradient(90deg,#f5b941,#ff7a59)} .achr{display:flex;gap:10px;align-items:center;padding:7px 0;opacity:.45} .achr.on{opacity:1} .achr .ai{font-size:18px;color:#f5b941;width:22px;text-align:center} .achr .tx{display:flex;flex-direction:column;text-align:left} .achr small{font-size:12px;opacity:.65}
   .screen.on{display:flex;animation:in .42s var(--ios) both}
   .screen.out{display:flex;animation:out .2s cubic-bezier(.4,0,1,1) both;pointer-events:none}
   #pause,#over{background:rgba(246,241,234,.80);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -859,6 +862,7 @@ const vipFree = () => { vipWeek(); return vip && wal.vfWk === weekKey() ? wal.vf
 const contOwned = () => wal.cont + vipFree();
 const contLimit = () => vip ? ECON.vipLimit : ECON.limit;
 const contLeftRound = () => Math.max(0, contLimit() - runCont);
+let runGems = 0, runT0 = 0, statsOpen = false, achOpen = false;
 let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runPrevBest = 0 /* the best this run set out to beat */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
 function dailyStreak() { const d = new Date(); if (!bests['daily_' + dateKey(d)]) d.setDate(d.getDate() - 1); let n = 0; while (bests['daily_' + dateKey(d)] && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
 let rowRng = null; const R = () => rowRng ? rowRng() : Math.random();
@@ -881,6 +885,7 @@ if (!prof || typeof prof !== 'object' || Array.isArray(prof)) { // first launch,
 if (!prof.bests || typeof prof.bests !== 'object') prof.bests = {};
 prof.snd = Object.assign({ fx: true, music: true }, prof.snd && typeof prof.snd === 'object' ? prof.snd : {}); // sound effects and lobby music, each can be switched off
 prof.sup = Object.assign({ run: true, ring: true, badge: true, cards: true, icon: 'classic' }, prof.sup && typeof prof.sup === 'object' ? prof.sup : {}); // Supporter look, each part can be switched off
+prof.st = Object.assign({ runs: 0, score: 0, time: 0, gems: 0, longest: 0, daily: 0, conts: 0, diff: [0, 0, 0, 0, 0, 0], first: Date.now() }, prof.st && typeof prof.st === 'object' ? prof.st : {}); /* lifetime statistics (Statistics Center) */
 prof.name = String(prof.name || 'Player').slice(0, 16); prof.c = (prof.c | 0) % PCOL.length; prof.sym = (prof.sym | 0) % AVSYM.length;
 prof.photo = typeof prof.photo === 'string' && prof.photo.startsWith('data:image/') ? prof.photo : ''; prof.runs = prof.runs | 0; prof.combo = prof.combo | 0; prof.useGc = prof.useGc !== false;
 bests = prof.bests;
@@ -910,6 +915,8 @@ function bankRun() { // the shards caught this run go in the wallet; finishing t
 function recordRun(sc) { // this phone's top ten runs for each setting, plus Game Center when signed in
   if (mode === 'zen') return 0;
   bankRun(); // Zen runs are for relaxing: nothing is ranked
+  { const st = prof.st, t = Math.max(0, (performance.now() - runT0) / 1000); if (!runCont) { st.runs++; st.diff[bucket()] = (st.diff[bucket()] | 0) + 1; if (mode === 'daily' && sc > 0) st.daily++; } else st.conts++;
+    st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); }
   if (!runCont) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
   if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now() };
   if (runCont && lastEntry) { const j = L.indexOf(lastEntry); if (j >= 0) L.splice(j, 1); } lastEntry = e; // after a continue, the run's earlier entry gives way to its final score
@@ -1213,7 +1220,7 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // elect
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
-  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
@@ -1493,7 +1500,7 @@ function update(dt) {
       if (Math.abs(bx[bi] - x) < (o.k === 'b' ? 30 : 34)) {
         if (o.k === 'b') { if (mode !== 'zen') return die(x, o.y, bi, o); if (!o.zen) { o.zen = true; combo = 1; fx.near = 1; burst(bx[bi], BY, 6, '#ffffff', 140, .4, 0, .8); haptic('soft'); } continue; } // Zen: nothing breaks, the combo just resets
         if (!o.got) {
-          o.got = true; const gv = combo * (wxOn('golden') ? 3 : o.ff ? 2 : 1); if (mode !== 'zen' && !previewEv) runShards += ECON.perGem * (wxOn('golden') ? 3 : o.ff ? 2 : 1); /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' ? Math.min(GOAL, score + gv) : score + gv; if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
+          o.got = true; const gv = combo * (wxOn('golden') ? 3 : o.ff ? 2 : 1); if (mode !== 'zen' && !previewEv) runGems++; if (mode !== 'zen' && !previewEv) runShards += ECON.perGem * (wxOn('golden') ? 3 : o.ff ? 2 : 1); /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' ? Math.min(GOAL, score + gv) : score + gv; if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
           fx.gem = 1; fx.combo = 1; fx.maxCombo = Math.max(fx.maxCombo, combo); // visual feedback only
           burst(x, o.y, 7, '#ffc867', 160, .4, 60, .9); burst(x, o.y, 3, '#ffffff', 120, .3, 0, .8); float(x, o.y - 24, '+' + (combo - 1 || 1), '#e9a23b');
         }
@@ -4446,6 +4453,26 @@ const GUIDE_VIP = [ // advanced tips: everything basic stays free; these are ext
   ['Wind and ice', 'In wind, tap a moment early against the gust. On the ice halo the balls overshoot and swing back: never double-tap while they slide.'],
   ['Storms', 'A charged block can slide to the mirror side. Pick a position that is safe on both sides when a block glows.'],
   ['Eclipse and aliens', 'At totality blocks appear only near the balls, so settle into position early. In an invasion stay out of the middle: the beam only pulls there.']];
+const fmtT = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };
+function statsHTML() { // Statistics Center: lifetime numbers, kept on this device (and in its Keychain backup)
+  const st = prof.st, best = Math.max(0, ...Object.values(bests).map(v => +v || 0)), avg = st.runs ? Math.round(st.score / st.runs) : 0;
+  const cell = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+  const diffs = NAMES.map((n, i) => `<div class="strow"><span>${n}</span><i style="--w:${st.runs ? Math.round(100 * (st.diff[i] | 0) / st.runs) : 0}%"></i><b>${st.diff[i] | 0}</b></div>`).join('');
+  return `<div class="sgrp stat${statsOpen ? ' open' : ''}"><div class="slist"><button type="button" class="ghead" data-act="stats" aria-expanded="${statsOpen}"><span class="nm">Statistics<small>${st.runs.toLocaleString()} runs · ${fmtT(st.time)} played</small></span><span class="chev">›</span></button>
+    <div class="gbody"><div class="stgrid">${cell(best.toLocaleString(), 'Best score')}${cell(avg.toLocaleString(), 'Average score')}${cell(st.score.toLocaleString(), 'Total points')}${cell(fmtT(st.time), 'Time played')}${cell(fmtT(st.longest), 'Longest run')}${cell(st.gems.toLocaleString(), 'Gems caught')}${cell(prof.combo > 1 ? '×' + prof.combo : '–', 'Best combo')}${cell(st.daily, 'Dailies finished')}${cell(st.conts, 'Continues used')}</div>
+    <div class="stdiff"><h4>RUNS BY DIFFICULTY</h4>${diffs}</div><div class="foot">Since ${new Date(st.first).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div></div></div></div>`; }
+const ACH = [ // [id, title, how, test]
+  ['r1', 'First Drop', 'Finish your first run.', s => s.runs >= 1], ['r50', 'Regular', 'Play 50 runs.', s => s.runs >= 50], ['r500', 'Devoted', 'Play 500 runs.', s => s.runs >= 500],
+  ['s100', 'Century', 'Score 100 in a run.', (s, b) => b >= 100], ['s500', 'High Flyer', 'Score 500 in a run.', (s, b) => b >= 500], ['s1k', 'Mirror Master', 'Score 1,000 in a run.', (s, b) => b >= 1000],
+  ['c5', 'In the Flow', 'Reach a ×5 combo.', () => prof.combo >= 5], ['c10', 'Untouchable', 'Reach a ×10 combo.', () => prof.combo >= 10],
+  ['g100', 'Gem Collector', 'Catch 100 gems.', s => s.gems >= 100], ['g1k', 'Treasure Hunter', 'Catch 1,000 gems.', s => s.gems >= 1000],
+  ['d1', 'Daily Player', 'Finish a Daily Challenge.', s => s.daily >= 1], ['d30', 'Dedicated', 'Finish 30 Daily Challenges.', s => s.daily >= 30],
+  ['h1', 'Brave', 'Play a run on Hard or harder.', s => (s.diff[3] | 0) + (s.diff[4] | 0) + (s.diff[5] | 0) > 0], ['i1', 'Fearless', 'Play a run on Impossible.', s => (s.diff[5] | 0) > 0],
+  ['t1', 'An Hour In', 'Play for an hour in total.', s => s.time >= 3600], ['t10', 'Lifer', 'Play for ten hours in total.', s => s.time >= 36000]];
+function achHTML() { // Achievement Center
+  const b = Math.max(0, ...Object.values(bests).map(v => +v || 0)), got = ACH.filter(a => a[3](prof.st, b));
+  const rows = ACH.map(a => { const on = a[3](prof.st, b); return `<div class="achr${on ? ' on' : ''}"><span class="ai">${on ? '★' : '☆'}</span><span class="tx"><b>${a[1]}</b><small>${a[2]}</small></span></div>`; }).join('');
+  return `<div class="sgrp stat${achOpen ? ' open' : ''}"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="nm">Achievements<small>${got.length} of ${ACH.length} unlocked</small></span><span class="chev">›</span></button><div class="gbody"><div class="achbar"><i style="--w:${Math.round(100 * got.length / ACH.length)}%"></i></div>${rows}</div></div></div>`; }
 function guideHTML() {
   const vipTips = vip ? GUIDE_VIP.map(([t, x]) => ['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), `${t}<span class="vtag">VIP</span>`, x]) : [['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), 'Advanced tips<span class="vtag">VIP</span>', `${GUIDE_VIP.length} more strategies for every event, with Mirror Drop VIP. <button type="button" class="evpv lk" data-act="vip">See VIP</button>`]];
   const items = GUIDE.concat(GUIDE_MORE).concat(ent >= 4 ? [['g8', '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', 'Golden Run', 'Pass your best and the balls turn to liquid gold.']] : []);
@@ -4524,6 +4551,7 @@ function renderSheet() {
     h += `<div class="pstats"><div><b>${sc || '–'}</b><small>Best · ${NAMES[bucket()]}</small></div><div><b>${prof.runs}</b><small>Runs</small></div><div><b>${prof.combo > 1 ? '×' + prof.combo : '–'}</b><small>Best combo</small></div></div>`;
     h += `<div class="sgrp"><h3>CONTINUES</h3><button class="row csrow" data-act="cshop"><span class="av">${SHARD_SVG}</span><span class="nm">Purchase Continues<small>${wal.sh.toLocaleString()} Mirror Shards · ${contOwned()} continue${contOwned() === 1 ? '' : 's'}${vip ? ' · VIP' : ''}</small></span><span class="chev">›</span></button></div>`;
     if (MD_TEST) h += testerHTML();
+    h += statsHTML(); h += achHTML();
     h += guideHTML();
     h += eventsHTML();
     { const ss = (k, b, sm) => `<label class="sopt"><span class="tx"><b>${b}</b><small>${sm}</small></span><span class="sw g"><input type="checkbox" data-snd="${k}"${prof.snd[k] ? ' checked' : ''}><span></span></span></label>`;
@@ -4724,6 +4752,7 @@ async function shareScore(run, fromEl) { // run: the score just played (null fro
   finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
 srows.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, i = +b.dataset.i;
+  if (a === 'stats' || a === 'ach') { if (a === 'stats') statsOpen = !statsOpen; else achOpen = !achOpen; b.closest('.sgrp').classList.toggle('open'); b.setAttribute('aria-expanded', b.closest('.sgrp').classList.contains('open')); haptic('selection'); return; }
   if (a === 'guide') { guideOpen = !guideOpen; b.closest('.guide').classList.toggle('open', guideOpen); b.setAttribute('aria-expanded', guideOpen); haptic('selection'); }
   if (a === 'events') { evOpen = !evOpen; b.closest('.guide').classList.toggle('open', evOpen); b.setAttribute('aria-expanded', evOpen); haptic('selection'); }
   else if (a === 'cshop') { haptic('selection'); openShop(); }
