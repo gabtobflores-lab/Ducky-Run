@@ -2882,11 +2882,25 @@ vec4 scene(vec2 uv,vec2 P){float y=uv.y;vec2 S=vec2(.78*asp,.12);vec4 o=vec4(0.)
   inferno: `/* 1.2 Inferno, after the reference: a great steep volcano filling the sky, its flanks glowing red-orange in its own fire, painterly
    facets and dark crevices, the far side in deep shadow; a plume billowing from the summit, cream near the vent and rose higher up; dark storm
    clouds all around and low cloud wrapping its foot; black hills with pines in front, threads of lava in the dark */
+float bump(float u){float v=max(0.,1.-u*u);return v*(1.5-.5*v);}
+float bankH(float x,float fi,float dep){float s1=mix(.05,.16,dep),s2=s1*.38;float big=0.,sm=0.;
+  for(int k=-2;k<=2;k++){float id=floor(x/s1)+float(k);float cx=(id+.5+(hs(vec2(id,fi))-.5)*.5)*s1,r=s1*(.75+.5*hs(vec2(id,fi+3.)));big+=exp(14.*bump((x-cx)/r)*(.6+.4*hs(vec2(id,fi+5.))));}
+  for(int k=-2;k<=2;k++){float id=floor(x/s2)+float(k);float cx=(id+.5+(hs(vec2(id,fi+7.))-.5)*.6)*s2,r=s2*(.7+.5*hs(vec2(id,fi+9.)));sm+=exp(16.*bump((x-cx)/r)*(.5+.5*hs(vec2(id,fi+2.))));}
+  float B=log(big)/14.,Sm=log(sm)/16.;return B*.75+.32*Sm*(.4+.6*B);}
+vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,vec3 shade,vec3 haze,float hz){float x=P.x+fi*.37;float s1=mix(.05,.16,dep);
+  float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
+  float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
+  float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
+  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
+  vec3 col=mix(shade,lit,ll);col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
 float topY(float x){float sx=.56*asp,sy=.29;float L=(sx-x)/sx,R=(x-sx)/(asp-sx);float h=x<sx?sy+.56*pow(L+.006,.62)-.06*L*L-.0236:sy+.34*pow(R+.006,.6)-.05*exp(-pow((R-.55)/.12,2.))+.03*R*R-.0158;
   return h+.016*(ridge(vec2(x*9.,2.),4)-.5)+.006*(fbm(vec2(x*50.,3.))-.5);}
 float billow(vec2 p,float sd){return fbm3(p+sd)*.65+fbm(p*2.3+sd*2.)*.35;}
 vec4 scene(vec2 uv,vec2 P){float y=uv.y;vec2 S=vec2(.56*asp,.29);
   vec3 c=mix(vec3(.09,.08,.11),vec3(.2,.16,.2),smoothstep(.0,.7,y)); /* a dark, smoky sky */
+  { vec2 fu=vec2(uv.x,1.-uv.y),fP=vec2(P.x,1.-P.y);vec2 Sf=vec2(S.x,1.-S.y-.15); /* heavy storm clouds hanging over the mountain, built like the golden-hour banks upside down, so their billowing undersides catch the fire */
+    for(int i=0;i<5;i++){float fi=float(i),dep=fi/4.;vec4 b=bank(fu,fP,fi+3.,dep,.62+dep*.16+.01*sin(P.x*3.+fi),mix(.05,.12,dep),Sf,vec3(.95,.42,.18),vec3(.13,.08,.1),vec3(.22,.1,.1),mix(.5,.0,dep));
+      b.rgb*=mix(.55,1.,exp(-abs(P.x-S.x)*1.8));c=mix(c,b.rgb,b.a*.95);} }
   float cb=billow(P*vec2(3.,4.),1.);vec3 cloud=mix(vec3(.16,.14,.18),vec3(.42,.38,.44),smoothstep(.45,.8,billow(P*vec2(6.,8.),5.))); /* storm clouds: soft rounded billows, lighter on top */
   c=mix(c,cloud,smoothstep(.42,.58,cb)*(.95-.4*smoothstep(.2,.0,y)));
   float plume=0.,shade=0.;for(int i=0;i<12;i++){float fi=float(i);vec2 cc=S+vec2(.035*fi+.03*sin(fi*1.9),-.005-.042*fi);float r=.03+.018*fi; /* the plume: billows stacked on billows, rising and leaning */
