@@ -32,6 +32,13 @@ if os.path.exists('tools/blackhole/blackhole.mp4'):
     shutil.copy('tools/blackhole/blackhole.mp4', out + '/blackhole.mp4')
     s, n = re.subn(r"(const BHVID = \{ type: '[^']*', )src: '', data: ''", r"\1src: 'blackhole.mp4', data: ''", s); assert n == 1, 'BHVID'
 elif os.path.exists(out + '/blackhole.mp4'): os.remove(out + '/blackhole.mp4')
+# 1.2 painted event art (art/<event>.jpg), carried inside the game so it needs no Xcode project changes and works offline
+for k in ['autumn', 'inferno', 'skybound', 'prism']:
+    for ext, mime in (('jpg', 'image/jpeg'), ('png', 'image/png')):
+        f = 'art/%s.%s' % (k, ext)
+        if os.path.exists(f):
+            uri = 'data:%s;base64,%s' % (mime, base64.b64encode(open(f, 'rb').read()).decode())
+            s, n = re.subn(r"(const EVART = \{[^}]*?\b%s: )''" % k, lambda m: m.group(1) + "'" + uri + "'", s, count=1); assert n == 1, k; break
 open(out + '/index.html', 'w').write(s)
 PY
 (cd native/MirrorDrop && ls *.swift) > app-update/native-files.txt

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="2291161">
+<meta name="build" content="47959ee">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,6 +36,12 @@
 
   /* screens + transitions */
   .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;overflow-y:auto;padding:max(24px,max(env(safe-area-inset-top),var(--sat,0px))) 20px max(24px,env(safe-area-inset-bottom));text-align:center}
+  .sgrp.stat .gbody{display:none;padding:4px 14px 14px} .sgrp.stat.open .gbody{display:block;animation:in .3s var(--ios) both} .sgrp.stat .ghead{display:flex;align-items:center;width:100%;gap:10px;padding:12px 14px;text-align:left} .sgrp.stat .ghead .nm{flex:1;display:flex;flex-direction:column;font-weight:700} .sgrp.stat .ghead small{font-weight:500;opacity:.6;font-size:12px} .sgrp.stat .chev{transition:transform .25s} .sgrp.stat.open .chev{transform:rotate(90deg)}
+  .stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .stgrid div{background:rgba(127,127,127,.1);border-radius:12px;padding:10px 6px;text-align:center} .stgrid b{display:block;font-size:17px} .stgrid small{font-size:11px;opacity:.6} .stdiff h4{font-size:11px;letter-spacing:.08em;opacity:.55;margin:14px 0 6px} .strow{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0} .strow span{width:76px} .strow i{flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.15);position:relative;overflow:hidden} .strow i::after{content:'';position:absolute;inset:0;width:var(--w);background:var(--sc,#4da6ff);border-radius:3px} .strow b{width:36px;text-align:right}
+  .frrow{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px} .frrow .rk{width:22px;opacity:.5;font-weight:700} .frrow .nm{flex:1;text-align:left} .frrow.me{font-weight:700} .frrow .mini{padding:5px 10px;font-size:12px}
+  .frsec .frsum{font-size:13px;opacity:.6;padding:12px 14px 0;text-align:left} .frsec .gbody{padding:4px 14px 14px}
+  .cmp{display:grid;grid-template-columns:1fr 70px 70px;font-size:13px;padding:4px 0;text-align:right} .cmp span{text-align:left} .cmp.h{opacity:.55;font-size:11px;letter-spacing:.06em} .cmp b{font-weight:500;opacity:.7} .cmp b.w{font-weight:800;opacity:1} .frpro{margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.08)} .feed{font-size:13px;padding:5px 0;text-align:left} .feed small{float:right;opacity:.5} .frrow .nm[role=button]{cursor:pointer}
+  .achbar{height:6px;border-radius:3px;background:rgba(127,127,127,.15);margin:2px 0 10px;overflow:hidden} .achbar i{display:block;height:100%;width:var(--w);background:linear-gradient(90deg,#f5b941,#ff7a59)} .achr{display:flex;gap:10px;align-items:center;padding:7px 0;opacity:.45} .achr.on{opacity:1} .achr .ai{font-size:18px;color:#f5b941;width:22px;text-align:center} .achr .tx{display:flex;flex-direction:column;text-align:left} .achr small{font-size:12px;opacity:.65}
   .screen.on{display:flex;animation:in .42s var(--ios) both}
   .screen.out{display:flex;animation:out .2s cubic-bezier(.4,0,1,1) both;pointer-events:none}
   #pause,#over{background:rgba(246,241,234,.80);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -776,7 +782,7 @@ if (window.__mdSim) qLevel = 0; // Xcode's simulator draws on the Mac's CPU and 
 let qEma = 16.7, qSlow = 0, qFast = 0, qRaised = false, qBase = 16.7, qN = 0, qJank = 0;
 const HEAVYK = ['aurora', 'bhole', 'alien', 'eclipse', 'halo', 'golden', 'blossom', 'firefly'], heavySky = () => skyE > .2 && HEAVYK.includes(wx.kind);
 function qTune(ms) { if (state !== 'play' || document.hidden || ms > 250) return; if (!heavySky()) return; // the game itself stays at top quality; only the three heavy skies may trim their resolution a little, never below the screenshot quality
-  if (heavySky()) { if (wx.phase !== 'on' || wx.a > .85) return; /* the sky settles its sharpness while it is still fading in, then holds it: no visible resolution pops mid-event */ const slow = ms > qBase * 1.3; if (!skyHalf) { qTune.sh = Math.max(0, (qTune.sh || 0) + (slow ? 1 : -.5)); if (qTune.sh >= 6) skyHalf = true; if (slow) return; } /* only lasting slowness counts: a lone hitch fades away again */ /* first the sky repaints every other frame at full sharpness (its canvas keeps the last picture); only if that is still not enough does it soften */ skyQ = Math.max(.8, Math.min(1, skyQ + (slow ? -.02 : 0))); const st = Math.round(skyQ * 20) / 20; if (Math.abs(st - skyQs) >= .05) skyQs = st; return; } // during the heavy skies only the sky adapts
+  if (heavySky()) { if (wx.phase !== 'on' || wx.a > .85) return; /* the sky settles its sharpness while it is still fading in, then holds it: no visible resolution pops mid-event */ const slow = ms > qBase * 1.3;  /* only lasting slowness counts: a lone hitch fades away again */ /* first the sky repaints every other frame at full sharpness (its canvas keeps the last picture); only if that is still not enough does it soften */ skyQ = Math.max(.7, Math.min(1, skyQ + (slow ? -.02 : 0))); const st = Math.round(skyQ * 20) / 20; if (Math.abs(st - skyQs) >= .05) skyQs = st; return; } // during the heavy skies only the sky adapts
   qEma += (ms - qEma) * .05;
   qBase = Math.min(Math.max(ms, 4), qBase + .01); // the screen's own frame time (16.7 ms at 60 Hz, 8.3 at 120), learned from the fastest frames
   qN++; if (ms > qBase * 1.5) qJank++;            // a missed frame: what the eye sees as a stutter, even when the average looks fine
@@ -792,7 +798,11 @@ function resize() {
   offX = (cv.width - W * scale) / 2; offY = (cv.height - H * scale) / 2;
   hudDY = Math.max(0, safeTopPx() - 14) * dpr / scale; // full screen on a notched iPhone: the top bar drops below the Dynamic Island
 }
-addEventListener('resize', () => { resize(); syncSafeArea(); }); layout(); syncSafeArea(); setTimeout(syncSafeArea, 400);
+// 1.2: screens of every shape (iPad, iPhone Duo folded or open, upright or sideways, half-folded, Split View): the menu and crash
+// screen shrink as one piece whenever they would not fit, so nothing is cut off and nothing needs scrolling
+function fitScreens() { ['#menu', '#over'].forEach(id => { const el = document.querySelector(id); if (!el || !el.classList.contains('on')) return;
+  el.style.zoom = ''; const need = el.scrollHeight, have = el.clientHeight; if (need > have + 2) el.style.zoom = Math.max(.55, have / need).toFixed(3); }); }
+addEventListener('resize', () => { resize(); syncSafeArea(); fitScreens(); }); layout(); syncSafeArea(); setTimeout(syncSafeArea, 400);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp01 = x => Math.min(1, Math.max(0, x)), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -858,6 +868,7 @@ const vipFree = () => { vipWeek(); return vip && wal.vfWk === weekKey() ? wal.vf
 const contOwned = () => wal.cont + vipFree();
 const contLimit = () => vip ? ECON.vipLimit : ECON.limit;
 const contLeftRound = () => Math.max(0, contLimit() - runCont);
+let runGems = 0, runT0 = 0, statsOpen = false, achOpen = false;
 let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runPrevBest = 0 /* the best this run set out to beat */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
 function dailyStreak() { const d = new Date(); if (!bests['daily_' + dateKey(d)]) d.setDate(d.getDate() - 1); let n = 0; while (bests['daily_' + dateKey(d)] && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
 let rowRng = null; const R = () => rowRng ? rowRng() : Math.random();
@@ -880,6 +891,7 @@ if (!prof || typeof prof !== 'object' || Array.isArray(prof)) { // first launch,
 if (!prof.bests || typeof prof.bests !== 'object') prof.bests = {};
 prof.snd = Object.assign({ fx: true, music: true }, prof.snd && typeof prof.snd === 'object' ? prof.snd : {}); // sound effects and lobby music, each can be switched off
 prof.sup = Object.assign({ run: true, ring: true, badge: true, cards: true, icon: 'classic' }, prof.sup && typeof prof.sup === 'object' ? prof.sup : {}); // Supporter look, each part can be switched off
+prof.st = Object.assign({ runs: 0, score: 0, time: 0, gems: 0, longest: 0, daily: 0, conts: 0, diff: [0, 0, 0, 0, 0, 0], first: Date.now() }, prof.st && typeof prof.st === 'object' ? prof.st : {}); /* lifetime statistics (Statistics Center) */
 prof.name = String(prof.name || 'Player').slice(0, 16); prof.c = (prof.c | 0) % PCOL.length; prof.sym = (prof.sym | 0) % AVSYM.length;
 prof.photo = typeof prof.photo === 'string' && prof.photo.startsWith('data:image/') ? prof.photo : ''; prof.runs = prof.runs | 0; prof.combo = prof.combo | 0; prof.useGc = prof.useGc !== false;
 bests = prof.bests;
@@ -909,6 +921,8 @@ function bankRun() { // the shards caught this run go in the wallet; finishing t
 function recordRun(sc) { // this phone's top ten runs for each setting, plus Game Center when signed in
   if (mode === 'zen') return 0;
   bankRun(); // Zen runs are for relaxing: nothing is ranked
+  { const st = prof.st, t = Math.max(0, (performance.now() - runT0) / 1000); if (!runCont) { st.runs++; st.diff[bucket()] = (st.diff[bucket()] | 0) + 1; if (mode === 'daily' && sc > 0) st.daily++; } else st.conts++;
+    st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); }
   if (!runCont) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
   if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now() };
   if (runCont && lastEntry) { const j = L.indexOf(lastEntry); if (j >= 0) L.splice(j, 1); } lastEntry = e; // after a continue, the run's earlier entry gives way to its final score
@@ -1197,7 +1211,11 @@ const WX = {
   firefly: { dur: 22, p: 1 / 480, warn: 1.2, note: ['Fireflies', 'Gems roam and are worth double'] }, // a violet dusk full of soft blinking lights
   blossom: { dur: 20, p: 1 / 420, warn: 1.2, note: ['Cherry blossom', 'Combo up to ×12, never lost'] }, // a spring sky with petals drifting down
   golden: { dur: 36, p: 1 / 850, warn: 1.2, note: ['Golden hour', 'Every gem is worth triple'] }, // the sky passes from golden light through sunset to blue hour
-  alien: { dur: 22, p: 1 / 3600, warn: 2.8, note: ['Alien invasion', 'Stay out of the beam'] }, // the rarest of all: some blocks are alien ships that warp to the mirror column
+  alien: { dur: 22, p: 1 / 3600, warn: 2.8, note: ['Alien invasion', 'Stay out of the beam'] },
+  autumn: { dur: 22, p: 1 / 300, warn: 1.2, note: ['Autumn', 'Leaves on the wind'] }, // 1.2: golden light and falling leaves
+  prism: { dur: 22, p: 1 / 520, warn: 1.2, note: ['Prism', 'Colour flows across the sky'] }, // 1.2: flowing ribbons of colour
+  skybound: { dur: 24, p: 1 / 700, warn: 1.2, note: ['Skybound', 'A city above the clouds'] }, // 1.2: floating islands among towering clouds
+  inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'The ground runs with lava'] }, // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
 };
 const CHIPS = []; let chipT = 0;
 const HAIL = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1.8 + Math.random() * Math.random() * 3.6, s: .75 + Math.random() * .6 })), hailHits = [];
@@ -1212,7 +1230,7 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // elect
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
-  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runPending = false; runShards = 0; runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
@@ -1256,7 +1274,7 @@ function float(x, y, txt, col) { floaters.push({ x, y, txt, col, life: 1 }); }
 let shownAt = 0;
 const show = (id, on) => {
   const el = $(id);
-  if (on) { el.classList.remove('out'); el.classList.add('on'); shownAt = performance.now(); }
+  if (on) { el.classList.remove('out'); el.classList.add('on'); shownAt = performance.now(); requestAnimationFrame(fitScreens); }
   else if (el.classList.contains('on')) { el.classList.remove('on'); el.classList.add('out'); setTimeout(() => el.classList.remove('out'), 190); }
 };
 const fresh = () => performance.now() - shownAt < 350;
@@ -1492,13 +1510,13 @@ function update(dt) {
       if (Math.abs(bx[bi] - x) < (o.k === 'b' ? 30 : 34)) {
         if (o.k === 'b') { if (mode !== 'zen') return die(x, o.y, bi, o); if (!o.zen) { o.zen = true; combo = 1; fx.near = 1; burst(bx[bi], BY, 6, '#ffffff', 140, .4, 0, .8); haptic('soft'); } continue; } // Zen: nothing breaks, the combo just resets
         if (!o.got) {
-          o.got = true; const gv = combo * (wxOn('golden') ? 3 : o.ff ? 2 : 1); if (mode !== 'zen' && !previewEv) runShards += ECON.perGem * (wxOn('golden') ? 3 : o.ff ? 2 : 1); /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' ? Math.min(GOAL, score + gv) : score + gv; if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
+          o.got = true; const gv = combo * (wxOn('golden') ? 3 : o.ff ? 2 : 1); if (mode !== 'zen' && !previewEv) runGems++; if (mode !== 'zen' && !previewEv) runShards += ECON.perGem * (wxOn('golden') ? 3 : o.ff ? 2 : 1); /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' ? Math.min(GOAL, score + gv) : score + gv; if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
           fx.gem = 1; fx.combo = 1; fx.maxCombo = Math.max(fx.maxCombo, combo); // visual feedback only
           burst(x, o.y, 7, '#ffc867', 160, .4, 60, .9); burst(x, o.y, 3, '#ffffff', 120, .3, 0, .8); float(x, o.y - 24, '+' + (combo - 1 || 1), '#e9a23b');
         }
       }
     }
-    if (o.k === 'g' && !o.got && o.y > BY + 70) { o.got = true; if (!wxOn('blossom')) { if (combo > 2) { beep(440, .3, 'sine', .028, -120); } combo = 1; } } // during cherry blossom a missed gem keeps the combo // a gentle falling note when a combo is lost
+    if (o.k === 'g' && !o.got && !o.miss && o.y > BY + 70) { o.miss = true; /* a missed gem keeps falling and leaves the screen on its own, never vanishing in place */ if (!wxOn('blossom')) { if (combo > 2) { beep(440, .3, 'sine', .028, -120); } combo = 1; } } // during cherry blossom a missed gem keeps the combo // a gentle falling note when a combo is lost
   }
   things = things.filter(o => o.y < H + 80 && !(o.got && o.k === 'g'));
   if (mode === 'normal' && !gate && score >= GOAL) { gate = { y: Math.min(nextY + 40, -80), t: 0 }; banner = 'FINAL STRETCH'; fxA = 1; beep(520, .5, 'sine', .06, 260); haptic('medium'); } // no new rows: the finish line comes down behind the last one
@@ -1645,7 +1663,7 @@ const WXICON = { // small line symbols in the same weight as the pause glyph
   snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.5 12 6.6l2.4-2.1M9.6 19.5 12 17.4l2.4 2.1"/>',
 };
 function wxNote(kind) {
-  const n = $('#wxnote'), dk = ['aurora', 'meteor', 'bhole', 'alien', 'firefly'].includes(kind), [ti, su] = kind === 'rain' ? ['Rain incoming', wx.rv === 'fast' ? 'Slick lanes speed you up' : 'More blocks in the rain'] : WX[kind].note; n.className = kind + (dk && (wx.kind !== kind || wx.phase !== 'warn') ? ' dark' : ''); wxNote.dk = dk; /* the note matches the sky it sits on: light while the old sky is still there, dark glass once the night sky has rolled in */ n.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24">${WXICON[kind]}</svg></span><span class="tx"><b>${ti}</b><small>${su}</small></span>`;
+  const n = $('#wxnote'), dk = ['aurora', 'meteor', 'bhole', 'alien', 'firefly', 'inferno'].includes(kind), [ti, su] = kind === 'rain' ? ['Rain incoming', wx.rv === 'fast' ? 'Slick lanes speed you up' : 'More blocks in the rain'] : WX[kind].note; n.className = kind + (dk && (wx.kind !== kind || wx.phase !== 'warn') ? ' dark' : ''); wxNote.dk = dk; /* the note matches the sky it sits on: light while the old sky is still there, dark glass once the night sky has rolled in */ n.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24">${WXICON[kind]}</svg></span><span class="tx"><b>${ti}</b><small>${su}</small></span>`;
   void n.offsetWidth; n.classList.add('show'); { const lo = kind === 'aurora' || kind === 'meteor' || kind === 'fog' ? .75 : 1; bell(880 * lo, .022, 1.2, 'fx', .6); bell(1318.5 * lo, .018, 1.6, 'fx', .6, .11); } /* a soft two-note chime announces every event */ clearTimeout(wxNote.h); wxNote.h = setTimeout(() => n.classList.remove('show'), 2600);
 }
 setInterval(() => { const n = $('#wxnote'); if (!wxNote.dk || !n.classList.contains('show')) return; n.classList.toggle('dark', skyE > .45 || (wx.a > .45 && wx.phase !== 'warn')); }, 120); // switches to dark glass as the night sky arrives
@@ -2043,8 +2061,8 @@ function nightSky(a, starA) { // stars with a slow twinkle on top of the cached 
     ctx.globalAlpha = a * tw * .25; ctx.fillRect(sd.x * W - 3, sd.y * H * .7 + .3, 7.6, 1); ctx.fillRect(sd.x * W + .3, sd.y * H * .7 - 3, 1, 7.6); }
   ctx.globalAlpha = 1;
 }
-const nightK = () => wx.kind === 'aurora' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? wx.a : wx.kind === 'eclipse' ? wx.a * ECL.dk : wx.kind === 'golden' ? wx.a * smooth(clamp01((goldP() - .4) / .45)) : wx.kind === 'firefly' ? wx.a * .9 : wx.kind === 'storm' ? wx.a * .85 : wx.kind === 'rain' ? wx.a * .7 : wx.kind === 'snow' ? wx.a * .35 : wx.kind === 'fog' ? wx.a * .15 : 0; // the pale fog keeps dark text
-const uiNight = () => wx.kind === 'aurora' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? smooth((wx.a - .33) / .06) : wx.kind === 'eclipse' ? smooth((nightK() - .26) / .06) : wx.kind === 'golden' ? smooth((nightK() - .35) / .1) : wx.kind === 'firefly' ? smooth((nightK() - .36) / .08) : smooth((nightK() - .3) / .3); /* a night event dims the room quickly, so the ink flips in one short step just as the twilight passes mid-tone, never sitting grey on grey */ // 0 = the Wind (day) style, 1 = the Aurora (night) style
+const nightK = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? wx.a : wx.kind === 'eclipse' ? wx.a * ECL.dk : wx.kind === 'golden' ? wx.a * smooth(clamp01((goldP() - .4) / .45)) : wx.kind === 'firefly' ? wx.a * .9 : wx.kind === 'storm' ? wx.a * .85 : wx.kind === 'rain' ? wx.a * .7 : wx.kind === 'snow' ? wx.a * .35 : wx.kind === 'fog' ? wx.a * .15 : 0; // the pale fog keeps dark text
+const uiNight = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? smooth((wx.a - .33) / .06) : wx.kind === 'eclipse' ? smooth((nightK() - .26) / .06) : wx.kind === 'golden' ? smooth((nightK() - .35) / .1) : wx.kind === 'firefly' ? smooth((nightK() - .36) / .08) : smooth((nightK() - .3) / .3); /* a night event dims the room quickly, so the ink flips in one short step just as the twilight passes mid-tone, never sitting grey on grey */ // 0 = the Wind (day) style, 1 = the Aurora (night) style
 const hudInk = al => { const k = uiNight(); return `rgba(${43 + 202 * k | 0},${45 + 202 * k | 0},${66 + 186 * k | 0},${al + (1 - al) * k * .5})`; };
 const SPR = {};
 const vignette = () => sprite('vig', 256, 512, (g, w, h) => { const r = g.createRadialGradient(w / 2, h * .45, h * .22, w / 2, h * .5, h * .72); r.addColorStop(0, 'rgba(4,6,18,0)'); r.addColorStop(1, 'rgba(4,6,18,.75)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
@@ -2686,6 +2704,20 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;
     blurH: `uniform sampler2D tex;uniform vec2 dir;void main(){vec2 uv=gl_FragCoord.xy/res;vec3 c=vec3(0.);float ws=0.;for(int i=-7;i<=7;i++){float w=exp(-float(i*i)/22.);c+=texture2D(tex,uv+dir*float(i)).rgb*w;ws+=w;}gl_FragColor=vec4(c/ws,1.);}`,
     blurV: `uniform sampler2D tex;uniform vec2 dir;void main(){vec2 uv=gl_FragCoord.xy/res;vec3 c=vec3(0.);float ws=0.;for(int i=-7;i<=7;i++){float w=exp(-float(i*i)/22.);c+=texture2D(tex,uv+dir*float(i)).rgb*w;ws+=w;}gl_FragColor=vec4(c/ws,1.);}`,
     comp: `uniform sampler2D tex;uniform sampler2D tex2;void main(){vec2 uv=gl_FragCoord.xy/res;vec3 s=texture2D(tex,uv).rgb;vec3 b=texture2D(tex2,uv).rgb;vec3 c=clamp(s+(s-b)*.16+b*.03,0.,1.); /* a light unsharp mask brings out the fine rays */gl_FragColor=vec4(c+dith(),1.);}`,
+    prism: `/* 1.2 Prism: light passed through a prism, alive: soft beams of white light that split into spectra at their edges, a fan of
+   colour from a bright point, light shimmering along the beams as it flows; real light, but impossible, as in Apple's wallpapers */
+vec3 spec(float x){x=clamp(x,0.,1.);return clamp(vec3(1.5-abs(4.*x-3.),1.5-abs(4.*x-2.),1.5-abs(4.*x-1.)),0.,1.);} /* red to violet */
+void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);
+  vec3 c=mix(vec3(.02,.015,.06),vec3(.06,.03,.12),uv.y)+vec3(.05,.02,.1)*exp(-length(P-vec2(.2*asp,.25))*2.);
+  for(int i=0;i<4;i++){float fi=float(i),ph=t*(.07+fi*.018)+fi*1.9;
+    float yc=.12+fi*.24+.1*sin(P.x*1.6+ph)+.04*sin(P.x*3.7-ph*1.3),w=.035+.02*sin(P.x*2.+ph*.7+fi);float d=(P.y-yc)/w; /* a beam, its spectrum spread across its width */
+    float core=exp(-d*d*1.4),edge=exp(-pow(abs(d)-1.25,2.)*3.);vec3 sp=spec(.5+d*.33);
+    float shim=.6+.4*sin(P.x*9.-t*(1.1+fi*.2)+fi)*sin(P.x*3.3+t*.4+fi*2.);c+=(vec3(1.,.97,.95)*core*.55+sp*edge*.75)*shim*(.6+.4*sin(fi*2.3+ph))+sp*exp(-d*d*.08)*.05;}
+  vec2 O=vec2(.12*asp,.18);vec2 q=P-O;float an=atan(q.y,q.x),r=length(q);float fan=smoothstep(.0,.08,r)*smoothstep(1.6,.2,r); /* the fan of colour */
+  float a0=.35+.06*sin(t*.2),a1=1.05+.06*sin(t*.23+1.);float u=(an-a0)/(a1-a0);c+=spec(1.-u)*step(0.,u)*step(u,1.)*fan*(.35+.15*sin(r*14.-t*1.5))*.55*(.6+.4*smoothstep(0.,.2,u)*smoothstep(1.,.8,u));
+  { vec2 d=P-O;float core=exp(-dot(d,d)/.00004),halo2=exp(-r*9.)*.22+exp(-r*22.)*.35,streak=exp(-abs(d.y)*260.)*exp(-abs(d.x)*7.)*.55; /* the light source: a crisp core, a fine horizontal streak and soft star rays, as a lens sees a bright light */
+    float rays=pow(abs(cos(atan(d.y,d.x)*3.+t*.05)),40.)*exp(-r*14.)*.35;c+=vec3(1.,.98,.95)*(core*1.4+streak+rays)+vec3(.75,.68,1.)*halo2+spec(fract(atan(d.y,d.x)/6.283+.5))*exp(-pow((r-.035)/.006,2.))*.12; } /* with a faint rainbow ring */
+  c=1.-exp(-c*1.2);gl_FragColor=vec4(c+dith(),1.);}`,
     auroravid: `uniform sampler2D vid;uniform vec2 va;void main(){vec2 p=UV();float sa=res.x/res.y;vec2 q=p;if(sa<va.x)q.x=.5+(p.x-.5)*sa/va.x;else q.y=.5+(p.y-.5)*va.x/sa;gl_FragColor=vec4(texture2D(vid,q).rgb*auroraCalm(p.y)+dith(),1.);}`,
     aurora: `/* a volumetric aurora: the light is integrated through a stack of thin layers at rising height above the viewer (each a sheet of warped
    triangle-wave noise), so the curtains have real depth, fold over themselves and stream upward in rays, and the whole sky slowly flows.
@@ -2768,7 +2800,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 q=vec2((uv.x-.5)*asp,(1.-uv.
     for (const k in ex) gl.uniform2fv(L(k), ex[k]);
     gl.drawArrays(gl.TRIANGLES, 0, 3); return true; };
   // the aurora: an original shader, nothing but maths, so it is sharp at any size and never repeats
-  const aurora = () => { if (!ok()) return false; const sc = Math.min(devicePixelRatio || 1, window.__mdSim ? 1 : 2.4) * skyQs; /* volumetric light is soft: rendered a little lower and scaled up, it stays smooth */ // always the phone's full sharpness (only the lowest quality tier steps down, and only to 2x)
+  const aurora = () => { if (!ok()) return false; const sc = Math.min(devicePixelRatio || 1, window.__mdSim ? 1 : 1.9) * skyQs; /* 1.2: soft volumetric light looks the same at 1.9x and costs ~40% less than 2.4x */ /* volumetric light is soft: rendered a little lower and scaled up, it stays smooth */ // always the phone's full sharpness (only the lowest quality tier steps down, and only to 2x)
     const w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
     if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
     if (!prog('aurora')) { failed = true; return false; }
@@ -2783,7 +2815,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 q=vec2((uv.x-.5)*asp,(1.-uv.
     ok, warm() { if (!ok()) return; const names = Object.keys(FS); names.forEach(startProg); moonTex(); VA.get(); // every sky is prepared while the menu is up, one a moment, never all at once
       const step = () => { if (!names.length || failed || !gl) return; const n = names[0]; if (!progReady(n)) { setTimeout(step, 60); return; } names.shift(); const pg = prog(n); if (!pg) failed = true; else try { warmDraw(pg); } catch (e) {} setTimeout(step, 70); }; step(); },
     aurora, bhole, draw(name, U) { if (!ok()) return false; const pg = prog(name); if (!pg) { failed = true; return false; }
-      const sc = Math.min(devicePixelRatio || 1, 2) * (name === 'bhole' || name === 'alien' ? 1.15 * skyQs : name === 'halo' ? 1.05 * skyQs : name === 'eclipse' || name === 'golden' || name === 'sakura' ? .88 * skyQs : qLevel ? .55 : .8) /* the heavy skies are soft light: drawn at about 1.4x and scaled up, the phone stays smooth */, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
+      const sc = Math.min(devicePixelRatio || 1, 2) * (name === 'bhole' || name === 'alien' || name === 'prism' ? 1.0 * skyQs : name === 'halo' ? .95 * skyQs : name === 'eclipse' || name === 'golden' || name === 'sakura' ? .88 * skyQs : qLevel ? .55 : .8) /* the heavy skies are soft light: drawn at about 1.4x and scaled up, the phone stays smooth */, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
       if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } gl.viewport(0, 0, w, h); gl.useProgram(pg.pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(pg.a); gl.vertexAttribPointer(pg.a, 2, gl.FLOAT, false, 0, 0);
       const L = n => pg.loc[n] !== undefined ? pg.loc[n] : (pg.loc[n] = gl.getUniformLocation(pg.pr, n));
@@ -2812,6 +2844,119 @@ function bakeLayer(k, a, par, top = .7) { // one layer across the full width of 
   const im = BK[k]; if (!im || !im.complete || !im.naturalWidth || a <= .004) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const h = cv.height * (1 - top) * 1.03, w = Math.max(cv.width * 1.05, h * im.naturalWidth / im.naturalHeight), x = (cv.width - w) / 2 - par * cv.width * .025; ctx.globalAlpha = a; ctx.drawImage(im, x, cv.height - h, w, h); ctx.restore(); ctx.globalAlpha = 1; }
 const SFS = { // the scenery shaders
+  skybound: `/* 1.2 Skybound, rebuilt on the game's own cloud technique (the golden-hour banks), in bright midday light: towering clouds, a sea of
+   billowing cloud in seven rows of depth, and a floating island whose rugged underside is built like the golden-hour peaks, upside down,
+   crowned with grass, trees and a castle, the clouds drifting past in front of it */
+float bump(float u){float v=max(0.,1.-u*u);return v*(1.5-.5*v);}
+float bankH(float x,float fi,float dep){float s1=mix(.05,.16,dep),s2=s1*.38;float big=0.,sm=0.;
+  for(int k=-2;k<=2;k++){float id=floor(x/s1)+float(k);float cx=(id+.5+(hs(vec2(id,fi))-.5)*.5)*s1,r=s1*(.75+.5*hs(vec2(id,fi+3.)));big+=exp(14.*bump((x-cx)/r)*(.6+.4*hs(vec2(id,fi+5.))));}
+  for(int k=-2;k<=2;k++){float id=floor(x/s2)+float(k);float cx=(id+.5+(hs(vec2(id,fi+7.))-.5)*.6)*s2,r=s2*(.7+.5*hs(vec2(id,fi+9.)));sm+=exp(16.*bump((x-cx)/r)*(.5+.5*hs(vec2(id,fi+2.))));}
+  float B=log(big)/14.,Sm=log(sm)/16.;return B*.75+.32*Sm*(.4+.6*B);}
+vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,vec3 shade,vec3 haze,float hz){float x=P.x+fi*.37;float s1=mix(.05,.16,dep);
+  float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
+  float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
+  float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
+  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
+  vec3 col=mix(shade,lit,ll);col=mix(col,vec3(1.,.82,.9),facing*ll*.35);col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing); /* pink on the sunlit sides, as in anime skies */col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
+float crag(float x){float pk=0.;for(int j=0;j<2;j++){float fj=float(j),f=5.+fj*3.,o2=fj*.43;float cc=fract(x*f+o2)*2.-1.;pk=max(pk,pow(max(0.,1.-abs(cc)),1.4)*(.55+.45*hs(vec2(floor(x*f+o2),fj))));}
+  return pk*.5+.5*ridge(vec2(x*9.,3.),6)*pow(pk,.5);}
+vec4 scene(vec2 uv,vec2 P){float y=uv.y;vec2 S=vec2(.78*asp,.12);vec4 o=vec4(0.);
+  vec3 lit=vec3(1.,.96,.96),shade=vec3(.62,.62,.9),haze=vec3(.74,.85,1.);
+  vec3 c=mix(vec3(.02,.12,.62),vec3(.35,.66,.98),pow(clamp(y/.62,0.,1.),1.2));float sd=length(P-S);c+=vec3(1.,.96,.88)*(exp(-sd*6.)*.3+exp(-sd*28.)*.7);
+  c=mix(c,vec3(.97,.98,1.),smoothstep(.6,.82,fbm(vec2(P.x*1.3-y*1.6,y*24.)))*smoothstep(.02,.1,y)*smoothstep(.3,.15,y)*.5); /* high cirrus */
+  o=vec4(c,1.);
+  for(int s2=0;s2<2;s2++){float fs=float(s2),cx=fs<.5?.02*asp:1.0*asp;for(int i=0;i<5;i++){float fi=float(i);float w=smoothstep(.36,.12,abs(P.x-cx)+fi*.015);if(w<=0.)continue; /* towering clouds, stacked billows */
+    vec4 b=bank(uv,P,fi+fs*9.,.75,.62-fi*.07-fs*.03,.07+fi*.012,S,lit,shade,haze,.1);b.a*=w;o=over(o,b);}}
+  vec2 I=vec2(.48*asp,.46);float wI=.36*asp,u=(P.x-I.x)/wI,top=I.y-.008*(1.-u*u)-.006*fbm(vec2(P.x*14.,1.));
+  float und=top+(.03+.22*pow(max(0.,1.-u*u),1.1))*(.5+.5*crag(P.x*1.3+.2))*step(abs(u),1.); /* the island's rugged underside: crags hanging down */
+  if(abs(u)<1.&&y>top&&y<und){float dd=y-top,dep=dd/(und-top+.001);float e=.012,sl=(crag((P.x+e)*1.3+.2)-crag((P.x-e)*1.3+.2))/(2.*e);float l=clamp(.5+sl*.08,0.,1.)*.45+.55*smoothstep(-.7,.9,u)*(1.-dep*.3);
+    float gul=smoothstep(.6,.85,ridge(vec2(P.x*50.,dd*16.),4));vec3 rock=mix(vec3(.28,.27,.33),vec3(.8,.73,.66),l)*(.72+.45*fbm3(P*vec2(55.,26.)))*(.85+.25*fbm(P*vec2(160.,90.)));rock=mix(rock,rock*.7,gul*.5);rock=mix(rock,haze*.9,dep*.35); /* rock lit from the sun's side, gullies, fading into the haze below */
+    float gr=smoothstep(.022,.006,dd-.012*fbm(vec2(P.x*24.,3.)));vec3 gc=mix(vec3(.16,.5,.12),vec3(.6,.92,.32),fbm(P*vec2(70.,70.)))*(.85+.25*smoothstep(-.5,.9,u));rock=mix(rock,gc,gr);
+    float fall=smoothstep(.005,.0,abs(P.x-(I.x+.55*wI)))*step(.006,dd);rock=mix(rock,vec3(.93,.97,1.),fall*.85*(1.-dep*.6));o=over(o,vec4(rock,smoothstep(.0,.004,und-y)));}
+  float tr=(.01+.026*canopy(P.x,24.,4.)+.008*fbm(vec2(P.x*60.,7.)))*smoothstep(.97,.8,abs(u)),tl=top-tr;
+  if(abs(u)<.97&&y>tl&&y<top+.004){vec3 tc=mix(vec3(.13,.36,.13),vec3(.5,.78,.3),fbm(P*vec2(90.,90.)))*(.7+.45*smoothstep(-.5,.9,u))*(.85+.3*smoothstep(top,tl,y));o=over(o,vec4(tc,smoothstep(tl,tl+.003,y)));}
+  { float wx=abs(P.x-I.x)/(.12*asp),wt=top-.018;float wall=step(wx,1.)*step(wt,y)*step(y,top+.002);float cren=step(.5,fract(P.x*180.))*step(wt-.005,y)*step(y,wt)*step(wx,1.); /* a curtain wall with battlements linking the towers */
+    if(wall+cren>0.){vec3 wc=vec3(.9,.83,.75)*(.8+.15*fbm(P*vec2(140.,60.)));wc*=1.-.25*smoothstep(wt,top,y);o=over(o,vec4(wc,max(wall,cren)));} }
+  for(int i=0;i<8;i++){float fi=float(i),bx=I.x+(fi-3.5)*.028*asp+.006*(hs(vec2(fi,3.))-.5),w=.01+.005*hs(vec2(fi,4.)),h=.035+.035*hs(vec2(fi,2.))+(i==3||i==4?.03:0.),base=top+.003;
+    float lu=(P.x-bx)/w,tw=step(abs(lu),1.)*step(base-h,y)*step(y,base);float rh=w*2.4,ru2=(P.x-bx)/(w*1.25),f2=1.-(base-h-y)/rh,roof=step(abs(ru2),f2)*step(base-h-rh,y)*step(y,base-h);
+    if(tw>0.){float sh=sqrt(max(0.,1.-lu*lu));vec3 st=vec3(.95,.89,.82)*(.55+.55*clamp(sh*.6+lu*.45,0.,1.));float win=step(.55,fract((base-y)*75.))*step(abs(lu),.2)*step(base-h+.007,y);st=mix(st,vec3(.28,.27,.36),win*.8);o=over(o,vec4(st,1.));}
+    if(roof>0.){float ru3=ru2/max(f2,.001);o=over(o,vec4(vec3(.32,.42,.6)*(.6+.6*clamp(ru3*.5+.5,0.,1.)),1.));}}
+  for(int i=0;i<7;i++){float fi=float(i),dep=fi/6.;vec4 b=bank(uv,P,fi,dep,.6+pow(dep,1.4)*.32+.006*sin(P.x*2.+fi*1.7),mix(.025,.1,dep),S,lit,shade,haze,mix(.5,.0,dep));o=over(o,b);} /* the sea of cloud, far rows to near */
+  return vec4(o.rgb,1.);}`,
+  inferno: `/* 1.2 Inferno, after the reference: a great steep volcano filling the sky, its flanks glowing red-orange in its own fire, painterly
+   facets and dark crevices, the far side in deep shadow; a plume billowing from the summit, cream near the vent and rose higher up; dark storm
+   clouds all around and low cloud wrapping its foot; black hills with pines in front, threads of lava in the dark */
+float bump(float u){float v=max(0.,1.-u*u);return v*(1.5-.5*v);}
+float bankH(float x,float fi,float dep){float s1=mix(.05,.16,dep),s2=s1*.38;float big=0.,sm=0.;
+  for(int k=-2;k<=2;k++){float id=floor(x/s1)+float(k);float cx=(id+.5+(hs(vec2(id,fi))-.5)*.5)*s1,r=s1*(.75+.5*hs(vec2(id,fi+3.)));big+=exp(14.*bump((x-cx)/r)*(.6+.4*hs(vec2(id,fi+5.))));}
+  for(int k=-2;k<=2;k++){float id=floor(x/s2)+float(k);float cx=(id+.5+(hs(vec2(id,fi+7.))-.5)*.6)*s2,r=s2*(.7+.5*hs(vec2(id,fi+9.)));sm+=exp(16.*bump((x-cx)/r)*(.5+.5*hs(vec2(id,fi+2.))));}
+  float B=log(big)/14.,Sm=log(sm)/16.;return B*.75+.32*Sm*(.4+.6*B);}
+vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,vec3 shade,vec3 haze,float hz){float x=P.x+fi*.37;float s1=mix(.05,.16,dep);
+  float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.08,top+soft*.08,uv.y+fl*soft*.8); /* anime: crisp cloud edges */if(m<=0.)return vec4(0.);float dd=uv.y-top;
+  float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
+  float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
+  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
+  float llq=floor(ll*3.+.5)/3.;ll=mix(llq,ll,.25);vec3 col=mix(shade,lit,ll); /* light in a few painted tones */col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
+float topY(float x){float sx=.56*asp,sy=.29;float L=(sx-x)/sx,R=(x-sx)/(asp-sx);float h=x<sx?sy+.56*pow(L+.006,.62)-.06*L*L-.0236:sy+.34*pow(R+.006,.6)-.05*exp(-pow((R-.55)/.12,2.))+.03*R*R-.0158;
+  return h+.016*(ridge(vec2(x*9.,2.),4)-.5)+.006*(fbm(vec2(x*50.,3.))-.5);}
+float billow(vec2 p,float sd){return fbm3(p+sd)*.65+fbm(p*2.3+sd*2.)*.35;}
+vec4 scene(vec2 uv,vec2 P){float y=uv.y;vec2 S=vec2(.56*asp,.29);
+  vec3 c=mix(vec3(.09,.08,.11),vec3(.2,.16,.2),smoothstep(.0,.7,y)); /* a dark, smoky sky */
+  { vec2 fu=vec2(uv.x,1.-uv.y),fP=vec2(P.x,1.-P.y);vec2 Sf=vec2(S.x,1.-S.y-.15); /* heavy storm clouds hanging over the mountain, built like the golden-hour banks upside down, so their billowing undersides catch the fire */
+    for(int i=0;i<5;i++){float fi=float(i),dep=fi/4.;vec4 b=bank(fu,fP,fi+3.,dep,.62+dep*.16+.01*sin(P.x*3.+fi),mix(.05,.12,dep),Sf,vec3(.95,.42,.18),vec3(.13,.08,.1),vec3(.22,.1,.1),mix(.5,.0,dep));
+      b.rgb*=mix(.55,1.,exp(-abs(P.x-S.x)*1.8));c=mix(c,b.rgb,b.a*.95);} }
+  float cb=billow(P*vec2(3.,4.),1.);vec3 cloud=mix(vec3(.16,.14,.18),vec3(.42,.38,.44),smoothstep(.45,.8,billow(P*vec2(6.,8.),5.))); /* storm clouds: soft rounded billows, lighter on top */
+  c=mix(c,cloud,smoothstep(.42,.58,cb)*(.95-.4*smoothstep(.2,.0,y)));
+  float plume=0.,shade=0.;for(int i=0;i<12;i++){float fi=float(i);vec2 cc=S+vec2(.035*fi+.03*sin(fi*1.9),-.005-.042*fi);float r=.03+.018*fi; /* the plume: billows stacked on billows, rising and leaning */
+    float e=length((P-cc)*vec2(1.,1.15))-r*(.55+.8*billow((P-cc)/r*1.1+fi,fi*3.));float k=smoothstep(.0015,-.0015,e);plume=max(plume,k);shade=max(shade,k*smoothstep(-r*.6,r*.4,P.y-cc.y+(P.x-cc.x)*.3));}
+  float hgt=clamp((S.y-y)/.45,0.,1.);vec3 pc=mix(vec3(1.,.93,.78),vec3(.95,.55,.52),smoothstep(.1,.6,hgt));pc=mix(pc,vec3(.55,.36,.4),smoothstep(.65,1.,hgt)*.5);
+  pc*=mix(1.05,.7,smoothstep(.35,.65,shade)*(1.-hgt*.4));pc+=vec3(1.,.55,.25)*exp(-length(P-S)*9.)*.5;c=mix(c,pc,plume); /* cream at the vent, rose higher up, darker in each billow's underside */
+  float ty=topY(P.x),m=smoothstep(ty-.0015,ty+.0015,y);
+  if(m>0.){float hd=y-ty,ld=length(P-S),an=(P.x-S.x)/(y-S.y+.03);
+    vec3 lit=mix(vec3(1.,.62,.22),vec3(.92,.28,.12),smoothstep(.0,.55,y-S.y));lit=mix(lit,vec3(.75,.16,.1),smoothstep(.3,.75,y)); /* hotter near the summit */
+    float face=smoothstep(.0,.25,an-.35+.3*(fbm(vec2(an*3.,y*6.))-.5)); /* the far side, turned away from the fire */
+    float fid=floor(an*4.5+fbm(vec2(an*1.5,y*2.5))*1.6),band=floor((y-S.y)*7.+fbm(vec2(an*3.,y))*1.2);float fac=floor(hs(vec2(fid,band))*3.)/3.; /* anime: broad flat painted planes with crisp edges */ /* painterly facets */
+    vec3 col=lit*(.78+.3*fac);col=mix(col,vec3(.42,.08,.07)+vec3(.12,.02,.02)*fac,step(.5,face)*.9); /* the shadow side as one flat tone */
+    float crev=step(.72,ridge(vec2(an*7.,y*5.),4))*smoothstep(.0,.05,y-S.y);col=mix(col,vec3(.3,.05,.05),crev*.75); /* a few crisp crevices */ /* dark crevices running down the slope */
+    float lv=0.;for(int i=0;i<3;i++){float fi=float(i),xx=S.x+(fi-1.)*.025+(y-S.y)*(.15+fi*.12)+.01*sin((y-S.y)*40.+fi*2.);lv=max(lv,smoothstep(.003,0.,abs(P.x-xx))*smoothstep(.22,.0,y-S.y));}
+    col+=vec3(1.,.85,.4)*lv; /* lava cracks below the summit */
+    col+=vec3(1.,.7,.4)*exp(-ld*14.)*.5;col*=.85+.15*smoothstep(.0,.03,hd);c=mix(c,col,m);}
+  float low=smoothstep(.5,.7,billow(P*vec2(4.,6.)+vec2(0.,2.),23.))*smoothstep(.6,.72,y)*smoothstep(.95,.78,y); /* low cloud wrapping the mountain's foot, lit warm from above */
+  c=mix(c,mix(vec3(.55,.38,.42),vec3(.95,.6,.5),smoothstep(.6,.75,y)*.5),low*.75);
+  float hill=.86+.05*sin(P.x*6.+1.)+.03*sin(P.x*13.)+.02*(fbm(vec2(P.x*10.,7.))-.5),fh=smoothstep(hill,hill+.003,y);
+  float pines=0.;for(int i=0;i<3;i++){float fi=float(i);pines=max(pines,conifer(P.x,9.+fi*4.,fi*3.+1.)*(.06-fi*.012));}
+  float fg=max(fh,smoothstep(hill-pines,hill-pines+.003,y)*step(.001,pines));
+  vec3 dark=vec3(.03,.02,.03);float th=fbm(P*vec2(30.,40.));dark+=vec3(1.,.35,.1)*smoothstep(.012,.0,abs(fract(P.x*3.+th*.6+y*2.)-.5)*.06+(.9-y)*.0)*smoothstep(.9,.98,y)*.0;
+  float thread=smoothstep(.004,.0,abs(y-(.93+.025*sin(P.x*8.+1.)+.01*fbm(vec2(P.x*20.,3.)))))*step(.15,fract(P.x*1.7)); /* threads of lava in the dark */
+  dark+=vec3(1.,.4,.1)*thread*.9;c=mix(c,dark,fg);
+  c*=1.-.3*pow(length(uv-vec2(.5,.45))*1.2,2.5);return vec4(max(c,0.),1.);}`,
+  autumn: `/* 1.2 Autumn: a golden forest backlit by a low sun, after the reference: blazing warm haze, layers of bokeh, dark trunks rim-lit
+   from the light, rays through the canopy, a carpet of leaves catching the glow; everything slightly out of focus, as through a lens */
+float disc(vec2 d,float r,float soft){float l=length(d);return smoothstep(r,r-soft,l)*(.75+.25*smoothstep(r*.55,r,l));} /* a bokeh disc: soft edge, slightly brighter rim */
+vec3 bokeh(vec2 P,float sc,float sd,vec2 S,float dens){vec2 g=P/sc;vec3 c=vec3(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 id=floor(g)+vec2(float(i),float(j));
+  float h=hs(id+sd);if(h>dens)continue;vec2 o=(id+.5+(vec2(hs(id+sd+3.),hs(id+sd+7.))-.5)*.8)*sc;float r=sc*(.22+.3*hs(id+sd+11.));
+  float k=disc(P-o,r,r*.3),near=exp(-length(o-S)*2.4);c+=mix(vec3(1.,.55,.18),vec3(1.,.9,.6),hs(id+sd+5.))*k*(.25+1.1*near)*(.5+.5*hs(id+sd+9.));}return c;}
+vec4 leafL(vec2 P,float sc,float sd,float soft,vec2 S){vec2 g=P/sc;vec2 id=floor(g),f=fract(g);vec4 o=vec4(0.); /* one layer of fallen leaves: each its own shape, colour and angle, lit on the side toward the sun */
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 cid=id+vec2(float(i),float(j));float h=hs(cid+sd);if(h>.985)continue;vec2 cen=vec2(float(i),float(j))+vec2(hs(cid+sd+1.),hs(cid+sd+2.));float an=hs(cid+sd+3.)*6.28;
+    vec2 q=f-cen;q=mat2(cos(an),-sin(an),sin(an),cos(an))*q;float sz=.45+.4*hs(cid+sd+4.);q/=sz;float ang2=atan(q.y,q.x);float sh=hs(cid+sd+6.)>.45?length(q*vec2(1.,1.15))-.33-.13*pow(abs(cos(ang2*2.5)),5.):length(q*vec2(1.,2.1))-.42; /* maple leaves with five lobes, and long oak-like ones */float a=smoothstep(soft,-soft,sh);if(a<=0.)continue;
+    vec3 col=mix(vec3(.85,.32,.06),vec3(.98,.68,.16),hs(cid+sd+5.));col=mix(col,vec3(.62,.12,.06),step(.78,hs(cid+sd+7.)));float vein=smoothstep(.03,.0,abs(q.y))*step(abs(q.x),.38);col*=1.-vein*.35;col*=.8+.4*clamp(q.x*1.2+.5,0.,1.);
+    o=vec4(mix(o.rgb,col,a),max(o.a,a));}return o;}
+float trunk(vec2 P,float x0,float w,float lean){float x=x0+lean*(P.y-1.);return smoothstep(w*1.25,w*.35,abs(P.x-x));} /* soft-edged: out of focus */
+vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);float d=length(P-S);
+  vec3 c=mix(vec3(.55,.22,.06),vec3(.98,.62,.2),exp(-d*1.4));c=mix(c,vec3(1.,.88,.55),exp(-d*4.));c+=vec3(1.,.95,.8)*exp(-d*14.)*.9; /* the glow of the sun behind the trees */
+  float an=atan(P.y-S.y,P.x-S.x);float rays=fbm(vec2(an*7.,d*1.5))*smoothstep(1.2,.0,d)*smoothstep(.0,.08,d);c+=vec3(1.,.75,.35)*pow(rays,2.)*.35; /* rays through the canopy */
+  float far=0.;for(int i=0;i<9;i++){float fi=float(i);far=max(far,trunk(P,(fi+.5)/9.*asp*1.2-.1+(hs(vec2(fi,2.))-.5)*.1,.008+.006*hs(vec2(fi,4.)),(hs(vec2(fi,5.))-.5)*.05));}
+  c=mix(c,c*vec3(.45,.25,.15)+vec3(.08,.03,.01),far*.75*smoothstep(1.,.15,uv.y)); /* far trunks, softened by the haze */
+  c+=bokeh(P,.07,1.,S,.5)*.42;c+=bokeh(P,.04,7.,S,.6)*.36;c+=bokeh(P+vec2(.3,.1),.12,13.,S,.25)*.26;c+=bokeh(P+.7,.022,19.,S,.65)*.42;c+=bokeh(P+1.3,.014,23.,S,.6)*.35; /* three depths of out-of-focus light */
+  float ground=smoothstep(.7,.8,uv.y+.03*fbm(vec2(P.x*3.,1.)));vec3 leaves=mix(vec3(.3,.09,.03),vec3(.6,.24,.06),fbm(P*vec2(8.,14.)));vec2 GP=vec2(P.x,(P.y-.7)*1.6); /* the floor seen at a low angle: far leaves small and sharp, near ones large and out of focus */
+  for(int L=0;L<4;L++){float fl=float(L),sc=mix(.022,.085,fl/3.);vec4 lv=leafL(GP+vec2(fl*1.7,fl*.9),sc,fl*11.,mix(.04,.25,fl/2.)*smoothstep(.75,1.,P.y)+.03,vec2(0.));leaves=mix(leaves,lv.rgb,lv.a*(.9-fl*.1));}
+  float lightF=exp(-length(vec2(P.x-S.x,(P.y-.86)*2.2))*1.6);leaves*=.35+1.1*lightF;leaves*=mix(1.,.4,smoothstep(.88,1.,uv.y)); /* lit where the sun falls, darker toward us */
+  leaves+=vec3(1.,.7,.3)*lightF*.12;c=mix(c,leaves,ground);
+  float near=max(trunk(P,.06*asp,.05,.04),trunk(P,.93*asp,.065,-.03));near=max(near,trunk(P,.78*asp,.022,.02)*smoothstep(.1,.5,uv.y));
+  float rim=near*(1.-smoothstep(.0,.5,near))*0.;vec3 bark=vec3(.07,.035,.02)+vec3(.35,.16,.05)*fbm(P*vec2(30.,4.));
+  float edge=smoothstep(.98,.5,near)*near;c=mix(c,bark,near);c+=vec3(1.,.6,.25)*edge*.6; /* near trunks, dark, their edges catching the light */
+  c*=1.-.7*pow(length((uv-vec2(.55,.4))*vec2(1.25,1.))*1.15,2.2);c=max(c,0.); /* the lens darkens toward the corners */
+  return vec4(c,1.);}`,
   gold: `/* above a sea of clouds at golden hour. variant 0: golden light, 1: sunset, 2: blue hour. The peaks rise through rows of billowing cloud;
    everything is lit from the low sun (sunp.xy) and its colours follow the light */
 const float HZ=.79;
@@ -3068,16 +3213,17 @@ vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);
   float wv=sin(rq+2.*vn(vec2(P.x*1.6,rq*.15)))*.5+.5;
   float rip=(.001+.012*k)*sin(rq+P.x*2.); /* a clean, gentle sway: the mirror stays crisp */
   vec2 ru=vec2(uv.x+rip,LK-k*1.);vec2 rP=vec2(ru.x*asp,ru.y);
-  vec3 c=skyS(ru,rP,S);vec4 f=farLayer(ru,rP,S);c=mix(c,f.rgb,f.a);       /* the mountain mirrored, snowcap and all */
-  vec3 deep=mix(vec3(.13,.27,.56),vec3(.04,.11,.3),smoothstep(.0,.2,k));
-  c=mix(c*vec3(.8,.87,1.),deep,.28+.55*smoothstep(.0,.22,k));               /* the mirror cools and deepens toward us */
-  c=mix(c,c*.84,step(.72,wv)*smoothstep(.0,.05,k)*.6);                     /* ripple shadows as flat painted bands */
+  vec3 c=vec3(0.);float bl=.002+.03*k; /* 1.2: a soft, clear mirror after the reference: the reflection blurs gently toward us */
+  for(int i=0;i<3;i++){vec2 o3=vec2(0.,(float(i)-1.)*bl);vec3 cs=skyS(ru+o3,rP+o3,S);vec4 f=farLayer(ru+o3,rP+o3,S);c+=mix(cs,f.rgb,f.a)/3.;} /* the mountain mirrored, snowcap and all */
+  vec3 aqua=mix(vec3(.42,.74,.8),vec3(.2,.56,.66),smoothstep(.0,.22,k));
+  c=mix(c*vec3(.86,.96,1.),aqua,.14+.38*smoothstep(.0,.24,k));             /* clear near the shore, turning aqua-teal toward us */
+  
   float hl=smoothstep(.93,1.,sin(rq*2.3+1.3*vn(vec2(P.x*2.5,rq*.4))))*smoothstep(.4,.75,vn(vec2(P.x*(7.+60.*(1.-kp)),floor(rq*2.3/6.283)*1.7)))*smoothstep(.2,.5,vn(vec2(P.x*2.,rq*.2)));
-  c=mix(c,vec3(.9,.95,1.),step(.5,hl)*.55*smoothstep(.004,.04,k));          /* crisp painted dashes of sky light lying across the water */
+  /* no painted streaks: the mirror stays clean */
   c=mix(c,vec3(.92,.95,1.),exp(-k/.0018)*.4);                              /* a line of light along the far shore */
   { vec2 G=vec2(S.x,LK);float gx=(P.x-G.x)/(.022+k*.1); /* a narrow pillar of light, like the moon's in the reference */float gl=exp(-gx*gx)*smoothstep(.0,.02,k)*(1.-smoothstep(.1,.2,k)); /* a path of sparkles on the water below the sun */
     float rb=rq*1.5,ri=floor(rb),ry=fract(rb);float cx=P.x*(14.+120.*(1.-kp))+hs(vec2(ri,4.))*9.,ci=floor(cx),cf=fract(cx);float L=.35+.55*hs(vec2(ci,ri)); /* glints as thin painted dashes, tapered at both ends */
-    float sp=step(.4,hs(vec2(ci,ri+2.)))*smoothstep(0.,.18,cf)*smoothstep(L,L-.18,cf)*smoothstep(.3,.08,abs(ry-.5));c+=vec3(1.,.97,.92)*gl*(.1+.85*sp); } /* the sun's reflection, broken into short streaks, where the reference has the moon's */
+    float sp=step(.4,hs(vec2(ci,ri+2.)))*smoothstep(0.,.18,cf)*smoothstep(L,L-.18,cf)*smoothstep(.3,.08,abs(ry-.5));c+=vec3(1.,.97,.92)*gl*.32; } /* the sun's reflection as a soft pillar of light */
   { vec2 w=vec2((P.x-.5*asp)/max(k,.001)*1.4,1./max(k,.001)*.35);vec2 id=floor(w),f=fract(w)-.5; /* petals floating on the still water, in perspective: smaller and closer together toward the far shore */
     if(k>.006&&hs(id)>.88){vec2 o2=(vec2(hs(id+3.),hs(id+5.))-.5)*.6;float ang=hs(id+7.)*6.28;vec2 dq=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*(f-o2);
       float pe=smoothstep(.09,.06,length(dq*vec2(1.,1.7))-.015*cos(atan(dq.y,dq.x)*2.));float sh=smoothstep(.1,.06,length((dq-vec2(.01,-.012))*vec2(1.,1.7)));
@@ -3304,9 +3450,12 @@ const SCENES = { // which events have scenery rendered once, in which layers
   halo: [{ name: 'halo', v: 0, top: .44 }, { name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* the peaks; the far and near rows of the sea of cloud, baked wide so they can drift */ /* the valley and the mist (no trees); the banner cloud on its own layer so it can move */
   blossom: [{ name: 'sakura', v: 0, top: .48 }, { name: 'sakura', v: 1, top: .6 }, { name: 'sakura', v: 2, top: .8 }],
   firefly: [{ name: 'dusk', v: 0, top: .62 }, { name: 'dusk', v: 1, top: .66 }],
+  autumn: [{ name: 'autumn', v: 0, top: 0 }],
+  inferno: [{ name: 'inferno', v: 0, top: 0 }],
+  skybound: [{ name: 'skybound', v: 0, top: 0 }],
   golden: [{ name: 'gold', v: 0, top: .6 }, { name: 'gold', v: 1, top: .6 }, { name: 'gold', v: 2, top: .6 }],
 };
-const sceneSun = k => k === 'halo' ? [...toUV(W * .5, H * .25), 0, 0] : k === 'blossom' ? [.27, .55, 0, 0] : k === 'firefly' ? [...toUV(W * .3, H * 1.02), 0, 0] : k === 'golden' ? [.62, .72, 0, 0] : [.5, .2, 0, 0];
+const sceneSun = k => k === 'skybound' ? [.5, .2, 0, 0] : k === 'autumn' ? [.6, .28, 0, 0] : k === 'halo' ? [...toUV(W * .5, H * .25), 0, 0] : k === 'blossom' ? [.27, .55, 0, 0] : k === 'firefly' ? [...toUV(W * .3, H * 1.02), 0, 0] : k === 'golden' ? [.62, .72, 0, 0] : [.5, .2, 0, 0];
 function sceneTick() { const k = wx.kind; if (!k || state === 'menu' || !SCENES[k]) { if (!k) SCENE.keepOnly('~'); return; } SCENE.keepOnly(k);
   SCENES[k].forEach((L, i) => SCENE.want(k + i, L.name, L.v, L.top, sceneSun(k), L.ov)); SCENE.tick(); }
 const sceneOn = k => SCENES[k] && SCENE.ok(); // the live shader leaves its own landscape out while the rendered one is used
@@ -3529,9 +3678,188 @@ function drawLake(key, a, par) { // the lake, alive: the rendered water drawn in
   ctx.save(); ctx.setTransform(z, 0, 0, z, cx * (1 - z), cy * (1 - z)); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = a * fin * clamp01(skyE * 1.15);
   if (lk > 0) ctx.drawImage(L.c, 0, 0, w, lk + 1, x0, y0, w, lk + 1); // everything above the water as it is
   const dpr = cv.height / H, stp = Math.max(2, Math.round(2 * dpr));
-  for (let y = lk; y < sh; y += stp) { const k = (y - lk) / (sh - lk), hh = Math.min(stp, sh - y), amp = (1.2 + 9 * k * k) * dpr; // the swell grows toward us
+  for (let y = lk; y < sh; y += stp) { const k = (y - lk) / (sh - lk), hh = Math.min(stp, sh - y), amp = (.15 + 1.1 * k * k) * dpr; // the swell grows toward us
     const dx = Math.sin(t * 1.1 - Math.log(k + .02) * 9) * amp + Math.sin(t * .63 + k * 23 + 1.3) * amp * .5; // slow waves rolling in toward the shore
     const ho = Math.min(hh + 1, sh - y); ctx.drawImage(L.c, 0, y, w, ho, x0 + dx, y0 + y, w, ho + .5); } // each strip overlaps the next a little: no seams
+  ctx.restore(); ctx.globalAlpha = 1; }
+// 1.2 Cherry Blossom: the water gains depth, drifting light and sparkle on the sun's path; the dark reeds give way to a spring bank of grass and flowers
+function lakeLight(a) { const y0 = H * .8, g = clamp01(skyE * 1.15) * a; if (g < .01) return; const ex = offX / scale; ctx.save(); // 1.2: a calm, glassy lake after the reference: clear mirror, teal deepening toward us, long streaks of light, sparkles
+  const d = ctx.createLinearGradient(0, y0, 0, H); d.addColorStop(0, 'rgba(150,215,225,.05)'); d.addColorStop(.5, 'rgba(90,195,205,.28)'); d.addColorStop(1, 'rgba(55,165,185,.45)'); ctx.globalAlpha = g; ctx.fillStyle = d; ctx.fillRect(-60 - ex, y0, W + 120 + 2 * ex, H - y0);
+  ctx.globalCompositeOperation = 'screen'; const hl = ctx.createLinearGradient(0, y0 - 2, 0, y0 + 10); hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(.35, 'rgba(240,250,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(-60 - ex, y0 - 2, W + 120 + 2 * ex, 12); // the bright seam where the lake meets the shore
+  for (let i = 0; i < 130; i++) { const r = (i * .618034) % 1, r2 = (i * .41421) % 1, k = Math.pow((i + .5) / 130, 1.6), y = y0 + 4 + (H - y0 - 6) * k; // anime water: short tapered slivers of light and shadow, crowded toward the far shore
+    const len = (14 + 70 * r2) * (.35 + 1.2 * k), th = .7 + 2.2 * k, x = ((r * (W + 2 * ex + 200) + t * (2 + 5 * k) * (r2 > .5 ? 1 : -1)) % (W + 2 * ex + 200) + (W + 2 * ex + 200)) % (W + 2 * ex + 200) - ex - 100;
+    const life = .5 + .5 * Math.sin(t * (.5 + r2 * .7) + i * 2.1); if (life < .15) continue; const dark = i % 4 === 0;
+    ctx.globalCompositeOperation = dark ? 'multiply' : 'screen'; ctx.globalAlpha = g * (dark ? .4 : .75) * life * (.55 + .45 * k);
+    ctx.drawImage(softBlob(dark ? '40,90,140' : '235,248,255'), x - len / 2, y - th, len, th * 2); }
+  ctx.globalCompositeOperation = 'screen';
+  const sx = W * .27; for (let i = 0; i < 34; i++) { const r = (i * .618034) % 1, k = ((i * .37 + t * .03) % 1), y = y0 + 5 + (H - y0) * .9 * k * k, x = i < 20 ? sx + (r - .5) * (40 + 180 * k) + Math.sin(t * .9 + i) * 5 : -ex + r * (W + 2 * ex); // sparkles: on the sun's path, and a few scattered
+    const tw = Math.max(0, Math.sin(t * (2.4 + r * 2.5) + i * 2.3)); if (tw < .5) continue; const sz = (1.5 + 3.5 * k) * (tw - .4) * 2; ctx.globalAlpha = g * (tw - .5) * 2 * (i < 20 ? 1 : .6);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x - sz, y - .35, sz * 2, .7); ctx.fillRect(x - .35, y - sz * .7, .7, sz * 1.4); ctx.drawImage(softBlob('255,255,255'), x - sz, y - sz, sz * 2, sz * 2); }
+  ctx.restore(); ctx.globalAlpha = 1; }
+const SPRING_GRASS = (() => { let c = null; return () => { if (c) return c; c = []; for (let v = 0; v < 4; v++) { const s = 3, w = 150, h = 110, cv2 = document.createElement('canvas'); cv2.width = w * s; cv2.height = h * s; const x = cv2.getContext('2d'); x.scale(s, s);
+    let seed = v * 97 + 13; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 38; i++) { const bx = 10 + R() * (w - 20), bh = h * (.3 + R() * .5), lean = (R() - .5) * 34, bw = 2.2 + R() * 2.4, sh = R(); // blades: deep shade at the root, spring green lit from behind at the tip
+      const gr = x.createLinearGradient(0, h, 0, h - bh); gr.addColorStop(0, '#1d3a3a'); gr.addColorStop(.55, sh > .5 ? '#33665a' : '#2a5a52'); gr.addColorStop(1, sh > .5 ? '#9fcf9a' : '#7fb38f');
+      x.fillStyle = gr; x.beginPath(); x.moveTo(bx - bw, h); x.quadraticCurveTo(bx + lean * .3, h - bh * .6, bx + lean, h - bh); x.quadraticCurveTo(bx + lean * .3 + bw * .4, h - bh * .6, bx + bw, h); x.fill(); }
+    for (let i = 0; i < 5; i++) { const fx = 15 + R() * (w - 30), fy = h * (.45 + R() * .35); x.strokeStyle = '#2f5e44'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(fx, h); x.quadraticCurveTo(fx + 3, (h + fy) / 2, fx + (R() - .5) * 6, fy); x.stroke(); // small spring flowers
+      const col = R() > .4 ? ['#ffd1e1', '#ff9fc2'] : ['#fff6e8', '#ffd98a']; for (let p = 0; p < 5; p++) { const an = p * 1.2566; x.fillStyle = col[0]; x.beginPath(); x.ellipse(fx + Math.cos(an) * 2.6, fy + Math.sin(an) * 2.6, 2.2, 1.5, an, 0, 7); x.fill(); } x.fillStyle = col[1]; x.beginPath(); x.arc(fx, fy, 1.3, 0, 7); x.fill(); }
+    c.push(cv2); } return c; }; })();
+function springBank(a, par) { const g = clamp01(skyE * 1.15) * a; if (g < .01) return; const G = SPRING_GRASS(), ex = offX / scale, yb = H + 4; ctx.save(); ctx.globalAlpha = g;
+  const bank = ctx.createLinearGradient(0, H - 40, 0, H); bank.addColorStop(0, 'rgba(30,62,58,0)'); bank.addColorStop(.5, 'rgba(30,62,58,.75)'); bank.addColorStop(1, '#16302f'); ctx.fillStyle = bank; ctx.fillRect(-60 - ex, H - 40, W + 120 + 2 * ex, 44); // the near shore
+  for (let i = -2; i < 9; i++) { const v = (i + 8) % 4, x = i * 62 + ((i * 37) % 23) - par * 6 - 30, sc = .85 + ((i * 53) % 7) / 18, sw = Math.sin(t * .9 + i * .7) * .07 + Math.sin(t * 2.1 + i) * .02; // each clump sways in the breeze on its own beat
+    if (x > W + ex + 40 || x < -ex - 200) continue; const w = 150 * sc, h = 110 * sc; ctx.setTransform(scale, 0, 0, scale, offX, offY); ctx.transform(1, 0, sw, 1, x + w / 2 - sw * yb, 0); ctx.drawImage(G[v], -w / 2, yb - h, w, h); }
+  ctx.restore(); ctx.globalAlpha = 1; }
+// ---------- 1.2 events: each scene is painted once at the screen's resolution, then only light, particles and gentle motion animate ----------
+const NEWEV = { autumn: 1, prism: 1, skybound: 1, inferno: 1 };
+const evRand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const EVBG = {}; function evBack(k) { const ex = offX / scale, w = W + 2 * ex, key = k + Math.round(w) + 'x' + Math.round(H) + '@' + scale.toFixed(2);
+  if (EVBG[k] && EVBG[k].key === key) return EVBG[k]; const c = document.createElement('canvas'); c.width = Math.ceil(w * scale); c.height = Math.ceil(H * scale);
+  const x = c.getContext('2d'); x.scale(scale, scale); x.translate(ex, 0); EVPAINT[k](x, ex, w); EVBG[k] = { key, c, ex, w }; return EVBG[k]; }
+const grad = (x, y0, y1, stops) => { const g = x.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+const blob = (x, cx, cy, r, col) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); };
+function ridge(x, ex, base, amp, f, ph, col, seedv) { const R = evRand(seedv); x.fillStyle = col; x.beginPath(); x.moveTo(-ex - 10, H + 10);
+  for (let px = -ex - 10; px <= W + ex + 10; px += 8) { const y = base - amp * (.55 * Math.sin(px * f + ph) + .3 * Math.sin(px * f * 2.3 + ph * 1.7) + .15 * Math.sin(px * f * 5.1 + ph * .3)) - R() * amp * .04; x.lineTo(px, y); }
+  x.lineTo(W + ex + 10, H + 10); x.fill(); }
+const hazeMix = (c1, c2, k) => { const p = s => s[0] === '#' ? [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)) : s.match(/\d+/g).map(Number), a = p(c1), b = p(c2); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; };
+function crowns(x, R, cx, cy, r, base, light, shade) { // a tree crown built from many small leafy clusters, lit from the sun's side
+  for (let j = 0; j < 9; j++) { const px = cx + (R() - .5) * r * 1.3, py = cy - R() * r * .9, rr = r * (.32 + R() * .28), g = x.createRadialGradient(px - rr * .35, py - rr * .4, rr * .1, px, py, rr);
+    g.addColorStop(0, light); g.addColorStop(.6, base); g.addColorStop(1, shade); x.fillStyle = g; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill(); }
+  for (let j = 0; j < 26; j++) { x.fillStyle = R() > .5 ? light : base; x.globalAlpha = .55; x.beginPath(); x.arc(cx + (R() - .5) * r * 1.5, cy - R() * r * 1.1, 1.2 + R() * 2.2, 0, 7); x.fill(); } x.globalAlpha = 1; }
+const EVPAINT = {
+  autumn(x, ex, w) { const R = evRand(11);
+    x.fillStyle = grad(x, 0, H, [[0, '#f9d79a'], [.35, '#f6b56b'], [.62, '#e98a4d'], [1, '#7d3a2a']]); x.fillRect(-ex, 0, w, H);
+    blob(x, W * .7, H * .34, W * 1.1, 'rgba(255,236,190,.6)'); blob(x, W * .7, H * .34, W * .22, 'rgba(255,253,240,.95)'); blob(x, W * .7, H * .34, W * .07, 'rgba(255,255,255,1)');
+    x.save(); x.globalCompositeOperation = 'screen'; for (let i = 0; i < 9; i++) { const an = -1.9 + i * .22 + R() * .08; x.globalAlpha = .07 + R() * .05; x.fillStyle = '#fff1cf'; x.beginPath(); x.moveTo(W * .7, H * .34); x.lineTo(W * .7 + Math.cos(an) * H * 1.4 - 30, H * .34 + Math.sin(an) * -H * 1.4); x.lineTo(W * .7 + Math.cos(an + .05) * H * 1.4 + 30, H * .34 + Math.sin(an + .05) * -H * 1.4); x.fill(); } x.restore();
+    const rows = [[H * .66, 30, .009, '#d7915f', .7], [H * .72, 46, .014, '#bf6a45', .45], [H * .8, 60, .02, '#8f3f2e', .15]];
+    rows.forEach(([b, am, f, col, haze], ri) => { ridge(x, ex, b, am, f, ri * 1.7, hazeMix(col, 'rgb(246,190,130)', haze), 5 + ri);
+      const n = 9 + ri * 5, sc = .9 + ri * .7; for (let i = 0; i < n; i++) { const tx = -ex + (i + R() * .8) / n * w, ty = b - am * .3 + R() * 18, r = (18 + R() * 16) * sc;
+        const pal = [['#e8a93a', '#c9762a', '#8a4a1f'], ['#d9542c', '#b23a22', '#6e2418'], ['#f0c24a', '#d49a2a', '#8a5a1a'], ['#c4512c', '#9c3420', '#5a1c14']][i % 4].map(c => hazeMix(c, 'rgb(246,190,130)', haze));
+        x.fillStyle = hazeMix('rgb(70,40,30)', 'rgb(246,190,130)', haze); x.fillRect(tx - 1.5 * sc, ty - r * .3, 3 * sc, r * 1.2); crowns(x, R, tx, ty, r, pal[1], pal[0], pal[2]); } });
+    x.fillStyle = grad(x, H * .86, H, [[0, 'rgba(110,50,30,0)'], [.5, 'rgba(96,44,28,.75)'], [1, '#4a2216']]); x.fillRect(-ex, H * .86, w, H * .14);
+    for (let i = 0; i < 160; i++) { x.fillStyle = ['#d9822f', '#c4512c', '#e8b03a', '#a83a2a'][i % 4]; x.globalAlpha = .7; x.beginPath(); x.ellipse(-ex + R() * w, H * (.93 + R() * .07), 3 + R() * 3, 1.5 + R(), R() * 3, 0, 7); x.fill(); } x.globalAlpha = 1; },
+  prism(x, ex, w) { x.fillStyle = grad(x, 0, H, [[0, '#0b0726'], [.5, '#170d45'], [1, '#07051a']]); x.fillRect(-ex, 0, w, H);
+    blob(x, W * .2, H * .25, W * .9, 'rgba(120,60,220,.35)'); blob(x, W * .85, H * .7, W * .9, 'rgba(30,120,240,.3)'); blob(x, W * .5, H * .95, W * .7, 'rgba(255,80,150,.2)'); },
+  skybound(x, ex, w) { const R = evRand(7);
+    x.fillStyle = grad(x, 0, H, [[0, '#3f74d6'], [.4, '#7fb0ef'], [.75, '#cfe3fa'], [1, '#f4f8fe']]); x.fillRect(-ex, 0, w, H); blob(x, W * .25, H * .12, W * .9, 'rgba(255,248,225,.55)'); blob(x, W * .25, H * .12, W * .12, 'rgba(255,255,245,.95)');
+    const cloud = (cx, cy, s, a, warm) => { for (let i = 0; i < 22; i++) { const px = cx + (R() - .5) * 260 * s, py = cy - Math.pow(R(), 1.5) * 150 * s, r = (40 + R() * 60) * s, g = x.createRadialGradient(px - r * .3, py - r * .45, r * .1, px, py, r);
+        g.addColorStop(0, `rgba(255,${warm ? 250 : 255},${warm ? 238 : 255},${a})`); g.addColorStop(.7, `rgba(236,242,252,${a * .9})`); g.addColorStop(1, 'rgba(200,214,238,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r); } // sunlit tops, cool blue-grey undersides
+      for (let i = 0; i < 10; i++) blob(x, cx + (R() - .5) * 280 * s, cy + 18 * s, (45 + R() * 40) * s, `rgba(170,190,225,${a * .45})`); };
+    cloud(W * .05, H * .5, 1.6, .55, 1); cloud(W * .95, H * .44, 1.9, .55, 1); cloud(W * .55, H * .32, .9, .4, 1);
+    for (let i = 0; i < 3; i++) { const ix = -ex + (.15 + i * .33) * w, iy = H * (.24 + (i % 2) * .08); x.globalAlpha = .5; x.fillStyle = '#a7bddf'; x.beginPath(); x.moveTo(ix - 34, iy); x.lineTo(ix - 12, iy + 34); x.lineTo(ix + 4, iy + 46); x.lineTo(ix + 16, iy + 30); x.lineTo(ix + 34, iy); x.fill(); x.fillStyle = '#b9d3c4'; x.beginPath(); x.ellipse(ix, iy, 35, 6, 0, 0, 7); x.fill(); x.fillStyle = '#c4d3ea'; x.beginPath(); x.arc(ix - 16, iy - 6, 7, 0, 7); x.arc(ix + 14, iy - 5, 6, 0, 7); x.fill(); x.fillRect(ix - 4, iy - 22, 7, 18); x.beginPath(); x.moveTo(ix - 6, iy - 22); x.lineTo(ix - .5, iy - 32); x.lineTo(ix + 5, iy - 22); x.fill(); x.globalAlpha = 1; } // far islands in the haze
+    for (let i = 0; i < 12; i++) cloud(-ex + (i / 11) * w, H * (.87 + R() * .05), 1.1, .9, 0); },
+  inferno(x, ex, w) { const R = evRand(31);
+    x.fillStyle = grad(x, 0, H, [[0, '#0c0306'], [.3, '#2a080b'], [.55, '#6e1a10'], [.7, '#c9461a'], [.8, '#6a160c'], [1, '#160404']]); x.fillRect(-ex, 0, w, H);
+    for (let i = 0; i < 14; i++) blob(x, -ex + R() * w, H * (.1 + R() * .35), 90 + R() * 120, `rgba(${90 + R() * 60 | 0},30,22,.35)`); // ash clouds lit red from below
+    ridge(x, ex, H * .7, 90, .005, 2, '#2a0a0a', 21);
+    x.fillStyle = '#130506'; x.beginPath(); x.moveTo(-ex - 10, H * .78); // the volcano: a broad cone with a notched crater, hills at its feet
+    for (let px = -ex - 10; px <= W + ex + 10; px += 6) { const d = Math.abs(px - W * .55) / (W * .55), cone = H * .44 + Math.pow(Math.max(0, d), .8) * H * .34 + (d < .09 ? H * .012 * (1 - d / .09) : 0); x.lineTo(px, Math.min(H * .8, cone + Math.sin(px * .07) * 3)); }
+    x.lineTo(W + ex + 10, H + 10); x.lineTo(-ex - 10, H + 10); x.fill();
+    x.save(); x.globalCompositeOperation = 'screen'; blob(x, W * .55, H * .44, 90, 'rgba(255,170,70,.9)'); blob(x, W * .55, H * .36, 220, 'rgba(255,80,30,.4)'); x.restore();
+    for (let i = 0; i < 7; i++) { const sx = W * .55 + (R() - .5) * 20; x.strokeStyle = `rgba(255,${120 + R() * 90 | 0},${40 + R() * 40 | 0},${.5 + R() * .4})`; x.lineWidth = 1 + R() * 2.5; x.beginPath(); x.moveTo(sx, H * .45); let px = sx, py = H * .45; while (py < H * .8) { px += (R() - .5) * 14 + (i - 3) * 3; py += 8 + R() * 10; x.lineTo(px, py); } x.stroke(); } // glowing lava channels down the flanks
+    x.save(); x.globalCompositeOperation = 'screen'; x.strokeStyle = 'rgba(255,110,50,.55)'; x.lineWidth = 2.5; x.shadowColor = 'rgba(255,90,30,.9)'; x.shadowBlur = 14; x.beginPath(); // the crater's glow catching the cone's edges
+    for (let px = W * .2; px <= W * .9; px += 6) { const d = Math.abs(px - W * .55) / (W * .55), cone = H * .44 + Math.pow(Math.max(0, d), .8) * H * .34 + (d < .09 ? H * .012 * (1 - d / .09) : 0); px === W * .2 ? x.moveTo(px, cone) : x.lineTo(px, cone); } x.stroke(); x.restore();
+    ridge(x, ex, H * .86, 34, .02, .4, '#0b0304', 23); },
+};
+const LEAVES = Array.from({ length: 40 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: .5 + Math.random() * .9, r: Math.random() * 7, sp: .4 + Math.random() * .6, c: ['#d9822f', '#c4512c', '#e8b03a', '#a83a2a', '#f0c24a'][i % 5] }));
+const EMBERS = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), s: .4 + Math.random(), ph: Math.random() * 7 }));
+function leafPath(c) { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = -Math.PI / 2 + i / 60 * Math.PI * 2, lobe = Math.pow(Math.abs(Math.cos(a * 2.5 + Math.PI * 1.25)), 6) + .35 * Math.pow(Math.abs(Math.cos(a * 7.5)), 10), r = 6.5 + 5 * lobe - (Math.abs(Math.sin(a)) > .95 && Math.sin(a) > 0 ? 3 : 0); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.moveTo(0, 6); c.lineTo(.5, 13); c.lineTo(-.5, 13); } // a maple leaf: five pointed lobes and its stem
+// 1.2 painted event art: one finished painting per event, bundled with the app (events/<name>.jpg; the tester carries them inline),
+// drawn to cover any screen with a slow drift and a little depth sway; the live motion of each event plays on top. Until a painting
+// is present, the shader-painted scene is shown.
+const EVART = { autumn: '', inferno: '', skybound: '', prism: '' }, ARTIMG = {};
+function evArt(k) { const src = EVART[k] || (window.__evArt && window.__evArt[k]); if (!src) return null; let im = ARTIMG[k]; if (!im) { im = ARTIMG[k] = new Image(); im.decoding = 'async'; im.src = src; } return im.complete && im.naturalWidth ? im : null; }
+function drawArt(im, a, par) { const ex = offX / scale, ey = offY / scale, w = W + 2 * ex, h = H + 2 * ey, z = 1.06 + .015 * Math.sin(t * .07), s2 = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z;
+  const dw = im.naturalWidth * s2, dh = im.naturalHeight * s2, dx = -ex + (w - dw) / 2 + Math.sin(t * .05) * w * .012 - par * w * .02, dy = -ey + (h - dh) / 2 + Math.cos(t * .04) * h * .008;
+  ctx.globalAlpha = a; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, dx, dy, dw, dh); }
+function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.globalAlpha = a; const ART = evArt(k), SB = ART ? 1 : SCENES[k] && SCENES[k][0].top === 0 ? SCENE.get(k + '0') : null;
+  if (ART) { drawArt(ART, a, scPar || 0); ctx.globalAlpha = a; }
+  else if (SB) { const fin = Math.min(1, (performance.now() - SB.t0) / 600); if (fin < 1) ctx.drawImage(B.c, -ex, 0, B.w, H); ctx.globalAlpha = a * fin; ctx.drawImage(SB.c, -offX / scale, -offY / scale, SB.c.width / scale, SB.c.height / scale); ctx.globalAlpha = a; } // the shader-painted scene, faded in once rendered
+  else ctx.drawImage(B.c, -ex, 0, B.w, H);
+  if (k === 'autumn') { const S = [W * .6, H * .28];
+    ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < 60; i++) { const r = (i * .618034) % 1, x = -ex + ((r + t * .006 * (1 + r)) % 1) * (W + 2 * ex), y = H * ((i * .377 + Math.sin(t * .2 + i) * .02 - t * .004 * (1 + r)) % 1 + 1) % H, tw = .5 + .5 * Math.sin(t * (1.5 + r * 2) + i);
+      ctx.globalAlpha = a * tw * .7; ctx.drawImage(softBlob('255,220,150'), x - 3, y - 3, 6, 6); ctx.fillStyle = '#fff3d6'; ctx.fillRect(x - .6, y - .6, 1.2, 1.2); } ctx.globalCompositeOperation = 'source-over'; // dust glittering in the light
+    LEAVES.forEach((L, i) => { const big = i % 9 === 0, y = ((L.y + t * .04 * L.sp) % 1.15 - .08) * H, x = ((L.x + t * .018 * L.sp) * (W + 2 * ex) + Math.sin(t * L.sp * 1.2 + i) * 34) % (W + 2 * ex) - ex, fl = Math.cos(t * L.sp * 2.6 + i), sc = big ? 3.4 : 1.15 * L.s;
+      const toward = Math.max(0, 1 - Math.hypot(x - S[0], y - S[1]) / 320); ctx.save(); ctx.translate(x, y); ctx.rotate(t * L.sp * 1.4 + L.r); ctx.scale(sc, sc * (.25 + .75 * Math.abs(fl)));
+      ctx.globalAlpha = a * (big ? .3 : .95); const lg = ctx.createLinearGradient(0, -11, 0, 11); lg.addColorStop(0, big ? '#b4501c' : L.c); lg.addColorStop(1, big ? '#5a1e0a' : '#7a2a10'); ctx.fillStyle = lg; leafPath(ctx); ctx.fill(); // backlit: dark body, glowing edge toward the sun
+      if (!big) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * (.25 + .6 * toward); ctx.strokeStyle = '#ffcf7a'; ctx.lineWidth = 1.4; leafPath(ctx); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(255,230,180,.35)'; ctx.fillRect(-.4, -9, .8, 18); }
+      ctx.restore(); });
+    [[.25, .3, 0], [.75, .55, 2.7]].forEach(([fx, fy, ph]) => { const x = -ex + ((fx + t * .01 + .05 * Math.sin(t * .3 + ph)) % 1.2 - .1) * (W + 2 * ex), y = H * fy + Math.sin(t * .7 + ph) * 40 + Math.sin(t * 2.1 + ph) * 8, fl = Math.sin(t * 11 + ph), open = .15 + .85 * (.5 + .5 * fl);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(.25 * Math.sin(t * .5 + ph) - .3); ctx.scale(1.7, 1.7); ctx.globalAlpha = a;
+      ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * .35; ctx.drawImage(softBlob('255,170,70'), -26, -22, 52, 44); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; // backlit by the sun
+      for (const sd of [-1, 1]) { ctx.save(); ctx.scale(sd * open, 1); // a monarch: forewing and hindwing, orange veined in black, white spots on the dark border, opening and closing
+        const fw = new Path2D('M0,-1 C4,-10 14,-17 21,-15 C24,-13 22,-6 17,-2 C11,1 5,1 0,1 Z'), hw = new Path2D('M0,1 C6,1 13,4 14,10 C14,15 8,17 4,14 C1,11 0,6 0,2 Z');
+        const g1 = ctx.createLinearGradient(0, 0, 22, -10); g1.addColorStop(0, '#7a2e06'); g1.addColorStop(.35, '#f07a12'); g1.addColorStop(1, '#ffb347'); ctx.fillStyle = g1; ctx.fill(fw); ctx.fill(hw);
+        ctx.strokeStyle = '#1b0b05'; ctx.lineWidth = 1.6; ctx.stroke(fw); ctx.stroke(hw); ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(1, -1); ctx.lineTo(18, -12); ctx.moveTo(2, 0); ctx.lineTo(19, -5); ctx.moveTo(6, -3); ctx.lineTo(13, -14); ctx.moveTo(1, 2); ctx.lineTo(11, 12); ctx.moveTo(2, 2); ctx.lineTo(13, 6); ctx.stroke();
+        ctx.fillStyle = '#fff6e8'; for (const [px, py] of [[19, -13], [21, -10], [16, -15], [12, 13], [9, 15]]) { ctx.beginPath(); ctx.arc(px, py, .8, 0, 7); ctx.fill(); } ctx.restore(); }
+      ctx.fillStyle = '#1a0a05'; ctx.beginPath(); ctx.ellipse(0, 2, 1.4, 7, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#1a0a05'; ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(-.5, -5); ctx.quadraticCurveTo(-3, -11, -5, -13); ctx.moveTo(.5, -5); ctx.quadraticCurveTo(3, -11, 5, -13); ctx.stroke(); ctx.restore(); }); }
+  if (k === 'prism') { // glossy ribbons of colour that twist as they flow, showing their darker underside where they fold, like Apple's iPad wallpapers
+    const cols = [[[255, 64, 129], [255, 160, 100]], [[255, 176, 46], [255, 232, 130]], [[38, 206, 176], [130, 242, 222]], [[66, 118, 255], [150, 196, 255]], [[168, 78, 255], [232, 156, 255]]];
+    ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < 4; i++) { const ph = t * .05 + i * 1.7, c = cols[(i + 2) % 5][0]; ctx.globalAlpha = a * .35; // out-of-focus ribbons far behind
+      for (let px = -ex - 60; px <= W + ex + 60; px += 70) ctx.drawImage(softBlob(c.join(',')), px - 90, H * (.15 + i * .22) + Math.sin(px * .005 + ph) * 120 - 70, 180, 140); }
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 5; i++) { const ph = t * (.09 + i * .015) + i * 1.25, y0 = H * (.06 + i * .19), base = 120, pts = [];
+      for (let px = -ex - 30; px <= W + ex + 30; px += 6) { const tw = Math.cos(px * .006 + ph * 1.3 + i), y = y0 + Math.sin(px * .0055 + ph) * 110 + Math.sin(px * .012 - ph * 1.3) * 26; pts.push([px, y, tw]); }
+      ctx.globalAlpha = a * .3; ctx.fillStyle = '#000'; ctx.beginPath(); pts.forEach(([px, py, tw], j) => j ? ctx.lineTo(px, py + 20) : ctx.moveTo(px, py + 20)); for (let j = pts.length - 1; j >= 0; j--) ctx.lineTo(pts[j][0], pts[j][1] + 26 + base * (.25 + .75 * Math.abs(pts[j][2]))); ctx.fill(); // its shadow
+      const hh = tw => base * (.12 + .88 * Math.abs(tw)), top = pts.map(([px, py, tw]) => [px, py + (base - hh(tw)) / 2]), bot = pts.map(([px, py, tw]) => [px, py + (base + hh(tw)) / 2]);
+      const [c0, c1] = cols[i], m = (u, v, k) => u + (v - u) * k, X0 = pts[0][0], X1 = pts[pts.length - 1][0], g = ctx.createLinearGradient(X0, 0, X1, 0); // the colour along the ribbon: bright where it faces us, deep where it shows its back
+      pts.forEach(([px, py, tw], j) => { if (j % 2) return; const fr = Math.min(1, Math.max(0, (tw + .3) / .6)), f = fr * fr * (3 - 2 * fr), lit = .55 + .45 * Math.abs(tw), col = c0.map((v, q) => m(v * (.42 + .28 * lit), m(v, c1[q], lit * .55), f));
+        g.addColorStop((px - X0) / (X1 - X0), `rgb(${col.map(v => v.toFixed(1)).join(',')})`); });
+      const poly = () => { ctx.beginPath(); top.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); for (let j = bot.length - 1; j >= 0; j--) ctx.lineTo(bot[j][0], bot[j][1]); ctx.closePath(); };
+      ctx.globalAlpha = a; ctx.fillStyle = g; poly(); ctx.fill();
+      ctx.save(); poly(); ctx.clip(); ctx.lineJoin = 'round'; // shading across its width: a soft sheen near the top edge, deeper colour toward the bottom
+      const edge = (L, col, al, w) => { ctx.strokeStyle = col; ctx.beginPath(); L.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); for (let q = 1; q <= 6; q++) { ctx.globalAlpha = a * al; ctx.lineWidth = base * w * q / 6; ctx.stroke(); } }; // soft, graded bands
+      edge(top, '#fff', .045, .7); edge(bot, '#000', .06, .9); ctx.restore();
+      ctx.globalAlpha = a * .55; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach(([px, py, tw], j) => { const yy = py + (base - base * (.12 + .88 * Math.abs(tw))) / 2 + 1.5; j ? ctx.lineTo(px, yy) : ctx.moveTo(px, yy); }); ctx.stroke(); } } // the glossy edge
+  if (k === 'skybound' && SB) { const gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, sx = gx(.78), sy = gy(.12); ctx.save(); ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 7; i++) { const an = 1.75 + i * .22 + .04 * Math.sin(t * .1 + i), w = .05 + .03 * Math.sin(i * 2.1), L = H * 1.3; ctx.globalAlpha = a * (.06 + .04 * Math.sin(t * .3 + i * 1.7)); // light rays fanning from the sun, slowly turning
+      const g = ctx.createLinearGradient(sx, sy, sx + Math.cos(an) * L, sy + Math.sin(an) * L); g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(1, 'rgba(255,250,235,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(an - w) * L, sy + Math.sin(an - w) * L); ctx.lineTo(sx + Math.cos(an + w) * L, sy + Math.sin(an + w) * L); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over';
+    for (let fl = 0; fl < 2; fl++) { const p = ((t * .022 + fl * .5) % 1.3) - .15, bx0 = -ex + p * (W + 2 * ex), by0 = H * (.2 + fl * .14) + Math.sin(t * .4 + fl) * 10; // a flock of birds crossing, wings beating
+      for (let b = 0; b < 7; b++) { const row = b === 0 ? 0 : Math.ceil(b / 2), sd = b % 2 ? 1 : -1, x = bx0 - row * 16, y = by0 + sd * row * 9 + Math.sin(t * 2 + b) * 2, fla = Math.sin(t * 9 + b * 1.3) * 4;
+        ctx.globalAlpha = a * .75; ctx.strokeStyle = '#2b3550'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 7, y - fla); ctx.quadraticCurveTo(x - 3, y - 2, x, y); ctx.quadraticCurveTo(x + 3, y - 2, x + 7, y - fla); ctx.stroke(); } }
+    for (let i = 0; i < 4; i++) { const x = ((i * .29 + t * .008 * (1 + i * .3)) % 1.4 - .2) * (W + 2 * ex) - ex, y = H * (.3 + i * .17); ctx.globalAlpha = a * .32; ctx.drawImage(softBlob('255,255,255'), x - 200, y - 38, 400, 76); } // soft wisps drifting past in front
+    ctx.restore(); ctx.globalAlpha = a; }
+  if (k === 'skybound') { if (!SB) [['skybound0', .025, 1.3], ['skybound1', .04, 4.1]].forEach(([key, sp, ph]) => { const L = SCENE.get(key); if (!L) return; // the rendered sea of cloud, drifting slowly
+      const fin = Math.min(1, (performance.now() - L.t0) / 600), w = L.c.width / scale, amp = (w - (W + 2 * ex) * 1.05) / 2, off = Math.sin(t * sp + ph) * Math.max(0, amp);
+      ctx.globalAlpha = a * fin; ctx.drawImage(L.c, (W - w) / 2 + off, H * L.top - offY / scale, w, L.c.height / scale); });
+    if (!SB) [[.2, .3, 1], [.8, .2, .72], [.62, .52, .55]].forEach(([fx, fy, sc], i) => { const x = fx * W, y = fy * H + Math.sin(t * .45 + i * 2) * 7; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;
+      const rk = ctx.createLinearGradient(-80, 0, 80, 0); rk.addColorStop(0, '#5a4a3e'); rk.addColorStop(.4, '#9a8470'); rk.addColorStop(1, '#4a3c32'); ctx.fillStyle = rk; ctx.beginPath(); ctx.moveTo(-86, 0);
+      for (let j = 0; j <= 12; j++) { const u = j / 12, xx = -86 + u * 172, yy = 20 + Math.sin(u * Math.PI) * 120 * (1 - Math.abs(u - .5) * .6) + (j % 2) * 8; ctx.lineTo(xx, yy); } ctx.lineTo(86, 0); ctx.fill(); // rocky underside
+      ctx.fillStyle = '#5fa85a'; ctx.beginPath(); ctx.ellipse(0, 1, 88, 13, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#8fd17a'; ctx.beginPath(); ctx.ellipse(-6, -2, 80, 9, 0, 0, 7); ctx.fill();
+      [[-58, 14], [62, 18], [-30, 10]].forEach(([tx, r]) => { ctx.fillStyle = '#3f7d46'; ctx.beginPath(); ctx.arc(tx, -r, r, 0, 7); ctx.fill(); ctx.fillStyle = '#5fa85a'; ctx.beginPath(); ctx.arc(tx - r * .3, -r * 1.2, r * .6, 0, 7); ctx.fill(); }); // trees
+      [[-14, 46, 12], [8, 74, 14], [30, 54, 11]].forEach(([tx, th, tw]) => { const tg = ctx.createLinearGradient(tx - tw / 2, 0, tx + tw / 2, 0); tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#cdd6e6'); ctx.fillStyle = tg; ctx.fillRect(tx - tw / 2, -th, tw, th);
+        ctx.fillStyle = '#5f8fd0'; ctx.beginPath(); ctx.moveTo(tx - tw / 2 - 3, -th); ctx.lineTo(tx, -th - tw * 1.3); ctx.lineTo(tx + tw / 2 + 3, -th); ctx.fill(); ctx.fillStyle = 'rgba(255,220,140,.9)'; for (let wy = -th + 8; wy < -6; wy += 12) ctx.fillRect(tx - 2, wy, 4, 5); }); // towers, warm windows
+      const fy2 = (t * 70) % 26; ctx.globalAlpha = a * .75; const wf = ctx.createLinearGradient(0, 0, 0, 170); wf.addColorStop(0, 'rgba(225,240,255,.95)'); wf.addColorStop(1, 'rgba(225,240,255,0)'); ctx.fillStyle = wf; ctx.fillRect(70, 4, 8, 170);
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let j = 0; j < 7; j++) ctx.fillRect(71, 4 + j * 26 + fy2 - 26, 6, 10); ctx.restore(); });
+    ctx.globalAlpha = a * .45; for (let i = 0; i < 5; i++) { const cx = ((i * .27 + t * .005 * (1 + i * .2)) % 1.3 - .15) * (W + 2 * ex) - ex; ctx.drawImage(softBlob('255,255,255'), cx - 160, H * (.08 + i * .13), 320, 100); }
+    [[.12, .62, .55, '#ff6b81', '#ffd166'], [.86, .7, .4, '#2ec4d6', '#ffffff'], [.4, .12, .32, '#a58ad9', '#ffe0a3']].forEach(([fx, fy, sc, c1, c2], i) => { // hot-air balloons drifting slowly between the islands
+      const x = ((fx + t * .004 * (i + 1)) % 1.2 - .1) * (W + 2 * ex) - ex, y = fy * H + Math.sin(t * .6 + i * 2.2) * 8; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;
+      const g = ctx.createRadialGradient(-12, -20, 4, 0, 0, 44); g.addColorStop(0, c2); g.addColorStop(.25, c1); g.addColorStop(1, 'rgba(40,30,60,.95)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 46); ctx.bezierCurveTo(-46, 10, -40, -44, 0, -44); ctx.bezierCurveTo(40, -44, 46, 10, 0, 46); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; for (const k of [-.45, 0, .45]) { ctx.beginPath(); ctx.moveTo(0, -44); ctx.quadraticCurveTo(k * 70, 0, 0, 46); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(70,50,40,.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-8, 44); ctx.lineTo(-6, 58); ctx.moveTo(8, 44); ctx.lineTo(6, 58); ctx.stroke(); ctx.fillStyle = '#7a5236'; ctx.fillRect(-8, 58, 16, 11); ctx.restore(); }); }
+  if (k === 'inferno' && SB) { const asp = cv.width / cv.height, gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, cx = gx(.56), cy = gy(.288); // the eruption, alive, over the painted scene
+    ctx.save(); ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 7; j++) { const f = ((t * .12 + j / 7 + i * .13) % 1), dy = f * .22, xx = .56 * asp + (i - 1) * .025 + dy * (.15 + i * .12) + .01 * Math.sin(dy * 40 + i * 2); // bright pulses flowing down the lava channels
+      const x = gx(xx / asp), y = gy(.288 + dy); ctx.globalAlpha = a * (1 - f) * .9; ctx.drawImage(softBlob('255,200,90'), x - 7, y - 7, 14, 14); }
+    for (let i = 0; i < 46; i++) { const r = (i * .618034) % 1, per = 1.6 + r * 1.2, f = ((t + i * .37) % per) / per, an = -Math.PI / 2 + (r - .5) * 1.5, v = 150 + 170 * ((i * .7548) % 1); // lava fountaining from the crater in glowing arcs
+      const x = cx + Math.cos(an) * v * f * per * .55, y = cy + Math.sin(an) * v * f * per * .55 + 260 * (f * per * .55) ** 2; if (f > .92) continue;
+      const hot = 1 - f, sz = 2 + 3 * hot; ctx.globalAlpha = a * Math.min(1, hot * 1.6); ctx.drawImage(softBlob(hot > .6 ? '255,235,160' : '255,120,40'), x - sz * 3, y - sz * 3, sz * 6, sz * 6); ctx.fillStyle = hot > .5 ? '#fff1c0' : '#ff9a3a'; ctx.beginPath(); ctx.arc(x, y, sz * .55, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = a * (.5 + .25 * Math.sin(t * 7) * Math.sin(t * 3.1)); ctx.drawImage(softBlob('255,160,70'), cx - 70, cy - 60, 140, 110); // the vent flaring
+    const cyc = Math.floor(t / 4.3), ft = t - cyc * 4.3; if (ft < .32) { let sd = cyc * 7919 + 13; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; // volcanic lightning flickering in the ash cloud
+      const fl = ft < .07 || (ft > .14 && ft < .22) ? 1 : .35; ctx.globalAlpha = a * fl * .25; ctx.drawImage(softBlob('190,170,255'), cx - 120 + R() * 240 - 140, cy - 330, 280, 260);
+      ctx.globalAlpha = a * fl; ctx.strokeStyle = '#efe9ff'; ctx.lineWidth = 2; ctx.shadowColor = '#b9a8ff'; ctx.shadowBlur = 12; let x = cx + (R() - .5) * 160, y = cy - 300 - R() * 60; ctx.beginPath(); ctx.moveTo(x, y);
+      for (let s2 = 0; s2 < 9; s2++) { x += (R() - .5) * 44; y += 14 + R() * 20; ctx.lineTo(x, y); if (R() < .3) { const bx = x, by = y; ctx.moveTo(bx, by); ctx.lineTo(bx + (R() - .5) * 60, by + 20 + R() * 20); ctx.moveTo(bx, by); } } ctx.stroke(); ctx.shadowBlur = 0; }
+    ctx.restore(); ctx.globalAlpha = a; }
+  if (k === 'inferno') { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * (.3 + .12 * Math.sin(t * 1.1)); ctx.drawImage(softBlob('255,110,40'), -ex - 60, H * .75, W + 2 * ex + 120, H * .35);
+    ctx.globalAlpha = a * .5; for (let i = 0; i < 6; i++) { const sy = H * .42 - ((t * 14 + i * 40) % 240), sw = 60 + (H * .42 - sy) * .8; ctx.globalAlpha = a * .12 * (1 - (H * .42 - sy) / 240); ctx.drawImage(softBlob('120,60,50'), W * .55 - sw / 2 + Math.sin(t * .3 + i) * 20, sy - sw * .3, sw, sw * .6); } // smoke rising from the crater
+    ctx.globalCompositeOperation = 'source-over';
+    if (!SB) { const lv = ctx.createLinearGradient(0, H * .88, 0, H); lv.addColorStop(0, '#ffcf6a'); lv.addColorStop(.4, '#ff7a22'); lv.addColorStop(1, '#a8200a'); ctx.globalAlpha = a; ctx.fillStyle = lv; ctx.beginPath(); ctx.moveTo(-ex, H);
+    for (let px = -ex; px <= W + ex + 12; px += 12) ctx.lineTo(px, H * .9 + Math.sin(px * .03 + t * 1.2) * 3 + Math.sin(px * .011 - t * .7) * 5); ctx.lineTo(W + ex, H); ctx.fill();
+    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(120,30,10,.55)'; for (let i = 0; i < 18; i++) { const px = ((i * 47 + t * 18) % (W + 2 * ex + 80)) - ex - 40, py = H * (.93 + (i % 4) * .016); ctx.beginPath(); ctx.ellipse(px, py, 26 + (i % 3) * 10, 3, 0, 0, 7); ctx.fill(); } } /* crust drifting on the flow */
+    ctx.globalCompositeOperation = 'screen';
+    EMBERS.forEach((e, i) => { const y = H * (1 - ((e.y + t * .06 * e.s) % 1)), x = -ex + ((e.x + Math.sin(t * .8 + e.ph) * .02) % 1) * (W + 2 * ex), r = 1 + e.s * 1.8, fl = .5 + .5 * Math.sin(t * 6 + e.ph);
+      ctx.globalAlpha = a * fl * Math.min(1, (H - y) / 200) * .5; ctx.drawImage(softBlob(i % 3 ? '255,170,70' : '255,100,40'), x - r * 4, y - r * 4, r * 8, r * 8); ctx.globalAlpha *= 1.8; ctx.fillStyle = i % 3 ? '#ffd28a' : '#ff8a4a'; ctx.beginPath(); ctx.arc(x, y, r * .7, 0, 7); ctx.fill(); });
+    ctx.globalCompositeOperation = 'source-over'; }
   ctx.restore(); ctx.globalAlpha = 1; }
 function drawCloudSea(key, a, par, sp, ph) { // the sea of cloud drifting slowly past: a wide baked layer sliding across, the near rows faster than the far ones, so it moves with depth
   const L = SCENE.get(key); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450);
@@ -3569,14 +3897,15 @@ const skyCv = document.getElementById('sky'); let skyVis = false;
 function drawSky() { const r = drawSky0(); if (r !== skyVis) { skyVis = r; skyCv.style.visibility = r ? 'visible' : 'hidden'; } return r; }
 function drawSky0() { skyE = 0; if (state === 'menu' || !wx.kind || wx.a < .005 || !SKYGL.ok()) return false;
   const k = wx.kind, cfg = SKYCFG[k]; let U; if (wx.kind !== drawSky0.k) { drawSky0.k = wx.kind; skyQ = skyQs = 1; skyHalf = false; qTune.sh = 0; } // each event starts at full sharpness
-  if (k === 'fog') U = {}; else if (k === 'aurora') U = {}; else if (k === 'alien') { const ea = wx.a * wx.a * (3 - 2 * wx.a), [cx, cy] = toUV(W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * (.23 - .34 * (1 - ea)) + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2); /* it descends into view as the event begins, and rises away at the end */ U = { sc: [cx, cy], sk: wx.a, ba: Math.sin(t * .23) * .07 + Math.sin(t * .61) * .025, pk: ABD.k }; } else if (k === 'bhole') { const [cx, cy] = toUV(W * .72, H * .24); U = { bc: [cx, cy], br: W * .2 * scale / cv.height, bk: wx.a }; } else if (k === 'golden') U = { gp: [goldP(), wx.a], cam: camU(), bk: sceneOn('golden') ? 1 : 0 }; else if (k === 'blossom') U = { sk: [wx.a, 0], cam: camU(), bk: sceneOn('blossom') ? 1 : 0 }; else if (k === 'eclipse') U = eclU(); else if (k === 'halo') { const [hx, hy] = toUV(W * .5 + Math.sin(t * .05) * W * .015, H * .25), R = W * .36 * scale / cv.height; U = { sp: [hx, hy], hr: [R, wx.a], cam: camU(), bk: sceneOn('halo') ? 1 : 0 }; } else if (cfg) { U = Object.assign({ cTop: '0,0,0', cMid: '0,0,0', cBot: '0,0,0', cd: '0,0,0', cl: '0,0,0', glowC: '0,0,0', hazeC: '0,0,0', cov: [0, 1, 0, .1], moon: [0, 0, 1, 0], glow: [0, 0, 0], bolt: [0, 0, 0], drift: [0, 0], scl: 2, stars: 0, mw: 0, cloudA: 0, hazeK: 0, shim: 0, rain: 0, sun: [0, 0, 0, 0], flare: [0, 0], band: [0, 1, 0, 0], mets: 0, cvar: [1, 0, 0], dusk: 0 }, cfg()); if (k === 'firefly' && sceneOn('firefly')) U.dusk = 0; /* the meadow is rendered once */ if (k === 'firefly' || k === 'blossom') U.glow = [U.glow[0], U.glow[1], U.glow[2], 0]; else delete U.glow; delete U.bolt; /* the shader's glow takes four values; the older skies were designed without it, so they keep their look and stop sending a mismatched value every frame */
+  if (k === 'fog') U = {}; else if (k === 'aurora' || k === 'prism') U = {}; else if (k === 'alien') { const ea = wx.a * wx.a * (3 - 2 * wx.a), [cx, cy] = toUV(W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * (.23 - .34 * (1 - ea)) + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2); /* it descends into view as the event begins, and rises away at the end */ U = { sc: [cx, cy], sk: wx.a, ba: Math.sin(t * .23) * .07 + Math.sin(t * .61) * .025, pk: ABD.k }; } else if (k === 'bhole') { const [cx, cy] = toUV(W * .72, H * .24); U = { bc: [cx, cy], br: W * .2 * scale / cv.height, bk: wx.a }; } else if (k === 'golden') U = { gp: [goldP(), wx.a], cam: camU(), bk: sceneOn('golden') ? 1 : 0 }; else if (k === 'blossom') U = { sk: [wx.a, 0], cam: camU(), bk: sceneOn('blossom') ? 1 : 0 }; else if (k === 'eclipse') U = eclU(); else if (k === 'halo') { const [hx, hy] = toUV(W * .5 + Math.sin(t * .05) * W * .015, H * .25), R = W * .36 * scale / cv.height; U = { sp: [hx, hy], hr: [R, wx.a], cam: camU(), bk: sceneOn('halo') ? 1 : 0 }; } else if (cfg) { U = Object.assign({ cTop: '0,0,0', cMid: '0,0,0', cBot: '0,0,0', cd: '0,0,0', cl: '0,0,0', glowC: '0,0,0', hazeC: '0,0,0', cov: [0, 1, 0, .1], moon: [0, 0, 1, 0], glow: [0, 0, 0], bolt: [0, 0, 0], drift: [0, 0], scl: 2, stars: 0, mw: 0, cloudA: 0, hazeK: 0, shim: 0, rain: 0, sun: [0, 0, 0, 0], flare: [0, 0], band: [0, 1, 0, 0], mets: 0, cvar: [1, 0, 0], dusk: 0 }, cfg()); if (k === 'firefly' && sceneOn('firefly')) U.dusk = 0; /* the meadow is rendered once */ if (k === 'firefly' || k === 'blossom') U.glow = [U.glow[0], U.glow[1], U.glow[2], 0]; else delete U.glow; delete U.bolt; /* the shader's glow takes four values; the older skies were designed without it, so they keep their look and stop sending a mismatched value every frame */
     /* (the storm's bolt glow is drawn by the 2D layer; the cloud shader's bolt light was never wired to a matching value, so nothing is sent) */
   } else return false;
   if (skyHalf && HEAVYK.includes(k) && (skyTick = !skyTick)) { const a = wx.a; skyE = a * a * (3 - 2 * a); return true; } // the held frame stays on screen
-  if (!(k === 'aurora' ? SKYGL.aurora() : k === 'bhole' && SKYGL.bhole() ? true : SKYGL.draw(k === 'fog' || k === 'bhole' || k === 'alien' || k === 'eclipse' || k === 'halo' || k === 'golden' ? k : k === 'blossom' ? 'sakura' : 'clouds', U))) return false;
+  if (!(k === 'aurora' ? SKYGL.aurora() : k === 'bhole' && SKYGL.bhole() ? true : SKYGL.draw(k === 'fog' || k === 'bhole' || k === 'alien' || k === 'eclipse' || k === 'halo' || k === 'golden' || k === 'prism' ? k : k === 'blossom' ? 'sakura' : 'clouds', U))) return false;
   const a = wx.a; skyE = a * a * (3 - 2 * a); return true; }
 function drawBackWeather() { // events that live behind the blocks and balls
   const a = wx.a; if (!wx.kind || a < .01) return;
+  if (NEWEV[wx.kind]) { if (!(wx.kind === 'prism' && skyE > 0 && !evArt('prism'))) newEvent(wx.kind, a * a * (3 - 2 * a)); return; } // Prism's light is painted live on the GPU when it can be
   const SA = { golden: 1, eclipse: 1, halo: .95, firefly: 1, blossom: .95, bhole: 1, alien: 1, storm: .95, rain: .95, snow: .95, hail: .95, fog: .92, heat: .9, wind: .95, sun: .85, aurora: 1, meteor: 1 }[wx.kind];
   const G = skyE > 0; // the GPU sky is painting this event
   if (SA && !G) skyField(SA * a * a * (3 - 2 * a), SKY[wx.kind]);
@@ -3611,7 +3940,7 @@ function drawBackWeather() { // events that live behind the blocks and balls
   if (wx.kind === 'golden' && G) { const p = goldP(), q1 = smooth(clamp01((p - .15) / .4)), q2 = smooth(clamp01((p - .55) / .35)); drawScene('golden0', a, scPar); drawScene('golden1', a * q1, scPar); drawScene('golden2', a * q2, scPar); } // the peaks and the sea of clouds, rendered once in three lights that follow the sunset
   if (wx.kind === 'golden') { const p = goldP(); drawBirds(a * (1 - .7 * smooth(clamp01((p - .7) / .3))), p < .5 ? '70,48,72' : '40,26,52'); drawMotes(a * (1 - smooth(clamp01((p - .55) / .3))), '255,214,150'); }
   if (wx.kind === 'eclipse') drawMotes(a * (1 - ECL.dk) * .7, '255,236,214');
-  if (wx.kind === 'blossom' && G) { drawScene('blossom0', a, scPar * .35); drawLake('blossom1', a, scPar * 1.1); drawScene('blossom2', a, scPar * 1.1); } // Fuji, the blossoming shore and the lake, rendered once; rings on the lake live
+  if (wx.kind === 'blossom' && G) { drawScene('blossom0', a, scPar * .35); drawLake('blossom1', a, scPar * 1.1); lakeLight(a); springBank(a, scPar); } // Fuji, the blossoming shore and the lake, rendered once; rings on the lake live
   if (wx.kind === 'blossom') { if (!G) blossomHills(a); drawBirds(a, '30,44,82', .12); drawPetals(a, false); ctx.save(); ctx.translate(-scPar * 10, 0); drawBranch(a, false); drawBranch(a, true); ctx.restore(); } // two flowering branches frame the top of the scene
   if (wx.kind === 'halo' && !G) snowForest(a);
   if (wx.kind === 'halo' && G) { drawScene('halo0', a, scPar * .4); drawCloudSea('halo1', a, scPar * .6, .03, 1.3); drawCloudSea('halo2', a, scPar * .9, .045, 4.1); drawValleyMist(a); } // the frozen valley, rendered once
@@ -4162,13 +4491,14 @@ function drawArrow(x, y, dir, a, nudge) {
 }
 function drawBackground(pulseA) {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fbf7f2'); g.addColorStop(1, '#f2ece4');
-  ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
+  const SX = 20 + offX / scale; // 1.2: on wide screens (iPad, iPhone Duo open or sideways, Split View) the two halves reach the screen's edges
+  ctx.fillStyle = g; ctx.fillRect(-SX, -20, W + 2 * SX, H + 40);
   const lp = ctx.createLinearGradient(0, 0, W / 2, 0); lp.addColorStop(0, 'rgba(255,107,129,.13)'); lp.addColorStop(1, 'rgba(255,107,129,.06)');
-  ctx.fillStyle = lp; ctx.fillRect(-20, -20, W / 2 + 20, H + 40);
+  ctx.fillStyle = lp; ctx.fillRect(-SX, -20, W / 2 + SX, H + 40);
   const rp = ctx.createLinearGradient(W, 0, W / 2, 0); rp.addColorStop(0, 'rgba(46,196,214,.14)'); rp.addColorStop(1, 'rgba(46,196,214,.06)');
-  ctx.fillStyle = rp; ctx.fillRect(W / 2, -20, W / 2 + 20, H + 40);
+  ctx.fillStyle = rp; ctx.fillRect(W / 2, -20, W / 2 + SX, H + 40);
   const cg = ctx.createRadialGradient(W / 2, BY, 10, W / 2, BY, H * .7); cg.addColorStop(0, `rgba(255,255,255,${.35 + pulseA * .25})`); cg.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = cg; ctx.fillRect(-20, -20, W + 40, H + 40);
+  ctx.fillStyle = cg; ctx.fillRect(-SX, -20, W + 2 * SX, H + 40);
 }
 function drawDivider(k) {
   const w = 9 + k * 24, g = ctx.createLinearGradient(W / 2 - w, 0, W / 2 + w, 0);
@@ -4194,7 +4524,7 @@ function draw() {
   if (bgA > .004) { ctx.globalAlpha = bgA; if (dimK > 0) { const tone = k => { k = clamp01(k); const [a, b] = k < .5 ? [[246, 241, 234], NT[0]] : [NT[0], NT[1]], q = smooth(k < .5 ? k * 2 : (k - .5) * 2); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * q)).join(',')})`; };
     const g = ctx.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, tone(dimK * 1.25)); g.addColorStop(1, tone(dimK * .85)); ctx.fillStyle = g; } else ctx.fillStyle = '#f6f1ea'; ctx.fillRect(0, 0, cv.width, cv.height); } // twilight: the room passes through the event's own dusk colour, darkest at the top, then its sky emerges // a night event first dims the room to its own dark tone, then its sky emerges through it: never a milky grey mix ctx.globalAlpha = 1; // the 2D backdrop only where the sky has not covered it
   const sk = RM ? 0 : shake; ctx.setTransform(scale, 0, 0, scale, offX + (Math.random() - .5) * sk * scale, offY + (Math.random() - .5) * sk * scale);
-  ctx.save(); ctx.beginPath(); ctx.rect(-20, -20, W + 40, H + 40); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(-20 - offX / scale, -20, W + 40 + 2 * offX / scale, H + 40); ctx.clip();
   const playing = state !== 'menu';
   if (bgA > .004) { ctx.globalAlpha = bgA * (1 - dimK); drawBackground(fxA * fxA); } ctx.globalAlpha = 1;
   ctx.globalAlpha = (1 - skyE * (NT ? 1 : .85)) * Math.max(0, 1 - dimK * 2.4); drawDivider(Math.max(pulse * .5, fxA, state === "menu" ? 0 : 0)); ctx.globalAlpha = 1; /* the divider melts into an event sky */
@@ -4445,6 +4775,51 @@ const GUIDE_VIP = [ // advanced tips: everything basic stays free; these are ext
   ['Wind and ice', 'In wind, tap a moment early against the gust. On the ice halo the balls overshoot and swing back: never double-tap while they slide.'],
   ['Storms', 'A charged block can slide to the mirror side. Pick a position that is safe on both sides when a block glows.'],
   ['Eclipse and aliens', 'At totality blocks appear only near the balls, so settle into position early. In an invasion stay out of the middle: the beam only pulls there.']];
+// 1.2 friends through Game Center: the last list is kept on the phone, so it still shows (marked) with no internet
+let fr = null; try { fr = JSON.parse(localStorage.mirrorFriends || 'null'); } catch (e) {} let frBusy = false, frOpen = false, frPro = '';
+function loadFriends() { if (!IS_NATIVE || !gc.ok || frBusy) return; frBusy = true; const id = lbId();
+  const ids = NAMES.map((_, i) => lbId(i, 'normal'));
+  capCall('GameCenter', 'friends', { leaderboardId: id, leaderboardIds: ids }).then(r => { if (r && Array.isArray(r.entries)) {
+      const boards = r.boards && typeof r.boards === 'object' ? r.boards : {}, old = fr && fr.boards || {}, feed = (fr && Array.isArray(fr.feed) ? fr.feed : []).slice();
+      for (const bid in boards) for (const e of boards[bid] || []) { if (e.me) continue; const was = (old[bid] || []).find(o => o.alias === e.alias); // the activity feed: a friend's new best since the last look
+        if (was && +e.score > +was.score) feed.unshift({ a: e.alias, s: +e.score, d: ids.indexOf(bid), at: Date.now() }); }
+      fr = { id, at: Date.now(), entries: r.entries.slice(0, 50), friends: (r.friends || []).slice(0, 200), boards: Object.keys(boards).length ? boards : old, feed: feed.slice(0, 20) }; saveKey('mirrorFriends', JSON.stringify(fr)); } })
+    .catch(() => {}).finally(() => { frBusy = false; if (pSheet.classList.contains('on') && sTab === 'p') renderSheet(); }); }
+function friendsHTML() {
+  const demo = !IS_NATIVE && !!MD_TEST; // the tester shows the section with sample friends, so it can be seen outside the app
+  if (!IS_NATIVE && !demo) return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><div class="frsum" style="padding:12px 14px">Friends, friend leaderboards and challenges use Game Center in the Mirror Drop app on iPhone and iPad.</div></div></div>`;
+  if (demo && !fr) { const bd = {}; NAMES.forEach((n, i) => { bd[lbId(i, 'normal')] = [{ alias: 'sam_drops', score: 320 + i * 60, rank: 1 }, { alias: shownName(), score: 260 + i * 45, rank: 2, me: true }, { alias: 'lee.plays', score: 140 + i * 30, rank: 3 }]; });
+    fr = { id: lbId(), at: Date.now(), entries: bd[lbId(bucket(), 'normal')], friends: ['sam_drops', 'lee.plays'], boards: bd, feed: [{ a: 'sam_drops', s: 440, d: 2, at: Date.now() - 36e5 }, { a: 'lee.plays', s: 230, d: 3, at: Date.now() - 864e5 }], demo: 1 }; }
+  if (!gc.ok && !demo) return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><button type="button" class="row" data-act="signin"><span class="nm">Add friends, compare and challenge<small>Sign in with Game Center</small></span><span class="chev">›</span></button></div></div>`;
+  const E = fr && fr.id === lbId() ? fr.entries : [], me = Math.max(bestNow() || 0, ...E.filter(e => e.me).map(e => +e.score || 0)), others = E.filter(e => !e.me), stale = fr && Date.now() - fr.at > 6e5;
+  const prof2 = n => { const B = fr && fr.boards || {}; return NAMES.map((nm, i) => { const L = B[lbId(i, 'normal')] || [], th = L.find(e => e.alias === n), mine = Math.max(bests[per + '_' + i] || 0, +(L.find(e => e.me) || {}).score || 0);
+      return `<div class="cmp"><span>${nm}</span><b class="${mine >= (th ? +th.score : 0) ? 'w' : ''}">${mine ? mine.toLocaleString() : '–'}</b><b class="${th && +th.score > mine ? 'w' : ''}">${th ? (+th.score).toLocaleString() : '–'}</b></div>`; }).join(''); }; // a friend's profile: your best and theirs on every difficulty
+  const rows = E.length ? E.map(e => `<div class="frrow${e.me ? ' me' : ''}"><span class="rk">${e.rank}</span><span class="nm"${e.me ? '' : ` data-act="frpro" data-n="${esc(e.alias)}" role="button"`}>${esc(e.alias)}${e.me ? ' (you)' : ' ›'}</span><b>${(+e.score || 0).toLocaleString()}</b>${e.me ? '' : `<button class="mini alt" data-act="frchal" data-s="${+e.score || 0}" data-n="${esc(e.alias)}">${me > e.score ? 'Brag' : 'Challenge'}</button>`}</div>`).join('')
+    : `<div class="empty">${frBusy ? 'Loading friends…' : fr ? 'No friend scores on ' + NAMES[bucket()] + ' yet.' : 'Add friends in Game Center to see their scores here.'}</div>`;
+  if (!demo && !frBusy && (!fr || Date.now() - fr.at > 6e4)) setTimeout(loadFriends, 0); // fresh scores whenever the profile opens (cached copy shown meanwhile, and offline)
+  return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><div class="frsum">${fr ? (fr.friends.length + ' friend' + (fr.friends.length === 1 ? '' : 's')) : 'Game Center friends'} · ${others.length ? others.filter(e => e.score > me).length + ' ahead of you on ' + NAMES[bucket()] : NAMES[bucket()]}</div>
+    <div class="gbody" style="display:block"><div class="lbt">Friends leaderboard · ${NAMES[bucket()]} · ${N} columns</div>${rows}${frPro ? `<div class="frpro"><div class="lbt">You vs ${esc(frPro)}</div><div class="cmp h"><span></span><b>You</b><b>${esc(frPro)}</b></div>${prof2(frPro)}</div>` : ''}${fr && fr.feed && fr.feed.length ? `<div class="lbt">Activity</div>${fr.feed.slice(0, 6).map(f => `<div class="feed"><b>${esc(f.a)}</b> set a new best: ${f.s.toLocaleString()} on ${NAMES[f.d] || ''}<small>${new Date(f.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></div>`).join('')}` : ''}${stale ? `<div class="foot">Last updated ${new Date(fr.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${navigator.onLine === false ? ' · offline' : ''}</div>` : ''}
+    <div class="pbtns"><button class="mini" data-act="fradd">Add Friends</button><button class="mini alt" data-act="frlist">Friends List</button></div></div></div></div>`; }
+const fmtT = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };
+function statsHTML() { // Statistics Center: lifetime numbers, kept on this device (and in its Keychain backup)
+  const st = prof.st, best = Math.max(0, ...Object.values(bests).map(v => +v || 0)), avg = st.runs ? Math.round(st.score / st.runs) : 0;
+  const cell = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+  const diffs = NAMES.map((n, i) => `<div class="strow"><span>${n}</span><i style="--w:${st.runs ? Math.round(100 * (st.diff[i] | 0) / st.runs) : 0}%"></i><b>${st.diff[i] | 0}</b></div>`).join('');
+  return `<div class="sgrp stat${statsOpen ? ' open' : ''}"><div class="slist"><button type="button" class="ghead" data-act="stats" aria-expanded="${statsOpen}"><span class="nm">Statistics<small>${st.runs.toLocaleString()} runs · ${fmtT(st.time)} played</small></span><span class="chev">›</span></button>
+    <div class="gbody"><div class="stgrid">${cell(best.toLocaleString(), 'Best score')}${cell(avg.toLocaleString(), 'Average score')}${cell(st.score.toLocaleString(), 'Total points')}${cell(fmtT(st.time), 'Time played')}${cell(fmtT(st.longest), 'Longest run')}${cell(st.gems.toLocaleString(), 'Gems caught')}${cell(prof.combo > 1 ? '×' + prof.combo : '–', 'Best combo')}${cell(st.daily, 'Dailies finished')}${cell(st.conts, 'Continues used')}</div>
+    <div class="stdiff"><h4>RUNS BY DIFFICULTY</h4>${diffs}</div><div class="foot">Since ${new Date(st.first).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div></div></div></div>`; }
+const ACH = [ // [id, title, how, test]
+  ['r1', 'First Drop', 'Finish your first run.', s => s.runs >= 1], ['r50', 'Regular', 'Play 50 runs.', s => s.runs >= 50], ['r500', 'Devoted', 'Play 500 runs.', s => s.runs >= 500],
+  ['s100', 'Century', 'Score 100 in a run.', (s, b) => b >= 100], ['s500', 'High Flyer', 'Score 500 in a run.', (s, b) => b >= 500], ['s1k', 'Mirror Master', 'Score 1,000 in a run.', (s, b) => b >= 1000],
+  ['c5', 'In the Flow', 'Reach a ×5 combo.', () => prof.combo >= 5], ['c10', 'Untouchable', 'Reach a ×10 combo.', () => prof.combo >= 10],
+  ['g100', 'Gem Collector', 'Catch 100 gems.', s => s.gems >= 100], ['g1k', 'Treasure Hunter', 'Catch 1,000 gems.', s => s.gems >= 1000],
+  ['d1', 'Daily Player', 'Finish a Daily Challenge.', s => s.daily >= 1], ['d30', 'Dedicated', 'Finish 30 Daily Challenges.', s => s.daily >= 30],
+  ['h1', 'Brave', 'Play a run on Hard or harder.', s => (s.diff[3] | 0) + (s.diff[4] | 0) + (s.diff[5] | 0) > 0], ['i1', 'Fearless', 'Play a run on Impossible.', s => (s.diff[5] | 0) > 0],
+  ['t1', 'An Hour In', 'Play for an hour in total.', s => s.time >= 3600], ['t10', 'Lifer', 'Play for ten hours in total.', s => s.time >= 36000]];
+function achHTML() { // Achievement Center
+  const b = Math.max(0, ...Object.values(bests).map(v => +v || 0)), got = ACH.filter(a => a[3](prof.st, b));
+  const rows = ACH.map(a => { const on = a[3](prof.st, b); return `<div class="achr${on ? ' on' : ''}"><span class="ai">${on ? '★' : '☆'}</span><span class="tx"><b>${a[1]}</b><small>${a[2]}</small></span></div>`; }).join('');
+  return `<div class="sgrp stat${achOpen ? ' open' : ''}"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="nm">Achievements<small>${got.length} of ${ACH.length} unlocked</small></span><span class="chev">›</span></button><div class="gbody"><div class="achbar"><i style="--w:${Math.round(100 * got.length / ACH.length)}%"></i></div>${rows}</div></div></div>`; }
 function guideHTML() {
   const vipTips = vip ? GUIDE_VIP.map(([t, x]) => ['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), `${t}<span class="vtag">VIP</span>`, x]) : [['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), 'Advanced tips<span class="vtag">VIP</span>', `${GUIDE_VIP.length} more strategies for every event, with Mirror Drop VIP. <button type="button" class="evpv lk" data-act="vip">See VIP</button>`]];
   const items = GUIDE.concat(GUIDE_MORE).concat(ent >= 4 ? [['g8', '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', 'Golden Run', 'Pass your best and the balls turn to liquid gold.']] : []);
@@ -4466,9 +4841,13 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['halo', 'e-halo', 'Ice halo', 'A ring of light circles the sun. On the ice the balls slide well past each column and swing back before they settle.', 1],
   ['golden', 'e-gold', 'Golden hour', 'The sun sets over a sea of clouds. A gem in every row, each worth triple.', 1],
   ['eclipse', 'e-ecl', 'Solar eclipse', 'Rare. As the moon covers the sun the blocks fade into the dark; at totality you only see them in the last stretch before the balls.', 1],
+  ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
+  ['prism', 'e-aur', 'Prism', 'Ribbons of colour flow across the sky.', 0],
+  ['skybound', 'e-sky', 'Skybound', 'Rise above the clouds to a city of floating islands.', 0],
+  ['inferno', 'e-warm', 'Inferno', 'Dark volcanoes, a glowing river of lava and embers rising into a fiery sky.', 0],
   ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam slowly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
-const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
+const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 2, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
 function testerHTML() { // tester builds only: start a run with any event, top up shards, reset the weekly VIP gifts
   const all = MD_TEST === 'all';
   return `<div class="sgrp"><h3>TESTER · ${all ? 'OWNS EVERYTHING + VIP' : 'FREE VERSION'}</h3><div class="slist" style="padding:12px;display:flex;flex-wrap:wrap;gap:6px">`
@@ -4522,6 +4901,7 @@ function renderSheet() {
     const sc = bestNow();
     h += `<div class="pstats"><div><b>${sc || '–'}</b><small>Best · ${NAMES[bucket()]}</small></div><div><b>${prof.runs}</b><small>Runs</small></div><div><b>${prof.combo > 1 ? '×' + prof.combo : '–'}</b><small>Best combo</small></div></div>`;
     h += `<div class="sgrp"><h3>CONTINUES</h3><button class="row csrow" data-act="cshop"><span class="av">${SHARD_SVG}</span><span class="nm">Purchase Continues<small>${wal.sh.toLocaleString()} Mirror Shards · ${contOwned()} continue${contOwned() === 1 ? '' : 's'}${vip ? ' · VIP' : ''}</small></span><span class="chev">›</span></button></div>`;
+    h += friendsHTML(); h += statsHTML(); h += achHTML(); // 1.2: below Continues, so the profile's first screen stays as it was
     if (MD_TEST) h += testerHTML();
     h += guideHTML();
     h += eventsHTML();
@@ -4540,6 +4920,8 @@ function renderSheet() {
     h += `<div class="lbh"><button class="arr" data-act="prev" aria-label="Easier"${sc > 0 ? '' : ' disabled'}>‹</button><span>${NAMES[sc]}<small>${mode === 'infinite' ? 'Infinite' : 'Normal'} mode</small></span><button class="arr" data-act="next" aria-label="Harder"${sc < 5 ? '' : ' disabled'}>›</button></div>`;
     if (IS_NATIVE) h += gc.ok ? `<button class="row world" data-act="world"><span class="av">🌍</span><span class="nm">World leaderboard<small>Game Center · everyone on ${NAMES[sc]}</small></span><span class="chev">›</span></button>`
       : `<button class="row world" data-act="signin"><span class="av">🌍</span><span class="nm">World leaderboard<small>Sign in with Game Center to compete</small></span><span class="chev">›</span></button>`;
+    if (IS_NATIVE && gc.ok && fr && fr.boards) { const FL = fr.boards[lbId(sc, 'normal')] || []; // friends only, on this difficulty
+      h += `<div class="lbt">Friends · ${NAMES[sc]}</div>` + (FL.length ? FL.map(e => `<div class="row${e.me ? ' me' : ''}"><span class="rk r${e.rank - 1}">${e.rank}</span><span class="nm">${esc(e.alias)}${e.me ? ' (you)' : ''}</span><span class="sc">${(+e.score || 0).toLocaleString()}</span></div>`).join('') : `<div class="empty">No friend scores on ${NAMES[sc]} yet.</div>`); }
     h += `<div class="lbt">Your best runs · ${N} columns</div>`;
     h += L.length ? L.map((e, i) => `<div class="row"><span class="rk r${i}">${i + 1}</span><span class="nm">${new Date(e.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span><span class="sc">${e.s}</span></div>`).join('')
       : `<div class="empty">No runs on ${NAMES[sc]} yet.<br>Every finished run is ranked here.</div>`;
@@ -4709,13 +5091,13 @@ function scoreCard(o) {
 // the Supporter showcase in the unlock sheet shows a small gold card
 function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, head: 'HARD', hot: true, verified: true, tiles: [['×9', 'COMBO'], ['+85', 'MIRROR SHARDS']], gold: true, name: shownName(), scale: .6, quality: .9 }); }
 // sharing: the card, a line of text and the App Store link, through the iPhone's share sheet
-async function shareScore(run, fromEl) { // run: the score just played (null from the profile, which shares the best)
+async function shareScore(run, fromEl, vsName, vsScore) { // run: the score just played (null from the profile, which shares the best)
   const best = bestNow(), asRun = run != null && (run > 0 || !best), sc = asRun ? run : best; if (sc == null || shareBusy) return; shareBusy = true; haptic('selection'); /* a run of zero shares the best instead, when there is one */
   if (fromEl) fromEl.setAttribute('aria-busy', 'true');
   try {
     if (IS_NATIVE && !storeLink) { try { const r = await capCall('App', 'storeLink'); if (r && /^https:\/\/apps\.apple\.com\//.test(r.url || '')) storeLink = r.url; } catch (e) {} }
     const info = cardInfo(sc, asRun), img = scoreCard(info), what = `${NAMES[bucket()]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
-    const lead = !asRun ? 'My best:' : info.hot ? 'New best:' : 'I scored';
+    const lead = vsName ? (sc > vsScore ? `${vsName}, beat this:` : `${vsName}, I'm coming for your ${(+vsScore).toLocaleString()}. My best:`) : !asRun ? 'My best:' : info.hot ? 'New best:' : 'I scored';
     const text = info.daily ? `${lead} ${sc.toLocaleString()} on today's Daily Challenge in Mirror Drop. Can you beat it?` : `${lead} ${sc.toLocaleString()} in Mirror Drop (${what}). Can you beat it?`, title = `Mirror Drop · ${sc.toLocaleString()}`;
     const r0 = fromEl && fromEl.getBoundingClientRect();
     showCard({ img, gold: info.gold, text: storeLink || !IS_NATIVE ? text : text + ' Find Mirror Drop on the App Store.', title, url: storeLink, rect: r0 ? { x: r0.x, y: r0.y, w: r0.width, h: r0.height } : null }); // the share screen: the card, Send to Contacts, Copy Image, Save Image, More
@@ -4723,6 +5105,12 @@ async function shareScore(run, fromEl) { // run: the score just played (null fro
   finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
 srows.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, i = +b.dataset.i;
+  if (a === 'friends') { frOpen = !frOpen; if (frOpen) loadFriends(); b.closest('.sgrp').classList.toggle('open'); haptic('selection'); return; }
+  if (a === 'frpro') { frPro = frPro === b.dataset.n ? '' : b.dataset.n; haptic('selection'); renderSheet(); return; }
+  if (a === 'fradd') { capCall('GameCenter', 'addFriend').catch(() => {}); return; }
+  if (a === 'frlist') { capCall('GameCenter', 'showFriends').catch(() => {}); return; }
+  if (a === 'frchal') { closeSheet(); setTimeout(() => shareScore(null, null, b.dataset.n, +b.dataset.s), 380); return; }
+  if (a === 'stats' || a === 'ach') { if (a === 'stats') statsOpen = !statsOpen; else achOpen = !achOpen; b.closest('.sgrp').classList.toggle('open'); b.setAttribute('aria-expanded', b.closest('.sgrp').classList.contains('open')); haptic('selection'); return; }
   if (a === 'guide') { guideOpen = !guideOpen; b.closest('.guide').classList.toggle('open', guideOpen); b.setAttribute('aria-expanded', guideOpen); haptic('selection'); }
   if (a === 'events') { evOpen = !evOpen; b.closest('.guide').classList.toggle('open', evOpen); b.setAttribute('aria-expanded', evOpen); haptic('selection'); }
   else if (a === 'cshop') { haptic('selection'); openShop(); }

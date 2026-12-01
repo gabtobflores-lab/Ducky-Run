@@ -3764,8 +3764,17 @@ const EVPAINT = {
 const LEAVES = Array.from({ length: 40 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: .5 + Math.random() * .9, r: Math.random() * 7, sp: .4 + Math.random() * .6, c: ['#d9822f', '#c4512c', '#e8b03a', '#a83a2a', '#f0c24a'][i % 5] }));
 const EMBERS = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), s: .4 + Math.random(), ph: Math.random() * 7 }));
 function leafPath(c) { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = -Math.PI / 2 + i / 60 * Math.PI * 2, lobe = Math.pow(Math.abs(Math.cos(a * 2.5 + Math.PI * 1.25)), 6) + .35 * Math.pow(Math.abs(Math.cos(a * 7.5)), 10), r = 6.5 + 5 * lobe - (Math.abs(Math.sin(a)) > .95 && Math.sin(a) > 0 ? 3 : 0); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.moveTo(0, 6); c.lineTo(.5, 13); c.lineTo(-.5, 13); } // a maple leaf: five pointed lobes and its stem
-function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.globalAlpha = a; const SB = SCENES[k] && SCENES[k][0].top === 0 ? SCENE.get(k + '0') : null;
-  if (SB) { const fin = Math.min(1, (performance.now() - SB.t0) / 600); if (fin < 1) ctx.drawImage(B.c, -ex, 0, B.w, H); ctx.globalAlpha = a * fin; ctx.drawImage(SB.c, -offX / scale, -offY / scale, SB.c.width / scale, SB.c.height / scale); ctx.globalAlpha = a; } // the shader-painted scene, faded in once rendered
+// 1.2 painted event art: one finished painting per event, bundled with the app (events/<name>.jpg; the tester carries them inline),
+// drawn to cover any screen with a slow drift and a little depth sway; the live motion of each event plays on top. Until a painting
+// is present, the shader-painted scene is shown.
+const EVART = { autumn: '', inferno: '', skybound: '', prism: '' }, ARTIMG = {};
+function evArt(k) { const src = EVART[k] || (window.__evArt && window.__evArt[k]); if (!src) return null; let im = ARTIMG[k]; if (!im) { im = ARTIMG[k] = new Image(); im.decoding = 'async'; im.src = src; } return im.complete && im.naturalWidth ? im : null; }
+function drawArt(im, a, par) { const ex = offX / scale, ey = offY / scale, w = W + 2 * ex, h = H + 2 * ey, z = 1.06 + .015 * Math.sin(t * .07), s2 = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z;
+  const dw = im.naturalWidth * s2, dh = im.naturalHeight * s2, dx = -ex + (w - dw) / 2 + Math.sin(t * .05) * w * .012 - par * w * .02, dy = -ey + (h - dh) / 2 + Math.cos(t * .04) * h * .008;
+  ctx.globalAlpha = a; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, dx, dy, dw, dh); }
+function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.globalAlpha = a; const ART = evArt(k), SB = ART ? 1 : SCENES[k] && SCENES[k][0].top === 0 ? SCENE.get(k + '0') : null;
+  if (ART) { drawArt(ART, a, scPar || 0); ctx.globalAlpha = a; }
+  else if (SB) { const fin = Math.min(1, (performance.now() - SB.t0) / 600); if (fin < 1) ctx.drawImage(B.c, -ex, 0, B.w, H); ctx.globalAlpha = a * fin; ctx.drawImage(SB.c, -offX / scale, -offY / scale, SB.c.width / scale, SB.c.height / scale); ctx.globalAlpha = a; } // the shader-painted scene, faded in once rendered
   else ctx.drawImage(B.c, -ex, 0, B.w, H);
   if (k === 'autumn') { const S = [W * .6, H * .28];
     ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < 60; i++) { const r = (i * .618034) % 1, x = -ex + ((r + t * .006 * (1 + r)) % 1) * (W + 2 * ex), y = H * ((i * .377 + Math.sin(t * .2 + i) * .02 - t * .004 * (1 + r)) % 1 + 1) % H, tw = .5 + .5 * Math.sin(t * (1.5 + r * 2) + i);
@@ -3897,7 +3906,7 @@ function drawSky0() { skyE = 0; if (state === 'menu' || !wx.kind || wx.a < .005 
   const a = wx.a; skyE = a * a * (3 - 2 * a); return true; }
 function drawBackWeather() { // events that live behind the blocks and balls
   const a = wx.a; if (!wx.kind || a < .01) return;
-  if (NEWEV[wx.kind]) { if (!(wx.kind === 'prism' && skyE > 0)) newEvent(wx.kind, a * a * (3 - 2 * a)); return; } // Prism's light is painted live on the GPU when it can be
+  if (NEWEV[wx.kind]) { if (!(wx.kind === 'prism' && skyE > 0 && !evArt('prism'))) newEvent(wx.kind, a * a * (3 - 2 * a)); return; } // Prism's light is painted live on the GPU when it can be
   const SA = { golden: 1, eclipse: 1, halo: .95, firefly: 1, blossom: .95, bhole: 1, alien: 1, storm: .95, rain: .95, snow: .95, hail: .95, fog: .92, heat: .9, wind: .95, sun: .85, aurora: 1, meteor: 1 }[wx.kind];
   const G = skyE > 0; // the GPU sky is painting this event
   if (SA && !G) skyField(SA * a * a * (3 - 2 * a), SKY[wx.kind]);
