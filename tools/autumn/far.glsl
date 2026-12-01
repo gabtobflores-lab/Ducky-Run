@@ -47,11 +47,11 @@ vec4 fRow(vec2 P,vec2 S,float t,float top,float r,float d,float sd,float sunX,fl
   if(sz<-8.)lev=-.6;                                                            // gaps between clumps: dark accents
   float cap=1.-smoothstep(.80,.90,length(so-vec2(lx*.22,-.62)));
   float und=smoothstep(.30,.50,so.y-so.x*lx*.25);
-  lev+=cap*(.5+.5*smoothstep(.2,1.2,lev))-und*.7;
+  lev+=cap*smoothstep(.3,1.3,lev)-und*.7;
   vec3 lt=mix(base,vec3(1.,.87,.56),.5)*1.06,hl=mix(base,vec3(1.,.95,.75),.75)*1.08;
   vec3 col=lev<0.?mix(shd*.75,shd,lev+1.):lev<1.?mix(shd,base,smoothstep(.2,.8,lev)):lev<2.?mix(base,lt,smoothstep(1.2,1.8,lev)):mix(lt,hl,smoothstep(2.2,2.8,lev)*.6);
   // painted backlit rim on crown tops near the sun's column
-  float rim=(1.-smoothstep(.0,.1,abs(length(q)-.88)))*step(q.y,-.2)*sunX*(.5+.5*h4);
+  float rim=smoothstep(.72,.9,length(q))*smoothstep(-.1,-.35,q.y)*sunX*(.5+.5*h4)*step(-.5,lev-1.);
   col=mix(col,vec3(1.,.90,.64),rim*.7);
   return vec4(col,cov);
 }
@@ -77,7 +77,7 @@ vec4 farL(vec2 uv,float asp,float t){
     // mist pooling in the hollows below some rows: the mass dissolves into haze
     float gap=j==1?.03:j==3?.05:j==5?.075:j==2?.03:j==4?.045:.06;
     float mstr=j==1||j==3||j==5?.85:.45;
-    float mz=smoothstep(top+r*.9,top+gap,P.y)*(.45+.55*mistN)*(1.-d*.4)*mstr;
+    float mz=smoothstep(top+r*1.7,top+r*1.7+gap,P.y)*(.45+.55*mistN)*(1.-d*.4)*mstr;
     c=mix(c,h0,mz);
     c=mix(c,mix(c,h0,.42),cal*(.15+.2*d));                             // calm centre: lower contrast
     if(A<.01)dep=d;
@@ -92,7 +92,7 @@ vec4 farL(vec2 uv,float asp,float t){
     float mA=1.-smoothstep(-.0012,.0012,yA-P.y);
     if(mA>0.){
       vec3 h0=fHaze(uv,sunG);
-      vec3 c=mix(vec3(.72,.64,.79),h0,.5);
+      vec3 c=mix(vec3(.62,.62,.82),h0,.45);
       c=mix(c,h0,smoothstep(yA,yA+.06,P.y)*.85);
       c=mix(c,vec3(1.,.93,.80),(1.-smoothstep(0.,.004,P.y-yA))*sunX*.6);   // sunlit ridge line
       col=c;a=mA*.8;
@@ -102,7 +102,7 @@ vec4 farL(vec2 uv,float asp,float t){
     float mB=1.-smoothstep(-.0012,.0012,yB-P.y);
     if(mB>0.){
       vec3 h0=fHaze(uv,sunG);
-      vec3 c=mix(vec3(.60,.46,.59),h0,.40);
+      vec3 c=mix(vec3(.56,.46,.64),h0,.36);
       c=mix(c,h0,smoothstep(yB+.002,yB+.032,P.y)*(.6+.4*mistN));
       c=mix(c,vec3(1.,.90,.72),(1.-smoothstep(0.,.003,P.y-yB))*sunX*.7);
       col=mix(col,c,mB);a=max(a,mB);
@@ -128,6 +128,6 @@ vec4 farL(vec2 uv,float asp,float t){
   vec2 v=P-S;float ang=atan(v.x,v.y);
   float ray=smoothstep(.45,.85,vn(vec2(ang*7.,t*.05)))*.7+smoothstep(.55,.9,vn(vec2(ang*17.+3.,t*.08)))*.4;
   ray*=exp(-length(v)*2.4)*step(0.,v.y)*(.75+.25*sin(t*.4))*(1.-dep*.5);
-  col=mix(col,vec3(1.,.91,.70),clamp(ray*.5+sunG*.22*(1.-dep*.6),0.,1.));
+  col=mix(col,vec3(1.,.91,.70),clamp(ray*.45+sunG*.2*(1.-dep*.8),0.,1.));
   return vec4(col,a);
 }

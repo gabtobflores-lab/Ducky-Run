@@ -4,7 +4,7 @@ mat2 nRot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 // one small leaf per cell (>0 inside); h = per-leaf hash
 float nLeaf(vec2 g,float seed,out float h){
   vec2 i=floor(g),f=fract(g)-.5;h=hs(i+seed);
-  vec2 o=(vec2(hs(i+seed+3.1),hs(i+seed+7.3))-.5)*.3;
+  vec2 o=(vec2(hs(i+seed+3.1),hs(i+seed+7.3))-.5)*.16;
   vec2 d=nRot(h*6.28)*(f-o);d.x+=d.y*d.y*1.2;           // slight curl so it reads as a leaf, not a dot
   return 1.-length(d*vec2(1.,2.1))*2.3;
 }
@@ -33,9 +33,9 @@ vec4 nCanopy(vec2 m,vec2 L,float side,float tier,float px){
     float s=.10+.90*((fk+.5)/N+(h-.5)*.7/N);
     vec2 c=vec2(R.x*pow(s,pw),R.y*pow(1.-s,1.6)-.05);
     vec2 tg=normalize(vec2(R.x*pw*pow(max(s,.02),pw-1.),-R.y*1.6*pow(1.-s,.6)));
-    c+=vec2(-tg.y,tg.x)*(h2-.5)*.09;                         // scatter across the band, not a single row
+    c+=vec2(-tg.y,tg.x)*(h2-.5)*.09*smoothstep(.1,.35,s)-vec2(.025*(1.-smoothstep(.1,.3,s)),0.);                         // scatter across the band, not a single row
     float r=mix(mix(.040,.075,smoothstep(.0,.45,s)),.050,smoothstep(.6,1.,s))*(.65+.7*hs(vec2(fk,7.+side+tier*2.)));
-    vec2 d=(m-c)/r;float dl=length(d);
+    vec2 d=(m-c)/r;d.y*=1.18;float dl=length(d);
     if(dl>1.5)continue;
     float dd=dl+e*.45-lp*.16;
     if(dd<dmin){dmin=dd;face=dot(d/max(dl,.01),L);}
@@ -44,15 +44,15 @@ vec4 nCanopy(vec2 m,vec2 L,float side,float tier,float px){
     float hv=hs(vec2(fk,3.3+side*5.+tier));
     vec2 Lk=nRot((hv-.5)*1.6)*normalize(L+vec2(0.,-.6*hv));
     float off=mix(.45,.8,h2);
-    float lit=smoothstep(off+.56,off+.62,length(d+Lk*off)+e*.2+lp*.1)*step(.18,hv);  // sun-side crescent (flat band)
+    float lit=smoothstep(off+.64,off+.69,length(d+Lk*off)+e*.2+lp*.1)*step(.3,hv);  // sun-side crescent (flat band)
     float top=smoothstep(1.02,.96,length(d+vec2(-L.x*.2,.55))+e*.2)*(1.-lit); // cool sky-lit cap
     vec3 sh,md,cp;
     if(back>.5){
-      sh=mix(vec3(.62,.26,.17),vec3(.70,.40,.20),hv);
-      md=mix(vec3(.90,.48,.24),vec3(.95,.66,.32),hv);
+      sh=mix(vec3(.66,.22,.10),vec3(.78,.40,.12),hv);
+      md=mix(vec3(.95,.50,.18),vec3(1.,.70,.28),hv);
       cp=sh*.85+vec3(.10,.08,.12);
     }else{
-      sh=mix(vec3(.25,.055,.065),vec3(.33,.11,.06),hv);
+      sh=mix(vec3(.31,.07,.07),vec3(.40,.15,.07),hv);
       md=mix(vec3(.50,.11,.07),vec3(.60,.24,.08),hv);
       cp=sh*.9+vec3(.08,.04,.08);
     }
@@ -72,11 +72,17 @@ vec4 nCanopy(vec2 m,vec2 L,float side,float tier,float px){
   acc.rgb=mix(acc.rgb,rimC,smoothstep(.88,.93,dmin)*sf*(.7+.3*gy)*(lf>-.2?1.:.25));
   // a few bright backlit leaves sprinkled in the lit fringe
   if(lf>.15&&lh>.8)acc.rgb=mix(acc.rgb,rimC,smoothstep(.45,.75,dmin)*sf*.8);
+  // small gaps in the mass where light pours through, fringed with glowing leaves
+  float hn=vn(m*vec2(16.,12.)+side*5.+tier*2.)+lp*.10;
+  float holeK=smoothstep(.2,.45,m.x+.5*(.5-m.y))*tier;
+  float fr=smoothstep(.64,.68,hn)*holeK;
+  acc.rgb=mix(acc.rgb,gl,fr*.85);
+  acc.a*=1.-smoothstep(.71,.73,hn)*holeK;
   return acc;
 }
 
 vec4 nTrunk(vec2 m,float side,float y,float px){
-  float cx=.012+.010*sin(y*3.3+side*2.)+(.92-y)*.035;
+  float cx=.010+.014*sin(y*4.2+side*2.5)+(.92-y)*.03;
   float hw=mix(.019,.031,smoothstep(.1,.9,y))+.035*pow(smoothstep(.80,.97,y),2.);
   float dx=m.x-cx;
   float a=1.-smoothstep(hw-px,hw+px,abs(dx));
@@ -101,16 +107,17 @@ vec4 nTrunk(vec2 m,float side,float y,float px){
 
 vec4 nBranches(vec2 m,float side,float px){
   vec4 acc=vec4(0.);float hh;
-  float j=side*.012;
-  float d=nSeg(m,vec2(.045,.36),vec2(.10+j,.15),.011,.004,.016,hh);
-  float d2=nSeg(m,vec2(.05,.27),vec2(.17-j,.04),.009,.0035,-.02,hh);d=min(d,d2);
-  d2=nSeg(m,vec2(.04,.45),vec2(.075,.33+j),.005,.0025,.008,hh);d=min(d,d2);
+  float j=side*.012;vec2 m0=m;
+  for(int q=0;q<2;q++){
+  if(q==1)m=m0+vec2(.0035,.0015);
+  float d=nSeg(m,vec2(.04,.42),vec2(.115+j,.24),.011,.004,.022,hh);
+  float d2=nSeg(m,vec2(.045,.30),vec2(.12-j,.03),.010,.0035,-.012,hh);d=min(d,d2);
   d2=nSeg(m,vec2(.11,.12),vec2(.20,.03),.004,.002,.008,hh);d=min(d,d2);
   float a=1.-smoothstep(-px,px,d);
-  if(a<=0.)return acc;
-  float rim=smoothstep(-.003,-.0005,d)*step(.0,m.y-.0);
-  vec3 col=mix(vec3(.11,.06,.07),vec3(.92,.56,.26),rim*.7);
-  return vec4(col,a);
+  if(q==0){if(a<=0.)return acc;acc=vec4(.11,.06,.07,a);}
+  else acc.rgb=mix(acc.rgb,vec3(.95,.58,.27),(1.-a)*.8);           // flat rim band on the sun side
+  }
+  return acc;
 }
 
 vec4 nGround(vec2 uv,vec2 P,float asp,float t,float px){

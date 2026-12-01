@@ -4,7 +4,7 @@
 
 // union of rounded domes along x (x in cell units). returns heights at x and at x+sh (shifted copy for the light/shadow split)
 vec2 cdome(float x,float sh,float seed,float tt){
-  float i=floor(x);vec2 h=vec2(0.);
+  sh=clamp(sh,-.9,.9);float i=floor(x);vec2 h=vec2(0.);
   for(int k=-2;k<=2;k++){
     float c=i+float(k);
     float r1=hs(vec2(c,seed)),r2=hs(vec2(seed+3.1,c));
@@ -35,6 +35,7 @@ vec4 cloudRow(vec2 P,vec2 uv,float t,float z,float id,float n){
   float env=vn(vec2(x*.21,id*3.7+t*.008));                    // groups: big mounds and low valleys along the row
   float amp=.4+mix(.7,2.1,smoothstep(.12,.4,z)*smoothstep(.9,.55,z))*env*env*env; // towering heads mid-distance, front stays low
   float fl=.1+.35*vn(vec2(x*.7,id*5.3));                      // valley floor undulates (no flat straight runs)
+  if(z>.45)hd+=cdome(x*6.9+7.,sh*2.,id*7.1+60.,tt*1.7)*.12*smoothstep(.45,.8,z); // fine billows on near rows
   float H=(max(hb.x,fl)+hd.x*smoothstep(0.,.3,hb.x))*amp;
   float H2=(max(hb.y,fl)+hd.y*smoothstep(0.,.3,hb.y))*amp;
   float ytop=yb-H*hu+(n-.5)*hu*.05*z;                         // tiny painterly wobble on near edges
@@ -78,10 +79,10 @@ vec4 wisp(vec2 uv,float asp,float t,vec2 cen,vec2 sz,float sd){
   vec2 q=(uv-cen)/sz;
   float m=1.-dot(q,q);
   if(m<=0.)return vec4(0.);
-  float n=fbm(vec2(uv.x*asp*3.5-t*.025+sd,uv.y*13.+sd)+vec2(0.,t*.01));
-  float a=smoothstep(.42,.8,n*.6+m*.6)*m;
-  vec3 c=mix(vec3(1.,.95,.87),vec3(.72,.72,.88),smoothstep(-.5,.8,q.y));
-  return vec4(c,a*.75);
+  float n=fbm(vec2(uv.x*asp*2.6-t*.025+sd,uv.y*19.+sd)+vec2(0.,t*.01));
+  float a=smoothstep(.45,.85,n*.8+m*.5)*sqrt(m);
+  vec3 c=mix(vec3(1.,.97,.9),vec3(.68,.68,.86),smoothstep(-.3,.9,q.y));
+  return vec4(c,a*.85);
 }
 
 vec4 cloudsL(vec2 uv,float asp,float t){
@@ -103,7 +104,7 @@ vec4 cloudsL(vec2 uv,float asp,float t){
   vec4 o=vec4(col/max(1.-T,1e-4),1.-T);
   // soft wisps drifting in front at the edges
   float wx=sin(t*.045)*.05;
-  o=over(o,wisp(uv,asp,t,vec2(.02+wx,.8),vec2(.3,.035),3.));
-  o=over(o,wisp(uv,asp,t,vec2(1.-wx,.91),vec2(.34,.04),11.));
+  o=over(o,wisp(uv,asp,t,vec2(.03+wx,.655),vec2(.34,.04),3.));
+  o=over(o,wisp(uv,asp,t,vec2(1.-wx,.83),vec2(.36,.045),11.));
   return o;
 }

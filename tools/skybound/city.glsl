@@ -28,9 +28,14 @@ vec4 cBuild(vec2 q,float bx,float w,float h,float ty,float sd,float L,float ps,f
   float tier=h*.40;float wb=q.y<tier?w*1.22:w;
   float ledge=step(abs(q.y-tier-.012),.014)*cSat((w*1.32-ax)/ps);
   float body=max(cSat((wb-ax)/ps)*cSat((h-q.y)/ps)*step(-.2,q.y),ledge);
-  float m=max(max(body,roof),spire);
+  float flag=0.;
+  if(w>.13){vec2 fq=vec2(q.x-bx,q.y-rt-spH*.78);float fl=fq.x*-L;
+    float wave=.012*sin(fl*60.-t*5.)*cSat(fl/.03);
+    flag=step(0.,fl)*step(fl,.16)*step(abs(fq.y-wave+fl*.08),.032*(1.-fl/.18));}
+  float m=max(max(max(body,roof),spire),flag);
   if(m<.002)return o;
   bool lit=dx*L>-w*.05;
+  if(flag>.5&&body<.5&&roof<.5)return vec4(mix(vec3(.86,.30,.28),vec3(1.,.55,.42),step(.5,fract((q.x-bx)*14.-t*2.))*.0+.3),1.);
   vec3 c;
   if(body>.5&&q.y<h){
     float tone=hs(vec2(sd,3.3));
@@ -39,14 +44,19 @@ vec4 cBuild(vec2 q,float bx,float w,float h,float ty,float sd,float L,float ps,f
     if(!lit)c=mix(c,vec3(.74,.62,.64),cSat(1.-q.y/h)*.35);                 // warm bounce low on shadow face
     if(lit&&ax>wb-.014)c=vec3(1.,.96,.86)+.04;                             // sun rim strip
     if(q.y>h-.04)c*=.80;                                                   // eave shadow
+    if(abs(dx*L+w*.05)<.006)c*=.9;                                        // corner line
     if(ledge>.5){c=lit?vec3(.90,.84,.76):vec3(.48,.48,.64);if(q.y>tier+.018)c=lit?vec3(1.,.95,.84):vec3(.66,.64,.78);}
     else if(q.y<tier&&q.y>tier-.03)c*=.82;                                // shadow under ledge
     if(det>.5&&ledge<.5){ // windows: narrow arched slots, sparse, some warmly lit
-      vec2 g=vec2(dx/.075+.5,(q.y-tier)/.19);vec2 id=floor(g),f=fract(g);
-      float win=step(abs(f.x-.5),.17)*step(.25,f.y)*step(length(vec2((f.x-.5),max(f.y-.62,0.)*.8)),.17)*step(f.y,.8);
-      win*=step(abs(dx),w-.035)*step(tier+.04,q.y)*step(q.y,h-.08)*step(.25,hs(id+sd*3.7));
-      if(q.y<tier){vec2 g2=vec2(dx/.11+.5,q.y/.16);vec2 i2=floor(g2),f2=fract(g2);
-        win=step(abs(f2.x-.5),.16)*step(.3,f2.y)*step(f2.y,.75)*step(abs(dx),wb-.04)*step(.55,hs(i2+sd*1.9))*step(.05,q.y);id=i2+9.;}
+      float nc=w>.11?2.:1.;float cxw=nc>1.5?sign(dx)*w*.42:0.;
+      float fy=fract((q.y-tier)/.20);vec2 id=vec2(cxw,floor((q.y-tier)/.20));
+      float fx=(dx-cxw)/.015;
+      float win=step(abs(fx),1.)*step(.22,fy)*step(fy,.80)*step(length(vec2(fx,max(fy-.66,0.)*7.)),1.);
+      win*=step(tier+.04,q.y)*step(q.y,h-.10);
+      if(q.y<tier){float f2=fract(q.y/.17);float fx2=(dx-sign(dx)*wb*.5)/.014;
+        win=step(abs(fx2),1.)*step(.3,f2)*step(f2,.72)*step(.05,q.y);id=vec2(sign(dx),floor(q.y/.17)+9.);}
+      // round rose window under the eave of the big keep
+      float rr=length(vec2(dx,q.y-h+.13));if(w>.13&&rr<.04){win=step(rr,.03);id=vec2(77.);if(win<.5)c=lit?vec3(.80,.72,.64):vec3(.46,.44,.60);}
       if(win>.5){float hh=hs(id+sd*7.1);
         float tw=.8+.2*sin(t*(.7+1.6*hh)+hh*50.);tw*=step(.05,fract(t*.04+hh*7.))*.35+.65;
         c=hh>.45?vec3(1.,.72,.38)*tw:(lit?vec3(.48,.52,.66):vec3(.30,.32,.47));}
@@ -54,6 +64,7 @@ vec4 cBuild(vec2 q,float bx,float w,float h,float ty,float sd,float L,float ps,f
   }else if(spire>.5&&roof<.5){c=lit?vec3(1.,.86,.52):vec3(.62,.50,.42);}
   else{ // roof: slate teal, cel split
     c=lit?vec3(.42,.64,.70):vec3(.20,.29,.43);
+    if(ty<1.)c*=1.-.10*step(.72,fract((q.y-h)/.055));                      // shingle courses
     if(lit&&ty<1.&&ax>w*.9*(1.-(q.y-h)/(w*2.9))-.012)c=vec3(.80,.86,.80);  // rim on cone edge
     if(ty>=1.&&ty<2.&&lit&&length(vec2(dx,(q.y-h)*1.08))>w*.95-.02&&q.y>h+.005)c=vec3(.82,.88,.82);
   }
@@ -63,7 +74,14 @@ vec4 cBuild(vec2 q,float bx,float w,float h,float ty,float sd,float L,float ps,f
 // ---- a castle on an island top; q in castle units (x right, y up)
 vec4 cCastle(vec2 q,float sd,float L,float ps,float t,float det){
   vec4 o=vec4(0.);
-  if(abs(q.x)>1.2||q.y>2.3||q.y<-.3)return o;
+  if(abs(q.x)>1.2||q.y>2.5||q.y<-.3)return o;
+  // rear row of towers, painted paler (atmospheric depth inside the castle itself)
+  for(int i=0;i<3;i++){
+    float fi=float(i);float h1=hs(vec2(fi,sd+5.1));
+    float bx=(fi-1.)*.42+(h1-.5)*.1;float h=(fi==1.?1.55:1.05)*(.85+.3*h1);
+    vec4 b=cBuild(q-vec2(0.,.15),bx,.075+.03*h1,h,fi==1.?0.:mod(fi+floor(h1*2.),3.),sd+fi+20.,L,ps,t,0.);
+    b.rgb=mix(b.rgb,vec3(.78,.83,.93),.42);o=over(o,b);
+  }
   // main hall mass behind the towers (unifies the silhouette)
   {float ax=abs(q.x);float hb=cSat((.62-ax)/ps)*cSat((.52-q.y)/ps)*step(-.3,q.y);
    float rf=step(.5,q.y)*cSat((.27*(1.-ax/.68)-(q.y-.5))/ps);
@@ -110,13 +128,16 @@ vec4 cCastle(vec2 q,float sd,float L,float ps,float t,float det){
   return o;
 }
 
+float cBot(float u,float ty,float D,float sd){float A=max(1.-u*u,0.);
+  return ty+D*(.26*sqrt(A)+.74*pow(A,3.)*(.55+.6*vn(vec2(u*2.3,sd))))
+           +D*.30*pow(vn(vec2(u*9.,sd+2.)),3.)*A+D*.05*vn(vec2(u*38.,sd+4.))*A;}
 // ---- floating island. a=(cx,ty,W) b=(D,S,seed); hz = haze 0..1; det = detail level
 vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf){
   float cx=a.x,ty=a.y,W=a.z,D=b.x,S=b.y,sd=b.z;
   float ps=.0014;
   float L=sign(SUN.x*asp-cx);
   vec4 o=vec4(0.);
-  if(p.x<cx-W*1.05||p.x>cx+W*1.05||p.y<ty-S*2.4||p.y>ty+D*2.)return o;
+  if(p.x<cx-W*1.05||p.x>cx+W*1.05||p.y<ty-S*2.6||p.y>ty+D*2.)return o;
   float u=(p.x-cx)/W,au=abs(u);
   // architecture
   if(p.y<ty+.01&&S>0.){
@@ -125,14 +146,13 @@ vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf)
   // rock body
   float A=max(1.-u*u,0.);
   float ytop=ty+W*.22*smoothstep(.78,1.02,au)+W*.012*(vn(vec2(u*7.,sd+9.))-.5);
-  float bot=ty+D*(.30*sqrt(A)+.70*pow(A,2.4)*(.55+.6*vn(vec2(u*2.3,sd))))
-           +D*.30*pow(vn(vec2(u*9.,sd+2.)),3.)*A+D*.05*vn(vec2(u*38.,sd+4.))*A;
+  float bot=cBot(u,ty,D,sd);float sl=abs(cBot(u+.01,ty,D,sd)-bot)/(.01*W);
   float bh=W*.07*pow(vn(vec2(u*11.,sd+6.)),2.)*step(au,.9)*A;              // bushes on the rim
   float ytg=ytop-bh;
-  float rm=cSat((p.y-ytg)/ps+.5)*cSat((bot-p.y)/ps+.5);
+  float rm=cSat((p.y-ytg)/ps+.5)*cSat((bot-p.y)/(ps*sqrt(1.+sl*sl))+.5);
   // grass cap + hanging greenery
   float gl=W*.03*(.6+.8*vn(vec2(u*9.,sd+5.)));
-  float vl=pow(vn(vec2(u*75.,sd+7.)),6.)*D*.55*A+pow(vn(vec2(u*17.,sd+8.)),3.)*D*.13*A;
+  float vl=pow(vn(vec2(u*75.,sd+7.)),7.)*D*.45*A+pow(vn(vec2(u*17.,sd+8.)),3.)*D*.10*A;
   if(rm>.002){
     float yn=cSat((p.y-ty)/D);float s=u*L;
     float n1=vn(vec2(u*5.,yn*1.3)+sd*3.1);
@@ -155,7 +175,7 @@ vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf)
       float gn=vn(vec2(u*6.,sd+3.));bool gli=s+(gn-.5)*.6>-.15;
       vec3 gc=gli?vec3(.54,.69,.35):vec3(.16,.32,.31);
       if(p.y<ytop){gc=gli?vec3(.47,.64,.34):vec3(.15,.30,.30);if(gli&&p.y-ytg<.003)gc=vec3(.80,.88,.52);}
-      else if(p.y>gy)gc=mix(gc,vec3(.12,.26,.27),.35);
+      else if(p.y>gy)gc=mix(gc,vec3(.14,.27,.28),.5);
       else if(gli&&p.y-ytop<.003)gc=vec3(.86,.90,.56);
       c=mix(c,gc,cSat((gv-p.y)/ps));
     }
@@ -166,7 +186,7 @@ vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf)
   // waterfalls spilling off the top
   for(int k=0;k<2;k++){
     if(float(k)>=wf)break;
-    float uw=(k==0?.42:-.30)+(hs(vec2(sd,float(k)))-.5)*.1;uw*=L;
+    float uw=(k==0?.66:-.12)+(hs(vec2(sd,float(k)))-.5)*.1;uw*=L;
     float Aw=max(1.-uw*uw,0.);
     float x0=cx+uw*W,yt=ty+W*.012;float yy=p.y-yt;
     float len=D*1.25;
@@ -225,11 +245,11 @@ vec4 cityL(vec2 uv,float asp,float t){
   // small satellite rocks + bridges
   vec3 sa=vec3(X*.70,.645+b4,.020);
   o=over(o,cIsland(p,sa,vec3(.045,.0,23.),.22,t,1.,asp,0.));
-  o=over(o,cBridge(p,vec2(sa.x+.012,sa.y+.001),vec2(X*.95-.085,.577+b2),.012,.0028,.16,asp));
-  vec3 sb=vec3(X*.42,.47+b1*.7,.022);
+  o=over(o,cBridge(p,vec2(sa.x+.012,sa.y+.001),vec2(X*.95-.085,.577+b2),.008,.0036,.16,asp));
+  vec3 sb=vec3(X*.43,.445+b1*.7,.022);
   o=over(o,cIsland(p,sb,vec3(.05,.0,29.),.10,t,1.,asp,0.));
-  o=over(o,cBridge(p,vec2(X*.27,.405+b1),vec2(sb.x-.012,sb.y+.001),.014,.003,.06,asp));
+  o=over(o,cBridge(p,vec2(X*.12+.11,.398+b1),vec2(sb.x-.012,sb.y+.001),.010,.0040,.06,asp));
   // left hero (nearest)
-  o=over(o,cIsland(p,vec3(X*.08,.40+b1,.135),vec3(.25,.13,41.),0.,t,1.,asp,2.));
+  o=over(o,cIsland(p,vec3(X*.12,.39+b1,.125),vec3(.27,.125,41.),0.,t,1.,asp,2.));
   return o;
 }
