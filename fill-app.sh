@@ -25,7 +25,7 @@ for n in 01-aurora 02-blossom 03-eclipse 04-golden 05-halo 06-storm 07-meteor 08
   curl -fsSL "$BASE/appstore/screenshots-v3/$n.png" -o "$W/$n.png" && SHOTS="$SHOTS${SHOTS:+|}$W/$n.png"
 done
 IPADSHOTS=""
-for n in 01-prism 02-inferno 03-autumn 04-skybound 05-menu; do
+for n in 01-prism 02-storm 03-snow 04-menu; do
   curl -fsSL "$BASE/appstore/screenshots-ipad/$n.png" -o "$W/ipad-$n.png" && IPADSHOTS="$IPADSHOTS${IPADSHOTS:+|}$W/ipad-$n.png"
 done
 echo "Filling in the version page…"

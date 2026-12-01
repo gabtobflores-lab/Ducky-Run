@@ -95,7 +95,7 @@ func ensureVersion(_ appID: String) async throws -> [String: Any]? {
     return dataOf(try await call("POST", "/v1/appStoreVersions", ["data": ["type": "appStoreVersions", "attributes": ["platform": "IOS", "versionString": appVersion, "releaseType": "AFTER_APPROVAL"],
         "relationships": ["app": ["data": ["type": "apps", "id": appID]]]]]))
 }
-let whatsNew = "Mirror Drop 1.2\n\n• Four new events: Autumn, Prism, Skybound and Inferno\n• Cherry Blossom: new water and a spring shore\n• Friends through Game Center: friends leaderboard, compare and challenge\n• Statistics and Achievements in your profile\n• Made for iPad and iPhone Duo, in every orientation\n• Smoother events, faster everywhere\n\nStill no ads, no tracking, and it plays fully offline."
+let whatsNew = "Mirror Drop 1.2\n\n• A new event: Prism, ribbons of living light\n• Cherry Blossom: new water and a spring shore\n• Aurora: smoother than ever\n• Friends through Game Center: friends leaderboard, compare and challenge\n• Statistics and Achievements in your profile\n• Made for iPad and iPhone Duo, in every orientation\n• Smoother events, faster everywhere\n\nStill no ads, no tracking, and it plays fully offline."
 
 /// the App Store category Apple requires: Games (Apple's game subcategories have no "Arcade", which it refused); if Apple
 /// refuses a subcategory, fewer are tried, so the primary category is always set
