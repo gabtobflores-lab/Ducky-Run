@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="b807226">
+<meta name="build" content="30d199f">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2892,43 +2892,44 @@ float bankH(float x,float fi,float dep){float s1=mix(.05,.16,dep),s2=s1*.38;floa
   for(int k=-2;k<=2;k++){float id=floor(x/s2)+float(k);float cx=(id+.5+(hs(vec2(id,fi+7.))-.5)*.6)*s2,r=s2*(.7+.5*hs(vec2(id,fi+9.)));sm+=exp(16.*bump((x-cx)/r)*(.5+.5*hs(vec2(id,fi+2.))));}
   float B=log(big)/14.,Sm=log(sm)/16.;return B*.75+.32*Sm*(.4+.6*B);}
 vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,vec3 shade,vec3 haze,float hz){float x=P.x+fi*.37;float s1=mix(.05,.16,dep);
-  float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.08,top+soft*.08,uv.y+fl*soft*.8); /* anime: crisp cloud edges */if(m<=0.)return vec4(0.);float dd=uv.y-top;
+  float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
   float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
   float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
   float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
-  float llq=floor(ll*3.+.5)/3.;ll=mix(llq,ll,.25);vec3 col=mix(shade,lit,ll); /* light in a few painted tones */col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
+  vec3 col=mix(shade,lit,ll);col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
 float topY(float x){float sx=.56*asp,sy=.29;float L=(sx-x)/sx,R=(x-sx)/(asp-sx);float h=x<sx?sy+.56*pow(L+.006,.62)-.06*L*L-.0236:sy+.34*pow(R+.006,.6)-.05*exp(-pow((R-.55)/.12,2.))+.03*R*R-.0158;
   return h+.016*(ridge(vec2(x*9.,2.),4)-.5)+.006*(fbm(vec2(x*50.,3.))-.5);}
 float billow(vec2 p,float sd){return fbm3(p+sd)*.65+fbm(p*2.3+sd*2.)*.35;}
 vec4 scene(vec2 uv,vec2 P){float y=uv.y;vec2 S=vec2(.56*asp,.29);
-  vec3 c=mix(vec3(.09,.08,.11),vec3(.2,.16,.2),smoothstep(.0,.7,y)); /* a dark, smoky sky */
+  vec3 c=mix(vec3(.03,.08,.22),vec3(.16,.24,.38),smoothstep(.0,.7,y)); /* a deep blue night, as in the painting */ /* a dark, smoky sky */
   { vec2 fu=vec2(uv.x,1.-uv.y),fP=vec2(P.x,1.-P.y);vec2 Sf=vec2(S.x,1.-S.y-.15); /* heavy storm clouds hanging over the mountain, built like the golden-hour banks upside down, so their billowing undersides catch the fire */
-    for(int i=0;i<5;i++){float fi=float(i),dep=fi/4.;vec4 b=bank(fu,fP,fi+3.,dep,.62+dep*.16+.01*sin(P.x*3.+fi),mix(.05,.12,dep),Sf,vec3(.95,.42,.18),vec3(.13,.08,.1),vec3(.22,.1,.1),mix(.5,.0,dep));
+    for(int i=0;i<5;i++){float fi=float(i),dep=fi/4.;vec4 b=bank(fu,fP,fi+3.,dep,.62+dep*.16+.01*sin(P.x*3.+fi),mix(.05,.12,dep),Sf,mix(vec3(.85,.9,.95),vec3(1.,.55,.25),exp(-abs(P.x-S.x)*3.)),vec3(.12,.16,.26),vec3(.2,.26,.38),mix(.5,.0,dep));
       b.rgb*=mix(.55,1.,exp(-abs(P.x-S.x)*1.8));c=mix(c,b.rgb,b.a*.95);} }
-  float cb=billow(P*vec2(3.,4.),1.);vec3 cloud=mix(vec3(.16,.14,.18),vec3(.42,.38,.44),smoothstep(.45,.8,billow(P*vec2(6.,8.),5.))); /* storm clouds: soft rounded billows, lighter on top */
+  float cb=billow(P*vec2(3.,4.),1.);vec3 cloud=mix(vec3(.3,.4,.52),vec3(.82,.88,.92),smoothstep(.45,.8,billow(P*vec2(6.,8.),5.)))*mix(.7,1.,smoothstep(.0,.5,abs(uv.x-.56))); /* soft blue-white clouds at the sides */ /* storm clouds: soft rounded billows, lighter on top */
   c=mix(c,cloud,smoothstep(.42,.58,cb)*(.95-.4*smoothstep(.2,.0,y)));
-  float plume=0.,shade=0.;for(int i=0;i<12;i++){float fi=float(i);vec2 cc=S+vec2(.035*fi+.03*sin(fi*1.9),-.005-.042*fi);float r=.03+.018*fi; /* the plume: billows stacked on billows, rising and leaning */
-    float e=length((P-cc)*vec2(1.,1.15))-r*(.55+.8*billow((P-cc)/r*1.1+fi,fi*3.));float k=smoothstep(.0015,-.0015,e);plume=max(plume,k);shade=max(shade,k*smoothstep(-r*.6,r*.4,P.y-cc.y+(P.x-cc.x)*.3));}
-  float hgt=clamp((S.y-y)/.45,0.,1.);vec3 pc=mix(vec3(1.,.93,.78),vec3(.95,.55,.52),smoothstep(.1,.6,hgt));pc=mix(pc,vec3(.55,.36,.4),smoothstep(.65,1.,hgt)*.5);
+  float plume=0.,shade=0.;for(int i=0;i<14;i++){float fi=float(i);vec2 cc=S+vec2(.045*sin(fi*2.3)*min(fi,5.)/5.,-.01-.034*fi);float r=.035+.024*fi; /* billowing straight up, spreading wide */ /* the plume: billows stacked on billows, rising and leaning */
+    float e=length((P-cc)*vec2(1.,1.15))-r*(.55+.8*billow((P-cc)/r*1.1+fi,fi*3.));float k=smoothstep(.012,-.012,e);plume=max(plume,k);shade=max(shade,k*smoothstep(-r*.6,r*.4,P.y-cc.y+(P.x-cc.x)*.3));}
+  float hgt=clamp((S.y-y)/.45,0.,1.);vec3 pc=mix(vec3(1.,.9,.45),vec3(1.,.48,.16),smoothstep(.05,.45,hgt));pc=mix(pc,vec3(.75,.22,.12),smoothstep(.5,1.,hgt)*.7); /* a fiery explosion: yellow-white at the vent, orange, then red smoke */
   pc*=mix(1.05,.7,smoothstep(.35,.65,shade)*(1.-hgt*.4));pc+=vec3(1.,.55,.25)*exp(-length(P-S)*9.)*.5;c=mix(c,pc,plume); /* cream at the vent, rose higher up, darker in each billow's underside */
   float ty=topY(P.x),m=smoothstep(ty-.0015,ty+.0015,y);
   if(m>0.){float hd=y-ty,ld=length(P-S),an=(P.x-S.x)/(y-S.y+.03);
     vec3 lit=mix(vec3(1.,.62,.22),vec3(.92,.28,.12),smoothstep(.0,.55,y-S.y));lit=mix(lit,vec3(.75,.16,.1),smoothstep(.3,.75,y)); /* hotter near the summit */
     float face=smoothstep(.0,.25,an-.35+.3*(fbm(vec2(an*3.,y*6.))-.5)); /* the far side, turned away from the fire */
-    float fid=floor(an*4.5+fbm(vec2(an*1.5,y*2.5))*1.6),band=floor((y-S.y)*7.+fbm(vec2(an*3.,y))*1.2);float fac=floor(hs(vec2(fid,band))*3.)/3.; /* anime: broad flat painted planes with crisp edges */ /* painterly facets */
-    vec3 col=lit*(.78+.3*fac);col=mix(col,vec3(.42,.08,.07)+vec3(.12,.02,.02)*fac,step(.5,face)*.9); /* the shadow side as one flat tone */
-    float crev=step(.72,ridge(vec2(an*7.,y*5.),4))*smoothstep(.0,.05,y-S.y);col=mix(col,vec3(.3,.05,.05),crev*.75); /* a few crisp crevices */ /* dark crevices running down the slope */
+    float fid=floor(an*4.5+fbm(vec2(an*1.5,y*2.5))*1.6),band=floor((y-S.y)*7.+fbm(vec2(an*3.,y))*1.2);float fac=hs(vec2(fid,band))*.6+fbm(vec2(an*8.,y*14.))*.4; /* loose painted strokes */ /* painterly facets */
+    vec3 col=lit*(.78+.3*fac);col=mix(col,vec3(.42,.1,.09)+vec3(.15,.04,.03)*fac,smoothstep(.3,.7,face)*.85);
+    float crev=smoothstep(.66,.78,ridge(vec2(an*7.,y*5.),4))*smoothstep(.0,.05,y-S.y);col=mix(col,vec3(.3,.05,.05),crev*.75); /* a few crisp crevices */ /* dark crevices running down the slope */
     float lv=0.;for(int i=0;i<3;i++){float fi=float(i),xx=S.x+(fi-1.)*.025+(y-S.y)*(.15+fi*.12)+.01*sin((y-S.y)*40.+fi*2.);lv=max(lv,smoothstep(.003,0.,abs(P.x-xx))*smoothstep(.22,.0,y-S.y));}
     col+=vec3(1.,.85,.4)*lv; /* lava cracks below the summit */
     col+=vec3(1.,.7,.4)*exp(-ld*14.)*.5;col*=.85+.15*smoothstep(.0,.03,hd);c=mix(c,col,m);}
   float low=smoothstep(.5,.7,billow(P*vec2(4.,6.)+vec2(0.,2.),23.))*smoothstep(.6,.72,y)*smoothstep(.95,.78,y); /* low cloud wrapping the mountain's foot, lit warm from above */
   c=mix(c,mix(vec3(.55,.38,.42),vec3(.95,.6,.5),smoothstep(.6,.75,y)*.5),low*.75);
-  float hill=.86+.05*sin(P.x*6.+1.)+.03*sin(P.x*13.)+.02*(fbm(vec2(P.x*10.,7.))-.5),fh=smoothstep(hill,hill+.003,y);
-  float pines=0.;for(int i=0;i<3;i++){float fi=float(i);pines=max(pines,conifer(P.x,9.+fi*4.,fi*3.+1.)*(.06-fi*.012));}
-  float fg=max(fh,smoothstep(hill-pines,hill-pines+.003,y)*step(.001,pines));
-  vec3 dark=vec3(.03,.02,.03);float th=fbm(P*vec2(30.,40.));dark+=vec3(1.,.35,.1)*smoothstep(.012,.0,abs(fract(P.x*3.+th*.6+y*2.)-.5)*.06+(.9-y)*.0)*smoothstep(.9,.98,y)*.0;
-  float thread=smoothstep(.004,.0,abs(y-(.93+.025*sin(P.x*8.+1.)+.01*fbm(vec2(P.x*20.,3.)))))*step(.15,fract(P.x*1.7)); /* threads of lava in the dark */
-  dark+=vec3(1.,.4,.1)*thread*.9;c=mix(c,dark,fg);
+  { float pk=0.;for(int i=0;i<4;i++){float fi=float(i),px=(.1+fi*.27)*asp+.04*sin(fi*3.);pk=max(pk,(.07+.04*hs(vec2(fi,3.)))*max(0.,1.-abs(P.x-px)/(.13+.05*fi)));}
+    float ptop=.79-pk-.008*fbm(vec2(P.x*20.,2.)),pm=smoothstep(ptop,ptop+.003,y);vec3 pcol=mix(vec3(.08,.1,.16),vec3(.25,.3,.42),fbm(P*vec2(30.,20.)))*(.8+.4*exp(-abs(P.x-S.x)*2.)*0.);
+    pcol+=vec3(.6,.25,.1)*smoothstep(.04,.0,y-ptop)*exp(-abs(P.x-S.x)*2.)*.4;c=mix(c,pcol,pm); /* dark peaks at the mountain's foot, rimmed by the fire */
+    float mist=smoothstep(.74,.8,y)*smoothstep(.9,.82,y)*(.5+.5*fbm(vec2(P.x*4.,y*10.)));c=mix(c,vec3(.55,.62,.75),mist*.55); /* blue mist */
+    float lk=smoothstep(.855,.86,y);if(lk>0.){float d2=y-.86;vec3 lc=mix(vec3(.12,.17,.3),vec3(.04,.06,.12),smoothstep(0.,.14,d2));float refl=exp(-abs(P.x-S.x)*6.)*exp(-d2*9.);
+      lc+=vec3(1.,.6,.25)*refl*(.65+.35*smoothstep(.3,.7,fbm(vec2(P.x*30.,d2*260.))))*.9;lc+=vec3(.5,.6,.85)*smoothstep(.6,.9,fbm(vec2(P.x*40.,d2*300.)))*.15; /* the lake reflecting the fire, broken by ripples */
+      float shore=.92+.02*sin(P.x*7.)+.02*fbm(vec2(P.x*12.,4.));lc=mix(lc,vec3(.04,.05,.08),smoothstep(shore,shore+.004,y));c=mix(c,lc,lk);} }
   c*=1.-.3*pow(length(uv-vec2(.5,.45))*1.2,2.5);return vec4(max(c,0.),1.);}`,
   autumn: `/* 1.2 Autumn: a golden forest backlit by a low sun, after the reference: blazing warm haze, layers of bokeh, dark trunks rim-lit
    from the light, rays through the canopy, a carpet of leaves catching the glow; everything slightly out of focus, as through a lens */
