@@ -1210,7 +1210,11 @@ const WX = {
   firefly: { dur: 22, p: 1 / 480, warn: 1.2, note: ['Fireflies', 'Gems roam and are worth double'] }, // a violet dusk full of soft blinking lights
   blossom: { dur: 20, p: 1 / 420, warn: 1.2, note: ['Cherry blossom', 'Combo up to ×12, never lost'] }, // a spring sky with petals drifting down
   golden: { dur: 36, p: 1 / 850, warn: 1.2, note: ['Golden hour', 'Every gem is worth triple'] }, // the sky passes from golden light through sunset to blue hour
-  alien: { dur: 22, p: 1 / 3600, warn: 2.8, note: ['Alien invasion', 'Stay out of the beam'] }, // the rarest of all: some blocks are alien ships that warp to the mirror column
+  alien: { dur: 22, p: 1 / 3600, warn: 2.8, note: ['Alien invasion', 'Stay out of the beam'] },
+  autumn: { dur: 22, p: 1 / 300, warn: 1.2, note: ['Autumn', 'Leaves on the wind'] }, // 1.2: golden light and falling leaves
+  prism: { dur: 22, p: 1 / 520, warn: 1.2, note: ['Prism', 'Colour flows across the sky'] }, // 1.2: flowing ribbons of colour
+  skybound: { dur: 24, p: 1 / 700, warn: 1.2, note: ['Skybound', 'A city above the clouds'] }, // 1.2: floating islands among towering clouds
+  inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'The ground runs with lava'] }, // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
 };
 const CHIPS = []; let chipT = 0;
 const HAIL = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1.8 + Math.random() * Math.random() * 3.6, s: .75 + Math.random() * .6 })), hailHits = [];
@@ -1658,7 +1662,7 @@ const WXICON = { // small line symbols in the same weight as the pause glyph
   snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.5 12 6.6l2.4-2.1M9.6 19.5 12 17.4l2.4 2.1"/>',
 };
 function wxNote(kind) {
-  const n = $('#wxnote'), dk = ['aurora', 'meteor', 'bhole', 'alien', 'firefly'].includes(kind), [ti, su] = kind === 'rain' ? ['Rain incoming', wx.rv === 'fast' ? 'Slick lanes speed you up' : 'More blocks in the rain'] : WX[kind].note; n.className = kind + (dk && (wx.kind !== kind || wx.phase !== 'warn') ? ' dark' : ''); wxNote.dk = dk; /* the note matches the sky it sits on: light while the old sky is still there, dark glass once the night sky has rolled in */ n.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24">${WXICON[kind]}</svg></span><span class="tx"><b>${ti}</b><small>${su}</small></span>`;
+  const n = $('#wxnote'), dk = ['aurora', 'meteor', 'bhole', 'alien', 'firefly', 'inferno'].includes(kind), [ti, su] = kind === 'rain' ? ['Rain incoming', wx.rv === 'fast' ? 'Slick lanes speed you up' : 'More blocks in the rain'] : WX[kind].note; n.className = kind + (dk && (wx.kind !== kind || wx.phase !== 'warn') ? ' dark' : ''); wxNote.dk = dk; /* the note matches the sky it sits on: light while the old sky is still there, dark glass once the night sky has rolled in */ n.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24">${WXICON[kind]}</svg></span><span class="tx"><b>${ti}</b><small>${su}</small></span>`;
   void n.offsetWidth; n.classList.add('show'); { const lo = kind === 'aurora' || kind === 'meteor' || kind === 'fog' ? .75 : 1; bell(880 * lo, .022, 1.2, 'fx', .6); bell(1318.5 * lo, .018, 1.6, 'fx', .6, .11); } /* a soft two-note chime announces every event */ clearTimeout(wxNote.h); wxNote.h = setTimeout(() => n.classList.remove('show'), 2600);
 }
 setInterval(() => { const n = $('#wxnote'); if (!wxNote.dk || !n.classList.contains('show')) return; n.classList.toggle('dark', skyE > .45 || (wx.a > .45 && wx.phase !== 'warn')); }, 120); // switches to dark glass as the night sky arrives
@@ -2056,8 +2060,8 @@ function nightSky(a, starA) { // stars with a slow twinkle on top of the cached 
     ctx.globalAlpha = a * tw * .25; ctx.fillRect(sd.x * W - 3, sd.y * H * .7 + .3, 7.6, 1); ctx.fillRect(sd.x * W + .3, sd.y * H * .7 - 3, 1, 7.6); }
   ctx.globalAlpha = 1;
 }
-const nightK = () => wx.kind === 'aurora' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? wx.a : wx.kind === 'eclipse' ? wx.a * ECL.dk : wx.kind === 'golden' ? wx.a * smooth(clamp01((goldP() - .4) / .45)) : wx.kind === 'firefly' ? wx.a * .9 : wx.kind === 'storm' ? wx.a * .85 : wx.kind === 'rain' ? wx.a * .7 : wx.kind === 'snow' ? wx.a * .35 : wx.kind === 'fog' ? wx.a * .15 : 0; // the pale fog keeps dark text
-const uiNight = () => wx.kind === 'aurora' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? smooth((wx.a - .33) / .06) : wx.kind === 'eclipse' ? smooth((nightK() - .26) / .06) : wx.kind === 'golden' ? smooth((nightK() - .35) / .1) : wx.kind === 'firefly' ? smooth((nightK() - .36) / .08) : smooth((nightK() - .3) / .3); /* a night event dims the room quickly, so the ink flips in one short step just as the twilight passes mid-tone, never sitting grey on grey */ // 0 = the Wind (day) style, 1 = the Aurora (night) style
+const nightK = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? wx.a : wx.kind === 'eclipse' ? wx.a * ECL.dk : wx.kind === 'golden' ? wx.a * smooth(clamp01((goldP() - .4) / .45)) : wx.kind === 'firefly' ? wx.a * .9 : wx.kind === 'storm' ? wx.a * .85 : wx.kind === 'rain' ? wx.a * .7 : wx.kind === 'snow' ? wx.a * .35 : wx.kind === 'fog' ? wx.a * .15 : 0; // the pale fog keeps dark text
+const uiNight = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? smooth((wx.a - .33) / .06) : wx.kind === 'eclipse' ? smooth((nightK() - .26) / .06) : wx.kind === 'golden' ? smooth((nightK() - .35) / .1) : wx.kind === 'firefly' ? smooth((nightK() - .36) / .08) : smooth((nightK() - .3) / .3); /* a night event dims the room quickly, so the ink flips in one short step just as the twilight passes mid-tone, never sitting grey on grey */ // 0 = the Wind (day) style, 1 = the Aurora (night) style
 const hudInk = al => { const k = uiNight(); return `rgba(${43 + 202 * k | 0},${45 + 202 * k | 0},${66 + 186 * k | 0},${al + (1 - al) * k * .5})`; };
 const SPR = {};
 const vignette = () => sprite('vig', 256, 512, (g, w, h) => { const r = g.createRadialGradient(w / 2, h * .45, h * .22, w / 2, h * .5, h * .72); r.addColorStop(0, 'rgba(4,6,18,0)'); r.addColorStop(1, 'rgba(4,6,18,.75)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
@@ -3568,6 +3572,66 @@ function springBank(a, par) { const g = clamp01(skyE * 1.15) * a; if (g < .01) r
   for (let i = -2; i < 9; i++) { const v = (i + 8) % 4, x = i * 62 + ((i * 37) % 23) - par * 6 - 30, sc = .85 + ((i * 53) % 7) / 18, sw = Math.sin(t * .9 + i * .7) * .07 + Math.sin(t * 2.1 + i) * .02; // each clump sways in the breeze on its own beat
     if (x > W + ex + 40 || x < -ex - 200) continue; const w = 150 * sc, h = 110 * sc; ctx.setTransform(scale, 0, 0, scale, offX, offY); ctx.transform(1, 0, sw, 1, x + w / 2 - sw * yb, 0); ctx.drawImage(G[v], -w / 2, yb - h, w, h); }
   ctx.restore(); ctx.globalAlpha = 1; }
+// ---------- 1.2 events: each scene is painted once at the screen's resolution, then only light, particles and gentle motion animate ----------
+const NEWEV = { autumn: 1, prism: 1, skybound: 1, inferno: 1 };
+const evRand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const EVBG = {}; function evBack(k) { const ex = offX / scale, w = W + 2 * ex, key = k + Math.round(w) + 'x' + Math.round(H) + '@' + scale.toFixed(2);
+  if (EVBG[k] && EVBG[k].key === key) return EVBG[k]; const c = document.createElement('canvas'); c.width = Math.ceil(w * scale); c.height = Math.ceil(H * scale);
+  const x = c.getContext('2d'); x.scale(scale, scale); x.translate(ex, 0); EVPAINT[k](x, ex, w); EVBG[k] = { key, c, ex, w }; return EVBG[k]; }
+const grad = (x, y0, y1, stops) => { const g = x.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+const blob = (x, cx, cy, r, col) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); };
+function ridge(x, ex, base, amp, f, ph, col, seedv) { const R = evRand(seedv); x.fillStyle = col; x.beginPath(); x.moveTo(-ex - 10, H + 10);
+  for (let px = -ex - 10; px <= W + ex + 10; px += 8) { const y = base - amp * (.55 * Math.sin(px * f + ph) + .3 * Math.sin(px * f * 2.3 + ph * 1.7) + .15 * Math.sin(px * f * 5.1 + ph * .3)) - R() * amp * .04; x.lineTo(px, y); }
+  x.lineTo(W + ex + 10, H + 10); x.fill(); }
+const EVPAINT = {
+  autumn(x, ex, w) { x.fillStyle = grad(x, 0, H, [[0, '#f6c77d'], [.45, '#f4a65f'], [.8, '#d9784a'], [1, '#8a3f2e']]); x.fillRect(-ex, 0, w, H);
+    blob(x, W * .72, H * .3, W * .8, 'rgba(255,240,190,.75)'); blob(x, W * .72, H * .3, W * .2, 'rgba(255,252,235,.9)');
+    ridge(x, ex, H * .66, 40, .011, 1, 'rgba(176,96,72,.55)', 3); ridge(x, ex, H * .74, 52, .016, 2.4, 'rgba(140,62,44,.75)', 5);
+    const R = evRand(11); for (let i = 0; i < 46; i++) { const tx = -ex + R() * w, ty = H * (.72 + R() * .2), r = 24 + R() * 40, hue = ['#c4512c', '#d9822f', '#e8a93a', '#a83a2a', '#b8662c'][i % 5]; // trees in their colours, their crowns overlapping into one warm canopy
+      x.fillStyle = '#4a2a22'; x.fillRect(tx - 2, ty, 4, r * 1.3); x.fillStyle = hue; x.globalAlpha = .9; for (let j = 0; j < 6; j++) { x.beginPath(); x.arc(tx + (R() - .5) * r, ty - R() * r * .7, r * (.45 + R() * .3), 0, 7); x.fill(); } x.globalAlpha = 1; }
+    x.fillStyle = grad(x, H * .9, H, [[0, 'rgba(90,40,30,0)'], [1, 'rgba(70,32,26,.85)']]); x.fillRect(-ex, H * .9, w, H * .1); },
+  prism(x, ex, w) { x.fillStyle = grad(x, 0, H, [[0, '#120a33'], [.5, '#1b1150'], [1, '#0a0624']]); x.fillRect(-ex, 0, w, H); },
+  skybound(x, ex, w) { x.fillStyle = grad(x, 0, H, [[0, '#5d8fe6'], [.5, '#9ec4f5'], [1, '#e8f1fd']]); x.fillRect(-ex, 0, w, H); blob(x, W * .3, H * .18, W * .7, 'rgba(255,250,235,.55)');
+    const R = evRand(7), cloud = (cx, cy, s, a) => { for (let i = 0; i < 14; i++) blob(x, cx + (R() - .5) * 220 * s, cy - R() * 120 * s * (i / 14), (60 + R() * 70) * s, `rgba(255,255,255,${a})`); for (let i = 0; i < 8; i++) blob(x, cx + (R() - .5) * 240 * s, cy + 30 * s, (50 + R() * 40) * s, `rgba(196,212,238,${a * .6})`); };
+    cloud(W * .15, H * .42, 1.3, .5); cloud(W * .9, H * .36, 1.6, .5); cloud(W * .5, H * .62, 1.2, .55); for (let i = 0; i < 9; i++) cloud(-ex + (i / 8) * w, H * (.86 + R() * .06), 1, .8); },
+  inferno(x, ex, w) { x.fillStyle = grad(x, 0, H, [[0, '#14060a'], [.35, '#3a0c0e'], [.62, '#8c2412'], [.72, '#d9541c'], [1, '#2a0806']]); x.fillRect(-ex, 0, w, H);
+    blob(x, W * .5, H * .7, W * .9, 'rgba(255,120,40,.35)');
+    ridge(x, ex, H * .66, 120, .006, 2, '#1a0708', 21); ridge(x, ex, H * .76, 70, .013, .5, '#0e0405', 23);
+    const R = evRand(31); x.fillStyle = '#0e0405'; x.beginPath(); x.moveTo(W * .3, H * .74); x.lineTo(W * .5, H * .44); x.lineTo(W * .56, H * .44); x.lineTo(W * .8, H * .74); x.fill(); // the volcano, its crater glowing
+    blob(x, W * .53, H * .44, 70, 'rgba(255,150,60,.8)'); blob(x, W * .53, H * .38, 140, 'rgba(255,90,30,.35)');
+    for (let i = 0; i < 5; i++) { x.strokeStyle = `rgba(255,${110 + i * 20},40,.8)`; x.lineWidth = 3 - i * .4; x.beginPath(); x.moveTo(W * .52 + i * 3, H * .45); x.bezierCurveTo(W * (.48 - i * .02), H * .55, W * (.58 + i * .03), H * .64, W * (.45 + i * .04), H * .74); x.stroke(); } // lava running down its flank
+    x.fillStyle = '#120405'; x.fillRect(-ex, H * .86, w, H * .14); },
+};
+const LEAVES = Array.from({ length: 34 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: .6 + Math.random() * .8, r: Math.random() * 7, sp: .4 + Math.random() * .6, c: ['#d9822f', '#c4512c', '#e8b03a', '#a83a2a'][i % 4] }));
+const EMBERS = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), s: .4 + Math.random(), ph: Math.random() * 7 }));
+function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(B.c, -ex, 0, B.w, H);
+  if (k === 'autumn') { // leaves tumbling down on the breeze, each turning as it falls; the sun's rays breathing through the canopy
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * (.18 + .06 * Math.sin(t * .5)); ctx.drawImage(softBlob('255,236,180'), W * .2, -H * .1, W * 1.1, H * .9); ctx.globalCompositeOperation = 'source-over';
+    LEAVES.forEach((L, i) => { const y = ((L.y + t * .045 * L.sp) % 1.1 - .05) * H, x = ((L.x + t * .02 * L.sp) * (W + 2 * ex) + Math.sin(t * L.sp * 1.3 + i) * 30) % (W + 2 * ex) - ex, rot = t * L.sp * 2 + L.r, fl = Math.cos(t * L.sp * 3 + i);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(L.s, L.s * (.35 + .65 * Math.abs(fl))); ctx.globalAlpha = a * .95; ctx.fillStyle = L.c; ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(7, -3, 0, 9); ctx.quadraticCurveTo(-7, -3, 0, -9); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,40,20,.5)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, 8); ctx.stroke(); ctx.restore(); }); }
+  if (k === 'prism') { // broad ribbons of colour sweeping slowly across the dark, overlapping into new colours where they cross
+    ctx.globalCompositeOperation = 'screen'; const cols = ['255,70,140', '255,170,60', '80,220,190', '90,140,255', '190,90,255'];
+    for (let i = 0; i < 5; i++) { const ph = t * (.12 + i * .02) + i * 1.3; ctx.globalAlpha = a * .8; ctx.beginPath(); const y0 = H * (.12 + i * .17);
+      for (let px = -ex - 20; px <= W + ex + 20; px += 10) { const y = y0 + Math.sin(px * .006 + ph) * 90 + Math.sin(px * .013 - ph * 1.4) * 30; px === -ex - 20 ? ctx.moveTo(px, y) : ctx.lineTo(px, y); }
+      for (let px = W + ex + 20; px >= -ex - 20; px -= 10) { const y = y0 + 120 + 40 * Math.sin(px * .008 + ph * .8) + Math.sin(px * .006 + ph) * 90; ctx.lineTo(px, y); }
+      const g = ctx.createLinearGradient(-ex, 0, W + ex, 0); g.addColorStop(0, `rgba(${cols[i]},0)`); g.addColorStop(.3 + .2 * Math.sin(ph), `rgba(${cols[i]},.55)`); g.addColorStop(1, `rgba(${cols[(i + 2) % 5]},.15)`); ctx.fillStyle = g; ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over'; }
+  if (k === 'skybound') { // floating islands bob slowly, little white towers on top, waterfalls spilling off their edges into the clouds
+    [[.2, .3, 1], [.78, .22, .7], [.6, .5, .5]].forEach(([fx, fy, sc], i) => { const x = fx * W, y = fy * H + Math.sin(t * .5 + i * 2) * 6;
+      ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a; ctx.fillStyle = '#7a6a5a'; ctx.beginPath(); ctx.moveTo(-80, 0); ctx.quadraticCurveTo(-40, 90, 0, 120); ctx.quadraticCurveTo(40, 90, 80, 0); ctx.fill();
+      ctx.fillStyle = '#7fc27a'; ctx.beginPath(); ctx.ellipse(0, 0, 82, 12, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f7f4ee'; [[-40, 40], [-14, 70], [14, 52], [40, 30]].forEach(([tx, th]) => { ctx.fillRect(tx - 7, -th, 14, th); ctx.fillStyle = '#7fa8d8'; ctx.beginPath(); ctx.moveTo(tx - 9, -th); ctx.lineTo(tx, -th - 14); ctx.lineTo(tx + 9, -th); ctx.fill(); ctx.fillStyle = '#f7f4ee'; });
+      ctx.globalAlpha = a * .7; const fy2 = (t * 60) % 30; ctx.fillStyle = 'rgba(235,245,255,.8)'; for (let j = 0; j < 6; j++) ctx.fillRect(60 + Math.sin(j) * 2, 4 + j * 30 - fy2 + 30, 5, 22); ctx.restore(); });
+    ctx.globalAlpha = a * .5; for (let i = 0; i < 4; i++) { const cx = ((i * .31 + t * .006) % 1.3 - .15) * (W + 2 * ex) - ex; ctx.drawImage(softBlob('255,255,255'), cx - 140, H * (.12 + i * .1), 280, 90); } }
+  if (k === 'inferno') { // embers rising on the heat, the lava below pulsing with light
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * (.35 + .12 * Math.sin(t * 1.3)); ctx.drawImage(softBlob('255,110,40'), -ex - 60, H * .78, W + 2 * ex + 120, H * .3);
+    const lv = ctx.createLinearGradient(0, H * .86, 0, H); lv.addColorStop(0, 'rgba(255,170,60,.9)'); lv.addColorStop(1, 'rgba(200,40,10,.6)'); ctx.globalAlpha = a; ctx.fillStyle = lv; ctx.beginPath(); ctx.moveTo(-ex, H);
+    for (let px = -ex; px <= W + ex + 12; px += 12) ctx.lineTo(px, H * .9 + Math.sin(px * .03 + t * 1.2) * 3 + Math.sin(px * .011 - t * .7) * 5); ctx.lineTo(W + ex, H); ctx.fill();
+    EMBERS.forEach((e, i) => { const y = H * (1 - ((e.y + t * .06 * e.s) % 1)), x = -ex + ((e.x + Math.sin(t * .8 + e.ph) * .02) % 1) * (W + 2 * ex), r = 1.2 + e.s * 1.6, fl = .5 + .5 * Math.sin(t * 6 + e.ph);
+      ctx.globalAlpha = a * fl * Math.min(1, (H - y) / 200) * .9; ctx.fillStyle = i % 3 ? '#ffb347' : '#ff6a2a'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); });
+    ctx.globalCompositeOperation = 'source-over'; }
+  ctx.restore(); ctx.globalAlpha = 1; }
 function drawCloudSea(key, a, par, sp, ph) { // the sea of cloud drifting slowly past: a wide baked layer sliding across, the near rows faster than the far ones, so it moves with depth
   const L = SCENE.get(key); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450);
   const z = 1 + .04 * camZ(), cx = cv.width * .5, cy = cv.height * .62, w = L.c.width, amp = (w - cv.width * 1.1) / 2;
@@ -3612,6 +3676,7 @@ function drawSky0() { skyE = 0; if (state === 'menu' || !wx.kind || wx.a < .005 
   const a = wx.a; skyE = a * a * (3 - 2 * a); return true; }
 function drawBackWeather() { // events that live behind the blocks and balls
   const a = wx.a; if (!wx.kind || a < .01) return;
+  if (NEWEV[wx.kind]) { newEvent(wx.kind, a * a * (3 - 2 * a)); return; }
   const SA = { golden: 1, eclipse: 1, halo: .95, firefly: 1, blossom: .95, bhole: 1, alien: 1, storm: .95, rain: .95, snow: .95, hail: .95, fog: .92, heat: .9, wind: .95, sun: .85, aurora: 1, meteor: 1 }[wx.kind];
   const G = skyE > 0; // the GPU sky is painting this event
   if (SA && !G) skyField(SA * a * a * (3 - 2 * a), SKY[wx.kind]);
@@ -4536,9 +4601,13 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['halo', 'e-halo', 'Ice halo', 'A ring of light circles the sun. On the ice the balls slide well past each column and swing back before they settle.', 1],
   ['golden', 'e-gold', 'Golden hour', 'The sun sets over a sea of clouds. A gem in every row, each worth triple.', 1],
   ['eclipse', 'e-ecl', 'Solar eclipse', 'Rare. As the moon covers the sun the blocks fade into the dark; at totality you only see them in the last stretch before the balls.', 1],
+  ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
+  ['prism', 'e-aur', 'Prism', 'Ribbons of colour flow across the sky.', 0],
+  ['skybound', 'e-sky', 'Skybound', 'Rise above the clouds to a city of floating islands.', 0],
+  ['inferno', 'e-warm', 'Inferno', 'Dark volcanoes, a glowing river of lava and embers rising into a fiery sky.', 0],
   ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam slowly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
-const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
+const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 2, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
 function testerHTML() { // tester builds only: start a run with any event, top up shards, reset the weekly VIP gifts
   const all = MD_TEST === 'all';
   return `<div class="sgrp"><h3>TESTER · ${all ? 'OWNS EVERYTHING + VIP' : 'FREE VERSION'}</h3><div class="slist" style="padding:12px;display:flex;flex-wrap:wrap;gap:6px">`
