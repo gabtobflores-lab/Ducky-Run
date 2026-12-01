@@ -296,14 +296,13 @@ vec4 cIsland(vec2 p,vec3 a,vec3 b,float hz,float t,float det,float asp,float wf)
     float yn=cSat((p.y-ty)/D);float s=u*L;
     float n1=vn(vec2(u*5.,yn*1.3)+sd*3.1);
     float col=floor(u*7.+(vn(vec2(yn*2.2,sd))-.5)*1.4);float fo=(hs(vec2(col,sd))-.5)*.38;
-    float v=s*.8-yn*.85+fo+(n1-.5)*.3+.22;
-    vec3 cL=vec3(.90,.72,.54),cM=vec3(.60,.48,.50),cS=vec3(.30,.28,.42);
+    float v=s*.8-yn*.95+fo+(n1-.5)*.3+.16;
+    vec3 cL=mix(vec3(.92,.76,.58),vec3(.84,.64,.52),yn),cM=mix(vec3(.62,.50,.52),vec3(.50,.42,.50),yn),cS=vec3(.30,.28,.42);
     vec3 c=mix(cS,mix(cM,cL,smoothstep(.10,.13,v)),smoothstep(-.26,-.23,v));
     if(det>.5)c*=.93+.14*fbm3(vec2(u*5.,p.y*26.)+sd);
     float n2=vn(vec2(u*30.,yn*2.)+sd*5.7);
     c*=1.-.22*smoothstep(.70,.76,n2);                                         // thin vertical crevices
     if(v>.12)c=mix(c,vec3(1.,.86,.66),.35*step(.86,fract(u*7.+(vn(vec2(yn*2.2,sd))-.5)*1.4)));  // lit facet edges
-    if(v>.12)c*=1.-.06*step(.82,fract(yn*8.+n1*1.2));                          // strata on lit face
     float e=(bot-p.y)/D;
     if(v>-.1&&e<.045&&s>.0)c=mix(c,vec3(1.,.84,.60),.85);                    // sun rim on the underside
     else if(e<.03)c=mix(c,vec3(.60,.64,.82),.55);                             // cool cloud-sea bounce
@@ -382,14 +381,23 @@ vec4 cityL(vec2 uv,float asp,float t){
   // right hero (mid depth, low right)
   o=over(o,cIsland(p,vec3(X*.95,.575+b2,.105),vec3(.16,.085,17.),.14,t,1.,asp,1.));
   // small satellite rocks + bridges
-  vec3 sa=vec3(X*.70,.645+b4,.020);
+  vec3 sa=vec3(X*.62,.600+b4,.019);
   o=over(o,cIsland(p,sa,vec3(.045,.0,23.),.22,t,1.,asp,0.));
-  o=over(o,cBridge(p,vec2(sa.x+.012,sa.y+.001),vec2(X*.95-.085,.577+b2),.008,.0036,.16,asp));
-  vec3 sb=vec3(X*.43,.445+b1*.7,.022);
-  o=over(o,cIsland(p,sb,vec3(.05,.0,29.),.10,t,1.,asp,0.));
-  o=over(o,cBridge(p,vec2(X*.12+.11,.398+b1),vec2(sb.x-.012,sb.y+.001),.010,.0040,.06,asp));
+  o=over(o,cBridge(p,vec2(sa.x+.013,sa.y+.001),vec2(X*.95-.088,.586+b2),.007,.0036,.16,asp));
+  vec3 sb=vec3(X*.47,.415+b1*.7,.020);
+  o=over(o,cIsland(p,sb,vec3(.045,.0,29.),.18,t,1.,asp,0.));
+  o=over(o,cBridge(p,vec2(X*.12+.11,.398+b1),vec2(sb.x-.014,sb.y+.001),.006,.0042,.10,asp));
   // left hero (nearest)
   o=over(o,cIsland(p,vec3(X*.12,.39+b1,.125),vec3(.27,.125,41.),0.,t,1.,asp,2.));
+  // a few small birds gliding on the breeze (left side, well away from the play lane)
+  if(uv.x<.42&&uv.y>.05&&uv.y<.30){
+    for(int i=0;i<4;i++){float fi=float(i);float h=hs(vec2(fi,4.2));
+      vec2 bp=vec2(mod(.02+fi*.045+t*(.006+.002*h),.30)-.04,.11+.035*fi+.012*sin(t*.5+fi*2.));
+      vec2 d=(p-vec2(bp.x,bp.y))/.006;float fl=sin(t*(6.+2.*h)+fi*3.);
+      float ax=abs(d.x);float wy=d.y+ax*(.25+.55*fl)-.35*ax*ax;
+      float bm=step(ax,1.)*smoothstep(.34,.12,abs(wy)+ax*.12);
+      o=over(o,vec4(vec3(.25,.27,.38),bm*.85));}
+  }
   return o;
 }
 
