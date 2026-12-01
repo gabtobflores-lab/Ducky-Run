@@ -6,6 +6,7 @@
 # Run tools/build-release.sh first so release/index.html is current.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+bash tools/build-release.sh >/dev/null   # always from the current game, never a stale release copy
 mkdir -p app-update
 ver=$(git rev-parse --short HEAD 2>/dev/null || date +%s)
 # both halves carry the version, so the start-up check shows whether the iPhone really runs the newest build
