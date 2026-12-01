@@ -1,7 +1,7 @@
 // OWNER: sky agent. sky + drifting clouds (everything behind the plume and mountains). Must return an opaque colour.
 // oil-painted dusk after reference.png: grey-violet zenith, broad orange-gold band (y~.35-.62) around the low sun,
-// large soft cloud masses with gently broken edges, soft elongated streaks lit orange-pink from below. Each band drifts at
-// its own speed. Micro brush texture is left to the shared oil finish in main.glsl.
+// flat 2D painting: cloud shapes in flat colours with painted lit rims, depth by overlap + atmospheric perspective
+// (far streaks fine/faint/slow, near masses big/contrasty/faster). Micro brush texture comes from main.glsl's finish.
 // noise budget: fbm x1 + fbm3 x6 (~23 value-noise lookups, under 5 fbm).
 vec3 skyL(vec2 uv,float asp,float t){
   vec2 P=vec2(uv.x*asp,uv.y);
@@ -26,42 +26,51 @@ vec3 skyL(vec2 uv,float asp,float t){
   float ds=length(dS);
   float glow=exp(-ds*15.)*.5+exp(-abs(dS.y)*20.-abs(dS.x)*2.6)*.25;
   c+=vec3(1.,.58,.2)*glow;
-  // ---------- high cloud masses (grey-violet with warm undersides, slow) ----------
-  vec2 qa=vec2(P.x*1.6-t*.010,P.y*3.8+P.x*.4)+vec2(wp*1.,wp*.4);
-  float da=fbm3(qa)+tex*1.2;                                            // 3 octaves: big masses, no small flakes
-  float dab=fbm3(qa+vec2(0.,.22));                                     // density a little lower: bottom-edge light
-  float ew=mix(.02,.08,smoothstep(.3,.7,wp));                          // gently broken .. lost edges
-  float thA=.365-.03*(1.-smoothstep(0.,.3,y));
-  float ma=smoothstep(thA-ew*.4,thA+ew,da)*(1.-smoothstep(.36,.52,y));
-  float la=smoothstep(.0,.9,clamp((da-dab)*7.+.3,0.,1.));
-  float warmA=smoothstep(.06,.4,y)*(.45+.55*side);
-  vec3 coreA=mix(vec3(.30,.27,.31),vec3(.46,.30,.28),warmA);
-  vec3 litA=mix(vec3(.46,.40,.42),vec3(.95,.55,.34),warmA);
-  vec3 colA=mix(coreA,litA,la);
-  colA*=.95+brk*.1;
-  c=mix(c,colA,ma*.93);
-  // ---------- sunset streaks: many thin layered banks lit orange-pink from below ----------
-  vec2 qb=vec2(P.x*1.1-t*.018,(P.y+dS.x*.07)*30.)+vec2(wp*1.6,wp*.3);
-  float db=fbm(qb)+tex*.8;
-  float dbb=fbm3(qb+vec2(0.,1.2));
-  float bandB=smoothstep(.27,.36,y)*(1.-smoothstep(.62,.68,y));
-  float mb=smoothstep(.44-ew*.3,.44+ew*.8,db)*bandB;
-  mb*=1.-.8*exp(-ds*55.);                                              // keep the sun readable
-  float lb=clamp((db-dbb-.03)*5.+.55,0.,1.);
-  lb=smoothstep(.1,.85,lb);
-  float hot=smoothstep(.33,.55,y)*(.35+.65*side);
-  vec3 coreB=mix(vec3(.36,.25,.27),vec3(.50,.20,.16),hot);
-  coreB=mix(coreB,vec3(.62,.20,.20),smoothstep(.53,.6,y)*side);       // crimson banks under the sun
-  vec3 litB=mix(vec3(.78,.46,.38),vec3(1.,.62,.26),hot);
-  vec3 colB=mix(coreB,litB,lb);
-  colB*=.95+brk*.1;
-  c=mix(c,colB,mb*.92);
+  float ew=mix(.02,.07,smoothstep(.3,.7,wp));                          // gently broken .. lost edges
+  float haze=smoothstep(.36,.66,y);                                    // atmospheric perspective toward the horizon
+  // Pure 2D layering, back to front. Each cloud is a flat shape: a core colour plus a flat painted rim band of light
+  // (density contour just inside the edge). No gradient/offset lighting. Distant = smaller, hazier, slower.
+  // ---------- far streaks: fine, faint, slow ----------
+  vec2 qf=vec2(P.x*2.2-t*.006,(P.y+dS.x*.05)*62.)+vec2(wp*2.,0.);
+  float df=fbm3(qf)+tex*.6;
+  float mf=smoothstep(.40,.47,df)*smoothstep(.44,.5,y)*(1.-smoothstep(.62,.67,y))*(1.-.85*exp(-ds*60.));
+  vec3 colF=mix(c,mix(vec3(.62,.30,.26),vec3(.80,.36,.22),side),.55);  // only slightly off the sky colour
+  c=mix(c,colF,mf*.6);
   // ---------- low haze banks behind the mountains ----------
-  vec2 qc=vec2(P.x*3.-t*.025,P.y*30.)+wp*1.5;
+  vec2 qc=vec2(P.x*3.-t*.008,P.y*30.)+wp*1.5;
   float dc=fbm3(qc)+tex;
   float mc=smoothstep(.41-ew*.3,.43+ew,dc)*smoothstep(.6,.67,y);
   vec3 colC=mix(vec3(.40,.27,.29),vec3(.74,.36,.22),side*(1.-smoothstep(.64,.74,y)));
-  c=mix(c,colC,mc*.75);
+  c=mix(c,colC,mc*.6);
+  // ---------- mid streaks: long soft strokes, dark cores with a flat orange-pink lit rim ----------
+  vec2 qb=vec2(P.x*1.2-t*.012,(P.y+dS.x*.07)*40.)+vec2(wp*1.6,wp*.3);
+  float db=fbm(qb)+tex*.8;
+  float bandB=smoothstep(.2,.32,y)*(1.-smoothstep(.62,.68,y));
+  float thB=.475;
+  float mb=smoothstep(thB-ew*.3,thB+ew*.8,db)*bandB;
+  mb*=1.-.8*exp(-ds*55.);                                              // keep the sun readable
+  float hot=smoothstep(.33,.55,y)*(.35+.65*side);
+  float rimB=1.-smoothstep(thB+.03,thB+.05,db);                     // flat lit band along the edge
+  vec3 coreB=mix(vec3(.40,.29,.31),vec3(.58,.26,.21),hot);
+  coreB=mix(coreB,vec3(.62,.20,.20),smoothstep(.53,.6,y)*side);       // crimson banks under the sun
+  vec3 litB=mix(vec3(.74,.46,.40),vec3(1.,.62,.27),hot);
+  vec3 colB=mix(coreB,litB,rimB*(.6+.4*hot));
+  colB=mix(colB,c,haze*.35);                                           // lower = further = hazier, less contrast
+  c=mix(c,colB,mb*.92);
+  // ---------- near cloud masses: big flat shapes, grey-violet with a flat warm rim, fastest ----------
+  vec2 qa=vec2(P.x*1.6-t*.016,P.y*3.8+P.x*.4)+vec2(wp*.6,wp*.25);
+  float da=fbm3(qa)+tex*1.2;                                           // 3 octaves: big masses, no small flakes
+  float thA=.37-.025*(1.-smoothstep(0.,.3,y));
+  float ma=smoothstep(thA-ew*.4,thA+ew,da)*(1.-smoothstep(.2,.42,y));
+  float warmA=smoothstep(.06,.4,y)*(.45+.55*side);
+  float rimA=(1.-smoothstep(thA+.02,thA+.04,da))*warmA;              // flat warm rim, only where the sunset reaches
+  float deepA=smoothstep(thA+.09,thA+.15,da);                         // a darker flat value deep inside the mass
+  vec3 bodyA=mix(vec3(.36,.32,.36),vec3(.58,.38,.33),warmA);
+  vec3 shadeA=mix(vec3(.28,.26,.30),vec3(.42,.28,.28),warmA);
+  vec3 litA=vec3(.92,.54,.34);
+  vec3 colA=mix(mix(bodyA,shadeA,deepA*.8),litA,rimA*.45);
+  colA*=.96+brk*.08;
+  c=mix(c,colA,ma*.93);
   // touch darker grade
   c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),.04)*.93;
   // ---------- sun disc ----------
