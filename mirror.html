@@ -3546,6 +3546,28 @@ function drawLake(key, a, par) { // the lake, alive: the rendered water drawn in
     const dx = Math.sin(t * 1.1 - Math.log(k + .02) * 9) * amp + Math.sin(t * .63 + k * 23 + 1.3) * amp * .5; // slow waves rolling in toward the shore
     const ho = Math.min(hh + 1, sh - y); ctx.drawImage(L.c, 0, y, w, ho, x0 + dx, y0 + y, w, ho + .5); } // each strip overlaps the next a little: no seams
   ctx.restore(); ctx.globalAlpha = 1; }
+// 1.2 Cherry Blossom: the water gains depth, drifting light and sparkle on the sun's path; the dark reeds give way to a spring bank of grass and flowers
+function lakeLight(a) { const y0 = H * .8, g = clamp01(skyE * 1.15) * a; if (g < .01) return; ctx.save();
+  const d = ctx.createLinearGradient(0, y0, 0, H); d.addColorStop(0, 'rgba(40,70,140,0)'); d.addColorStop(1, 'rgba(22,40,96,.32)'); ctx.globalAlpha = g; ctx.fillStyle = d; ctx.fillRect(-60 - offX / scale, y0, W + 120 + 2 * offX / scale, H - y0); // deeper toward us
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 7; i++) { const k = (i + .5) / 7, y = y0 + (H - y0) * k * k * .9 + 3, ph = t * (.25 + i * .03) + i * 1.9; // slow bands of light travelling across the surface
+    ctx.globalAlpha = g * (.05 + .05 * Math.sin(ph * 1.7)) ; ctx.fillStyle = '#dfe9ff'; ctx.beginPath(); for (let x = -40; x <= W + 40; x += 20) { const yy = y + Math.sin(x * .02 + ph) * (1 + k * 3); x < -39 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); } ctx.lineTo(W + 40, y + 1.2 + k * 2); ctx.lineTo(-40, y + 1.2 + k * 2); ctx.fill(); }
+  const sx = W * .27; for (let i = 0; i < 26; i++) { const r = (i * 0.618034) % 1, k = ((i * .37 + t * .05) % 1), y = y0 + 4 + (H - y0) * .85 * k * k, x = sx + (r - .5) * (30 + 160 * k) + Math.sin(t * .9 + i) * 6; // glints on the sun's path, wider toward us
+    const tw = Math.max(0, Math.sin(t * (2.2 + r * 2) + i * 2.3)); if (tw < .35) continue; ctx.globalAlpha = g * (tw - .35) * 1.3 * (1 - k * .5); ctx.fillStyle = '#fffaf0'; ctx.fillRect(x - (2 + k * 5), y - .6, 4 + k * 10, 1.2 + k); }
+  ctx.restore(); ctx.globalAlpha = 1; }
+const SPRING_GRASS = (() => { let c = null; return () => { if (c) return c; c = []; for (let v = 0; v < 4; v++) { const s = 3, w = 150, h = 110, cv2 = document.createElement('canvas'); cv2.width = w * s; cv2.height = h * s; const x = cv2.getContext('2d'); x.scale(s, s);
+    let seed = v * 97 + 13; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 38; i++) { const bx = 10 + R() * (w - 20), bh = h * (.3 + R() * .5), lean = (R() - .5) * 34, bw = 2.2 + R() * 2.4, sh = R(); // blades: deep shade at the root, spring green lit from behind at the tip
+      const gr = x.createLinearGradient(0, h, 0, h - bh); gr.addColorStop(0, '#1d3a3a'); gr.addColorStop(.55, sh > .5 ? '#33665a' : '#2a5a52'); gr.addColorStop(1, sh > .5 ? '#9fcf9a' : '#7fb38f');
+      x.fillStyle = gr; x.beginPath(); x.moveTo(bx - bw, h); x.quadraticCurveTo(bx + lean * .3, h - bh * .6, bx + lean, h - bh); x.quadraticCurveTo(bx + lean * .3 + bw * .4, h - bh * .6, bx + bw, h); x.fill(); }
+    for (let i = 0; i < 5; i++) { const fx = 15 + R() * (w - 30), fy = h * (.45 + R() * .35); x.strokeStyle = '#2f5e44'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(fx, h); x.quadraticCurveTo(fx + 3, (h + fy) / 2, fx + (R() - .5) * 6, fy); x.stroke(); // small spring flowers
+      const col = R() > .4 ? ['#ffd1e1', '#ff9fc2'] : ['#fff6e8', '#ffd98a']; for (let p = 0; p < 5; p++) { const an = p * 1.2566; x.fillStyle = col[0]; x.beginPath(); x.ellipse(fx + Math.cos(an) * 2.6, fy + Math.sin(an) * 2.6, 2.2, 1.5, an, 0, 7); x.fill(); } x.fillStyle = col[1]; x.beginPath(); x.arc(fx, fy, 1.3, 0, 7); x.fill(); }
+    c.push(cv2); } return c; }; })();
+function springBank(a, par) { const g = clamp01(skyE * 1.15) * a; if (g < .01) return; const G = SPRING_GRASS(), ex = offX / scale, yb = H + 4; ctx.save(); ctx.globalAlpha = g;
+  const bank = ctx.createLinearGradient(0, H - 40, 0, H); bank.addColorStop(0, 'rgba(30,62,58,0)'); bank.addColorStop(.5, 'rgba(30,62,58,.75)'); bank.addColorStop(1, '#16302f'); ctx.fillStyle = bank; ctx.fillRect(-60 - ex, H - 40, W + 120 + 2 * ex, 44); // the near shore
+  for (let i = -2; i < 9; i++) { const v = (i + 8) % 4, x = i * 62 + ((i * 37) % 23) - par * 6 - 30, sc = .85 + ((i * 53) % 7) / 18, sw = Math.sin(t * .9 + i * .7) * .07 + Math.sin(t * 2.1 + i) * .02; // each clump sways in the breeze on its own beat
+    if (x > W + ex + 40 || x < -ex - 200) continue; const w = 150 * sc, h = 110 * sc; ctx.setTransform(scale, 0, 0, scale, offX, offY); ctx.transform(1, 0, sw, 1, x + w / 2 - sw * yb, 0); ctx.drawImage(G[v], -w / 2, yb - h, w, h); }
+  ctx.restore(); ctx.globalAlpha = 1; }
 function drawCloudSea(key, a, par, sp, ph) { // the sea of cloud drifting slowly past: a wide baked layer sliding across, the near rows faster than the far ones, so it moves with depth
   const L = SCENE.get(key); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450);
   const z = 1 + .04 * camZ(), cx = cv.width * .5, cy = cv.height * .62, w = L.c.width, amp = (w - cv.width * 1.1) / 2;
@@ -3624,7 +3646,7 @@ function drawBackWeather() { // events that live behind the blocks and balls
   if (wx.kind === 'golden' && G) { const p = goldP(), q1 = smooth(clamp01((p - .15) / .4)), q2 = smooth(clamp01((p - .55) / .35)); drawScene('golden0', a, scPar); drawScene('golden1', a * q1, scPar); drawScene('golden2', a * q2, scPar); } // the peaks and the sea of clouds, rendered once in three lights that follow the sunset
   if (wx.kind === 'golden') { const p = goldP(); drawBirds(a * (1 - .7 * smooth(clamp01((p - .7) / .3))), p < .5 ? '70,48,72' : '40,26,52'); drawMotes(a * (1 - smooth(clamp01((p - .55) / .3))), '255,214,150'); }
   if (wx.kind === 'eclipse') drawMotes(a * (1 - ECL.dk) * .7, '255,236,214');
-  if (wx.kind === 'blossom' && G) { drawScene('blossom0', a, scPar * .35); drawLake('blossom1', a, scPar * 1.1); drawScene('blossom2', a, scPar * 1.1); } // Fuji, the blossoming shore and the lake, rendered once; rings on the lake live
+  if (wx.kind === 'blossom' && G) { drawScene('blossom0', a, scPar * .35); drawLake('blossom1', a, scPar * 1.1); lakeLight(a); springBank(a, scPar); } // Fuji, the blossoming shore and the lake, rendered once; rings on the lake live
   if (wx.kind === 'blossom') { if (!G) blossomHills(a); drawBirds(a, '30,44,82', .12); drawPetals(a, false); ctx.save(); ctx.translate(-scPar * 10, 0); drawBranch(a, false); drawBranch(a, true); ctx.restore(); } // two flowering branches frame the top of the scene
   if (wx.kind === 'halo' && !G) snowForest(a);
   if (wx.kind === 'halo' && G) { drawScene('halo0', a, scPar * .4); drawCloudSea('halo1', a, scPar * .6, .03, 1.3); drawCloudSea('halo2', a, scPar * .9, .045, 4.1); drawValleyMist(a); } // the frozen valley, rendered once
