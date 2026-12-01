@@ -27,7 +27,7 @@ vec3 skyL(vec2 uv,float asp,float t){
   c+=vec3(1.,.56,.2)*glow;
   float R=.0155;
   float disc=1.-smoothstep(R-.0012,R+.0025,ds);
-  vec3 sunC=mix(vec3(1.,.78,.38),vec3(1.,.95,.74),1.-smoothstep(0.,R,ds+dS.y*.6));
+  vec3 sunC=mix(vec3(1.,.66,.28),vec3(1.,.88,.55),1.-smoothstep(0.,R,ds+dS.y*.6));
   c=mix(c,sunC,disc);
   // ---------- far wisps: fine glowing gold threads near the horizon, slowest (cross the sun disc) ----------
   if(y>.42&&y<.68){
@@ -52,11 +52,11 @@ vec3 skyL(vec2 uv,float asp,float t){
   if(bandB>0.){
     vec2 qb=vec2(P.x*3.5-t*.032,(P.y+dS.x*.07)*40.)+vec2(wp*1.6,wp*.35);
     float dry=vn(vec2(qb.x*16.,qb.y*5.))*.65+vn(vec2(qb.x*37.,qb.y*11.)+3.7)*.35;   // dry-brush dabs, travel with the cloud
-    float brk=(dry-.5)*.16;
+    float brk=(dry-.5)*.10;
     float db=fbm3(qb)+brk;
     float dbU=fbm3(qb+vec2(0.,.44))+brk;                                  // same shape ~.011 lower on screen
     const float thB=.50;
-    float mb=smoothstep(thB-.02,thB+.025,db)*bandB*(1.-.8*exp(-ds*45.));
+    float mb=smoothstep(thB-.025,thB+.04,db)*bandB*(1.-.8*exp(-ds*45.));
     float under=mb*(1.-smoothstep(thB-.03,thB+.02,dbU));                  // lit where the cloud ends just below
     float deep=smoothstep(thB+.07,thB+.13,db);
     float hot=smoothstep(.30,.56,y)*(.35+.65*side);
@@ -66,21 +66,21 @@ vec3 skyL(vec2 uv,float asp,float t){
     body*=.93+dry*.14;
     vec3 lit=mix(vec3(.80,.48,.42),vec3(1.,.66,.30),hot);
     vec3 colB=mix(body,lit,under*(.75+.25*dry));
-    colB=mix(colB,c,smoothstep(.42,.64,y)*.3);                            // lower = further = hazier
-    c=mix(c,colB,mb*.94);
+    colB=mix(colB,c,.15+smoothstep(.42,.64,y)*.3);                            // lower = further = hazier
+    c=mix(c,colB,mb*.88);
   }
   // ---------- near cloud masses: big broken shapes, slate-violet, a flat fire-lit band underneath, fastest ----------
   float bandA=1.-smoothstep(.24,.44,y);
   if(bandA>0.){
     vec2 qa=vec2(P.x*6.-t*.075,P.y*11.+P.x*1.2)+vec2(wp*.9,wp*.4);
     float dry=vn(vec2(qa.x*9.5,qa.y*19.))*.6+vn(vec2(qa.x*22.,qa.y*44.)+5.1)*.4;
-    float brk=(dry-.5)*.13;
+    float brk=(dry-.5)*.08;
     float da=fbm3(qa)+brk;
     float daU=fbm3(qa+vec2(0.,.19))+brk;                                  // ~.018 lower on screen
     float daT=fbm3(qa-vec2(0.,.12))+brk;                                  // a little higher: cool top light
     float thA=.37-.03*(1.-smoothstep(0.,.3,y));
-    float ma=smoothstep(thA-.02,thA+.02,da)*bandA;
-    float under=ma*(1.-smoothstep(thA-.03,thA+.01,daU));
+    float ma=smoothstep(thA-.03,thA+.035,da)*bandA;
+    float under=ma*(1.-smoothstep(thA-.04,thA+.02,daU));
     float topE=ma*(1.-smoothstep(thA-.02,thA+.02,daT))*(1.-under);
     float deep=smoothstep(thA+.08,thA+.15,da);
     float warm=smoothstep(.04,.38,y)*(.4+.6*side);

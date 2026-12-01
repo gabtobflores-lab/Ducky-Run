@@ -27,12 +27,12 @@ float cMass(float X,float s,float sq,float sd,float zt,float asp,float drift){
     float c=i+float(k),a=ch(c,sd+.7),b=ch(c+.5,sd+2.9),d=ch(c+.25,sd+8.1);
     float cx=(c+.5+(a-.5)*.4)*cw;
     float hw=s*(.72+.6*b);
-    float ht=hw*sq*mix(.1,1.15,pow(d,1.4))*mix(1.,.5,smoothstep(.5,.85,s/.33)); // heaped masses beside low ones and gaps; near ones kept low for play
+    float ht=hw*sq*mix(.1,1.9,pow(d,2.4))*mix(1.,.5,smoothstep(.5,.85,s/.33)); // heaped masses beside low ones and gaps; near ones kept low for play
     float ux=(cx-drift)/asp;                                   // where this mass sits on screen
-    float tw=zt*(exp(-cl2((ux-.03)/.09))+.9*exp(-cl2((ux-.98)/.08)));
-    ht=max(ht,hw*sq*2.6*tw);                                    // towering cumulus by the islands, never mid-lane
+    ht=min(ht,hw*sq*mix(1.9,.85,smoothstep(.2,.55,s/.33)));    // middle/near masses never get cliff-steep flanks
+    ht*=1.-.45*smoothstep(.3,.08,abs(ux-.5))*smoothstep(.15,.45,s/.33); // middle/near heaps stay lower in the play lane
     float u=(X-cx)/hw;
-    h=max(h,ht*pow(max(0.,1.-u*u),.55));
+    h=max(h,ht*pow(max(0.,1.-u*u),1.05));                      // rounded mound, no vertical cliff at its edges
   }
   return h;
 }
@@ -40,10 +40,10 @@ float cMass(float X,float s,float sq,float sd,float zt,float asp,float drift){
 // one depth layer: straight colour + coverage
 vec4 cLayer(vec2 P,vec2 uv,float t,float z,float id,float n,float asp){
   float s=mix(.016,.33,pow(z,1.45));                          // mass half-width (perspective: far small)
-  float sq=mix(.42,.95,z);                                    // far masses seen edge-on: flatter
+  float sq=mix(.52,.95,z);                                    // far masses seen edge-on: flatter
   float yb=CLOUDSEA+.01+(1.2-CLOUDSEA)*pow(z,1.6);            // where this layer's masses sit
   float zt=0.;
-  float maxH=s*sq*max(1.25,3.4*zt)+s*.7*sq;
+  float maxH=s*sq*2.6+s*.7*sq;
   if(uv.y<yb-maxH)return vec4(0.);
   float spd=.0025+.03*z*z;                                    // parallax drift
   float drift=t*spd+id*3.7;

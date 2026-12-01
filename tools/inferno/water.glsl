@@ -11,21 +11,22 @@ float wCrag(float x,float s){return wLin(x*s)*.55+wLin(x*s*2.3+5.)*.3+wLin(x*s*5
 const float OUTB=.842;
 float wOutTop(float x){return .849-.10*smoothstep(.63,.98,x)-.014*smoothstep(.80,.86,x)*(1.-smoothstep(.9,.95,x))
                             -(wCrag(x,12.)-.5)*.055*smoothstep(.6,.74,x);}
-float wFrontTop(float x){return 1.008-.04*smoothstep(.2,.5,x)-.062*smoothstep(.6,.88,x)-((wCrag(x+3.,8.)-.5)*.075+(wLin(x*46.+1.)-.5)*.012)*smoothstep(.18,.4,x);}
-float wFR2(float x){return wFrontTop(x)+.02+(wCrag(x+7.,13.)-.5)*.035;}
-float wFR3(float x){return wFrontTop(x)+.055+(wCrag(x+2.,9.)-.5)*.05;}
+float wFrontBase(float x){return 1.008-.04*smoothstep(.2,.5,x)-.062*smoothstep(.6,.88,x)-(wLin(x*8.+3.)*.6+wLin(x*18.4+8.)*.4-.5)*.075*smoothstep(.18,.4,x);}
+float wFrontTop(float x){return wFrontBase(x)-((wLin(x*40.8+12.)-.5)*.022+(wLin(x*46.+1.)-.5)*.012)*smoothstep(.18,.4,x);}
+float wFR2(float x){return wFrontBase(x)+.026+(wLin(x*13.+7.)*.7+wLin(x*30.+2.)*.3-.5)*.045+.2*smoothstep(.3,.7,wLin(x*7.+2.));}
+float wFR3(float x){return wFrontBase(x)+.062+(wLin(x*9.+2.)*.7+wLin(x*21.+5.)*.3-.5)*.06+.2*smoothstep(.4,.75,wLin(x*5.+6.));}
 // flat-toned rock: e = depth below this boulder's top edge (uv), sl = screen slope of that edge (<0 faces the sun, left)
 vec3 wRock(vec2 uv,float asp,float e,float sl,float rim,float haze){
   vec2 p=vec2(uv.x*asp,uv.y);
-  vec2 q=vec2(p.x*30.+p.y*16.,p.y*34.-p.x*14.);                        // slanted facet planes
-  float f=wLin2(q)*.65+wLin2(q*2.1+3.3)*.35;
-  float t1=smoothstep(.46,.48,f),t2=smoothstep(.62,.64,f);
-  vec3 c=mix(vec3(.07,.05,.055),vec3(.125,.085,.085),t1);
+  vec2 q=vec2(p.x*17.+p.y*12.,p.y*34.-p.x*14.);                        // slanted facet planes
+  float f=max(wLin(q.x)*.85,wLin(q.y*.8+7.3))*.8+wLin(q.x*2.6-q.y*1.3+2.1)*.2; // angular 1D profiles: short straight-edged planes
+  float t1=smoothstep(.55,.57,f),t2=smoothstep(.68,.70,f);
+  vec3 c=mix(vec3(.07,.05,.055),vec3(.098,.068,.07),t1);
   float near=1.-smoothstep(.015,.06,e);                                // upper part of the boulder catches light
   float face=clamp(.25+(-sl)*1.4,0.,1.);                               // edges turned to the sun get the most
-  c=mix(c,vec3(.24,.13,.10),t2*near*(.4+.6*face));                      // warm facet planes below the lit edges
+  c=mix(c,vec3(.22,.12,.095),t2*near*.65);                      // warm facet planes below the lit edges
   float bw=.003+.011*wLin(p.x*35.+3.)*wLin(p.x*9.+1.);                  // lit band width varies like a loaded brush
-  float band=smoothstep(bw,bw*.35,e)*smoothstep(.35,.5,wLin(p.x*28.+5.)+.25);
+  float band=smoothstep(bw*(.35+.65*face),bw*.12,e)*smoothstep(.35,.5,wLin(p.x*28.+5.)+.25);
   float edge=smoothstep(.0028,.0008,e);
   c=mix(c,vec3(.36,.21,.16),band*face*min(rim*1.2,1.));
   c=mix(c,vec3(.86,.44,.20),edge*face*smoothstep(.85,.95,rim)*smoothstep(.3,.6,face)*smoothstep(.4,.55,wLin(p.x*60.+2.)+.2));
@@ -47,8 +48,8 @@ vec3 wFront(vec2 uv,float asp){
 }
 vec3 wOut(vec2 uv,float asp,float oT){
   float x=uv.x;
-  float r2=oT+.014+(wCrag(x+4.,17.)-.5)*.02;
-  if(uv.y>r2){float s2=wSlope(wOutTop(x-.003)+(wCrag(x+3.997,17.)-.5)*.02,wOutTop(x+.003)+(wCrag(x+4.003,17.)-.5)*.02,asp);
+  float r2=oT+.014+(wCrag(x+4.,17.)-.5)*.02+.1*smoothstep(.35,.65,wLin(x*9.+4.));
+  if(uv.y>r2){float s2=wSlope(wOutTop(x-.003)+(wCrag(x+3.997,17.)-.5)*.02+.1*smoothstep(.35,.65,wLin((x-.003)*9.+4.)),wOutTop(x+.003)+(wCrag(x+4.003,17.)-.5)*.02+.1*smoothstep(.35,.65,wLin((x+.003)*9.+4.)),asp);
     return wRock(uv,asp,uv.y-r2,s2,.6,.06);}
   return wRock(uv,asp,uv.y-oT,wSlope(wOutTop(x-.003),wOutTop(x+.003),asp),.95,.16)*(1.-.5*smoothstep(.006,.0,r2-uv.y));
 }
@@ -78,13 +79,14 @@ vec4 waterL(vec2 uv,float asp,float t){
   float ry=min(WATER-d*.62+wob*.004*(.3+dn*3.)+(m-.5)*.01*dn,WATER-.002);
   vec3 refl=above(vec2(x+wob*.007*(.25+dn)+(m-.5)*.01,ry));
   float rl=dot(refl,vec3(.3,.5,.2));
+  refl=mix(refl,rl*vec3(1.6,.72,.46),.5);                              // the lake warms everything it mirrors
   // the outcrop's dark mirror image under it
   float oR=0.;
   if(x>.6){float ym=oB-(d-(oB-WATER))*1.25+wob*.006;oR=smoothstep(oT-.004,oT+.006,ym)*smoothstep(oB-.001,oB+.002,uv.y)*(1.-smoothstep(.0,.09,uv.y-oB));}
   // --- light map: sun column, lava glow under the volcano, glowing band at the horizon
   float cwS=.026+d*.09,sunX=SUN.x+(m-.5)*.03;
   float cwL=.034+d*.11,lavX=.655+d*.28+(m-.5)*.04;
-  float gH=exp(-d*28.)*.45;
+  float gH=exp(-d*14.)*.42;
   float gS0=exp(-pow((x-sunX)/(cwS*1.5),2.))*(1.-.55*smoothstep(.1,.23,d));
   float gL0=exp(-pow((x-lavX)/(cwL*1.4),2.))*(1.-.5*smoothstep(.1,.23,d));
   // --- base (the gaps between strokes): dark plum, warmed by the reflection and the glows underneath
