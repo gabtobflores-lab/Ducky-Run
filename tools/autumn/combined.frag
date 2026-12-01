@@ -292,7 +292,7 @@ vec4 nCanopy(vec2 m,vec2 L,float side,float tier,float px){
     float v=lf>0.?(lh>.75?1.:(lh<.22?-1.:0.)):0.;              // flat leaf-stamp variation inside each tone
     vec3 col=mix(sh,cp,top*.8)*(1.+.16*v);
     col=mix(col,md*(1.+.12*v),lit);
-    acc=over(acc,vec4(col,a*mix(.97,1.,tier)));
+    acc=over(acc,vec4(col,a));
   }
   if(acc.a<=0.)return acc;
   // translucent glow + hot rim only where the whole mass meets the light (outer silhouette, sun side)
@@ -314,12 +314,13 @@ vec4 nCanopy(vec2 m,vec2 L,float side,float tier,float px){
   return acc;
 }
 
+float nTcx(float y,float side){return .010+.014*sin(y*4.2+side*2.5)+(.92-y)*.03;}
 vec4 nTrunk(vec2 m,float side,float y,float px){
-  float cx=.010+.014*sin(y*4.2+side*2.5)+(.92-y)*.03;
+  float cx=nTcx(y,side);
   float hw=mix(.019,.031,smoothstep(.1,.9,y))+.035*pow(smoothstep(.80,.97,y),2.);
   float dx=m.x-cx;
   float a=1.-smoothstep(hw-px,hw+px,abs(dx));
-  if(y<.02)a=0.;
+  a*=smoothstep(.10,.16,y);
   if(a<=0.)return vec4(0.);
   float u=(dx+hw)/(2.*hw);                                   // 0 outer .. 1 sun-facing edge
   float bark=vn(vec2(m.x*110.+side*9.,y*7.));
@@ -343,8 +344,8 @@ vec4 nBranches(vec2 m,float side,float px){
   float j=side*.012;vec2 m0=m;
   for(int q=0;q<2;q++){
   if(q==1)m=m0+vec2(.0035,.0015);
-  float d=nSeg(m,vec2(.04,.42),vec2(.115+j,.24),.011,.004,.022,hh);
-  float d2=nSeg(m,vec2(.045,.30),vec2(.12-j,.03),.010,.0035,-.012,hh);d=min(d,d2);
+  float d=nSeg(m,vec2(nTcx(.42,side)+.006,.42),vec2(.085+j,.17),.009,.004,.018,hh);
+  float d2=nSeg(m,vec2(nTcx(.31,side)+.004,.31),vec2(.13-j,.04),.009,.0035,-.012,hh);d=min(d,d2);
   d2=nSeg(m,vec2(.11,.12),vec2(.20,.03),.004,.002,.008,hh);d=min(d,d2);
   float a=1.-smoothstep(-px,px,d);
   if(q==0){if(a<=0.)return acc;acc=vec4(.11,.06,.07,a);}
@@ -383,7 +384,7 @@ vec4 nGround(vec2 uv,vec2 P,float asp,float t,float px){
   col=mix(col,col*vec3(.50,.40,.52)+vec3(.04,.02,.05),shade*.85);
   // fallen leaves: perspective-scaled flat stamps
   float sc=1./(.30+.9*z);
-  vec2 gp=vec2((uv.x-.5)*asp*48.,uv.y*48.)*sc;
+  vec2 gp=vec2((uv.x-.5)*asp*34.,uv.y*34.)*sc;
   gp.y*=1.35;
   float l1h,l1=nLeaf(gp,11.,l1h);
   float l2h,l2=nLeaf(gp*1.3+vec2(.37,.61),23.,l2h);
