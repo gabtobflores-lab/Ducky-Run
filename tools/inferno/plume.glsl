@@ -78,19 +78,19 @@ vec4 plumeL(vec2 uv,float asp,float t){
   c*=.86+.26*flake+.6*(f1-vn(vec2(P.x*26.,P.y*48.)+vec2(.15,.2)))*.5;
   c*=.85+.3*vn(vec2(P.x*6.,P.y*6.-t*.9))*lowF+.15*(1.-lowF);            // fire light flickers on the low billows
   // incandescent heart of the column just above the vent (broad, not a pillar)
-  float hot=exp(-hc*6.5)*smoothstep(-.3,.9,col)*(.35+.9*n)*side;
-  c=mix(c,mix(orng,gold,clamp(hot-.5,0.,1.)),clamp(hot*1.15,0.,1.));
+  float hot=exp(-hc*11.)*smoothstep(-.3,.9,col)*(.35+.9*n)*side;
+  c=mix(c,mix(orng,gold,clamp(hot-.7,0.,1.)*.7),clamp(hot,0.,1.));
   // licking flames: a broad tongue-y fan, yellow only in its hottest cores
-  float fw=.06+.8*hc;
+  float fw=.13+.9*hc;
   float fx=(uv.x-CRATER.x-.03*smoothstep(0.,.1,hc))/fw;
   float fn=fbm(vec2(fx*2.2,hc*30.-t*3.6));                             // flame tongues racing up
-  float fm=1.05-abs(fx)*1.05-hc*11.+(fn-.5)*1.9;
+  float fm=1.25-abs(fx)*1.05-hc*12.+(fn-.5)*1.9;
   fm=smoothstep(0.,.5,fm)*smoothstep(-.02,.01,h);
   float tongue=smoothstep(.35,.75,fn+.25*(1.-hc*8.));                  // streaky tongues inside the fan
   fm*=.55+.45*tongue;
   float flick=.9+.1*sin(t*17.+hc*40.)*sin(t*6.3);
   vec3 flame=mix(ember,mix(orng,mix(gold,vec3(1.,.86,.5),smoothstep(.85,1.,fm)),smoothstep(.45,.9,fm)*tongue),smoothstep(0.,.6,fm)*(.55+.45*tongue))*flick*(.92+.16*f1);
-  c=mix(c,flame,fm*.85);
+  c=mix(c,flame,fm*.95);
   al=max(al,fm);
   c=pow(c,vec3(1.05))*.95;                                              // a touch darker / moodier
   return vec4(c,clamp(al,0.,1.));
