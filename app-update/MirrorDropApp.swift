@@ -139,7 +139,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "e47a6ce"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "8321561"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -248,9 +248,16 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
                let got = try? await board.loadEntries(for: .friendsOnly, timeScope: .allTime, range: NSRange(location: 1, length: 50)) {
                 for e in got.1 { out.append(["alias": e.player.alias, "score": e.score, "rank": e.rank, "me": e.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID]) }
             }
+            var boards: [String: [[String: Any]]] = [:] // 1.2: every difficulty at once, for friend profiles and the activity feed
+            if let ids = opts["leaderboardIds"] as? [String], !ids.isEmpty, let all = try? await GKLeaderboard.loadLeaderboards(IDs: ids) {
+                for board in all {
+                    guard let got = try? await board.loadEntries(for: .friendsOnly, timeScope: .allTime, range: NSRange(location: 1, length: 50)) else { continue }
+                    boards[board.baseLeaderboardID] = got.1.map { ["alias": $0.player.alias, "score": $0.score, "rank": $0.rank, "me": $0.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID] }
+                }
+            }
             var names: [String] = []
             if let friends = try? await GKLocalPlayer.local.loadFriends() { names = friends.map { $0.alias } } // asks once (NSGKFriendListUsageDescription)
-            return (["entries": out, "friends": names], nil)
+            return (["entries": out, "friends": names, "boards": boards], nil)
         case ("GameCenter", "addFriend"):
             guard GKLocalPlayer.local.isAuthenticated, let vc = topViewController() else { return (nil, "not signed in") }
             do { try GKLocalPlayer.local.presentFriendRequestCreator(from: vc); return ([String: Any](), nil) } catch { return (nil, error.localizedDescription) }
