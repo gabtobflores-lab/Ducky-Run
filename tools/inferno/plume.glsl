@@ -34,11 +34,11 @@ vec4 plumeL(vec2 uv,float asp,float t){
   float a=fract(t/(2.*HP)),ph1=a*2.*HP*SPD,ph2=(fract(a+.5)-.5)*2.*HP*SPD+11.;
   float k=smoothstep(0.,1.,abs(a*2.-1.));
   vec2 q=vec2(dxr/(.05+.7*g),v);                                       // isotropic-ish noise coords
-  vec2 p0=vec2(q.x*1.6,q.y)*1.35;
+  vec2 p0=vec2(q.x*1.6,q.y)*1.6;
   vec2 cw=vec2(cos(t*.05),sin(t*.05))*1.6;                             // periodic churn of the warp field
   vec2 w=vec2(fbm3(p0*.45+cw+vec2(3.1,0.)),fbm3(p0*.45-cw.yx+vec2(8.7,1.3)))-.5;
   vec2 pw=p0+w*1.3;
-  vec2 o1=vec2(0.,ph1*1.35),o2=vec2(0.,ph2*1.35);
+  vec2 o1=vec2(0.,ph1*1.6),o2=vec2(0.,ph2*1.6);
   float n=mix(fbm(pw-o1),fbm(pw-o2),k);
   // same billows shifted toward the fire (down, and in toward the column axis / lower-left)
   vec2 sf=vec2(.30+.2*clamp(q.x*.5,0.,1.),.55);
@@ -57,10 +57,10 @@ vec4 plumeL(vec2 uv,float asp,float t){
   float fire=clamp(exp(-hc*3.6)*side*(.9+.2*vn(vec2(P.x*5.,P.y*5.-t*.8))),0.,1.);
   float up=smoothstep(.05,.45,hc);                                      // 0 near the crater .. 1 high (hazy, cool)
   // flat tones: lit (fire-facing) and shade, blended from fire-lit low column to ash high up
-  vec3 litLo=vec3(.97,.42,.11),shLo=vec3(.55,.13,.06);
-  vec3 litHi=mix(vec3(.50,.39,.38),vec3(.82,.33,.14),.55*side),shHi=vec3(.24,.17,.18);
+  vec3 litLo=vec3(1.,.45,.12),shLo=vec3(.60,.14,.06);
+  vec3 litHi=mix(vec3(.47,.39,.40),vec3(.86,.31,.12),.4*side*(1.-up*.4)),shHi=vec3(.21,.16,.18);
   vec3 lit=mix(litHi,litLo,fire),shd=mix(shHi,shLo,fire);
-  vec3 haze=mix(vec3(.36,.29,.30),vec3(.70,.26,.09),fire);
+  vec3 haze=mix(vec3(.33,.28,.30),vec3(.74,.24,.08),fire);
   // three overlapping sheets (back -> front); a sheet is lit where its shifted copy is absent
   vec3 c=mix(shd,haze,.55);
   float th[3];th[0]=.05;th[1]=.35;th[2]=.65;
