@@ -39,6 +39,7 @@
   .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;overflow-y:auto;padding:max(24px,max(env(safe-area-inset-top),var(--sat,0px))) 20px max(24px,env(safe-area-inset-bottom));text-align:center}
   .sgrp.stat .gbody{display:none;padding:4px 14px 14px} .sgrp.stat.open .gbody{display:block;animation:in .3s var(--ios) both} .sgrp.stat .ghead{display:flex;align-items:center;width:100%;gap:10px;padding:12px 14px;text-align:left} .sgrp.stat .ghead .nm{flex:1;display:flex;flex-direction:column;font-weight:700} .sgrp.stat .ghead small{font-weight:500;opacity:.6;font-size:12px} .sgrp.stat .chev{transition:transform .25s} .sgrp.stat.open .chev{transform:rotate(90deg)}
   .stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .stgrid div{background:rgba(127,127,127,.1);border-radius:12px;padding:10px 6px;text-align:center} .stgrid b{display:block;font-size:17px} .stgrid small{font-size:11px;opacity:.6} .stdiff h4{font-size:11px;letter-spacing:.08em;opacity:.55;margin:14px 0 6px} .strow{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0} .strow span{width:76px} .strow i{flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.15);position:relative;overflow:hidden} .strow i::after{content:'';position:absolute;inset:0;width:var(--w);background:var(--sc,#4da6ff);border-radius:3px} .strow b{width:36px;text-align:right}
+  .frrow{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px} .frrow .rk{width:22px;opacity:.5;font-weight:700} .frrow .nm{flex:1;text-align:left} .frrow.me{font-weight:700} .frrow .mini{padding:5px 10px;font-size:12px}
   .achbar{height:6px;border-radius:3px;background:rgba(127,127,127,.15);margin:2px 0 10px;overflow:hidden} .achbar i{display:block;height:100%;width:var(--w);background:linear-gradient(90deg,#f5b941,#ff7a59)} .achr{display:flex;gap:10px;align-items:center;padding:7px 0;opacity:.45} .achr.on{opacity:1} .achr .ai{font-size:18px;color:#f5b941;width:22px;text-align:center} .achr .tx{display:flex;flex-direction:column;text-align:left} .achr small{font-size:12px;opacity:.65}
   .screen.on{display:flex;animation:in .42s var(--ios) both}
   .screen.out{display:flex;animation:out .2s cubic-bezier(.4,0,1,1) both;pointer-events:none}
@@ -4458,6 +4459,20 @@ const GUIDE_VIP = [ // advanced tips: everything basic stays free; these are ext
   ['Wind and ice', 'In wind, tap a moment early against the gust. On the ice halo the balls overshoot and swing back: never double-tap while they slide.'],
   ['Storms', 'A charged block can slide to the mirror side. Pick a position that is safe on both sides when a block glows.'],
   ['Eclipse and aliens', 'At totality blocks appear only near the balls, so settle into position early. In an invasion stay out of the middle: the beam only pulls there.']];
+// 1.2 friends through Game Center: the last list is kept on the phone, so it still shows (marked) with no internet
+let fr = null; try { fr = JSON.parse(localStorage.mirrorFriends || 'null'); } catch (e) {} let frBusy = false, frOpen = false;
+function loadFriends() { if (!IS_NATIVE || !gc.ok || frBusy) return; frBusy = true; const id = lbId();
+  capCall('GameCenter', 'friends', { leaderboardId: id }).then(r => { if (r && Array.isArray(r.entries)) { fr = { id, at: Date.now(), entries: r.entries.slice(0, 50), friends: (r.friends || []).slice(0, 200) }; saveKey('mirrorFriends', JSON.stringify(fr)); } })
+    .catch(() => {}).finally(() => { frBusy = false; if (pSheet.classList.contains('on') && sTab === 'p') renderSheet(); }); }
+function friendsHTML() {
+  if (!IS_NATIVE) return '';
+  if (!gc.ok) return `<div class="sgrp stat"><div class="slist"><button type="button" class="ghead" data-act="signin"><span class="nm">Friends<small>Sign in with Game Center to add friends, compare and challenge</small></span><span class="chev">›</span></button></div></div>`;
+  const E = fr && fr.id === lbId() ? fr.entries : [], me = Math.max(bestNow() || 0, ...E.filter(e => e.me).map(e => +e.score || 0)), others = E.filter(e => !e.me), stale = fr && Date.now() - fr.at > 6e5;
+  const rows = E.length ? E.map(e => `<div class="frrow${e.me ? ' me' : ''}"><span class="rk">${e.rank}</span><span class="nm">${esc(e.alias)}${e.me ? ' (you)' : ''}</span><b>${(+e.score || 0).toLocaleString()}</b>${e.me ? '' : `<button class="mini alt" data-act="frchal" data-s="${+e.score || 0}" data-n="${esc(e.alias)}">${me > e.score ? 'Brag' : 'Challenge'}</button>`}</div>`).join('')
+    : `<div class="empty">${frBusy ? 'Loading friends…' : fr ? 'No friend scores on ' + NAMES[bucket()] + ' yet.' : 'Add friends in Game Center to see their scores here.'}</div>`;
+  return `<div class="sgrp stat${frOpen ? ' open' : ''}"><div class="slist"><button type="button" class="ghead" data-act="friends" aria-expanded="${frOpen}"><span class="nm">Friends<small>${fr ? (fr.friends.length + ' friend' + (fr.friends.length === 1 ? '' : 's')) : 'Game Center'} · ${others.length ? others.filter(e => e.score > me).length + ' ahead of you' : NAMES[bucket()]}</small></span><span class="chev">›</span></button>
+    <div class="gbody"><div class="lbt">Friends leaderboard · ${NAMES[bucket()]} · ${N} columns</div>${rows}${stale ? `<div class="foot">Last updated ${new Date(fr.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${navigator.onLine === false ? ' · offline' : ''}</div>` : ''}
+    <div class="pbtns"><button class="mini" data-act="fradd">Add Friends</button><button class="mini alt" data-act="frlist">Friends List</button></div></div></div></div>`; }
 const fmtT = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };
 function statsHTML() { // Statistics Center: lifetime numbers, kept on this device (and in its Keychain backup)
   const st = prof.st, best = Math.max(0, ...Object.values(bests).map(v => +v || 0)), avg = st.runs ? Math.round(st.score / st.runs) : 0;
@@ -4556,7 +4571,7 @@ function renderSheet() {
     h += `<div class="pstats"><div><b>${sc || '–'}</b><small>Best · ${NAMES[bucket()]}</small></div><div><b>${prof.runs}</b><small>Runs</small></div><div><b>${prof.combo > 1 ? '×' + prof.combo : '–'}</b><small>Best combo</small></div></div>`;
     h += `<div class="sgrp"><h3>CONTINUES</h3><button class="row csrow" data-act="cshop"><span class="av">${SHARD_SVG}</span><span class="nm">Purchase Continues<small>${wal.sh.toLocaleString()} Mirror Shards · ${contOwned()} continue${contOwned() === 1 ? '' : 's'}${vip ? ' · VIP' : ''}</small></span><span class="chev">›</span></button></div>`;
     if (MD_TEST) h += testerHTML();
-    h += statsHTML(); h += achHTML();
+    h += friendsHTML(); h += statsHTML(); h += achHTML();
     h += guideHTML();
     h += eventsHTML();
     { const ss = (k, b, sm) => `<label class="sopt"><span class="tx"><b>${b}</b><small>${sm}</small></span><span class="sw g"><input type="checkbox" data-snd="${k}"${prof.snd[k] ? ' checked' : ''}><span></span></span></label>`;
@@ -4743,13 +4758,13 @@ function scoreCard(o) {
 // the Supporter showcase in the unlock sheet shows a small gold card
 function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, head: 'HARD', hot: true, verified: true, tiles: [['×9', 'COMBO'], ['+85', 'MIRROR SHARDS']], gold: true, name: shownName(), scale: .6, quality: .9 }); }
 // sharing: the card, a line of text and the App Store link, through the iPhone's share sheet
-async function shareScore(run, fromEl) { // run: the score just played (null from the profile, which shares the best)
+async function shareScore(run, fromEl, vsName, vsScore) { // run: the score just played (null from the profile, which shares the best)
   const best = bestNow(), asRun = run != null && (run > 0 || !best), sc = asRun ? run : best; if (sc == null || shareBusy) return; shareBusy = true; haptic('selection'); /* a run of zero shares the best instead, when there is one */
   if (fromEl) fromEl.setAttribute('aria-busy', 'true');
   try {
     if (IS_NATIVE && !storeLink) { try { const r = await capCall('App', 'storeLink'); if (r && /^https:\/\/apps\.apple\.com\//.test(r.url || '')) storeLink = r.url; } catch (e) {} }
     const info = cardInfo(sc, asRun), img = scoreCard(info), what = `${NAMES[bucket()]}, ${N} columns${mode === 'infinite' ? ', Infinite' : ''}`;
-    const lead = !asRun ? 'My best:' : info.hot ? 'New best:' : 'I scored';
+    const lead = vsName ? (sc > vsScore ? `${vsName}, beat this:` : `${vsName}, I'm coming for your ${(+vsScore).toLocaleString()}. My best:`) : !asRun ? 'My best:' : info.hot ? 'New best:' : 'I scored';
     const text = info.daily ? `${lead} ${sc.toLocaleString()} on today's Daily Challenge in Mirror Drop. Can you beat it?` : `${lead} ${sc.toLocaleString()} in Mirror Drop (${what}). Can you beat it?`, title = `Mirror Drop · ${sc.toLocaleString()}`;
     const r0 = fromEl && fromEl.getBoundingClientRect();
     showCard({ img, gold: info.gold, text: storeLink || !IS_NATIVE ? text : text + ' Find Mirror Drop on the App Store.', title, url: storeLink, rect: r0 ? { x: r0.x, y: r0.y, w: r0.width, h: r0.height } : null }); // the share screen: the card, Send to Contacts, Copy Image, Save Image, More
@@ -4757,6 +4772,10 @@ async function shareScore(run, fromEl) { // run: the score just played (null fro
   finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
 srows.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, i = +b.dataset.i;
+  if (a === 'friends') { frOpen = !frOpen; if (frOpen) loadFriends(); b.closest('.sgrp').classList.toggle('open'); haptic('selection'); return; }
+  if (a === 'fradd') { capCall('GameCenter', 'addFriend').catch(() => {}); return; }
+  if (a === 'frlist') { capCall('GameCenter', 'showFriends').catch(() => {}); return; }
+  if (a === 'frchal') { closeSheet(); setTimeout(() => shareScore(null, null, b.dataset.n, +b.dataset.s), 380); return; }
   if (a === 'stats' || a === 'ach') { if (a === 'stats') statsOpen = !statsOpen; else achOpen = !achOpen; b.closest('.sgrp').classList.toggle('open'); b.setAttribute('aria-expanded', b.closest('.sgrp').classList.contains('open')); haptic('selection'); return; }
   if (a === 'guide') { guideOpen = !guideOpen; b.closest('.guide').classList.toggle('open', guideOpen); b.setAttribute('aria-expanded', guideOpen); haptic('selection'); }
   if (a === 'events') { evOpen = !evOpen; b.closest('.guide').classList.toggle('open', evOpen); b.setAttribute('aria-expanded', evOpen); haptic('selection'); }

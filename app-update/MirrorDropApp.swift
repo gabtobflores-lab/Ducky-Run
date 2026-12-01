@@ -139,7 +139,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "a2570ba"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "a85552b"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -237,6 +237,26 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             } else {
                 GKAccessPoint.shared.trigger(state: .leaderboards) {}
             }
+            return ([String: Any](), nil)
+
+        // 1.2 friends, all through Game Center (no server; the game caches the last list so it still shows offline)
+        case ("GameCenter", "friends"):
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            var out: [[String: Any]] = []
+            if let id = opts["leaderboardId"] as? String,
+               let board = try? await GKLeaderboard.loadLeaderboards(IDs: [id]).first,
+               let got = try? await board.loadEntries(for: .friendsOnly, timeScope: .allTime, range: NSRange(location: 1, length: 50)) {
+                for e in got.1 { out.append(["alias": e.player.alias, "score": e.score, "rank": e.rank, "me": e.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID]) }
+            }
+            var names: [String] = []
+            if let friends = try? await GKLocalPlayer.local.loadFriends() { names = friends.map { $0.alias } } // asks once (NSGKFriendListUsageDescription)
+            return (["entries": out, "friends": names], nil)
+        case ("GameCenter", "addFriend"):
+            guard GKLocalPlayer.local.isAuthenticated, let vc = topViewController() else { return (nil, "not signed in") }
+            do { try GKLocalPlayer.local.presentFriendRequestCreator(from: vc); return ([String: Any](), nil) } catch { return (nil, error.localizedDescription) }
+        case ("GameCenter", "showFriends"):
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            GKAccessPoint.shared.trigger(state: .localPlayerFriendsList) {}
             return ([String: Any](), nil)
 
         // The exact safe area (the Dynamic Island and the home indicator), so the score never sits under the island
