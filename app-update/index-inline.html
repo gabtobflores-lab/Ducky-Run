@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="2d29645">
+<meta name="build" content="69a3ade">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1215,7 +1215,7 @@ const WX = {
   autumn: { dur: 22, p: 0 /* 1.3: off until its painted art is in */, warn: 1.2, note: ['Autumn', 'Leaves on the wind'] }, // 1.2: golden light and falling leaves
   prism: { dur: 22, p: 1 / 520, warn: 1.2, note: ['Prism', 'Colour flows across the sky'] }, // 1.2: flowing ribbons of colour
   skybound: { dur: 24, p: 0 /* 1.3 */, warn: 1.2, note: ['Skybound', 'A city above the clouds'] }, // 1.2: floating islands among towering clouds
-  inferno: { dur: 22, p: 0 /* 1.3 */, warn: 1.6, note: ['Inferno', 'The ground runs with lava'] }, // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
+  inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'The ground runs with lava'] }, // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
 };
 const CHIPS = []; let chipT = 0;
 const HAIL = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1.8 + Math.random() * Math.random() * 3.6, s: .75 + Math.random() * .6 })), hailHits = [];
@@ -3868,7 +3868,7 @@ function evArt(k) { const src = EVART[k] || (window.__evArt && window.__evArt[k]
 function drawArt(im, a, par) { const ex = offX / scale, ey = offY / scale, w = W + 2 * ex, h = H + 2 * ey, z = 1.06 + .015 * Math.sin(t * .07), s2 = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z;
   const dw = im.naturalWidth * s2, dh = im.naturalHeight * s2, dx = -ex + (w - dw) / 2 + Math.sin(t * .05) * w * .012 - par * w * .02, dy = -ey + (h - dh) / 2 + Math.cos(t * .04) * h * .008;
   ctx.globalAlpha = a; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, dx, dy, dw, dh); }
-function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.globalAlpha = a; const ART = evArt(k), SB = ART ? 1 : SCENES[k] && SCENES[k][0].top === 0 ? SCENE.get(k + '0') : null;
+function newEvent(k, a) { const B = evArt(k) ? { ex: offX / scale, w: W + 2 * offX / scale } : evBack(k), ex = B.ex; /* with painted art, the code-drawn scene is never built */ ctx.save(); ctx.globalAlpha = a; const ART = evArt(k), SB = ART ? 1 : SCENES[k] && SCENES[k][0].top === 0 ? SCENE.get(k + '0') : null;
   if (ART) { drawArt(ART, a, scPar || 0); ctx.globalAlpha = a; }
   else if (SB) { const fin = Math.min(1, (performance.now() - SB.t0) / 600); if (fin < 1) ctx.drawImage(B.c, -ex, 0, B.w, H); ctx.globalAlpha = a * fin; ctx.drawImage(SB.c, -offX / scale, -offY / scale, SB.c.width / scale, SB.c.height / scale); ctx.globalAlpha = a; } // the shader-painted scene, faded in once rendered
   else ctx.drawImage(B.c, -ex, 0, B.w, H);
@@ -3936,11 +3936,11 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
       const g = ctx.createRadialGradient(-12, -20, 4, 0, 0, 44); g.addColorStop(0, c2); g.addColorStop(.25, c1); g.addColorStop(1, 'rgba(40,30,60,.95)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 46); ctx.bezierCurveTo(-46, 10, -40, -44, 0, -44); ctx.bezierCurveTo(40, -44, 46, 10, 0, 46); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; for (const k of [-.45, 0, .45]) { ctx.beginPath(); ctx.moveTo(0, -44); ctx.quadraticCurveTo(k * 70, 0, 0, 46); ctx.stroke(); }
       ctx.strokeStyle = 'rgba(70,50,40,.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-8, 44); ctx.lineTo(-6, 58); ctx.moveTo(8, 44); ctx.lineTo(6, 58); ctx.stroke(); ctx.fillStyle = '#7a5236'; ctx.fillRect(-8, 58, 16, 11); ctx.restore(); }); }
-  if (k === 'inferno' && INFPL) { const { c: pc, px, py } = INFPL, lean = .14 + .08 * Math.sin(t * .23), sw = 1 + .035 * Math.sin(t * .37), sh = 1 + .05 * Math.sin(t * .29 + 1); // the eruption cloud billowing and drifting with the wind, never rigid
+  if (k === 'inferno' && INFPL && !ART) { const { c: pc, px, py } = INFPL, lean = .14 + .08 * Math.sin(t * .23), sw = 1 + .035 * Math.sin(t * .37), sh = 1 + .05 * Math.sin(t * .29 + 1); // the eruption cloud billowing and drifting with the wind, never rigid
     ctx.save(); ctx.globalAlpha = a; ctx.translate(px, py); ctx.transform(sw, 0, -lean, sh, 0, 0); ctx.translate(-px, -py); ctx.drawImage(pc, -ex, 0, B.w, H);
     ctx.globalAlpha = a * .45; ctx.translate(px, py); ctx.transform(1.03, 0, -.05 * Math.sin(t * .31), 1.04, Math.sin(t * .2) * 10, -6 - 4 * Math.sin(t * .27)); ctx.translate(-px, -py); ctx.drawImage(pc, -ex, 0, B.w, H); ctx.restore(); } // a second, offset pass so it churns
-  if (k === 'inferno' && INFCL) { const cw2 = B.w, off = (t * 7) % cw2; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(INFCL, -ex + off, 0, cw2, H); ctx.drawImage(INFCL, -ex + off - cw2, 0, cw2, H); ctx.restore(); } // clouds drifting slowly, wrapping round
-  if (k === 'inferno') { const asp = cv.width / cv.height, gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, cx = W * .5, cy = H * .37; // the eruption, alive, over the painted scene
+  if (k === 'inferno' && INFCL && !ART) { const cw2 = B.w, off = (t * 7) % cw2; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(INFCL, -ex + off, 0, cw2, H); ctx.drawImage(INFCL, -ex + off - cw2, 0, cw2, H); ctx.restore(); } // clouds drifting slowly, wrapping round
+  if (k === 'inferno') { const asp = cv.width / cv.height, gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, cx = W * .5, cy = H * (ART ? .405 : .37); // on the painted crater // the eruption, alive, over the painted scene
     ctx.save(); ctx.globalCompositeOperation = 'screen';
     if (false) for (let i = 0; i < 3; i++) for (let j = 0; j < 7; j++) { const f = ((t * .12 + j / 7 + i * .13) % 1), dy = f * .22, xx = .56 * asp + (i - 1) * .025 + dy * (.15 + i * .12) + .01 * Math.sin(dy * 40 + i * 2); // bright pulses flowing down the lava channels
       const x = gx(xx / asp), y = gy(.288 + dy); ctx.globalAlpha = a * (1 - f) * .9; ctx.drawImage(softBlob('255,200,90'), x - 7, y - 7, 14, 14); }
@@ -4945,6 +4945,7 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['golden', 'e-gold', 'Golden hour', 'The sun sets over a sea of clouds. A gem in every row, each worth triple.', 1],
   ['eclipse', 'e-ecl', 'Solar eclipse', 'Rare. As the moon covers the sun the blocks fade into the dark; at totality you only see them in the last stretch before the balls.', 1],
   ['prism', 'e-aur', 'Prism', 'Ribbons of colour flow across the sky.', 0],
+  ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset: lava fountains from the crater and lightning flickers in the ash.', 0],
   ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam slowly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
 const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 2, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
