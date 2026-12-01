@@ -2829,6 +2829,33 @@ function bakeLayer(k, a, par, top = .7) { // one layer across the full width of 
   const im = BK[k]; if (!im || !im.complete || !im.naturalWidth || a <= .004) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const h = cv.height * (1 - top) * 1.03, w = Math.max(cv.width * 1.05, h * im.naturalWidth / im.naturalHeight), x = (cv.width - w) / 2 - par * cv.width * .025; ctx.globalAlpha = a; ctx.drawImage(im, x, cv.height - h, w, h); ctx.restore(); ctx.globalAlpha = 1; }
 const SFS = { // the scenery shaders
+  skybound: `/* 1.2 Skybound, after the reference: a deep blue sky with towering pink-lit cumulus and wisps of cirrus, white spires far off on
+   the clouds, a sea of cloud below, and in the middle a floating island crowned with a castle, green with growth, its cliffs streaming with
+   waterfalls; green hills in front */
+float bil(vec2 p,float sd){return fbm3(p+sd)*.6+fbm(p*2.7+sd)*.4;}
+vec3 cumulus(vec3 c,vec2 P,vec2 o,vec2 sz,float sd,float y){vec2 q=(P-o)/sz;float sh=length(q*vec2(1.,1.3))-(.55+.6*bil(q*1.6,sd));float k=smoothstep(.06,-.06,sh);
+  float top=smoothstep(.3,-.6,q.y+.4*(bil(q*2.,sd+4.)-.5));vec3 cc=mix(vec3(.62,.62,.88),mix(vec3(1.,.97,.98),vec3(1.,.72,.85),smoothstep(-.3,.5,q.x)*.8),top); /* lit tops warm pink, lavender undersides */
+  return mix(c,cc,k);}
+float spire(vec2 P,vec2 b,float w,float h){float u=(b.y-P.y)/h;return step(0.,u)*step(u,1.)*step(abs(P.x-b.x),w*(1.-u)*(u<.25?1.:.7));}
+vec4 scene(vec2 uv,vec2 P){float y=uv.y,hz=.47;
+  vec3 c=mix(vec3(.02,.1,.48),vec3(.12,.38,.9),smoothstep(.0,.35,y));c=mix(c,vec3(.62,.8,.97),smoothstep(.3,hz,y));
+  float ci=fbm(vec2(P.x*1.5-y*2.,y*24.))*smoothstep(.0,.15,y)*smoothstep(.42,.2,y);c=mix(c,vec3(.95,.97,1.),smoothstep(.55,.75,ci)*.7); /* wisps of cirrus */
+  c=cumulus(c,P,vec2(.22*asp,.18),vec2(.3,.14),1.,y);c=cumulus(c,P,vec2(.95*asp,.3),vec2(.28,.12),5.,y);c=cumulus(c,P,vec2(.05*asp,.38),vec2(.22,.09),9.,y); /* towering cumulus */
+  for(int i=0;i<3;i++){float fi=float(i);float sp=spire(P,vec2((.72+fi*.07)*asp,hz+.01),.018-fi*.003,.17-fi*.04);vec3 sc=mix(vec3(.95,.97,1.),vec3(.7,.78,.95),step((.72+fi*.07)*asp,P.x));c=mix(c,sc,sp*.85);} /* white spires far off */
+  if(y>hz-.02){float sea=bil(vec2(P.x*4.,y*9.),13.),fl=smoothstep(.4,.55,sea+.2*(y-hz)*4.);vec3 sc=mix(vec3(.6,.75,.95),vec3(1.,.97,1.),smoothstep(.45,.75,bil(vec2(P.x*7.,y*12.),17.)));
+    sc=mix(sc,vec3(.75,.7,.88),smoothstep(.6,.3,bil(vec2(P.x*9.,y*14.+.3),21.))*.5);c=mix(c,sc,fl*smoothstep(hz-.02,hz+.03,y));} /* the sea of cloud */
+  vec2 I=vec2(.5*asp,.52);float wI=.36*asp,u=(P.x-I.x)/wI,top=I.y-.05*(1.-u*u)-.02*bil(vec2(P.x*10.,1.),3.),bot=I.y+.12*pow(max(0.,1.-u*u),.55)+.07*pow(max(0.,1.-abs(u)*1.5),1.5)+.035*(bil(vec2(P.x*9.,2.),5.)-.5)*(1.-u*u)-.02;
+  float isl=step(abs(u),1.)*smoothstep(top-.003,top+.003,y)*smoothstep(bot+.004,bot-.004,y);
+  if(isl>0.){vec3 rk=vec3(.72,.64,.6)*(.75+.35*fbm(vec2(P.x*40.,y*8.)));rk*=mix(1.05,.6,smoothstep(-.2,.9,u));rk=mix(rk,rk*.6,smoothstep(.0,.25,y-top)*.4); /* cliffs, streaked, shadowed on the right */
+    float green=smoothstep(.09,.02,y-top-.05*bil(vec2(P.x*14.,y*20.),7.));vec3 gr=mix(vec3(.15,.42,.12),vec3(.5,.85,.3),bil(P*vec2(30.,40.),9.));gr*=mix(1.1,.7,smoothstep(-.3,1.,u));rk=mix(rk,gr,green);
+    float fall=0.;for(int i=0;i<4;i++){float fi=float(i),fx=I.x+(-.6+fi*.38)*wI;fall=max(fall,smoothstep(.006,.0,abs(P.x-fx))*smoothstep(top+.04,top+.06,y));}rk=mix(rk,vec3(.95,.98,1.),fall*.8); /* waterfalls */
+    c=mix(c,rk,isl);}
+  float cs=0.;vec3 stone=vec3(.86,.76,.72);for(int i=0;i<9;i++){float fi=float(i),bx=I.x+(fi-4.)*.028*asp+.01*(hs(vec2(fi,8.))-.5),h=.025+.03*hs(vec2(fi,2.))+(i==4?.045:0.)+(i==3||i==5?.02:0.),w=.012+.008*hs(vec2(fi,4.));float tb=top+.01;
+    float body=step(abs(P.x-bx),w)*step(tb-h,y)*step(y,tb),sp=spire(P,vec2(bx,tb-h),w*1.2,.025+.02*hs(vec2(fi,6.)));float k=max(body,sp);cs=max(cs,k);
+    if(k>0.){vec3 sc=stone*mix(1.05,.7,step(bx,P.x))*(.85+.2*fbm(P*vec2(80.,60.)));sc=mix(sc,vec3(.35,.3,.35),step(.5,fract(y*90.))*step(abs(P.x-bx),w*.3)*body*.5);c=mix(c,sc,k);}} /* the castle: towers and spires, windows in shadow */
+  float hill=.86+.04*sin(P.x*5.)-.05*smoothstep(.15,.0,abs(P.x-.5*asp))*0.,fg=smoothstep(hill,hill+.004,y-.03*smoothstep(.2,.0,abs(uv.x-.5)));
+  vec3 gh=mix(vec3(.12,.42,.08),vec3(.55,.92,.3),bil(P*vec2(12.,18.),25.)*.6+fbm(P*vec2(70.,30.))*.4);gh*=.75+.3*smoothstep(1.,.86,y);float path=smoothstep(.05,.03,abs(uv.x-.5)-(y-.88)*.3)*step(.88,y);gh=mix(gh,vec3(.95,.88,.65),path*.8);c=mix(c,gh,fg);
+  return vec4(c,1.);}`,
   inferno: `/* 1.2 Inferno, after the reference: a great steep volcano filling the sky, its flanks glowing red-orange in its own fire, painterly
    facets and dark crevices, the far side in deep shadow; a plume billowing from the summit, cream near the vent and rose higher up; dark storm
    clouds all around and low cloud wrapping its foot; black hills with pines in front, threads of lava in the dark */
@@ -3377,10 +3404,10 @@ const SCENES = { // which events have scenery rendered once, in which layers
   firefly: [{ name: 'dusk', v: 0, top: .62 }, { name: 'dusk', v: 1, top: .66 }],
   autumn: [{ name: 'autumn', v: 0, top: 0 }],
   inferno: [{ name: 'inferno', v: 0, top: 0 }],
-  skybound: [{ name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* 1.2: the sea of cloud under the floating city */
+  skybound: [{ name: 'skybound', v: 0, top: 0 }],
   golden: [{ name: 'gold', v: 0, top: .6 }, { name: 'gold', v: 1, top: .6 }, { name: 'gold', v: 2, top: .6 }],
 };
-const sceneSun = k => k === 'autumn' ? [.6, .28, 0, 0] : k === 'halo' ? [...toUV(W * .5, H * .25), 0, 0] : k === 'blossom' ? [.27, .55, 0, 0] : k === 'firefly' ? [...toUV(W * .3, H * 1.02), 0, 0] : k === 'golden' ? [.62, .72, 0, 0] : [.5, .2, 0, 0];
+const sceneSun = k => k === 'skybound' ? [.5, .2, 0, 0] : k === 'autumn' ? [.6, .28, 0, 0] : k === 'halo' ? [...toUV(W * .5, H * .25), 0, 0] : k === 'blossom' ? [.27, .55, 0, 0] : k === 'firefly' ? [...toUV(W * .3, H * 1.02), 0, 0] : k === 'golden' ? [.62, .72, 0, 0] : [.5, .2, 0, 0];
 function sceneTick() { const k = wx.kind; if (!k || state === 'menu' || !SCENES[k]) { if (!k) SCENE.keepOnly('~'); return; } SCENE.keepOnly(k);
   SCENES[k].forEach((L, i) => SCENE.want(k + i, L.name, L.v, L.top, sceneSun(k), L.ov)); SCENE.tick(); }
 const sceneOn = k => SCENES[k] && SCENE.ok(); // the live shader leaves its own landscape out while the rendered one is used
@@ -3717,10 +3744,10 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
       const edge = (L, col, al, w) => { ctx.strokeStyle = col; ctx.beginPath(); L.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); for (let q = 1; q <= 6; q++) { ctx.globalAlpha = a * al; ctx.lineWidth = base * w * q / 6; ctx.stroke(); } }; // soft, graded bands
       edge(top, '#fff', .045, .7); edge(bot, '#000', .06, .9); ctx.restore();
       ctx.globalAlpha = a * .55; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach(([px, py, tw], j) => { const yy = py + (base - base * (.12 + .88 * Math.abs(tw))) / 2 + 1.5; j ? ctx.lineTo(px, yy) : ctx.moveTo(px, yy); }); ctx.stroke(); } } // the glossy edge
-  if (k === 'skybound') { [['skybound0', .025, 1.3], ['skybound1', .04, 4.1]].forEach(([key, sp, ph]) => { const L = SCENE.get(key); if (!L) return; // the rendered sea of cloud, drifting slowly
+  if (k === 'skybound') { if (!SB) [['skybound0', .025, 1.3], ['skybound1', .04, 4.1]].forEach(([key, sp, ph]) => { const L = SCENE.get(key); if (!L) return; // the rendered sea of cloud, drifting slowly
       const fin = Math.min(1, (performance.now() - L.t0) / 600), w = L.c.width / scale, amp = (w - (W + 2 * ex) * 1.05) / 2, off = Math.sin(t * sp + ph) * Math.max(0, amp);
       ctx.globalAlpha = a * fin; ctx.drawImage(L.c, (W - w) / 2 + off, H * L.top - offY / scale, w, L.c.height / scale); });
-    [[.2, .3, 1], [.8, .2, .72], [.62, .52, .55]].forEach(([fx, fy, sc], i) => { const x = fx * W, y = fy * H + Math.sin(t * .45 + i * 2) * 7; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;
+    if (!SB) [[.2, .3, 1], [.8, .2, .72], [.62, .52, .55]].forEach(([fx, fy, sc], i) => { const x = fx * W, y = fy * H + Math.sin(t * .45 + i * 2) * 7; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;
       const rk = ctx.createLinearGradient(-80, 0, 80, 0); rk.addColorStop(0, '#5a4a3e'); rk.addColorStop(.4, '#9a8470'); rk.addColorStop(1, '#4a3c32'); ctx.fillStyle = rk; ctx.beginPath(); ctx.moveTo(-86, 0);
       for (let j = 0; j <= 12; j++) { const u = j / 12, xx = -86 + u * 172, yy = 20 + Math.sin(u * Math.PI) * 120 * (1 - Math.abs(u - .5) * .6) + (j % 2) * 8; ctx.lineTo(xx, yy); } ctx.lineTo(86, 0); ctx.fill(); // rocky underside
       ctx.fillStyle = '#5fa85a'; ctx.beginPath(); ctx.ellipse(0, 1, 88, 13, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#8fd17a'; ctx.beginPath(); ctx.ellipse(-6, -2, 80, 9, 0, 0, 7); ctx.fill();
