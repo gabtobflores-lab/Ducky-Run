@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="5140538">
+<meta name="build" content="96924a4">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3462,7 +3462,6 @@ const SCENES = { // which events have scenery rendered once, in which layers
   halo: [{ name: 'halo', v: 0, top: .44 }, { name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* the peaks; the far and near rows of the sea of cloud, baked wide so they can drift */ /* the valley and the mist (no trees); the banner cloud on its own layer so it can move */
   blossom: [{ name: 'sakura', v: 0, top: .48 }, { name: 'sakura', v: 1, top: .6 }, { name: 'sakura', v: 2, top: .8 }],
   firefly: [{ name: 'dusk', v: 0, top: .62 }, { name: 'dusk', v: 1, top: .66 }],
-  skybound: [{ name: 'skybound', v: 0, top: 0 }],
   golden: [{ name: 'gold', v: 0, top: .6 }, { name: 'gold', v: 1, top: .6 }, { name: 'gold', v: 2, top: .6 }],
 };
 const sceneSun = k => k === 'skybound' ? [.5, .2, 0, 0] : k === 'autumn' ? [.58, .5, 0, 0] : k === 'halo' ? [...toUV(W * .5, H * .25), 0, 0] : k === 'blossom' ? [.27, .55, 0, 0] : k === 'firefly' ? [...toUV(W * .3, H * 1.02), 0, 0] : k === 'golden' ? [.62, .72, 0, 0] : [.5, .2, 0, 0];
@@ -3769,14 +3768,36 @@ const EVPAINT = {
   },
   prism(x, ex, w) { x.fillStyle = grad(x, 0, H, [[0, '#0b0726'], [.5, '#170d45'], [1, '#07051a']]); x.fillRect(-ex, 0, w, H);
     blob(x, W * .2, H * .25, W * .9, 'rgba(120,60,220,.35)'); blob(x, W * .85, H * .7, W * .9, 'rgba(30,120,240,.3)'); blob(x, W * .5, H * .95, W * .7, 'rgba(255,80,150,.2)'); },
-  skybound(x, ex, w) { const R = evRand(7);
-    x.fillStyle = grad(x, 0, H, [[0, '#3f74d6'], [.4, '#7fb0ef'], [.75, '#cfe3fa'], [1, '#f4f8fe']]); x.fillRect(-ex, 0, w, H); blob(x, W * .25, H * .12, W * .9, 'rgba(255,248,225,.55)'); blob(x, W * .25, H * .12, W * .12, 'rgba(255,255,245,.95)');
-    const cloud = (cx, cy, s, a, warm) => { for (let i = 0; i < 22; i++) { const px = cx + (R() - .5) * 260 * s, py = cy - Math.pow(R(), 1.5) * 150 * s, r = (40 + R() * 60) * s, g = x.createRadialGradient(px - r * .3, py - r * .45, r * .1, px, py, r);
-        g.addColorStop(0, `rgba(255,${warm ? 250 : 255},${warm ? 238 : 255},${a})`); g.addColorStop(.7, `rgba(236,242,252,${a * .9})`); g.addColorStop(1, 'rgba(200,214,238,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r); } // sunlit tops, cool blue-grey undersides
-      for (let i = 0; i < 10; i++) blob(x, cx + (R() - .5) * 280 * s, cy + 18 * s, (45 + R() * 40) * s, `rgba(170,190,225,${a * .45})`); };
-    cloud(W * .05, H * .5, 1.6, .55, 1); cloud(W * .95, H * .44, 1.9, .55, 1); cloud(W * .55, H * .32, .9, .4, 1);
-    for (let i = 0; i < 3; i++) { const ix = -ex + (.15 + i * .33) * w, iy = H * (.24 + (i % 2) * .08); x.globalAlpha = .5; x.fillStyle = '#a7bddf'; x.beginPath(); x.moveTo(ix - 34, iy); x.lineTo(ix - 12, iy + 34); x.lineTo(ix + 4, iy + 46); x.lineTo(ix + 16, iy + 30); x.lineTo(ix + 34, iy); x.fill(); x.fillStyle = '#b9d3c4'; x.beginPath(); x.ellipse(ix, iy, 35, 6, 0, 0, 7); x.fill(); x.fillStyle = '#c4d3ea'; x.beginPath(); x.arc(ix - 16, iy - 6, 7, 0, 7); x.arc(ix + 14, iy - 5, 6, 0, 7); x.fill(); x.fillRect(ix - 4, iy - 22, 7, 18); x.beginPath(); x.moveTo(ix - 6, iy - 22); x.lineTo(ix - .5, iy - 32); x.lineTo(ix + 5, iy - 22); x.fill(); x.globalAlpha = 1; } // far islands in the haze
-    for (let i = 0; i < 12; i++) cloud(-ex + (i / 11) * w, H * (.87 + R() * .05), 1.1, .9, 0); },
+  skybound(x, ex, w) { let sd = 41; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; // 1.2: drawn as an anime background: body first, shadows clipped inside, soft blended edges, light on the rims
+    const lg = (y0, y1, st) => { const g = x.createLinearGradient(0, y0, 0, y1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; }, rg = (cx, cy, r, st) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+    x.fillStyle = lg(0, H, [[0, '#4a78c8'], [.32, '#8fb0e6'], [.56, '#d9c6ea'], [.74, '#f6cfd6'], [1, '#e9c8e2']]); x.fillRect(-ex, 0, w, H); // a pastel dawn
+    x.fillStyle = rg(-ex, H * .52, W * 1.1, [[0, 'rgba(255,224,200,.75)'], [1, 'rgba(255,224,200,0)']]); x.fillRect(-ex, 0, w, H); // the sunrise glow, low on the left
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineCap = 'round'; for (let i = 0; i < 9; i++) { const yy = H * (.06 + R() * .3), xx = -ex + R() * w, L = 60 + R() * 140; x.lineWidth = 2 + R() * 4; x.beginPath(); x.moveTo(xx, yy); x.quadraticCurveTo(xx + L * .5, yy - 6, xx + L, yy + 2); x.stroke(); } // wisps
+    const cloud = (cx, cy, sc, n, tone) => { const L2 = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) - .5, up = 1 - Math.abs(u) * 1.7; L2.push([cx + u * 230 * sc + (R() - .5) * 26 * sc, cy - Math.max(.1, up) * 80 * sc * (.6 + .5 * R()), (30 + 36 * R()) * sc * (.5 + .6 * Math.max(.2, up))]); }
+      const body = () => { x.beginPath(); L2.forEach(([lx, ly, lr]) => { x.moveTo(lx + lr, ly); x.arc(lx, ly, lr, 0, 7); }); x.moveTo(cx + 140 * sc, cy); x.ellipse(cx, cy, 140 * sc, 26 * sc, 0, 0, 7); };
+      x.save(); body(); x.fillStyle = tone[0]; x.fill(); x.clip(); // 1. the cloud's body
+      x.fillStyle = rg(cx, cy + 50 * sc, 200 * sc, [[0, tone[1]], [1, 'rgba(0,0,0,0)']]); x.fillRect(cx - 260 * sc, cy - 160 * sc, 520 * sc, 260 * sc); // 2. shadow clipped inside, soft
+      L2.forEach(([lx, ly, lr]) => { x.fillStyle = rg(lx - lr * .3, ly - lr * .4, lr * 1.1, [[0, tone[2]], [.6, tone[2].replace(/[\d.]+\)$/, '.5)')], [1, 'rgba(255,255,255,0)']]); x.fillRect(lx - lr * 1.5, ly - lr * 1.5, lr * 3, lr * 3); }); // 3. light on each lobe, toward the sunrise
+      x.restore(); }; // 4. a glowing rim
+    const PINK = ['#e9b9d0', 'rgba(150,120,190,.55)', 'rgba(255,246,240,1)'], LAV = ['#cdbbe6', 'rgba(110,100,170,.5)', 'rgba(250,240,255,1)'];
+    cloud(W * .88, H * .2, 1.25, 8, PINK); cloud(W * .1, H * .28, 1.05, 7, PINK); cloud(W * .55, H * .12, .55, 6, LAV); cloud(W * .35, H * .38, .5, 5, LAV);
+    const isle = (cx, cy, sc, big) => { // a floating island: rocky underside hanging below, a lip of snow-white cloud, a palace of domes and spires
+      x.fillStyle = lg(cy, cy + 170 * sc, [[0, '#d9c2c8'], [.5, '#b29ab0'], [1, 'rgba(160,140,175,0)']]); x.beginPath(); x.moveTo(cx - 95 * sc, cy); for (let i = 0; i <= 10; i++) { const u = i / 10, yy = cy + (40 + 140 * Math.sin(u * Math.PI) ** 1.4 * (.7 + .3 * R())) * sc; x.lineTo(cx - 95 * sc + u * 190 * sc, yy); } x.lineTo(cx + 95 * sc, cy); x.fill();
+      x.fillStyle = 'rgba(110,90,130,.35)'; for (let i = 0; i < 6; i++) { const xx = cx + (R() - .2) * 120 * sc; x.fillRect(xx, cy + 10 * sc, 3 * sc, (40 + R() * 90) * sc); } // crags in shadow
+      x.fillStyle = '#fbf3f4'; x.beginPath(); x.ellipse(cx, cy + 4 * sc, 100 * sc, 16 * sc, 0, 0, 7); x.fill(); for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(cx - 90 * sc + i * 30 * sc, cy + 10 * sc, (10 + R() * 8) * sc, 0, 7); x.fill(); } // its cloud lip
+      const tower = (tx, th, tw, dome) => { const g = x.createLinearGradient(tx - tw, 0, tx + tw, 0); g.addColorStop(0, '#fff8f2'); g.addColorStop(.6, '#f0e2e4'); g.addColorStop(1, '#c9b4c8'); x.fillStyle = g; x.fillRect(tx - tw, cy - th, tw * 2, th);
+        x.fillStyle = 'rgba(190,150,110,.6)'; for (let wy = cy - th + 8 * sc; wy < cy - 6 * sc; wy += 11 * sc) x.fillRect(tx - tw * .25, wy, tw * .5, 5 * sc); // windows
+        x.fillStyle = g; if (dome) { x.beginPath(); x.arc(tx, cy - th, tw * 1.15, Math.PI, 0); x.fill(); x.fillStyle = '#e8c27a'; x.fillRect(tx - 1 * sc, cy - th - tw * 1.15 - 10 * sc, 2 * sc, 10 * sc); }
+        else { x.beginPath(); x.moveTo(tx - tw * 1.1, cy - th); x.lineTo(tx, cy - th - tw * 3.2); x.lineTo(tx + tw * 1.1, cy - th); x.fill(); } };
+      const T = big ? [[-60, 30, 8, 0], [-38, 48, 10, 1], [-14, 70, 13, 0], [12, 92, 16, 1], [38, 60, 11, 0], [60, 36, 9, 1], [-75, 20, 7, 1], [74, 22, 7, 0]] : [[-30, 26, 8, 1], [-6, 44, 11, 0], [20, 32, 9, 1], [40, 18, 7, 0]];
+      T.sort((p, q) => p[1] - q[1]).forEach(([dx, th, tw, dm]) => tower(cx + dx * sc, th * sc, tw * sc, dm)); };
+    x.strokeStyle = 'rgba(240,226,232,.9)'; x.lineWidth = 3; const bridge = (x1, y1, x2, y2) => { x.beginPath(); x.moveTo(x1, y1); x.quadraticCurveTo((x1 + x2) / 2, Math.max(y1, y2) + 26, x2, y2); x.stroke(); };
+    bridge(W * .2, H * .47, W * .5, H * .5); bridge(W * .62, H * .5, W * .86, H * .44);
+    isle(W * .18, H * .47, .55, false); isle(W * .86, H * .44, .6, false); isle(W * .5, H * .5, 1, true); // the floating city
+    for (let row = 0; row < 4; row++) { const yb = H * (.66 + row * .085), n = 7 + row * 2; for (let i = -1; i <= n; i++) { const cx = -ex + i * (W + 2 * ex) / n + (R() - .5) * 30; // the sea of cloud below: banks of soft billows, flat-bottomed, far rows paler
+      cloud(cx, yb + 20 * (.5 + row * .2), .35 + row * .14, 5, row < 2 ? ['#f1dbe8', 'rgba(170,140,200,.35)', 'rgba(255,248,248,1)'] : ['#ecd2e2', 'rgba(160,130,190,.4)', 'rgba(255,246,246,1)']); } }
+    x.fillStyle = lg(H * .78, H, [[0, 'rgba(236,214,230,0)'], [1, '#e2c6dc']]); x.fillRect(-ex, H * .78, w, H * .22);
+  },
   inferno(x, ex, w) { // 1.2: painted, not rendered: a colour layout, then thousands of brush strokes laid coarse to fine, each following the form (stroke-based painterly rendering)
     let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const hsh = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -3881,7 +3902,7 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
       const edge = (L, col, al, w) => { ctx.strokeStyle = col; ctx.beginPath(); L.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); for (let q = 1; q <= 6; q++) { ctx.globalAlpha = a * al; ctx.lineWidth = base * w * q / 6; ctx.stroke(); } }; // soft, graded bands
       edge(top, '#fff', .045, .7); edge(bot, '#000', .06, .9); ctx.restore();
       ctx.globalAlpha = a * .55; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach(([px, py, tw], j) => { const yy = py + (base - base * (.12 + .88 * Math.abs(tw))) / 2 + 1.5; j ? ctx.lineTo(px, yy) : ctx.moveTo(px, yy); }); ctx.stroke(); } } // the glossy edge
-  if (k === 'skybound' && SB) { const gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, sx = gx(.78), sy = gy(.12); ctx.save(); ctx.globalCompositeOperation = 'screen';
+  if (k === 'skybound') { const gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, sx = gx(.78), sy = gy(.12); ctx.save(); ctx.globalCompositeOperation = 'screen';
     for (let i = 0; i < 7; i++) { const an = 1.75 + i * .22 + .04 * Math.sin(t * .1 + i), w = .05 + .03 * Math.sin(i * 2.1), L = H * 1.3; ctx.globalAlpha = a * (.06 + .04 * Math.sin(t * .3 + i * 1.7)); // light rays fanning from the sun, slowly turning
       const g = ctx.createLinearGradient(sx, sy, sx + Math.cos(an) * L, sy + Math.sin(an) * L); g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(1, 'rgba(255,250,235,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(an - w) * L, sy + Math.sin(an - w) * L); ctx.lineTo(sx + Math.cos(an + w) * L, sy + Math.sin(an + w) * L); ctx.fill(); }
     ctx.globalCompositeOperation = 'source-over';
@@ -3893,7 +3914,7 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
   if (k === 'skybound') { if (!SB) [['skybound0', .025, 1.3], ['skybound1', .04, 4.1]].forEach(([key, sp, ph]) => { const L = SCENE.get(key); if (!L) return; // the rendered sea of cloud, drifting slowly
       const fin = Math.min(1, (performance.now() - L.t0) / 600), w = L.c.width / scale, amp = (w - (W + 2 * ex) * 1.05) / 2, off = Math.sin(t * sp + ph) * Math.max(0, amp);
       ctx.globalAlpha = a * fin; ctx.drawImage(L.c, (W - w) / 2 + off, H * L.top - offY / scale, w, L.c.height / scale); });
-    if (!SB) [[.2, .3, 1], [.8, .2, .72], [.62, .52, .55]].forEach(([fx, fy, sc], i) => { const x = fx * W, y = fy * H + Math.sin(t * .45 + i * 2) * 7; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;
+    if (false) [[.2, .3, 1], [.8, .2, .72], [.62, .52, .55]].forEach(([fx, fy, sc], i) => { const x = fx * W, y = fy * H + Math.sin(t * .45 + i * 2) * 7; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;
       const rk = ctx.createLinearGradient(-80, 0, 80, 0); rk.addColorStop(0, '#5a4a3e'); rk.addColorStop(.4, '#9a8470'); rk.addColorStop(1, '#4a3c32'); ctx.fillStyle = rk; ctx.beginPath(); ctx.moveTo(-86, 0);
       for (let j = 0; j <= 12; j++) { const u = j / 12, xx = -86 + u * 172, yy = 20 + Math.sin(u * Math.PI) * 120 * (1 - Math.abs(u - .5) * .6) + (j % 2) * 8; ctx.lineTo(xx, yy); } ctx.lineTo(86, 0); ctx.fill(); // rocky underside
       ctx.fillStyle = '#5fa85a'; ctx.beginPath(); ctx.ellipse(0, 1, 88, 13, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#8fd17a'; ctx.beginPath(); ctx.ellipse(-6, -2, 80, 9, 0, 0, 7); ctx.fill();
@@ -3903,7 +3924,9 @@ function newEvent(k, a) { const B = evBack(k), ex = B.ex; ctx.save(); ctx.global
       const fy2 = (t * 70) % 26; ctx.globalAlpha = a * .75; const wf = ctx.createLinearGradient(0, 0, 0, 170); wf.addColorStop(0, 'rgba(225,240,255,.95)'); wf.addColorStop(1, 'rgba(225,240,255,0)'); ctx.fillStyle = wf; ctx.fillRect(70, 4, 8, 170);
       ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let j = 0; j < 7; j++) ctx.fillRect(71, 4 + j * 26 + fy2 - 26, 6, 10); ctx.restore(); });
     ctx.globalAlpha = a * .45; for (let i = 0; i < 5; i++) { const cx = ((i * .27 + t * .005 * (1 + i * .2)) % 1.3 - .15) * (W + 2 * ex) - ex; ctx.drawImage(softBlob('255,255,255'), cx - 160, H * (.08 + i * .13), 320, 100); }
-    [[.12, .62, .55, '#ff6b81', '#ffd166'], [.86, .7, .4, '#2ec4d6', '#ffffff'], [.4, .12, .32, '#a58ad9', '#ffe0a3']].forEach(([fx, fy, sc, c1, c2], i) => { // hot-air balloons drifting slowly between the islands
+    for (let i = 0; i < 44; i++) { const r = (i * .618034) % 1, sp = .012 + r * .018, yy = H * (1.05 - ((r * 3.7 + t * sp) % 1.1)), xx = -ex + ((i * .377) % 1) * (W + 2 * ex) + Math.sin(t * .5 + i) * 8, sz = 2.5 + 4 * ((i * .7548) % 1), fl = .75 + .25 * Math.sin(t * 5 + i * 2); // paper lanterns drifting upward, glowing
+      ctx.globalAlpha = a * fl * .6; ctx.drawImage(softBlob('255,190,110'), xx - sz * 3, yy - sz * 3, sz * 6, sz * 6); ctx.globalAlpha = a * fl; ctx.fillStyle = '#ffcf7a'; ctx.fillRect(xx - sz * .5, yy - sz * .7, sz, sz * 1.3); ctx.fillStyle = '#fff1c4'; ctx.fillRect(xx - sz * .25, yy - sz * .3, sz * .5, sz * .7); }
+    if (false) [[.12, .62, .55, '#ff6b81', '#ffd166'], [.86, .7, .4, '#2ec4d6', '#ffffff'], [.4, .12, .32, '#a58ad9', '#ffe0a3']].forEach(([fx, fy, sc, c1, c2], i) => { // hot-air balloons drifting slowly between the islands
       const x = ((fx + t * .004 * (i + 1)) % 1.2 - .1) * (W + 2 * ex) - ex, y = fy * H + Math.sin(t * .6 + i * 2.2) * 8; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;
       const g = ctx.createRadialGradient(-12, -20, 4, 0, 0, 44); g.addColorStop(0, c2); g.addColorStop(.25, c1); g.addColorStop(1, 'rgba(40,30,60,.95)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 46); ctx.bezierCurveTo(-46, 10, -40, -44, 0, -44); ctx.bezierCurveTo(40, -44, 46, 10, 0, 46); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; for (const k of [-.45, 0, .45]) { ctx.beginPath(); ctx.moveTo(0, -44); ctx.quadraticCurveTo(k * 70, 0, 0, 46); ctx.stroke(); }
