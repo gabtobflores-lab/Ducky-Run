@@ -3183,13 +3183,13 @@ vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);
   for(int i=0;i<3;i++){vec2 o3=vec2(0.,(float(i)-1.)*bl);vec3 cs=skyS(ru+o3,rP+o3,S);vec4 f=farLayer(ru+o3,rP+o3,S);c+=mix(cs,f.rgb,f.a)/3.;} /* the mountain mirrored, snowcap and all */
   vec3 aqua=mix(vec3(.42,.74,.8),vec3(.2,.56,.66),smoothstep(.0,.22,k));
   c=mix(c*vec3(.86,.96,1.),aqua,.14+.38*smoothstep(.0,.24,k));             /* clear near the shore, turning aqua-teal toward us */
-  c=mix(c,c*.93,smoothstep(.55,.95,wv)*smoothstep(.0,.05,k)*.7);            /* soft ripple shading */
+  
   float hl=smoothstep(.93,1.,sin(rq*2.3+1.3*vn(vec2(P.x*2.5,rq*.4))))*smoothstep(.4,.75,vn(vec2(P.x*(7.+60.*(1.-kp)),floor(rq*2.3/6.283)*1.7)))*smoothstep(.2,.5,vn(vec2(P.x*2.,rq*.2)));
-  c=mix(c,vec3(.94,.98,1.),smoothstep(.3,.8,hl)*.22*smoothstep(.004,.04,k)); /* faint streaks of sky light lying across the water */
+  /* no painted streaks: the mirror stays clean */
   c=mix(c,vec3(.92,.95,1.),exp(-k/.0018)*.4);                              /* a line of light along the far shore */
   { vec2 G=vec2(S.x,LK);float gx=(P.x-G.x)/(.022+k*.1); /* a narrow pillar of light, like the moon's in the reference */float gl=exp(-gx*gx)*smoothstep(.0,.02,k)*(1.-smoothstep(.1,.2,k)); /* a path of sparkles on the water below the sun */
     float rb=rq*1.5,ri=floor(rb),ry=fract(rb);float cx=P.x*(14.+120.*(1.-kp))+hs(vec2(ri,4.))*9.,ci=floor(cx),cf=fract(cx);float L=.35+.55*hs(vec2(ci,ri)); /* glints as thin painted dashes, tapered at both ends */
-    float sp=step(.4,hs(vec2(ci,ri+2.)))*smoothstep(0.,.18,cf)*smoothstep(L,L-.18,cf)*smoothstep(.3,.08,abs(ry-.5));c+=vec3(1.,.97,.92)*gl*(.1+.85*sp); } /* the sun's reflection, broken into short streaks, where the reference has the moon's */
+    float sp=step(.4,hs(vec2(ci,ri+2.)))*smoothstep(0.,.18,cf)*smoothstep(L,L-.18,cf)*smoothstep(.3,.08,abs(ry-.5));c+=vec3(1.,.97,.92)*gl*.32; } /* the sun's reflection as a soft pillar of light */
   { vec2 w=vec2((P.x-.5*asp)/max(k,.001)*1.4,1./max(k,.001)*.35);vec2 id=floor(w),f=fract(w)-.5; /* petals floating on the still water, in perspective: smaller and closer together toward the far shore */
     if(k>.006&&hs(id)>.88){vec2 o2=(vec2(hs(id+3.),hs(id+5.))-.5)*.6;float ang=hs(id+7.)*6.28;vec2 dq=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*(f-o2);
       float pe=smoothstep(.09,.06,length(dq*vec2(1.,1.7))-.015*cos(atan(dq.y,dq.x)*2.));float sh=smoothstep(.1,.06,length((dq-vec2(.01,-.012))*vec2(1.,1.7)));
@@ -3644,7 +3644,7 @@ function drawLake(key, a, par) { // the lake, alive: the rendered water drawn in
   ctx.save(); ctx.setTransform(z, 0, 0, z, cx * (1 - z), cy * (1 - z)); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = a * fin * clamp01(skyE * 1.15);
   if (lk > 0) ctx.drawImage(L.c, 0, 0, w, lk + 1, x0, y0, w, lk + 1); // everything above the water as it is
   const dpr = cv.height / H, stp = Math.max(2, Math.round(2 * dpr));
-  for (let y = lk; y < sh; y += stp) { const k = (y - lk) / (sh - lk), hh = Math.min(stp, sh - y), amp = (.5 + 3.2 * k * k) * dpr; // the swell grows toward us
+  for (let y = lk; y < sh; y += stp) { const k = (y - lk) / (sh - lk), hh = Math.min(stp, sh - y), amp = (.15 + 1.1 * k * k) * dpr; // the swell grows toward us
     const dx = Math.sin(t * 1.1 - Math.log(k + .02) * 9) * amp + Math.sin(t * .63 + k * 23 + 1.3) * amp * .5; // slow waves rolling in toward the shore
     const ho = Math.min(hh + 1, sh - y); ctx.drawImage(L.c, 0, y, w, ho, x0 + dx, y0 + y, w, ho + .5); } // each strip overlaps the next a little: no seams
   ctx.restore(); ctx.globalAlpha = 1; }
@@ -3652,8 +3652,6 @@ function drawLake(key, a, par) { // the lake, alive: the rendered water drawn in
 function lakeLight(a) { const y0 = H * .8, g = clamp01(skyE * 1.15) * a; if (g < .01) return; const ex = offX / scale; ctx.save(); // 1.2: a calm, glassy lake after the reference: clear mirror, teal deepening toward us, long streaks of light, sparkles
   const d = ctx.createLinearGradient(0, y0, 0, H); d.addColorStop(0, 'rgba(150,215,225,.05)'); d.addColorStop(.5, 'rgba(90,195,205,.28)'); d.addColorStop(1, 'rgba(55,165,185,.45)'); ctx.globalAlpha = g; ctx.fillStyle = d; ctx.fillRect(-60 - ex, y0, W + 120 + 2 * ex, H - y0);
   ctx.globalCompositeOperation = 'screen'; const hl = ctx.createLinearGradient(0, y0 - 2, 0, y0 + 10); hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(.35, 'rgba(240,250,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(-60 - ex, y0 - 2, W + 120 + 2 * ex, 12); // the bright seam where the lake meets the shore
-  for (let i = 0; i < 38; i++) { const r = (i * .618034) % 1, k = ((i * .271 + .05) % 1), y = y0 + 6 + (H - y0 - 8) * k * k, len = 40 + 220 * r * (.4 + k), x = ((r * 997 + t * (4 + 6 * k)) % (W + 2 * ex + len)) - ex - len; // long thin streaks of light, gliding slowly
-    ctx.globalAlpha = g * (.1 + .16 * k) * (.6 + .4 * Math.sin(t * .7 + i)); const sg = ctx.createLinearGradient(x, 0, x + len, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(235,250,255,1)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = sg; ctx.fillRect(x, y, len, .8 + k * 1.2); }
   const sx = W * .27; for (let i = 0; i < 34; i++) { const r = (i * .618034) % 1, k = ((i * .37 + t * .03) % 1), y = y0 + 5 + (H - y0) * .9 * k * k, x = i < 20 ? sx + (r - .5) * (40 + 180 * k) + Math.sin(t * .9 + i) * 5 : -ex + r * (W + 2 * ex); // sparkles: on the sun's path, and a few scattered
     const tw = Math.max(0, Math.sin(t * (2.4 + r * 2.5) + i * 2.3)); if (tw < .5) continue; const sz = (1.5 + 3.5 * k) * (tw - .4) * 2; ctx.globalAlpha = g * (tw - .5) * 2 * (i < 20 ? 1 : .6);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(x - sz, y - .35, sz * 2, .7); ctx.fillRect(x - .35, y - sz * .7, .7, sz * 1.4); ctx.drawImage(softBlob('255,255,255'), x - sz, y - sz, sz * 2, sz * 2); }
