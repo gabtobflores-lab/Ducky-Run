@@ -7,11 +7,12 @@
 // No normals, no volumetrics. Layers composited front-to-back with early exit.
 
 float cl2(float x){return x*x;}
+float ch(float c,float sd){float p=fract((c+sd*57.13)*.1031+.37);p*=p+33.33;p*=p+p;return fract(p);} // cheap hash (no sin) for the lobe loops
 // union of round lobes along X (P units), lobe radius ~r; returns height above the lobe baseline (uv units)
 float cLobes(float X,float r,float sd,float tt){
   float cw=r*1.25,x=X/cw,i=floor(x),h=0.;
   for(int k=-1;k<=1;k++){
-    float c=i+float(k),a=hs(vec2(c,sd)),b=hs(vec2(sd+5.3,c));
+    float c=i+float(k),a=ch(c,sd),b=ch(c+.5,sd+5.3);
     float cx=(c+.5+(a-.5)*.5)*cw;
     float rr=r*(.68+.52*b)*(1.+.07*sin(tt+a*6.283));          // lobes breathe slowly
     float u=(X-cx)/rr;
@@ -23,7 +24,7 @@ float cLobes(float X,float r,float sd,float tt){
 float cMass(float X,float s,float sq,float sd,float zt,float asp,float drift){
   float cw=s*1.7,x=X/cw,i=floor(x),h=0.;
   for(int k=-1;k<=1;k++){
-    float c=i+float(k),a=hs(vec2(c,sd+.7)),b=hs(vec2(sd+2.9,c)),d=hs(vec2(c+.3,sd+8.1));
+    float c=i+float(k),a=ch(c,sd+.7),b=ch(c+.5,sd+2.9),d=ch(c+.25,sd+8.1);
     float cx=(c+.5+(a-.5)*.4)*cw;
     float hw=s*(.72+.6*b);
     float ht=hw*sq*mix(.1,1.15,pow(d,1.4))*mix(1.,.5,smoothstep(.5,.85,s/.33)); // heaped masses beside low ones and gaps; near ones kept low for play
@@ -57,8 +58,8 @@ vec4 cLayer(vec2 P,vec2 uv,float t,float z,float id,float n,float asp){
   float vg=.3+.7*smoothstep(0.,s*.3*sq,E);                    // valleys between masses stay low: shadow pockets show through
   float top0=E+(cLobes(X,r0,sd+1.,tt)+.7*cLobes(X,r0*.45,sd+61.,tt*1.3))*sq*vg,
         top0s=Es+(cLobes(X+dl,r0,sd+1.,tt)+.7*cLobes(X+dl,r0*.45,sd+61.,tt*1.3))*sq*vg;
-  float top1=E*.62+(cLobes(X+r1*.6,r1,sd+21.,tt*1.1)+.4*cLobes(X+r1*.6,r1*.4,sd+71.,tt))*sq-s*.06*sq,
-        top1s=Es*.62+(cLobes(X+dl+r1*.6,r1,sd+21.,tt*1.1)+.4*cLobes(X+dl+r1*.6,r1*.4,sd+71.,tt))*sq-s*.06*sq;
+  float top1=E*.62+cLobes(X+r1*.6,r1,sd+21.,tt*1.1)*sq-s*.06*sq,
+        top1s=Es*.62+cLobes(X+dl+r1*.6,r1,sd+21.,tt*1.1)*sq-s*.06*sq;
   float top2=E*.26+cLobes(X+r2*.3,r2,sd+41.,tt*.9)*sq-s*.17*sq, top2s=Es*.26+cLobes(X+dl+r2*.3,r2,sd+41.,tt*.9)*sq-s*.17*sq;
   float wob=(n-.5)*s*.02*z;                                   // painterly wobble on near edges
   float y=uv.y;
@@ -82,7 +83,7 @@ vec4 cLayer(vec2 P,vec2 uv,float t,float z,float id,float n,float asp){
   for(int k=0;k<3;k++){
     float fk=float(k);
     float r=rs[k]*sq,d=ds[k];
-    float band=r*(.3+.35*sx)*(1.-.25*fk);
+    float band=r*(.38+.4*sx)*(1.-.25*fk);
     float yter=yb-topss[k]+band+(n-.5)*r*.12;                // terminator: shifted silhouette, a band lower
     float lit=smoothstep(px*1.2+r*.02,-px*1.2-r*.02,y-yter);
     float lg=clamp(d/max(band+(yb-topss[k])-(y-d),1e-4),0.,1.); // 0 at the top edge .. 1 at the terminator
