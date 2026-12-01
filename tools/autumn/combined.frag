@@ -316,7 +316,7 @@ float nCF(vec2 c,float side,float tier){
   b-=.060*smoothstep(.30,.56,y);                                    // tapers down toward the trunk
   b+=.014*sin(y*21.+side*4.+tier*2.3)+.008*sin(y*47.+side*9.);      // lobed outline
   b-=.03*(1.-tier)*smoothstep(.3,.6,y);                             // back tier hangs a little shorter
-  return min(b-c.x,.58-.04*tier-y+.03*sin(c.x*40.+side*3.));
+  return min(b-c.x,.50-.04*tier-y+.03*sin(c.x*40.+side*3.));
 }
 vec3 nPal(float h,float tier){
   vec3 c=h<.25?vec3(.78,.13,.06):(h<.50?vec3(.90,.28,.06):(h<.72?vec3(.96,.46,.09):(h<.88?vec3(.98,.64,.16):vec3(.70,.20,.07))));
@@ -348,7 +348,7 @@ vec3 nClump(vec2 d,float dl,vec2 dn,float h,float hp,float ex,float tier,vec2 L,
   float cap=smoothstep(1.02,1.06,length(d+vec2(-L.x*.2,.60))+.04*sin(an*7.+h*21.))*(1.-litM);
   vec3 col=mix(shd,shd*.78,smoothstep(.0,.9,d.y)*(1.-litM));       // darker underside, where the next clump tucks in
   col=mix(col,mix(col,vec3(.50,.42,.62),tier>.5?.14:.12),cap);
-  col=mix(col,mix(mid,lit,ex),litM*mix(.45,1.,ex));
+  col=mix(col,mix(mix(shd,mid,.6),lit,ex),litM*mix(.30,1.,ex));
   // translucent leaves at the sun-facing edge of the most exposed clumps
   float sf=smoothstep(.35,.85,dot(dn,L));
   col=mix(col,tier>.5?vec3(1.,.70,.30):vec3(1.,.86,.55),smoothstep(.82,1.,dl)*sf*ex*ex*.6);
@@ -380,7 +380,7 @@ vec4 nCanopy(vec2 m,vec2 L,float side,float tier,float px){
     float r=g*(.55+.55*hs(j+seed+9.1))*mix(1.,.8,smoothstep(.3,.6,c.y));
     vec2 d=(m-c)/r;
     float an=atan(d.y,d.x);
-    float dl=length(d)*(1.+.05*sin(an*5.+h*30.)+.03*sin(an*9.+h*7.))-lp*.04*g/r; // leafy clump outline
+    float dl=length(d)*(1.+.05*sin(an*5.+h*30.)+.03*sin(an*9.+h*7.))-lp*.02*g/r; // leafy clump outline
     dU=min(dU,(dl-1.)*r);
     float a=1.-smoothstep(1.-px/r,1.+px/r,dl);
     if(a<=0.)continue;
@@ -390,13 +390,34 @@ vec4 nCanopy(vec2 m,vec2 L,float side,float tier,float px){
     if(pr>b1){b2=b1;k2=k1;e2=e1;b1=pr;k1=vec4(d,dl,a);e1=vec3(h,ex,hp);}
     else if(pr>b2){b2=pr;k2=vec4(d,dl,a);e2=vec3(h,ex,hp);}
   }
+  // small leaf clusters along the crown's edge: a finer, leafier silhouette
+  float g2=g*.42;vec2 cj=floor(m/g2);
+  float f1=-9.;vec4 kf=vec4(0.);vec3 ef=vec3(0.);
+  for(int jy=-1;jy<=1;jy++)for(int jx=-1;jx<=1;jx++){
+    vec2 j=cj+vec2(float(jx),float(jy));
+    float h=hs(j+seed+50.);
+    vec2 c=(j+.5+(vec2(h,hs(j+seed+55.3))-.5)*.8)*g2;
+    float F=nCF(c,side,tier);
+    if(F<-.012||F>.022||hs(j+seed+52.7)<.35)continue;
+    float r=g2*(.55+.45*hs(j+seed+59.1));
+    vec2 d=(m-c)/r;
+    float an=atan(d.y,d.x);
+    float dl=length(d)*(1.+.06*sin(an*5.+h*30.));
+    dU=min(dU,(dl-1.)*r);
+    float a=1.-smoothstep(1.-px/r,1.+px/r,dl);
+    if(a<=0.)continue;
+    float pr=h;
+    if(pr>f1){f1=pr;kf=vec4(d,dl,a);
+      ef=vec3(h,smoothstep(.06,-.015,nCF(c+L*.05,side,tier)),clamp(vn(c*6.+seed)*1.15-.08+(h-.5)*.25,0.,.99));}
+  }
   float bodyA=smoothstep(-px,px,bodyD)*(1.-hole);
-  if(b1<-8.&&bodyA<=0.)return vec4(0.);
+  if(b1<-8.&&f1<-8.&&bodyA<=0.)return vec4(0.);
   // body tone: deepest shade of this tier, slightly varied in big flat patches
   vec3 bs,bm,bl;nTones(nPal(step(.5,vn(m*6.+seed))*.3+.05,tier),tier,bs,bm,bl);
   vec4 o=vec4(bs*.85,bodyA);
   if(b2>-8.)o=over(o,vec4(nClump(k2.xy,k2.z,normalize(k2.xy+1e-4),e2.x,e2.z,e2.y,tier,L,lf,lh),k2.w));
   if(b1>-8.)o=over(o,vec4(nClump(k1.xy,k1.z,normalize(k1.xy+1e-4),e1.x,e1.z,e1.y,tier,L,lf,lh),k1.w));
+  if(f1>-8.){o=over(o,vec4(nClump(kf.xy,kf.z,normalize(kf.xy+1e-4),ef.x,ef.z,ef.y,tier,L,lf,lh),kf.w));if(b1<-8.){k1=kf;e1=ef;b1=0.;}}
   if(b1<-8.)e1.y=smoothstep(.06,-.01,nCF(m+L*.04,side,tier));
   // a thin painted rim of light only on the crown's silhouette where it faces the sun, broken by leaves
   vec2 dn=b1>-8.?normalize(k1.xy+1e-4):L;
@@ -443,9 +464,8 @@ vec4 nBranches(vec2 m,float side,float px){
   float j=side*.012;vec2 m0=m;
   for(int q=0;q<2;q++){
     if(q==1)m=m0+vec2(.0035,.0015);
-    float d=nSeg(m,vec2(nTcx(.42,side)+.006,.42),vec2(.085+j,.17),.009,.004,.018,hh);
-    float d2=nSeg(m,vec2(nTcx(.31,side)+.004,.31),vec2(.13-j,.04),.009,.0035,-.012,hh);d=min(d,d2);
-    d2=nSeg(m,vec2(.11,.12),vec2(.20,.03),.004,.002,.008,hh);d=min(d,d2);
+    float d=nSeg(m,vec2(nTcx(.42,side)+.006,.42),vec2(.080+j,.20),.009,.004,.016,hh);
+    float d2=nSeg(m,vec2(nTcx(.31,side)+.004,.31),vec2(.105-j,.07),.009,.0035,-.010,hh);d=min(d,d2);
     float a=1.-smoothstep(-px,px,d);
     if(q==0){if(a<=0.)return acc;acc=vec4(.10,.055,.065,a);}
     else acc.rgb=mix(acc.rgb,vec3(.95,.58,.27),(1.-a)*.8);           // flat rim band on the sun side
@@ -456,8 +476,7 @@ vec4 nBranches(vec2 m,float side,float px){
 // ---------------- ground ----------------
 vec4 nGround(vec2 uv,vec2 P,float asp,float t,float px){
   float gy=.872+.010*sin(uv.x*7.+1.)+.006*vn(vec2(uv.x*30.,1.))-.03*(pow(abs(uv.x-.5)*2.,6.));
-  float dh,df=nDab(vec2(P.x*80.,uv.y*40.),2.,dh);
-  float edge=gy-.008*max(df,0.)-.003;                              // leafy far edge
+  float edge=gy-.0035-.005*vn(vec2(P.x*150.,.5))*vn(vec2(P.x*41.,2.));  // soft leafy far edge (small rounded bumps)
   float a=smoothstep(edge-px,edge+px,uv.y);
   if(a<=0.)return vec4(0.);
   float z=clamp((uv.y-gy)/(1.-gy),0.,1.);                          // 0 far edge .. 1 bottom
@@ -485,7 +504,7 @@ vec4 nGround(vec2 uv,vec2 P,float asp,float t,float px){
   vec3 shC=vec3(.48,.37,.50);
   col=mix(col,col*shC+vec3(.04,.02,.05),shade*.8);
   // fallen leaves: two overlapping layers of readable leaves, clustered into drifts, each with a soft contact shadow
-  float dens=smoothstep(.30,.62,vn(W*.55+7.))*mix(1.,.35,path)+.25;
+  float dens=smoothstep(.28,.60,vn(W*.55+7.))*mix(1.,.40,path)+.30;
   for(int L=0;L<2;L++){
     float fl=float(L);
     vec2 gw=W*vec2(1.,1.)/(.30+.04*fl)+fl*vec2(.37,.61);
