@@ -10,10 +10,10 @@ vec3 wRock(vec2 uv,float asp,float e,float rim){
   float n=fbm3(p),n2=fbm3(p+vec2(.12,.12));
   float f=vn(p*7.)*.6+vn(p*15.)*.4;                      // fractured detail
   float lit=smoothstep(-.01,.05,n-n2+(f-.5)*.05);        // planes facing the sun (up-left)
-  float lv=floor(n*4.+f*.6)/4.;                          // broken tonal planes
+  float lv=n+(f-.5)*.25;                                 // tonal planes
   float top=1.-smoothstep(.0,.08,e+(n-.5)*.06);
   vec3 dk=vec3(.08,.055,.055),md=vec3(.22,.15,.14),wm=vec3(.62,.32,.2);
-  vec3 c=mix(dk,md,clamp(lv*.8+top*.3-.15+(f-.5)*.3,0.,1.));
+  vec3 c=mix(dk,md,clamp(.3+(lv-.5)*.6+top*.3+(f-.5)*.6,0.,1.));
   c=mix(c,wm*.6,lit*(.2+.45*top)*(.7+.6*f));
   c+=vec3(.6,.25,.1)*rim*lit;                            // warm catch-light on sunward edges
   c*=1.-smoothstep(.86,1.,uv.y)*.25;
@@ -26,7 +26,7 @@ vec4 waterL(vec2 uv,float asp,float t){
   float cA=fbm3(vec2(uv.x*15.,3.7)),cB=fbm3(vec2(uv.x*11.,8.3));
   cA=mix(cA,1.-abs(cA*2.-1.),.5)+(abs(vn(vec2(uv.x*34.,1.3))*2.-1.)-.5)*.22;   // sharp crags
   float oT=wOutTop(uv.x,cA),oB=wOutBot(uv.x,cB),fT=wFrontTop(uv.x,cB*.6+cA*.4);
-  float inO=smoothstep(oT-px,oT+px,uv.y)*smoothstep(oB+px,oB-px,uv.y);
+  float inO=smoothstep(oT-px,oT+px,uv.y)*smoothstep(oB+px,oB-px,uv.y)*step(.6,uv.x);
   float inF=smoothstep(fT-px,fT+px,uv.y);
   if(inF>.99){float e=uv.y-fT;return vec4(wRock(uv,asp,e,smoothstep(.012,0.,e)*smoothstep(.15,.8,uv.x)*.5),1.);}
   if(inO>.99){float e=uv.y-oT;return vec4(wRock(uv,asp,e,smoothstep(.01,0.,e)*.6),1.);}
@@ -38,12 +38,12 @@ vec4 waterL(vec2 uv,float asp,float t){
   // large-scale calm/rough patches, slowly drifting
   float m=fbm3(vec2(X*.22+t*.02,Q*.35-t*.12));
   // anisotropic ripple field rolling toward the viewer, domain-warped by m so rows never repeat
-  float r=fbm(vec2(X*.45+m*1.3,Q*2.1+m*3.1+t*.7));
+  float r=fbm(vec2(X*.22+m*.8,Q*2.6+m*3.1+t*.7));
   float amp=mix(.55,1.4,smoothstep(.3,.75,m));          // large quiet areas vs rippled patches
   float far=smoothstep(.0,.04,d);                        // detail fades at the horizon (fine streaks only)
   float h=(r-.5)*amp;
   // thin irregular horizontal strokes: phase warped by both noises so spacing/length keep changing
-  float tw=vn(vec2(X*5.,Q*4.+t*2.3));
+  float tw=vn(vec2(X*2.2+t*.15,Q*6.+t*2.3));
   float sp=Q*(5.+2.*m)+r*9.+m*5.+tw*3.5+t*1.6;
   float stk=smoothstep(.65,.97,sin(sp))*smoothstep(.35,.7,r*.8+tw*.45+m*.3-.1)*far;
   // --- reflection: one above() sample, mirrored and wobbled
@@ -57,27 +57,29 @@ vec4 waterL(vec2 uv,float asp,float t){
   float dn=d/(1.-WATER);
   vec3 base=mix(vec3(.6,.25,.16),vec3(.27,.20,.22),smoothstep(.1,1.,dn));
   float rl=dot(refl,vec3(.3,.5,.2));
-  vec3 c=base*(.8+.45*rl)+refl*vec3(.12,.08,.07);
+  vec3 c=base*(.9+.25*rl)+refl*vec3(.08,.05,.04);
   // broad horizon glow (sky reflection between sun and volcano)
-  c+=vec3(.26,.10,.03)*exp(-pow((uv.x-.45)/.28,2.))*(1.-smoothstep(.0,.13,d));
+  c+=vec3(.16,.05,.0)*exp(-pow((uv.x-.32)/.14,2.))*(1.-smoothstep(.0,.13,d));
+  c*=1.-.25*exp(-pow((uv.x-.5)/.07,2.))*(1.-smoothstep(.0,.12,d));   // quieter gap between the two glows
   float trough=smoothstep(.0,-.35,h)*far;               // plum troughs
   float crest=smoothstep(.1,.45,h)*far;                 // crests catching the sky
   c=mix(c,c*vec3(.55,.5,.66),trough*.7);
-  c+=vec3(.26,.1,.03)*crest*(1.-dn*.5)+vec3(.26,.11,.04)*stk;
+  vec3 hiC=mix(vec3(.28,.1,.03),vec3(.16,.12,.14),smoothstep(.3,.9,dn));
+  c+=hiC*(crest+stk);
   c=mix(c,vec3(.24,.15,.14)+refl*.06,oRef*.75);
   // --- sun glitter column: continuous body, meandering, widening, broken by ripples + twinkling glints
-  float cx=SUN.x+(m-.5)*.05+h*.015;
-  float cq=(uv.x-cx)*asp/(.026+d*.1);float col=exp(-cq*cq*cq*cq);
+  float cx=SUN.x+(m-.5)*.025+h*.008+(tw-.5)*(.012+d*.12);   // ragged streaky edges
+  float cq=(uv.x-cx)*asp/(.022+d*.065);float col=exp(-cq*cq*cq*cq);
   float brk=smoothstep(.35,.8,r*.6+tw*.45+(m-.5)*.3)*(.45+stk*1.2);
   float colA=(1.-oRef)*(1.-.75*smoothstep(.1,.2,d));
-  vec3 sunB=mix(vec3(.95,.45,.11),vec3(1.,.62,.2),brk);
-  c=mix(c,sunB*(.95+.15*brk)*(1.-trough*.35),col*colA*(.75+.25*brk));
+  vec3 sunB=mix(vec3(1.,.49,.12),vec3(1.,.58,.17),brk);
+  c=mix(c,sunB*(1.12+.12*brk)*(1.-trough*.45)*(.85+.25*stk),col*colA*(.88+.12*brk));
   c+=vec3(1.,.8,.45)*col*colA*pow(brk,2.)*smoothstep(.55,.95,tw)*.6;
   // --- lava glow reflected under the volcano: redder, broader, broken
-  float lx=.655+(m-.5)*.05+h*.02;
-  float lq=(uv.x-lx)*asp/(.035+d*.1);float lav=exp(-lq*lq*lq*lq)*(1.-oRef*.9)*(1.-.7*smoothstep(.12,.22,d));
+  float lx=.655+d*.3+(m-.5)*.05+h*.02+(tw-.5)*(.015+d*.12);
+  float lq=(uv.x-lx)*asp/(.022+d*.08);float lav=exp(-lq*lq*lq*lq)*(1.-oRef*.9)*(1.-.7*smoothstep(.12,.22,d));
   float lbrk=smoothstep(.35,.85,r*.7+tw*.35+m*.3)*(.5+stk*.8);
-  c=mix(c,mix(vec3(.72,.24,.1),vec3(.95,.4,.13),lbrk)*(1.-trough*.35),lav*(.6+.35*lbrk));
+  c=mix(c,mix(vec3(.82,.3,.1),vec3(1.,.42,.12),lbrk)*(1.-trough*.45)*(.85+.25*stk),lav*(.7+.3*lbrk));
   // waterline mist line
   c+=vec3(.3,.16,.13)*exp(-d*400.)*.4;
   c*=.94;
