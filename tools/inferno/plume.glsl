@@ -20,8 +20,8 @@ vec4 plumeL(vec2 uv,float asp,float t){
           +hc*(.06*sin(.4*v-t*SPD*.4)+.035*sin(.18*v-t*.09+1.7));
   // asymmetric half-widths: the right flank bellies out, the left stays tighter until the upper column spills left
   float g=pow(hc,.8);
-  float wl=.02+.50*g+.04*sin(v*.45-t*SPD*.45+2.);
-  float wr=.02+.62*g+.05*sin(v*.35-t*SPD*.35);
+  float wl=.03+.50*g+.04*sin(v*.45-t*SPD*.45+2.);
+  float wr=.035+.62*g+.05*sin(v*.35-t*SPD*.35);
   float dxr=uv.x-cx;
   float dx=dxr/(dxr<0.?wl:wr);
   float col=1.-abs(dx);
@@ -64,20 +64,20 @@ vec4 plumeL(vec2 uv,float asp,float t){
   c=mix(c,vec3(.42,.12,.06),(1.-up)*(1.-under*.5)*.55);              // red ambient bounce in the low column
   // fire light: falls off with height and with depth; low down it floods undersides, higher only glancing edges
   float fl=under*under*1.3*exp(-hc*6.)*(1.-depth*.45);
-  fl+=smoothstep(.55,1.,(1.-depth)*under)*.55*(1.-up*.45);                // thin warm lip on lower rims                                  // warm lip on lower edges higher up
+  fl+=smoothstep(.45,1.,(1.-depth)*under)*.55*(1.-up*.45);                // thin warm lip on lower rims                                  // warm lip on lower edges higher up
   fl+=exp(-hc*9.)*.5*(1.-depth*.4);                                    // base of column engulfed in glow
   fl*=.85+.3*vn(vec2(P.x*6.,P.y*6.-t*.9));                             // flicker of the light source
   fl=clamp(fl,0.,1.)*(1.-.25*(1.-under)*(1.-up));               // crevices stay darker
   vec3 fcol=mix(ember,orng,clamp(fl*1.3-.15+(1.-up)*.25,0.,1.));
   c=mix(c,fcol,fl);
   // incandescent interior just above the vent
-  float hot=exp(-hc*9.)*smoothstep(-.2,.8,col)*(.5+.7*n);
+  float hot=exp(-hc*7.5)*smoothstep(-.2,.8,col)*(.5+.7*n);
   c=mix(c,mix(orng,gold,clamp(hot,0.,1.)),clamp(hot*1.2,0.,1.));
   // vent core + licking flames
-  float fw=.04+.42*hc;
+  float fw=.05+.45*hc;
   float fx=(uv.x-CRATER.x-.03*smoothstep(0.,.1,hc))/fw;
   float fn=fbm(vec2(fx*1.6,hc*26.-t*3.4));                             // flame tongues racing up
-  float fm=1.-abs(fx)*1.1-hc*9.+(fn-.5)*2.2;
+  float fm=1.1-abs(fx)*1.1-hc*8.5+(fn-.5)*1.7;
   fm=smoothstep(0.,.45,fm)*smoothstep(-.02,.01,h);
   float flick=.88+.12*sin(t*17.+hc*40.)*sin(t*6.3);
   vec3 flame=mix(orng,mix(gold,vec3(1.,.86,.5),smoothstep(.7,1.,fm)),fm)*flick;
