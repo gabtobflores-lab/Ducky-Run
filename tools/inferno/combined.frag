@@ -97,7 +97,7 @@ vec3 skyL(vec2 uv,float asp,float t){
 // dark ash-brown/grey billows with orange-red rims spreading over the whole upper right; palette-knife broken edges.
 float plV(float h){return 5.*log(1.+max(h,0.)/.04);}                  // log-height coordinate
 float plD(vec2 q,float ph){                                            // billow masses at plume coords q
-  vec2 p=vec2(q.x*2.2,q.y-ph)*1.35;
+  vec2 p=vec2(q.x*1.6,q.y-ph)*1.35;
   vec2 w=vec2(fbm3(p*.45+vec2(3.1,ph*.13)),fbm3(p*.45+vec2(8.7,1.3-ph*.11)));  // slow churn / rolling
   return fbm(p+(w-.5)*1.4);
 }
@@ -128,11 +128,11 @@ vec4 plumeL(vec2 uv,float asp,float t){
   const float HP=40.;
   float a=fract(t/(2.*HP)),ph1=a*2.*HP*SPD,ph2=(fract(a+.5)-.5)*2.*HP*SPD+11.;
   float k=smoothstep(0.,1.,abs(a*2.-1.));
-  vec2 q=vec2(dx,v);
+  vec2 q=vec2(dxr/(.05+.7*g),v);                                       // isotropic-ish noise coords
   float n=mix(plD(q,ph1),plD(q,ph2),k);
   // density a little lower (toward the fire): positive n-nb means we sit on the underside of a billow
   vec2 qb=q-vec2(0.,.3);
-  float nb=mix(fbm3(vec2(qb.x*2.2,qb.y-ph1)*1.35),fbm3(vec2(qb.x*2.2,qb.y-ph2)*1.35),k);
+  float nb=mix(fbm3(vec2(qb.x*1.6,qb.y-ph1)*1.35),fbm3(vec2(qb.x*1.6,qb.y-ph2)*1.35),k);
   float D=(sh+.3)*1.25+(n-.5)*2.2+.4*exp(-hc*12.)*(1.-abs(dx));
   // oil-paint edges: palette-knife flakes (canvas-fixed, stretched sideways) break up every contour
   vec2 P=vec2(uv.x*asp,uv.y);
