@@ -3904,6 +3904,8 @@ function drawArt(im, a, par) { const ex = offX / scale, ey = offY / scale, w = W
   const dw = im.naturalWidth * s2, dh = im.naturalHeight * s2, dx = -ex + (w - dw) / 2 + Math.sin(t * .05) * w * .012 - par * w * .02, dy = -ey + (h - dh) / 2 + Math.cos(t * .04) * h * .008;
   ctx.globalAlpha = a; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, dx, dy, dw, dh); }
 // 1.2 Inferno: a live painted scene drawn on the GPU every frame (tools/inferno/*.glsl, joined by tools/inferno/embed.py)
+const SCENE_FS = { autumn: /*SCENE_FS:autumn*/``/*END*/, skybound: /*SCENE_FS:skybound*/``/*END*/ }, SCENEGL = {};
+const sceneGL = k => { if (!(k in SCENEGL)) SCENEGL[k] = SCENE_FS[k] ? glLayer(SCENE_FS[k], .7) : null; return SCENEGL[k] ? SCENEGL[k]() : null; }; // 1.2 live painted scenes (tools/<event>/, embedded by tools/scene-embed.py)
 const INFERNO_FS = /*INFERNO_FS*/`precision highp float;uniform vec2 res;uniform float t;
 // shared helpers. uv: 0..1 across the screen, y DOWN (0 top, 1 bottom). P = vec2(uv.x*asp, uv.y). t = seconds.
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -4365,7 +4367,7 @@ void main(){vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;float asp=res.x/res.y;vec4 
   vec2 g=gl_FragCoord.xy;float weave=(sin(g.x*1.9)*sin(g.y*1.9))*.008;c+=weave;  /* faint canvas weave */
   c+=(hs(gl_FragCoord.xy+fract(t*13.)*91.)-.5)*.012;gl_FragColor=vec4(c,1.);}
 `/*END_INFERNO_FS*/, INFGL = INFERNO_FS ? glLayer(INFERNO_FS, .75) : () => null;
-function newEvent(k, a) { if (k === 'inferno') { const G3 = INFGL(); if (G3) { const ex3 = offX / scale, ey3 = offY / scale; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(G3, -ex3, -ey3, W + 2 * ex3, H + 2 * ey3); ctx.restore(); return; } }
+function newEvent(k, a) { if (k === 'inferno' || SCENE_FS[k]) { const G3 = k === 'inferno' ? INFGL() : sceneGL(k); if (G3) { const ex3 = offX / scale, ey3 = offY / scale; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(G3, -ex3, -ey3, W + 2 * ex3, H + 2 * ey3); ctx.restore(); return; } }
   const B = evArt(k) ? { ex: offX / scale, w: W + 2 * offX / scale } : evBack(k), ex = B.ex; /* with painted art, the code-drawn scene is never built */ ctx.save(); ctx.globalAlpha = a; const ART = evArt(k), SB = ART ? 1 : SCENES[k] && SCENES[k][0].top === 0 ? SCENE.get(k + '0') : null;
   if (ART) { const MK = evMask(k), ex2 = offX / scale, ey2 = offY / scale, sw = W + 2 * ex2, sh2 = H + 2 * ey2, G2 = MK && ARTGL(k, ART, MK, sw * scale / dpr, sh2 * scale / dpr);
     if (G2) { ctx.globalAlpha = a; ctx.drawImage(G2, -ex2, -ey2, sw, sh2); } else drawArt(ART, a, scPar || 0); ctx.globalAlpha = a; } // the painting itself moves; a still image only where WebGL is missing
