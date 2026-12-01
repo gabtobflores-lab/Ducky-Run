@@ -1,11 +1,11 @@
 vec3 above(vec2 uv){float asp=res.x/res.y;vec4 o=vec4(skyL(uv,asp,t),1.);o=over(o,plumeL(uv,asp,t));o=over(o,volcanoL(uv,asp,t));return o.rgb;}
 void main(){vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;float asp=res.x/res.y;vec4 o=vec4(skyL(uv,asp,t),1.);
-  o=over(o,plumeL(uv,asp,t));o=over(o,volcanoL(uv,asp,t));o=over(o,waterL(uv,asp,t));
+  vec4 pl=plumeL(uv,asp,t),vo=volcanoL(uv,asp,t);o=over(o,pl);o=over(o,vo);o=over(o,waterL(uv,asp,t));
   vec3 c=o.rgb;vec2 P=vec2(uv.x*asp,uv.y);
   /* one shared oil-paint finish over the whole scene, so every layer carries the same brushwork: strokes follow the forms
      (horizontal in the sky and water, down the slopes on the mountain, upward in the smoke), soft and broad, never scratchy */
-  vec2 C=vec2(CRATER.x*asp,CRATER.y);float onCone=smoothstep(.0,.04,uv.y-CRATER.y)*smoothstep(WATER,WATER-.06,uv.y)*smoothstep(.55,.0,abs(P.x-C.x)-(uv.y-C.y)*1.2);
-  float inSmoke=smoothstep(.0,-.05,uv.y-CRATER.y)*smoothstep(.45,.0,abs(P.x-C.x-.15*(C.y-uv.y)));
+  vec2 C=vec2(CRATER.x*asp,CRATER.y);float onCone=vo.a*step(uv.y,WATER); /* only where the mountain actually is */
+  float inSmoke=pl.a*(1.-onCone);
   float ang=mix(mix(.04*sin(P.y*9.),atan(uv.y-C.y,P.x-C.x),onCone),1.45+.25*sin(P.y*7.),inSmoke);
   vec2 dir=vec2(cos(ang),sin(ang)),q=vec2(dot(P,dir),dot(P,vec2(-dir.y,dir.x)));
   float st=vn(q*vec2(14.,110.))*.6+vn(q*vec2(30.,220.)+3.7)*.4;                 /* elongated brush strokes */

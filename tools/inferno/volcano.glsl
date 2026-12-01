@@ -57,34 +57,35 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float u=dxA/pow(dy+.04,.7);                           // fall-line coordinate (radiates from vent)
     float wp=fbm3(vec2(u*1.3+3.,dy*5.));                  // wander                               [4]
     // relief: soft height field, elongated down the slope, lit by its slope across the fall lines
-    vec2 hq=vec2(u*3.2+wp*1.5,dy*7.);
+    vec2 hq=vec2(u*6.+wp*2.,dy*9.);
     float H=fbm3(hq);                                     //                                      [5]
-    float HB=fbm3(hq+vec2(.12,0.));                       //                                      [6]
-    vec2 mq=vec2(u*1.5+wp*.8,dy*3.+5.);
-    float dmj=vn(mq+vec2(.06,0.))-vn(mq);                 // a few clear, uneven ridges
+    float HB=fbm3(hq+vec2(.1,0.));                       //                                      [6]
+    vec2 mq=vec2(u*5.5+wp*2.2,dy*9.+5.);
+    float dmj=vn(mq+vec2(.1,0.))-vn(mq);                 // a few clear, uneven ridges
     float sunSide=smoothstep(.2,-.3,dxA);
-    float sl=(HB-H)*6.+dmj*8.+(sunSide-.5)*.35+(sn-.5)*.3;
+    float big=smoothstep(-.05,.05,dmj+(H-.5)*.06)*2.-1.;            // clear ridge planes: lit / shadow side
+    float sl=big*.42+(HB-H)*6.+(sunSide-.5)*.3+(sn-.5)*.25;
     float Lc=clamp(.5+sl,0.,1.);
     // broad soft-edged paint patches: push tones toward flat areas with soft borders
-    float Ls=smoothstep(.2,.8,Lc);
-    float L=mix(Lc,Ls,.6);
-    vec3 shC=vec3(.20,.13,.15),miC=vec3(.36,.24,.24);
-    vec3 liC=mix(vec3(.48,.31,.28),vec3(.62,.38,.30),sunSide);
+    float Ls=smoothstep(.25,.75,Lc);
+    float L=mix(Lc,Ls,.7);
+    vec3 shC=vec3(.14,.10,.12),miC=vec3(.33,.23,.24);
+    vec3 liC=mix(vec3(.50,.34,.32),vec3(.62,.40,.34),sunSide);
     vec3 c=mix(mix(shC,miC,smoothstep(.0,.5,L)),liC,smoothstep(.5,1.,L));
     c*=.92+.14*sn;
     float lo=smoothstep(.05,.13,dy);
     c=mix(c,mix(miC*.8,shC*1.15,smoothstep(.35,.65,H)),lo*sunSide*.45);   // darker lower-left slopes
     c=mix(c,vec3(.38,.25,.26),smoothstep(.07,.16,dy)*.3);                // haze at the foot
-    float up=exp(-dy*18.);                                                 // orange glow over the upper slopes
-    c+=vec3(.55,.17,.04)*up*(.4+.6*smoothstep(-.12,.06,dxA))*(.5+.5*L);
+    float up=exp(-dy*30.);                                                 // orange glow over the upper slopes
+    c+=vec3(.6,.18,.04)*up*(.3+.7*smoothstep(-.1,.06,dxA))*(.4+.6*L);
     // ---- lava ----
     float fl=.55*vn(vec2(x*40.,dy*40.-t*2.4))+.45*(.5+.5*sin(dy*70.-t*3.2+x*15.)); // pulses running down
     // braided field: a wide glowing band from the vent down-right, a few broad soft strands
     float ac=dxA-(.62*dy+1.6*dy*dy)+(wp-.5)*.03;
-    float W=.01+dy*.36;
+    float W=.008+dy*.30;
     float band=smoothstep(W,W*.35,abs(ac))*smoothstep(.135,.10,dy+(sn-.5)*.02);
-    float bs=1.-abs(vn(vec2(ac*75./(1.+dy*5.)+wp*4.,dy*14.))*2.-1.);
-    float braid=band*(.35+.65*smoothstep(.45,.85,bs+(sn-.5)*.2));
+    float bs=1.-abs(vn(vec2(ac*170./(1.+dy*4.)+wp*4.,dy*12.))*2.-1.);
+    float braid=band*(.06+.94*smoothstep(.6,.85,bs+(sn-.5)*.2));
     braid=max(braid,band*smoothstep(.035,.0,dy));           // merged near the vent
     // a few streams on the left / centre: soft crests of noise along the fall lines
     float sc=1.-abs(vn(vec2(u*4.5+wp*2.,dy*3.))*2.-1.);
@@ -98,7 +99,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     lc=mix(lc,vec3(1.,.82,.42),smoothstep(.6,1.05,heat+fl*.3));
     lc*=.82+.36*fl;
     float glowR=smoothstep(W*2.2,W*.5,abs(ac))*smoothstep(.15,.10,dy);
-    c+=vec3(.50,.14,.03)*(glowR*.45+strm*.25)*(.7+.3*fl);           // lava light on the rock
+    c+=vec3(.50,.14,.03)*(glowR*.25+strm*.2)*(.7+.3*fl);           // lava light on the rock
     c=mix(c,lc,clamp(lv,0.,1.));
     // vent glow, flickering
     vec2 vd=vec2(dxA,(y-CRATER.y)*1.7);
