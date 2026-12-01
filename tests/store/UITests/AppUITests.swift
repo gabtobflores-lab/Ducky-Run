@@ -88,8 +88,12 @@ final class AppUITests: XCTestCase {
         let (app, web) = launch()
         let profile = web.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'profile and leaderboard'")).firstMatch
         XCTAssertTrue(profile.waitForExistence(timeout: 40), "no profile button")
-        profile.tap(); sleep(1)
+        // start-up: Game Center's sign-in prompt can still be arriving and take the first tap, so wait until the button is
+        // really hittable, and if the profile didn't open, close that prompt and tap once more (with a screenshot for the log)
+        let ready = NSPredicate(format: "hittable == true"); _ = XCTWaiter.wait(for: [expectation(for: ready, evaluatedWith: profile)], timeout: 15); sleep(2)
+        profile.tap()
         let row = button(web, "Purchase Continues")
+        if !row.waitForExistence(timeout: 8) { keep(app, "profile tap missed"); closeGameCenter(app); profile.tap() }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no Purchase Continues row")
         row.tap(); sleep(1)
         let pay = web.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pay '")).firstMatch
