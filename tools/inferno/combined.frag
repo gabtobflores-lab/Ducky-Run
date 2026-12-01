@@ -361,8 +361,8 @@ vec4 volcanoL(vec2 uv,float asp,float t){
     float lv=hasB*smoothstep(wB,wB*.7,dB+(vn(vec2(dy*60.,k))-.5)*.03)*smoothstep(lenB,lenB*.72,dy)*segB;
     float dF=min(ff,1.-ff);
     float lenF=mix(.025,.12,hs(vec2(kf,6.)))*(1.+.4*right)+fM*.04;
-    float hasF=step(hs(vec2(kf,4.)),mix(.16,.5,right)+fM*.5);
-    float wF=(.04+.09*smoothstep(.0,.12,dy))*(1.+fM*.6);
+    float hasF=step(hs(vec2(kf,4.)),mix(.18,.5,right)+fM*.6);
+    float wF=(.04+.09*smoothstep(.0,.12,dy))*(1.+fM*.9);
     float segF=1.;
     lv=max(lv,hasF*smoothstep(wF,wF*.65,dF+(vn(vec2(dy*70.,kf))-.5)*.03)*smoothstep(lenF,lenF*.7,dy)*segF*smoothstep(.02,.045,dy));
     // where lava runs wide it carries a cracked crust: dark plates (facet interiors) drifting on glowing seams
@@ -406,7 +406,7 @@ vec4 volcanoL(vec2 uv,float asp,float t){
   tA=useF?fh:tA;
   if(y>tA-.004){
     float a=smoothstep(tA-.002,tA+.004,y+(sn-.5)*.006);
-    o=over(o,vec4(useF?rangeCol(x,y,tA,sn,.5,lit,31.,9.,4.,.025):rangeCol(x,y,tA,sn,mix(.75,.5,smoothstep(.5,.7,x)),lit,31.,4.5,31.,.04),a));
+    o=over(o,vec4(rangeCol(x,y,tA,sn,mix(.75,.5,smoothstep(.5,.7,x)),lit,31.,4.5,31.,.04),a));
   }
   float mA=smoothstep(.01,.04,y-tA)*smoothstep(.56,.66,m1+m2*.3+(y-.705)*3.);
   o=over(o,vec4(mistL*(.9+.2*m2),mA*.7*(.6+.7*smoothstep(.45,.9,x))));
