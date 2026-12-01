@@ -3795,16 +3795,26 @@ const EVPAINT = {
       const e = Math.abs(dx) / wv + (fbm(px * .03, py * .03) - .5) * .9; if (e > 1) return null; const core = sm(1, 0, e) * sm(1.1, .2, h);
       return [mix(mix([60, 70, 120], [210, 80, 60], sm(1.2, .3, h)), [255, 205, 80], core), e]; }; // fire at its heart, blue-grey smoke at its edges and top
     const col = (px, py) => { if (py > LY) { const ry = 2 * LY - py, c = col(px, Math.max(0, ry)), k = sm(LY, H, py); return mix(mix(c, [30, 50, 90], .3 + k * .35), [20, 30, 60], k * .3); } // the lake mirrors it all
-      const vt = volTop(px); if (py > vt && py < LY) { const slope = (px - PX) / Math.max(20, py - PY), lit = sm(.6, -.6, slope); let c = mix([44, 40, 52], [120, 80, 70], lit * .6); // the dark slate cone, warm on the fire side
+      const vt = volTop(px); if (py > vt && py < LY) { const slope = (px - PX) / Math.max(20, py - PY), lit = sm(.6, -.6, slope); const plane = Math.floor(slope * 5 + fbm(slope * 3, py * .012) * 2.2), pl = hsh(plane, Math.floor(py / 60)); let c = lit > .5 ? mix([150, 70, 70], [230, 120, 90], pl) : mix([46, 54, 96], [80, 74, 120], pl); // painted planes: warm pink-orange on the sunset side, blue-violet in shadow
         const lv = fbm(slope * 9, py * .01) , ch = sm(.58, .66, lv) * sm(LY, PY, py) * (1 - sm(.3, 1.2, Math.abs(slope))); c = mix(c, [255, 150, 50], ch); c = mix(c, [255, 230, 140], ch * sm(.66, .72, lv)); // lava channels
         c = mix(c, [255, 140, 60], sm(PY + 40, PY, py) * .6); return c; }
       const p = plume(px, py); if (p) return p[0]; return sky(px, py); };
     const dirAt = (px, py) => { if (py > LY) return 0; const vt = volTop(px); if (py > vt) return Math.atan2(py - PY, px - PX); const p = plume(px, py); if (p) return Math.atan2(-1, (px - PX) * .02 + Math.sin(py * .05)); return (fbm(px * .006, py * .01) - .5) * 1.6; };
-    x.fillStyle = 'rgb(40,60,110)'; x.fillRect(-ex, 0, w, H); x.lineCap = 'round';
-    for (const [sz, alpha] of [[22, .9], [11, .85], [5, .8], [2.6, .7]]) { const step = sz * .9; for (let py = -sz; py < H + sz; py += step) for (let px = -ex - sz; px < W + ex + sz; px += step) { // coarse to fine
-      const jx = px + (R() - .5) * step, jy = py + (R() - .5) * step; if (sz < 4 && R() < .5 && Math.abs(jy - PY) > H * .25 && jy < LY) continue; // fine detail where it matters
-      let c = col(jx, jy); const j = (R() - .5) * 26; c = c.map(v => Math.max(0, Math.min(255, v + j))); const a = dirAt(jx, jy) + (R() - .5) * .35, L = sz * (1.8 + R() * 1.6);
-      x.strokeStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${alpha})`; x.lineWidth = sz; x.beginPath(); x.moveTo(jx - Math.cos(a) * L / 2, jy - Math.sin(a) * L / 2); x.lineTo(jx + Math.cos(a) * L / 2, jy + Math.sin(a) * L / 2); x.stroke(); } }
+    x.fillStyle = 'rgb(40,60,110)'; x.fillRect(-ex, 0, w, H);
+    const sat = c => { const m = (c[0] + c[1] + c[2]) / 3; return c.map(v => Math.max(0, Math.min(255, m + (v - m) * 1.35))); }; // bold, saturated oil colour
+    const knife = (cx, cy, a, L, Wd, c) => { // one palette-knife dab: a flat slab of thick paint with ragged ends, a lit ridge on one edge and a shadowed one on the other
+      const ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca, k1 = (R() - .5) * .5, k2 = (R() - .5) * .5, pts = [[-L / 2, -Wd / 2 + k1 * Wd], [L / 2, -Wd / 2], [L / 2 + Wd * .3 * R(), Wd / 2 + k2 * Wd], [-L / 2 - Wd * .2 * R(), Wd / 2]];
+      const P = pts.map(([u, v]) => [cx + ca * u + nx * v, cy + sa * u + ny * v]); x.beginPath(); P.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath();
+      x.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; x.fill();
+      x.lineWidth = Math.max(.6, Wd * .09); x.strokeStyle = `rgba(255,250,235,${.18 + R() * .14})`; x.beginPath(); x.moveTo(P[0][0], P[0][1]); x.lineTo(P[1][0], P[1][1]); x.stroke(); // the ridge catching the light
+      x.strokeStyle = 'rgba(20,10,20,.32)'; x.beginPath(); x.moveTo(P[3][0], P[3][1]); x.lineTo(P[2][0], P[2][1]); x.stroke();
+      x.lineWidth = Math.max(.4, Wd * .05); for (let i = 0; i < 1; i++) { const o = (R() - .5) * Wd * .8, l0 = (R() - .5) * L * .4, l1 = l0 + L * (.3 + R() * .4); x.strokeStyle = R() < .5 ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.12)'; x.beginPath(); x.moveTo(cx + ca * l0 + nx * o, cy + sa * l0 + ny * o); x.lineTo(cx + ca * l1 + nx * o, cy + sa * l1 + ny * o); x.stroke(); } }; // drag marks in the paint
+    for (const [sz, prob] of [[40, 1], [24, 1], [13, .7], [7, .3]]) { const step = sz * .8; for (let py = -sz; py < H + sz; py += step) for (let px = -ex - sz; px < W + ex + sz; px += step) {
+      const jx = px + (R() - .5) * step, jy = py + (R() - .5) * step; if (R() > prob && Math.abs(jy - PY) > H * .22) continue;
+      let c = sat(col(jx, jy)).map(v => Math.round(v / 22) * 22); const j = (R() - .5) * 22; // flatter areas of colour, as laid with a knife c = c.map(v => Math.max(0, Math.min(255, v + j)));
+      knife(jx, jy, dirAt(jx, jy) + (R() - .5) * .3, sz * (1.6 + R() * 1.4), sz * (.55 + R() * .35), c); } }
+    { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 8; const g2 = cv2.getContext('2d'); g2.fillStyle = 'rgba(255,255,255,.07)'; g2.fillRect(0, 0, 8, 1); g2.fillRect(0, 4, 8, 1); g2.fillStyle = 'rgba(0,0,0,.07)'; g2.fillRect(0, 0, 1, 8); g2.fillRect(4, 0, 1, 8);
+      x.fillStyle = x.createPattern(cv2, 'repeat'); x.fillRect(-ex, 0, w, H); } // the canvas weave showing through
     x.globalCompositeOperation = 'screen'; for (let i = 0; i < 120; i++) { const yy = LY + 6 + R() * (H - LY), xx = -ex + R() * w, L = 10 + R() * 50; x.strokeStyle = `rgba(255,${180 + R() * 60 | 0},120,${.15 + R() * .25})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + L, yy); x.stroke(); } x.globalCompositeOperation = 'source-over'; // glints on the water
   },
 };
