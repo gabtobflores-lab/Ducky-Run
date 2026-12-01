@@ -2890,11 +2890,11 @@ float bankH(float x,float fi,float dep){float s1=mix(.05,.16,dep),s2=s1*.38;floa
   for(int k=-2;k<=2;k++){float id=floor(x/s2)+float(k);float cx=(id+.5+(hs(vec2(id,fi+7.))-.5)*.6)*s2,r=s2*(.7+.5*hs(vec2(id,fi+9.)));sm+=exp(16.*bump((x-cx)/r)*(.5+.5*hs(vec2(id,fi+2.))));}
   float B=log(big)/14.,Sm=log(sm)/16.;return B*.75+.32*Sm*(.4+.6*B);}
 vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,vec3 shade,vec3 haze,float hz){float x=P.x+fi*.37;float s1=mix(.05,.16,dep);
-  float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
+  float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.08,top+soft*.08,uv.y+fl*soft*.8); /* anime: crisp cloud edges */if(m<=0.)return vec4(0.);float dd=uv.y-top;
   float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
   float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
   float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
-  vec3 col=mix(shade,lit,ll);col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
+  float llq=floor(ll*3.+.5)/3.;ll=mix(llq,ll,.25);vec3 col=mix(shade,lit,ll); /* light in a few painted tones */col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
 float topY(float x){float sx=.56*asp,sy=.29;float L=(sx-x)/sx,R=(x-sx)/(asp-sx);float h=x<sx?sy+.56*pow(L+.006,.62)-.06*L*L-.0236:sy+.34*pow(R+.006,.6)-.05*exp(-pow((R-.55)/.12,2.))+.03*R*R-.0158;
   return h+.016*(ridge(vec2(x*9.,2.),4)-.5)+.006*(fbm(vec2(x*50.,3.))-.5);}
 float billow(vec2 p,float sd){return fbm3(p+sd)*.65+fbm(p*2.3+sd*2.)*.35;}
@@ -2906,15 +2906,15 @@ vec4 scene(vec2 uv,vec2 P){float y=uv.y;vec2 S=vec2(.56*asp,.29);
   float cb=billow(P*vec2(3.,4.),1.);vec3 cloud=mix(vec3(.16,.14,.18),vec3(.42,.38,.44),smoothstep(.45,.8,billow(P*vec2(6.,8.),5.))); /* storm clouds: soft rounded billows, lighter on top */
   c=mix(c,cloud,smoothstep(.42,.58,cb)*(.95-.4*smoothstep(.2,.0,y)));
   float plume=0.,shade=0.;for(int i=0;i<12;i++){float fi=float(i);vec2 cc=S+vec2(.035*fi+.03*sin(fi*1.9),-.005-.042*fi);float r=.03+.018*fi; /* the plume: billows stacked on billows, rising and leaning */
-    float e=length((P-cc)*vec2(1.,1.15))-r*(.55+.8*billow((P-cc)/r*1.1+fi,fi*3.));float k=smoothstep(.004,-.004,e);plume=max(plume,k);shade=max(shade,k*smoothstep(-r*.6,r*.4,P.y-cc.y+(P.x-cc.x)*.3));}
+    float e=length((P-cc)*vec2(1.,1.15))-r*(.55+.8*billow((P-cc)/r*1.1+fi,fi*3.));float k=smoothstep(.0015,-.0015,e);plume=max(plume,k);shade=max(shade,k*smoothstep(-r*.6,r*.4,P.y-cc.y+(P.x-cc.x)*.3));}
   float hgt=clamp((S.y-y)/.45,0.,1.);vec3 pc=mix(vec3(1.,.93,.78),vec3(.95,.55,.52),smoothstep(.1,.6,hgt));pc=mix(pc,vec3(.55,.36,.4),smoothstep(.65,1.,hgt)*.5);
-  pc*=mix(1.05,.72,shade*(1.-hgt*.4));pc+=vec3(1.,.55,.25)*exp(-length(P-S)*9.)*.5;c=mix(c,pc,plume); /* cream at the vent, rose higher up, darker in each billow's underside */
+  pc*=mix(1.05,.7,smoothstep(.35,.65,shade)*(1.-hgt*.4));pc+=vec3(1.,.55,.25)*exp(-length(P-S)*9.)*.5;c=mix(c,pc,plume); /* cream at the vent, rose higher up, darker in each billow's underside */
   float ty=topY(P.x),m=smoothstep(ty-.0015,ty+.0015,y);
   if(m>0.){float hd=y-ty,ld=length(P-S),an=(P.x-S.x)/(y-S.y+.03);
     vec3 lit=mix(vec3(1.,.62,.22),vec3(.92,.28,.12),smoothstep(.0,.55,y-S.y));lit=mix(lit,vec3(.75,.16,.1),smoothstep(.3,.75,y)); /* hotter near the summit */
     float face=smoothstep(.0,.25,an-.35+.3*(fbm(vec2(an*3.,y*6.))-.5)); /* the far side, turned away from the fire */
-    float brush=fbm(vec2(an*5.,y*4.))*.7+fbm(vec2(an*16.,y*10.))*.3,fac=floor(brush*5.)/5.; /* facets streaming down from the summit */ /* painterly facets */
-    vec3 col=lit*(.75+.35*fac);col=mix(col,vec3(.38,.07,.06)+vec3(.15,.03,.02)*fac,face*.85);
+    float brush=fbm(vec2(an*5.,y*4.))*.7+fbm(vec2(an*16.,y*10.))*.3,fac=floor(brush*4.)/4.; /* facets streaming down from the summit */ /* painterly facets */
+    vec3 col=lit*(.7+.45*fac);col=mix(col,vec3(.38,.07,.06)+vec3(.15,.03,.02)*fac,face*.85);
     float crev=smoothstep(.62,.74,ridge(vec2(an*9.,y*7.),4));col=mix(col,vec3(.22,.04,.04),crev*.6); /* dark crevices running down the slope */
     float lv=0.;for(int i=0;i<3;i++){float fi=float(i),xx=S.x+(fi-1.)*.025+(y-S.y)*(.15+fi*.12)+.01*sin((y-S.y)*40.+fi*2.);lv=max(lv,smoothstep(.003,0.,abs(P.x-xx))*smoothstep(.22,.0,y-S.y));}
     col+=vec3(1.,.85,.4)*lv; /* lava cracks below the summit */
