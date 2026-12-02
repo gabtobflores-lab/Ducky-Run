@@ -12,11 +12,11 @@
     const warm = softBlob('255,104,38'), hot = softBlob('255,206,140');
     // the plume, painted in its own layer, set rising: two copies swell upward from the crater and cross-fade (summed off screen, so its density never dips)
     SCENE.want('inferno9', 'v3inferno', 3, .02, sceneSun('inferno'), 1.08); const PM = SCENE.get('inferno9');
-    if (PM) { const pf = Math.min(1, (performance.now() - PM.t0) / 600), w = PM.c.width, h = PM.c.height, x0 = (cw - w) / 2 - scPar * .35 * cw * .03, y0 = ch * .02;
+    if (PM) { const pf = Math.min(1, (performance.now() - PM.t0) / 600), w = PM.c.width, h = Math.round(ch * .5), x0 = (cw - w) / 2 - scPar * .35 * cw * .03, y0 = ch * .02;
       if (!OFF.c || OFF.c.width !== w || OFF.c.height !== h) { OFF.c = document.createElement('canvas'); OFF.c.width = w; OFF.c.height = h; OFF.g = OFF.c.getContext('2d'); }
       const g = OFF.g, ax = sx - x0, ay = sy - y0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 2; k++) { const p = (t * .03 + k * .5) % 1, wt = 1 - Math.abs(2 * p - 1), st = .975 + .05 * p; // each copy rises and swells about the crater
-        g.globalAlpha = wt; g.drawImage(PM.c, ax * (1 - st) + (p - .5) * cw * .006, ay * (1 - st) - (p - .5) * ch * .01, w * st, h * st); }
+        g.globalAlpha = wt; g.drawImage(PM.c, 0, 0, w, h, ax * (1 - st) + (p - .5) * cw * .006, ay * (1 - st) - (p - .5) * ch * .01, w * st, h * st); }
       ctx.globalAlpha = A * pf; ctx.drawImage(OFF.c, x0, y0); }
     // the crater breathing
     ctx.globalCompositeOperation = 'lighter'; const br = .7 + .2 * Math.sin(t * 1.3) + .1 * Math.sin(t * 3.7);
@@ -31,8 +31,8 @@
       for (let i = 0; i < 3; i++) { const qq = Math.max(0, q - i * .025), x = sx + vx * qq, y = sy - vy * 4 * qq * (1 - qq) * 1.1 + ch * .03 * qq * qq;
         const sz = (1.6 - i * .4) * dpr; ctx.globalAlpha = A * (1 - q * .6) * (1 - i * .3) * .9; ctx.drawImage(hot, x - sz * 2, y - sz * 2, sz * 4, sz * 4); } }
     // the lake: the lava's light and the low sun trembling in long horizontal slivers
-    ctx.globalCompositeOperation = 'screen'; const y0 = ch * .778, cols = [[.61, warm, 1], [.47, warm, .6], [.34, warm, .4], [.12, hot, .8]];
-    for (let i = 0; i < 40; i++) { const c = cols[i % 4], r1 = (i * .618034) % 1, r2 = (i * .41421) % 1, k = Math.pow((i + .5) / 40, 1.4), y = y0 + (ch - y0) * (.03 + .95 * k);
+    ctx.globalCompositeOperation = 'screen'; const yL = ch * .778, cols = [[.61, warm, 1], [.47, warm, .6], [.34, warm, .4], [.12, hot, .8]];
+    for (let i = 0; i < 40; i++) { const c = cols[i % 4], r1 = (i * .618034) % 1, r2 = (i * .41421) % 1, k = Math.pow((i + .5) / 40, 1.4), y = yL + (ch - yL) * (.03 + .95 * k);
       const life = .5 + .5 * Math.sin(t * (.6 + r2 * .8) + i * 2.1); if (life < .2) continue;
       const len = (6 + 26 * r2) * (.4 + 1.4 * k) * dpr, th = (.5 + 1.4 * k) * dpr, x = X(c[0], .6) + (r1 - .5) * cw * (.03 + .1 * k) + Math.sin(t * .8 + i) * 3 * dpr;
       ctx.globalAlpha = A * c[2] * life * (.25 + .3 * (1 - k)); ctx.drawImage(c[1], x - len / 2, y - th, len, th * 2); }
