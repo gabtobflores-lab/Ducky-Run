@@ -32,13 +32,13 @@ float canopy(vec2 xz,float g,out vec4 info){
   info=vec4(0.);if(g<WL-4.||g>720.)return 0.;                  /* trees right down to the shore, crowns leaning over the water */
   float best=0.;vec2 c0=floor(xz/CS);
   float dn=forestDens(xz)*mix(.5,1.,smoothstep(-3.,10.,g-WL))*smoothstep(720.,520.,g);
-  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(float(i),float(j));float hs=hsh(c);if(hs>.5+.5*dn)continue;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(float(i),float(j));float hs=hsh(c);if(hs>.42+.55*dn)continue;
     vec2 o=(vec2(hsh(c+3.1),hsh(c+7.7))-.5)*CS*.75;vec2 cp=(c+.5)*CS+o;
     float sp=vn(cp/140.+5.)+.35*(hsh(c+9.)-.5);                         /* species patches */
     float ever=step(.73-.55*smoothstep(330.,560.,g),vn(cp/140.+5.)+.12*vn(cp/35.))*step(.12,hsh(c+4.4));   /* evergreens grow in whole stands */            /* evergreens grow in patches */
-    float R=CS*(.78+.45*hsh(c+1.3));float Ht=(14.+7.*hsh(c+5.5)+3.*vn(cp/60.))*mix(.35,1.,smoothstep(-2.,14.,g-WL));   /* lower, scrubbier trees along the banks */   /* crowns merge into one soft canopy */
+    float R=CS*(.62+.36*hsh(c+1.3));float Ht=(14.+7.*hsh(c+5.5)+3.*vn(cp/60.))*mix(.35,1.,smoothstep(-2.,14.,g-WL));   /* lower, scrubbier trees along the banks */   /* crowns merge into one soft canopy */
     vec2 dv=(xz-cp)/R;float r=length(dv)*(1.+.42*(vn(dv*2.2+hs*40.)-.5)+.18*(vn(dv*5.5+hs*17.)-.5));if(r>=1.)continue;   /* an irregular crown outline */
-    float h;R*=1.08;if(ever>.5){h=Ht*(1.-.55*pow(r,2.));}else{float Rv=R*.42;h=Ht-Rv+Rv*pow(1.-r*r,.6);}
+    float h;if(ever>.5){h=Ht*(1.-.55*pow(r,2.));}else{float Rv=R*.62;h=Ht-Rv+Rv*sqrt(1.-r*r);}
     if(h>best){best=h;info=vec4(hsh(c+2.2),sp,r,ever);}}
   return best;}
 float H(vec2 xz,int oct,out vec4 info,out float g){g=terr(xz,oct);float c=canopy(xz,g,info);float lf=0.;
@@ -57,7 +57,7 @@ vec3 skyBase(vec3 rd){float y=rd.y;float sd=max(dot(rd,L),0.);
   float az=dot(normalize(rd.xz),normalize(L.xz))*.5+.5;
   vec3 zen=vec3(.05,.15,.46),mid=vec3(.18,.38,.78),hor=mix(vec3(.62,.66,.74),vec3(1.30,.82,.48),pow(az,4.));
   vec3 c=mix(hor,mid,smoothstep(0.,.12,y));c=mix(c,zen,smoothstep(.08,.5,y));
-  c+=vec3(1.,.52,.22)*pow(sd,22.)*.35*(1.-smoothstep(0.,.4,y)*.5)+vec3(1.,.68,.38)*pow(sd,320.)*1.2+vec3(1.,.85,.6)*pow(sd,900.)*6.;
+  c+=vec3(1.,.52,.22)*pow(sd,22.)*.35*(1.-smoothstep(0.,.4,y)*.5)+vec3(1.,.68,.38)*pow(sd,320.)*.45+vec3(1.,.85,.6)*pow(sd,5000.)*1.6;
   c+=vec3(.9,.45,.2)*.22*pow(az,6.)*exp(-y*9.);                       /* the warm band low along the horizon toward the sun */
   return c;}
 vec4 clouds(vec3 ro,vec3 rd,out float cm){cm=0.;if(rd.y<.005)return vec4(0.);
@@ -89,29 +89,33 @@ vec3 atmo(vec3 c,vec3 ro,vec3 rd,float t,out float mist){float sd=max(dot(rd,L),
   vec3 mc=mix(vec3(.72,.77,.90),vec3(1.6,1.08,.70),pow(sd,8.)*.9);
   return mix(c,mc,mist*.85);}
 vec3 leafCol(vec4 info,vec2 xz){float k=info.x;
-  vec3 crim=vec3(.30,.016,.018),scar=vec3(.46,.035,.014),burnt=vec3(.50,.12,.012),amber=vec3(.54,.25,.02),gold=vec3(.50,.30,.05),ever=vec3(.035,.075,.04);
+  vec3 crim=vec3(.26,.022,.02),scar=vec3(.38,.045,.018),burnt=vec3(.42,.12,.022),amber=vec3(.44,.22,.04),gold=vec3(.42,.28,.07),ever=vec3(.035,.075,.04);
   if(info.w>.5)return ever*(.85+.3*k);
   float pt=vn(xz/95.+3.)*.6+vn(xz/32.+8.)*.4;                               /* colour comes in soft masses, as stands of the same trees */
   float s=smoothstep(.22,.78,mix(pt,k,.14));vec3 c;
   if(s<.25)c=mix(crim,scar,s/.25);else if(s<.5)c=mix(scar,burnt,(s-.25)/.25);else if(s<.78)c=mix(burnt,amber,(s-.5)/.28);else c=mix(amber,gold,(s-.78)/.22);
-  c*=(.92+.14*vn(xz*.3+k*20.))*(.97+.06*vn(xz*1.3));                                              /* gentle tone variation, no speckle */
+  c=mix(c,vec3(.22,.20,.07),step(.78,fract(k*5.31))*.6);                 /* some crowns still olive */
+  c=mix(c,vec3(.24,.12,.05),step(.86,fract(k*9.73))*.7);                  /* some already brown */
+  c*=(.85+.3*k);                                                           /* each crown its own value */                                              /* gentle tone variation, no speckle */
   return c;}
 vec3 shadeLand(vec3 p,vec3 rd,float t,out float shim){shim=0.;vec4 info;float g;int oc=t<2500.?8:6;
   float h=H(p.xz,oc,info,g);float e=max(.04,t*.0009);
   vec3 n=normalize(vec3(Hs(p.xz-vec2(e,0.),oc)-Hs(p.xz+vec2(e,0.),oc),2.*e,Hs(p.xz-vec2(0.,e),oc)-Hs(p.xz+vec2(0.,e),oc)));
+  float et=14.+t*.004;vec3 nT=normalize(vec3(terr(p.xz-vec2(et,0.),6)-terr(p.xz+vec2(et,0.),6),2.*et,terr(p.xz-vec2(0.,et),6)-terr(p.xz+vec2(0.,et),6)));
+  float slopeL=clamp(dot(nT,L)*2.2+.3,.12,1.25);
   bool tree=h>g+.6&&h>WL+.01;float sh=shadow(p+vec3(0.,.4,0.));
   float dif=clamp(dot(n,L),0.,1.);
   /* occlusion: how far the surface sits below its neighbours (gaps between crowns fall into deep shade) */
   float ao=0.;float r=2.2+t*.002;for(int k=0;k<6;k++){float a=float(k)*1.047;ao+=clamp((Hs(p.xz+vec2(cos(a),sin(a))*r,5)-h)/r,0.,1.5);}
-  ao=clamp(1.-ao/6.*.55,0.,1.);
+  ao=clamp(1.-ao/6.*.8,0.,1.);
   vec3 alb,c;
   if(tree){alb=leafCol(info,p.xz);
     float wall=smoothstep(.05,2.2,h-p.y);n=normalize(mix(n,normalize(vec3(-rd.x,.6,-rd.z)),wall));  /* under the crown edge: no stretched texture, just soft shade */
-    float wrap=clamp((dot(n,L)+.55)/1.55,0.,1.);
+    float wrap=clamp((dot(n,L)+.22)/1.22,0.,1.);
     float bk=pow(clamp(dot(rd,L),0.,1.),3.)*(1.-info.w*.7);                 /* light glowing through backlit leaves */
     float rim=0.;
-    c=alb*sunCol()*(wrap*mix(.22,1.,sh)*.85)+(alb*vec3(.28,.38,.66)+alb*alb*.5)*(.6+.4*n.y)*mix(.7,1.,ao)*1.05+alb*vec3(1.,.48,.14)*sunCol()*.07*wrap*sh+alb*vec3(1.,.55,.25)*sunCol()*.35*(bk+rim*.4)*sh;
-    c*=mix(.86,1.,ao);
+    c=alb*sunCol()*(wrap*mix(.22,1.,sh)*.8*slopeL)+(alb*vec3(.28,.38,.66)+alb*alb*.5)*(.6+.4*n.y)*mix(.7,1.,ao)*1.05+alb*vec3(1.,.48,.14)*sunCol()*.06*wrap*sh*slopeL+alb*vec3(1.,.55,.25)*sunCol()*.35*(bk+rim*.4)*sh;
+    c*=mix(.7,1.,ao);
     c*=mix(1.,.55,wall);                 /* the hidden lower crown and trunks: deep shade under the canopy */
     
     shim=clamp(dif*sh*ao*1.4,0.,1.)*(1.-info.w)*smoothstep(4000.,600.,t);
@@ -122,7 +126,7 @@ vec3 shadeLand(vec3 p,vec3 rd,float t,out float shim){shim=0.;vec4 info;float g;
     alb=mix(alb,vec3(.42,.12,.03),smoothstep(.55,.8,vn(xz*.25))*.5*(1.-sl));
     float sh2=smoothstep(4.5,.8,p.y-WL);vec3 grav=mix(vec3(.34,.31,.27),vec3(.48,.44,.38),vn(xz*.7));grav=mix(grav,vec3(.16,.15,.14),smoothstep(.62,.8,vn(xz*1.3+3.))*.8);  /* gravel and rocks at the water's edge */
     alb=mix(alb,grav,sh2);
-    c=alb*sunCol()*dif*sh+alb*vec3(.30,.38,.55)*(.4+.6*n.y)*ao*.8;c*=mix(.4,1.,ao);}
+    c=alb*sunCol()*dif*sh*slopeL+alb*vec3(.30,.38,.55)*(.4+.6*n.y)*ao*.8;c*=mix(.4,1.,ao);}
   return c;}
 vec3 water(vec3 p,vec3 rd,float t,out float wm){wm=1.;
   vec2 q=p.xz;float e=.6;float w0=fbm3(q*vec2(.05,.12));
@@ -150,7 +154,7 @@ vec4 render(vec2 uv){
   vec3 col=aces(c);
   col=pow(col,vec3(1./2.2));
   col=mix(col,col*vec3(1.04,.99,.92),.5);                                   /* warm grade */
-  float lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,1.0);col=col*.98+.01;          /* gentle contrast, lifted blacks, film-like */
+  float lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,.86);col=col*.98+.01;          /* gentle contrast, lifted blacks, film-like */
   col*=1.-.22*pow(length((uv-vec2(.5,.45))*vec2(1.,.8))*1.3,2.5);          /* lens fall-off */
   return vec4(col,1.);}
 void main(){vec4 acc=vec4(0.);int n=int(SS);for(int j=0;j<3;j++)for(int i=0;i<3;i++){if(i>=n||j>=n)continue;vec2 o=(vec2(float(i),float(j))+.5)/SS;vec2 fc=gl_FragCoord.xy-.5+o;
