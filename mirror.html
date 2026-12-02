@@ -3922,7 +3922,7 @@ const AUL = (() => { let S = null; const R = (() => { let s = 7; return () => (s
     S = { F, B, D: F.map(c => soft(c, 4.5)), DB: B.map(c => soft(c, 4.5)), W: { monarch: wing('monarch'), lady: wing('lady') } }; return S; }; })();
 const AULV = Array.from({ length: 24 }, (_, i) => { const near = i < 3, r = k => ((Math.sin(i * 91.7 + k * 12.3) * 43758.55) % 1 + 1) % 1; // 21 leaves in the middle distance, 3 big defocused ones close to the lens
   return { near, x: r(1), y: r(2), v: near ? .022 + r(3) * .01 : .03 + r(3) * .035, sw: 18 + r(4) * 30, sf: .5 + r(5) * .7, ph: r(6) * 7, ff: 1.2 + r(7) * 2.6, rot: r(8) * 7, sp: (r(9) - .5) * 1.6, kind: (r(10) * 9) | 0,
-    s: near ? 46 + r(11) * 22 : 9 + r(11) * 8 * (.6 + r(12) * .8) }; });
+    s: near ? 50 + r(11) * 22 : 15 + r(11) * 10 * (.6 + r(12) * .8) }; });
 const EMBERS = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), s: .4 + Math.random(), ph: Math.random() * 7 }));
 /* (the old cartoon maple leafPath was replaced by AUL's photographic leaves) */
 // 1.2 painted event art: one finished painting per event, bundled with the app (events/<name>.jpg; the tester carries them inline),
@@ -6017,12 +6017,12 @@ function newEvent(k, a) { if ((k === 'inferno' || SCENE_FS[k]) && !(EVART[k] || 
       [['monarch', .28, .3, 0], ['lady', .72, .56, 2.7]].forEach(([sp, fx0, fy, ph]) => { const tt = t + ph * 9, glide = Math.pow(Math.max(0, Math.sin(tt * .41 + ph)), 8), // a butterfly: an erratic, bobbing flight, now and then a glide on open wings
           beat = Math.sin(tt * 40), open = glide > .5 ? .92 + .06 * Math.sin(tt * 3) : .5 + .5 * beat, sx = .1 + .9 * open,
           x = -ex + ((((fx0 + tt * .009 + .07 * Math.sin(tt * .23 + ph) + .03 * Math.sin(tt * .79 + 1)) % 1.2) + 1.2) % 1.2 - .1) * span,
-          y = H * fy + 34 * Math.sin(tt * .5 + ph) + 13 * Math.sin(tt * 1.6 + 2) + 5 * Math.sin(tt * 3.3) - (1 - glide) * 1.6 * beat, k = sp === 'monarch' ? .22 : .2, toward = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * 1.15));
+          y = H * fy + 34 * Math.sin(tt * .5 + ph) + 13 * Math.sin(tt * 1.6 + 2) + 5 * Math.sin(tt * 3.3) - (1 - glide) * 1.6 * beat, k = sp === 'monarch' ? .3 : .27, toward = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * 1.15));
         ctx.save(); ctx.translate(x, y); ctx.rotate(.22 * Math.sin(tt * .6 + ph) + .12 * Math.sin(tt * 1.9)); ctx.globalAlpha = a;
         for (const sd of [-1, 1]) { ctx.save(); ctx.scale(sd * sx * k, (.94 + .06 * open) * k); ctx.drawImage(SP.W[sp], -3, -45, 90, 90);
           ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (.05 + .22 * toward) * open; ctx.drawImage(SP.W[sp], -3, -45, 90, 90); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; ctx.restore(); }
-        const bg = ctx.createLinearGradient(-1.2, 0, 1.2, 0); bg.addColorStop(0, '#1a0f09'); bg.addColorStop(.5, '#4a3324'); bg.addColorStop(1, '#1a0f09'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(0, .6, .75, 4.2, 0, 0, 7); ctx.fill(); // the furry body
-        ctx.fillStyle = '#22140c'; ctx.beginPath(); ctx.arc(0, -3.9, .85, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(30,18,10,.7)'; ctx.lineWidth = .35; ctx.beginPath(); ctx.moveTo(-.3, -4.4); ctx.quadraticCurveTo(-1.4, -6.6, -2.2, -7.6); ctx.moveTo(.3, -4.4); ctx.quadraticCurveTo(1.4, -6.6, 2.2, -7.6); ctx.stroke(); ctx.restore(); }); } }
+        const bg = ctx.createLinearGradient(-1.2, 0, 1.2, 0); bg.addColorStop(0, '#1a0f09'); bg.addColorStop(.5, '#4a3324'); bg.addColorStop(1, '#1a0f09'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(0, .6, 1, 5.6, 0, 0, 7); ctx.fill(); // the furry body
+        ctx.fillStyle = '#22140c'; ctx.beginPath(); ctx.arc(0, -5.2, 1.1, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(30,18,10,.7)'; ctx.lineWidth = .45; ctx.beginPath(); ctx.moveTo(-.4, -5.9); ctx.quadraticCurveTo(-1.9, -8.8, -2.9, -10.1); ctx.moveTo(.4, -5.9); ctx.quadraticCurveTo(1.9, -8.8, 2.9, -10.1); ctx.stroke(); ctx.restore(); }); } }
   if (k === 'prism') { // glossy ribbons of colour that twist as they flow, showing their darker underside where they fold, like Apple's iPad wallpapers
     const cols = [[[255, 64, 129], [255, 160, 100]], [[255, 176, 46], [255, 232, 130]], [[38, 206, 176], [130, 242, 222]], [[66, 118, 255], [150, 196, 255]], [[168, 78, 255], [232, 156, 255]]];
     ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < 4; i++) { const ph = t * .05 + i * 1.7, c = cols[(i + 2) % 5][0]; ctx.globalAlpha = a * .35; // out-of-focus ribbons far behind
