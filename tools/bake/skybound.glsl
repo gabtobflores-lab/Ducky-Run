@@ -28,13 +28,13 @@ void isl(int i,out vec3 c,out vec4 m,out vec4 k){k=vec4(0.,1.,0.,.25);
   else if(i==4){c=vec3(-330.,64.,1560.);m=vec4(115.,140.,7.3,.4);k=vec4(0.,1.,0.,.45);}   // far left, high
   else if(i==5){c=vec3(120.,-8.,2650.);m=vec4(180.,150.,8.8,.5);k=vec4(1.,1.,0.,.3);}     // the great far mesa
   else if(i==6){c=vec3(-104.,150.,470.);m=vec4(40.,58.,10.2,.3);k=vec4(0.,1.,0.,.55);}    // high above on the left: seen from below, its underside swept aside
-  else if(i==7){c=vec3(150.,-26.,430.);m=vec4(16.,26.,11.6,0.);k=vec4(3.,1.,0.,.2);}      // right: a cluster of rock spires
+  else if(i==7){c=vec3(150.,-34.,420.);m=vec4(24.,34.,11.6,0.);k=vec4(3.,1.,0.,.2);}      // right: a cluster of rock spires
   else if(i==8){c=vec3(-330.,22.,1050.);m=vec4(40.,52.,13.1,.4);k=vec4(0.,1.,0.,.35);}    // left: the viaduct's far end
   else if(i==9){c=vec3(300.,38.,760.);m=vec4(36.,50.,14.7,.3);k=vec4(2.,2.,-.6,.4);}      // mid right, high: a ridge
   else if(i==10){c=vec3(-240.,28.,820.);m=vec4(62.,72.,16.3,1.);k=vec4(1.,1.,0.,.3);}     // mid left: the citadel
   else if(i==11){c=vec3(-470.,10.,2150.);m=vec4(70.,110.,17.9,0.);k=vec4(3.,1.,0.,.3);}   // far left: tall spires
-  else if(i==12){c=vec3(-1550.,130.,5300.);m=vec4(560.,640.,19.3,.3);k=vec4(1.,1.3,.4,.3);} // colossal, far left: scale
-  else {c=vec3(1450.,-40.,6600.);m=vec4(720.,820.,21.7,0.);k=vec4(0.,1.,0.,.35);}         // colossal, far right, behind the clouds
+  else if(i==12){c=vec3(-1150.,250.,3900.);m=vec4(430.,520.,19.3,.3);k=vec4(1.,1.3,.4,.3);} // colossal, far left: scale
+  else {c=vec3(1250.,120.,4700.);m=vec4(520.,600.,21.7,0.);k=vec4(0.,1.,0.,.35);}         // colossal, far right, behind the clouds
 }
 int OCT=4;                    // detail of the rock, lowered with distance
 float gMat=0.;                // material of the last hit: 0 rock 1 grass 2 tree 3 wall 4 roof 5 dome 6 spire 7 terrace riser
