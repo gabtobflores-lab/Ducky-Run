@@ -35,10 +35,10 @@ float canopy(vec2 xz,float g,out vec4 info){
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(float(i),float(j));float hs=hsh(c);if(hs>.5+.5*dn)continue;
     vec2 o=(vec2(hsh(c+3.1),hsh(c+7.7))-.5)*CS*.75;vec2 cp=(c+.5)*CS+o;
     float sp=vn(cp/140.+5.)+.35*(hsh(c+9.)-.5);                         /* species patches */
-    float ever=step(.80,sp)*step(.15,hsh(c+4.4));            /* evergreens grow in patches */
+    float ever=step(.70,vn(cp/140.+5.)+.12*vn(cp/35.))*step(.12,hsh(c+4.4));   /* evergreens grow in whole stands */            /* evergreens grow in patches */
     float R=CS*(.78+.45*hsh(c+1.3));float Ht=(14.+7.*hsh(c+5.5)+3.*vn(cp/60.))*mix(.35,1.,smoothstep(-2.,14.,g-WL));   /* lower, scrubbier trees along the banks */   /* crowns merge into one soft canopy */
     vec2 dv=(xz-cp)/R;float r=length(dv)*(1.+.42*(vn(dv*2.2+hs*40.)-.5)+.18*(vn(dv*5.5+hs*17.)-.5));if(r>=1.)continue;   /* an irregular crown outline */
-    float h;if(ever>.5){h=Ht*1.15*(1.-pow(r,2.2))+1.;}else{float Rv=R*.42;h=Ht-Rv+Rv*pow(1.-r*r,.6);}
+    float h;if(ever>.5){h=Ht*.95*(1.-pow(r,2.4))+1.;}else{float Rv=R*.42;h=Ht-Rv+Rv*pow(1.-r*r,.6);}
     if(h>best){best=h;info=vec4(hsh(c+2.2),sp,r,ever);}}
   return best;}
 float H(vec2 xz,int oct,out vec4 info,out float g){g=terr(xz,oct);float c=canopy(xz,g,info);float lf=0.;
@@ -89,12 +89,12 @@ vec3 atmo(vec3 c,vec3 ro,vec3 rd,float t,out float mist){float sd=max(dot(rd,L),
   vec3 mc=mix(vec3(.72,.77,.90),vec3(1.6,1.08,.70),pow(sd,8.)*.9);
   return mix(c,mc,mist*.85);}
 vec3 leafCol(vec4 info,vec2 xz){float k=info.x;
-  vec3 crim=vec3(.30,.016,.018),scar=vec3(.46,.035,.014),burnt=vec3(.50,.12,.012),amber=vec3(.54,.25,.02),gold=vec3(.52,.34,.045),ever=vec3(.028,.07,.038);
+  vec3 crim=vec3(.30,.016,.018),scar=vec3(.46,.035,.014),burnt=vec3(.50,.12,.012),amber=vec3(.54,.25,.02),gold=vec3(.50,.30,.05),ever=vec3(.035,.075,.04);
   if(info.w>.5)return ever*(.85+.3*k);
   float pt=vn(xz/95.+3.)*.6+vn(xz/32.+8.)*.4;                               /* colour comes in soft masses, as stands of the same trees */
   float s=smoothstep(.22,.78,mix(pt,k,.3));vec3 c;
   if(s<.25)c=mix(crim,scar,s/.25);else if(s<.5)c=mix(scar,burnt,(s-.25)/.25);else if(s<.78)c=mix(burnt,amber,(s-.5)/.28);else c=mix(amber,gold,(s-.78)/.22);
-  c*=.88+.24*vn(xz*.3+k*20.);                                              /* gentle tone variation, no speckle */
+  c*=(.88+.24*vn(xz*.3+k*20.))*(.95+.1*vn(xz*1.3));                                              /* gentle tone variation, no speckle */
   return c;}
 vec3 shadeLand(vec3 p,vec3 rd,float t,out float shim){shim=0.;vec4 info;float g;int oc=t<2500.?8:6;
   float h=H(p.xz,oc,info,g);float e=max(.04,t*.0009);
@@ -110,7 +110,7 @@ vec3 shadeLand(vec3 p,vec3 rd,float t,out float shim){shim=0.;vec4 info;float g;
     float wrap=clamp((dot(n,L)+.55)/1.55,0.,1.);
     float bk=pow(clamp(dot(rd,L),0.,1.),3.)*(1.-info.w*.7);                 /* light glowing through backlit leaves */
     float rim=0.;
-    c=alb*sunCol()*(wrap*mix(.22,1.,sh)*.85)+(alb*vec3(.28,.38,.66)+alb*alb*.9)*(.6+.4*n.y)*mix(.7,1.,ao)*1.05+alb*vec3(1.,.48,.14)*sunCol()*.14*wrap*sh+alb*vec3(1.,.55,.25)*sunCol()*.35*(bk+rim*.4)*sh;
+    c=alb*sunCol()*(wrap*mix(.22,1.,sh)*.85)+(alb*vec3(.28,.38,.66)+alb*alb*.5)*(.6+.4*n.y)*mix(.7,1.,ao)*1.05+alb*vec3(1.,.48,.14)*sunCol()*.07*wrap*sh+alb*vec3(1.,.55,.25)*sunCol()*.35*(bk+rim*.4)*sh;
     c*=mix(.86,1.,ao);
     c*=mix(1.,.55,wall);                 /* the hidden lower crown and trunks: deep shade under the canopy */
     
@@ -150,7 +150,7 @@ vec4 render(vec2 uv){
   vec3 col=aces(c);
   col=pow(col,vec3(1./2.2));
   col=mix(col,col*vec3(1.04,.99,.92),.5);                                   /* warm grade */
-  float lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,.97);col=col*.96+.02;          /* gentle contrast, lifted blacks, film-like */
+  float lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,.93);col=col*.96+.02;          /* gentle contrast, lifted blacks, film-like */
   col*=1.-.22*pow(length((uv-vec2(.5,.45))*vec2(1.,.8))*1.3,2.5);          /* lens fall-off */
   return vec4(col,1.);}
 void main(){vec4 acc=vec4(0.);int n=int(SS);for(int j=0;j<3;j++)for(int i=0;i<3;i++){if(i>=n||j>=n)continue;vec2 o=(vec2(float(i),float(j))+.5)/SS;vec2 fc=gl_FragCoord.xy-.5+o;

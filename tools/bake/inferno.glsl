@@ -77,8 +77,8 @@ float lavaHeat(vec2 p,float h){vec2 d=p-CV;float r=length(d);float k=0.;
   float rv=max(max(c1,c2*.85),max(max(b*.8,b2*.7),max(b3*.65,b4*.7)));
   if(rv>0.){vec2 cq=vec2(r*2.4,l1*3.2)+vec2(n2(p*1.3),n2(p*1.3+4.))*.9;vec3 cv=vor(cq);float cracks=smoothstep(.13,.0,cv.y)*(.6+.4*cv.z);   // black crust split by glowing cracks
     float plate=smoothstep(.45,.72,n2(vec2(r*1.5,l1*4.)+3.)*.6+n2(p*6.)*.4);                                   // crust plates rafting on the open flow
-    float core=smoothstep(.5,1.,rv)*(1.-.8*plate);float hot=.72+.28*smoothstep(15.,3.,r);
-    k=max(k,max(core*hot*(.9+.1*n2(p*4.)),cracks*smoothstep(.04,.45,rv)*.58));}
+    float core=pow(rv,1.6)*(1.-.75*plate);float hot=.8+.2*smoothstep(15.,3.,r);           // yellow-white in the middle of the flow, red at its edges
+    k=max(k,max(core*hot*(.92+.08*n2(p*4.)),cracks*smoothstep(.02,.4,rv)*smoothstep(1.,.5,rv)*.55));}
   float rimR=1.75;float crat=smoothstep(rimR*.85,rimR*.35,r);k=max(k,crat*(.82+.18*n2(p*4.)));
   k=max(k,smoothstep(.72,.9,n2(p*2.6+4.))*smoothstep(4.8,2.,r)*.8);                     // incandescent spots on the upper cone
   float f=field(p);if(f>0.){vec2 wq=p+vec2(n2(p*.8),n2(p*.8+5.))*1.4;vec3 v=vor(wq*1.5);float cracks=smoothstep(.10,.0,v.y)*smoothstep(.25,.75,n2(wq*1.1+v.z*3.))*(.4+.6*v.z);vec3 v2=vor(wq*4.3+3.);cracks=max(cracks,smoothstep(.06,0.,v2.y)*.45*smoothstep(.4,.8,n2(wq*2.3)));
@@ -190,14 +190,14 @@ vec4 volume(vec3 ro,vec3 rd,float tmax,int steps,bool full,out float aCol,out fl
 float segD(vec3 ro,vec3 rd,vec3 a,vec3 b,out float tr,out float sp){vec3 ba=b-a,w=ro-a;float B=dot(rd,ba),C=dot(ba,ba),D=dot(rd,w),E=dot(ba,w);
   float den=max(C-B*B,1e-6);float s=clamp((E-B*D)/den,0.,1.);tr=B*s-D;sp=s;return length(ro+rd*max(tr,0.)-a-ba*s);}
 vec3 ejecta(vec3 ro,vec3 rd,float tmax,out float em){vec3 c=vec3(0.);em=0.;
-  for(int i=0;i<16;i++){float fi=float(i);float az=h2(vec2(fi,1.7))*6.283,el=1.0+.35*h2(vec2(fi,3.1)),v=3.4+2.4*h2(vec2(fi,5.9));
+  for(int i=0;i<16;i++){float fi=float(i);float az=h2(vec2(fi,1.7))*6.283,el=1.05+.38*h2(vec2(fi,3.1)),v=6.+4.*h2(vec2(fi,5.9));
     vec3 dir=vec3(cos(az)*cos(el),sin(el),sin(az)*cos(el));vec3 p0=vec3(PB.x,PB.y-.5,PB.z);vec3 prev=p0;float ttot=2.*dir.y*v/9.8*1.15;
     for(int k=1;k<=7;k++){float tt=ttot*float(k)/7.;vec3 pk=p0+dir*v*tt-vec3(0.,.5*9.8*tt*tt,0.)*1.;
       float tr,sp;float d=segD(ro,rd,prev,pk,tr,sp);if(tr>0.&&tr<tmax){float wdt=.022+tr*.0006;float age=(float(k-1)+sp)/7.;
         float g=exp(-d*d/(wdt*wdt))*(1.-age*.75);c+=lavaCol(.92-.55*age)*g*.55;em+=g*.6;}
       prev=pk;}}
   return c;}
-vec3 lightning(vec3 ro,vec3 rd,float tmax){vec3 c=vec3(0.);vec3 a=vec3(8.5,28.5,35.);float glow=0.,core=0.;
+vec3 lightning(vec3 ro,vec3 rd,float tmax){vec3 c=vec3(0.);vec3 a=vec3(5.5,28.,35.);float glow=0.,core=0.;
   for(int k=0;k<7;k++){float fk=float(k);vec3 b=a+vec3((h2(vec2(fk,8.1))-.6)*1.6,-1.1-.5*h2(vec2(fk,2.2)),(h2(vec2(fk,4.4))-.5)*.6);
     float tr,sp;float d=segD(ro,rd,a,b,tr,sp);if(tr>0.&&tr<tmax){core+=exp(-d*d/.0016);glow+=exp(-d/1.8);}a=b;}
   return vec3(.75,.80,1.)*(core*.45+glow*.03);}   // faint volcanic lightning deep in the ash
