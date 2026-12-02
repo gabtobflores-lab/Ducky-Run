@@ -33,8 +33,8 @@ void isl(int i,out vec3 c,out vec4 m,out vec4 k){k=vec4(0.,1.,0.,.25);
   else if(i==9){c=vec3(300.,38.,760.);m=vec4(36.,50.,14.7,.3);k=vec4(2.,2.,-.6,.4);}      // mid right, high: a ridge
   else if(i==10){c=vec3(-240.,28.,820.);m=vec4(62.,72.,16.3,1.);k=vec4(1.,1.,0.,.3);}     // mid left: the citadel
   else if(i==11){c=vec3(-470.,10.,2150.);m=vec4(70.,110.,17.9,0.);k=vec4(3.,1.,0.,.3);}   // far left: tall spires
-  else if(i==12){c=vec3(-1150.,250.,3900.);m=vec4(430.,520.,19.3,.3);k=vec4(1.,1.3,.4,.3);} // colossal, far left: scale
-  else {c=vec3(1250.,120.,4700.);m=vec4(520.,600.,21.7,0.);k=vec4(0.,1.,0.,.35);}         // colossal, far right, behind the clouds
+  else if(i==12){c=vec3(-1150.,760.,3900.);m=vec4(430.,620.,19.3,.2);k=vec4(0.,1.,0.,.45);} // colossal, far left: scale
+  else {c=vec3(1500.,1150.,5200.);m=vec4(560.,700.,21.7,0.);k=vec4(0.,1.,0.,.35);}         // colossal, far right, behind the clouds
 }
 int OCT=4;                    // detail of the rock, lowered with distance
 float gMat=0.;                // material of the last hit: 0 rock 1 grass 2 tree 3 wall 4 roof 5 dome 6 spire 7 terrace riser
@@ -47,7 +47,7 @@ float topH(vec2 q,float R,float sd){float r=length(q)/R;float h=4.*(fbm2(q*.03+s
   return h;}
 float islandD(vec3 p,vec3 c,vec4 m,vec4 k,out float mat){
   vec3 q=p-c;float R=m.x,D=m.y,sd=m.z;mat=0.;float E=k.y;
-  float bb=length(q*vec3(1.,1.15,1.)+vec3(0.,D*.42,0.))-max(R*1.25*E,D*.62)-(k.x>2.5?40.:8.);if(bb>6.)return bb;
+  float bb=length(q*vec3(1.,1.15,1.)+vec3(0.,D*.42,0.))-max(R*1.75*E,D*.75)-(k.x>2.5?40.:8.);if(bb>6.)return bb;
   gTer=sd<1.5?1.:0.;
   vec2 qr=vec2(cos(k.z)*q.x+sin(k.z)*q.z,-sin(k.z)*q.x+cos(k.z)*q.z);              // ridge frame
   vec2 qe=vec2(qr.x/E,qr.y);
@@ -181,13 +181,13 @@ float cloudD(vec3 p,int o){float d=0.;
     if(h>-40.){float e=(fbm3(p*vec3(.026,.032,.026),o>3?3:2)-.5)*42.+(o>4?(n3(p*.11)-.5)*12.:0.);    // cauliflower erosion of the surface
       d=clamp((h+e)/7.,0.,1.)*smoothstep(CB,CB+45.,p.y);}}
   // towering cumulus on the horizon
-  d=max(d,towerD(p,vec3(-520.,0.,1900.),260.,330.));
-  d=max(d,towerD(p,vec3(470.,0.,1650.),190.,230.));
+  d=max(d,towerD(p,vec3(-760.,0.,1750.),240.,300.));
+  d=max(d,towerD(p,vec3(720.,0.,1550.),180.,220.));
   d=max(d,towerD(p,vec3(1100.,0.,3200.),380.,420.));
   d=max(d,towerD(p,vec3(-260.,0.,3600.),420.,250.));
   return d;}
 
-vec3 fogCol(vec3 rd){vec3 c=skyC(vec3(rd.x,max(rd.y,0.)*.35,rd.z));return mix(c,mix(vec3(.72,.82,.94),vec3(1.,.88,.72),.55*pow(max(dot(rd,L),0.),2.)),.3);}
+vec3 fogCol(vec3 rd){vec3 c=skyC(vec3(rd.x,max(rd.y,0.)*.7,rd.z));return mix(c,mix(vec3(.72,.82,.94),vec3(1.,.88,.72),.55*pow(max(dot(rd,L),0.),2.)),.3);}
 float fogA(float t){return 1.-exp(-t*.00031);}
 
 void main(){
@@ -201,7 +201,7 @@ void main(){
     vec3 ro=vec3(0.,0.,0.);
     // --- solid geometry ---
     float t=2.,tHit=-1.,mat=0.;
-    for(int k=0;k<320;k++){vec3 p=ro+rd*t;OCT=t<400.?5:t<1200.?4:3;float d=map(p);if(d<.0012*t+.01){tHit=t;mat=gMat;break;}t+=min(d*.7,max(gLim,.04));if(t>9000.)break;}
+    for(int k=0;k<420;k++){vec3 p=ro+rd*t;OCT=t<400.?5:t<1200.?4:t<2500.?3:2;float d=map(p);if(d<min(.0012*t+.01,2.5)){tHit=t;mat=gMat;break;}t+=min(d*.7,max(gLim,.04));if(t>9000.)break;}
     // --- waterfalls (analytic curtains facing the camera) ---
     float wA=0.;vec3 wC=vec3(0.);float mist=0.;float tW=1e9;
     for(int w=0;w<4;w++){vec3 W;float wid,len;
@@ -227,7 +227,7 @@ void main(){
       wC=mix(wC,col,a*(1.-wA));wA=wA+a*(1.-wA);mist=max(mist,spray);}
     // --- surface shading ---
     vec3 sc;float glint=0.;
-    if(tHit>0.){vec3 p=ro+rd*tHit;float e=max(.02,tHit*.0012);OCT=tHit<400.?5:tHit<1200.?4:3;vec3 nn=nrm(p,e);map(p);mat=gMat;
+    if(tHit>0.){vec3 p=ro+rd*tHit;float e=max(.02,tHit*.0012);OCT=tHit<400.?5:tHit<1200.?4:tHit<2500.?3:2;vec3 nn=nrm(p,e);map(p);mat=gMat;
       float sh=softSh(p+nn*.08*max(1.,tHit*.01),10.)*islShadow(p+L*30.);
       float oc=ao(p,nn);
       vec3 alb;float spec=0.;
@@ -269,7 +269,7 @@ void main(){
     {float ta=1e9,tb=0.;
       if(rd.y<-1e-4){ta=(-18.-ro.y)/rd.y;tb=(CB-5.-ro.y)/rd.y;}                     // the sea slab
       for(int k=0;k<4;k++){vec3 tc;float tr;                                         // the towers' bounding cylinders
-        if(k==0){tc=vec3(-520.,0.,1900.);tr=260.;}else if(k==1){tc=vec3(470.,0.,1650.);tr=190.;}else if(k==2){tc=vec3(1100.,0.,3200.);tr=380.;}else{tc=vec3(-260.,0.,3600.);tr=420.;}
+        if(k==0){tc=vec3(-760.,0.,1750.);tr=240.;}else if(k==1){tc=vec3(720.,0.,1550.);tr=180.;}else if(k==2){tc=vec3(1100.,0.,3200.);tr=380.;}else{tc=vec3(-260.,0.,3600.);tr=420.;}
         vec2 oc=ro.xz-tc.xz,dd=rd.xz;float A=dot(dd,dd),B=dot(oc,dd),C=dot(oc,oc)-tr*tr*1.9;float D=B*B-A*C;
         if(D>0.){float sq=sqrt(D);ta=min(ta,max((-B-sq)/A,0.));tb=max(tb,(-B+sq)/A);}}
       tb=min(tb,min(tEnd,9000.));
