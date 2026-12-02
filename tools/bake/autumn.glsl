@@ -57,7 +57,7 @@ vec3 skyBase(vec3 rd){float y=rd.y;float sd=max(dot(rd,L),0.);
   float az=dot(normalize(rd.xz),normalize(L.xz))*.5+.5;
   vec3 zen=vec3(.05,.15,.46),mid=vec3(.18,.38,.78),hor=mix(vec3(.62,.66,.74),vec3(1.30,.82,.48),pow(az,4.));
   vec3 c=mix(hor,mid,smoothstep(0.,.12,y));c=mix(c,zen,smoothstep(.08,.5,y));
-  c+=vec3(1.,.52,.22)*pow(sd,22.)*.6*(1.-smoothstep(0.,.4,y)*.5)+vec3(1.,.68,.38)*pow(sd,120.)*1.6+vec3(1.,.85,.6)*pow(sd,900.)*6.;
+  c+=vec3(1.,.52,.22)*pow(sd,22.)*.35*(1.-smoothstep(0.,.4,y)*.5)+vec3(1.,.68,.38)*pow(sd,320.)*1.2+vec3(1.,.85,.6)*pow(sd,900.)*6.;
   c+=vec3(.9,.45,.2)*.22*pow(az,6.)*exp(-y*9.);                       /* the warm band low along the horizon toward the sun */
   return c;}
 vec4 clouds(vec3 ro,vec3 rd,out float cm){cm=0.;if(rd.y<.005)return vec4(0.);
