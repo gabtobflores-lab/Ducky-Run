@@ -75,7 +75,7 @@ vec4 clouds(vec3 ro,vec3 rd,out float cm){cm=0.;if(rd.y<.005)return vec4(0.);
   float fade=smoothstep(.005,.10,rd.y);dd*=fade;cm=dd;
   return vec4(col,dd*.95);}
 vec3 sky(vec3 ro,vec3 rd,out float cm){vec3 c=skyBase(vec3(rd.x,max(rd.y,0.),rd.z));vec4 cl=clouds(ro,rd,cm);c=mix(c,cl.rgb,cl.a);
-  float sd=dot(rd,L);c+=(vec3(40.,30.,19.)*smoothstep(.99992,.99997,sd)+vec3(1.,.75,.45)*pow(max(sd,0.),3000.)*5.)*(1.-cl.a*.85);  /* the sun's disc */
+  float sd=dot(rd,L);c+=(vec3(26.,20.,13.)*smoothstep(.999955,.99998,sd)+vec3(1.,.75,.45)*pow(max(sd,0.),20000.)*2.5)*(1.-cl.a*.85);  /* the sun's disc */
   return c;}
 /* aerial perspective + valley mist (height fog integrated along the ray) */
 vec3 atmo(vec3 c,vec3 ro,vec3 rd,float t,out float mist){float sd=max(dot(rd,L),0.);
