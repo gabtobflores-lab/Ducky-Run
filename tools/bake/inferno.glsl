@@ -7,8 +7,8 @@ const float ASP=1800./2600.;
 const vec3 RO=vec3(0.,.8,0.);
 const vec2 CV=vec2(.6,34.);          // volcano centre (x,z)
 const float VH=12.5;                 // volcano height
-const vec2 FLD=vec2(5.,21.8);      // lava field at the right foot
-const vec3 STM=vec3(4.2,0.,18.6);   // where the lava meets the lake: steam
+const vec2 FLD=vec2(3.6,19.8);      // lava field at the right foot
+const vec3 STM=vec3(3.1,0.,17.3);   // where the lava meets the lake: steam
 const vec3 SUNC=vec3(5.4,2.5,1.05); // low sun, warm
 const mat2 M2=mat2(.8,-.6,.6,.8);
 vec3 L;                              // sun direction (set in main)
@@ -77,10 +77,10 @@ float lavaHeat(vec2 p,float h){vec2 d=p-CV;float r=length(d);float k=0.;
   float rv=max(max(c1,c2*.85),max(max(b*.8,b2*.7),max(b3*.65,b4*.7)));
   if(rv>0.){vec2 cq=vec2(r*2.4,l1*3.2)+vec2(n2(p*1.3),n2(p*1.3+4.))*.9;vec3 cv=vor(cq);float cracks=smoothstep(.13,.0,cv.y)*(.6+.4*cv.z);   // black crust split by glowing cracks
     float plate=smoothstep(.45,.72,n2(vec2(r*1.5,l1*4.)+3.)*.6+n2(p*6.)*.4);                                   // crust plates rafting on the open flow
-    float core=pow(rv,1.6)*(1.-.75*plate);float hot=.8+.2*smoothstep(15.,3.,r);           // yellow-white in the middle of the flow, red at its edges
+    float core=pow(rv,1.6)*(1.-.75*plate);float hot=.86+.14*smoothstep(15.,3.,r);           // yellow-white in the middle of the flow, red at its edges
     k=max(k,max(core*hot*(.92+.08*n2(p*4.)),cracks*smoothstep(.02,.4,rv)*smoothstep(1.,.5,rv)*.55));}
   float rimR=1.75;float crat=smoothstep(rimR*.85,rimR*.35,r);k=max(k,crat*(.82+.18*n2(p*4.)));
-  k=max(k,smoothstep(.72,.9,n2(p*2.6+4.))*smoothstep(4.8,2.,r)*.8);                     // incandescent spots on the upper cone
+  k=max(k,smoothstep(.8,.95,n2(p*6.5+4.))*smoothstep(.4,.7,n2(p*1.7))*smoothstep(4.8,2.,r)*.9);                     // incandescent spots on the upper cone
   float f=field(p);if(f>0.){vec2 wq=p+vec2(n2(p*.8),n2(p*.8+5.))*1.4;vec3 v=vor(wq*1.5);float cracks=smoothstep(.10,.0,v.y)*smoothstep(.25,.75,n2(wq*1.1+v.z*3.))*(.4+.6*v.z);vec3 v2=vor(wq*4.3+3.);cracks=max(cracks,smoothstep(.06,0.,v2.y)*.45*smoothstep(.4,.8,n2(wq*2.3)));
     float front=smoothstep(.0,.45,f);float brk=smoothstep(.70,.86,n2(p*2.3+1.))*smoothstep(.3,.7,n2(p*.6+8.))*.95;   // breakouts of fresh lava through the crust
     k=max(k,front*max(cracks*.7,brk*smoothstep(.2,.8,f)));}
