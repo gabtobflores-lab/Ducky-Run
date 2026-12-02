@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="f419860">
+<meta name="build" content="845c281">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3868,7 +3868,7 @@ function evMask(k) { const src = EVMASK[k] || (window.__evMask && window.__evMas
 // the painting itself, animated on the GPU: a mask marks water (R), smoke (G), sky clouds (B) and lava (A); each region moves in its own way,
 // with flow (two phases blended, so nothing stretches), ripples and glints on the water, a pulse in the lava and a fine moving grain
 const ARTP = { /* how each baked scene moves: [water start, water strength, glow mode, mist amount], [glint tint r,g,b, lens fall-off], [water mode, mist speed, cloud amount, cloud speed] */
-  inferno: [[.76, 1, 0, .035], [1, .75, .45, .25], [0, .045, .02, .02]],
+  inferno: [[.72, 1, 0, .035], [1, .75, .45, .25], [0, .045, .02, -.02]], /* ash blows to the right */
   autumn: [[.45, .5, 1, .015], [1, .95, .85, .15], [0, .02, .02, .02]],
   skybound: [[.76, 1, 2, .03], [1, .97, .9, .15], [1, .03, .02, .02]] };
 const ARTGL = (() => { let cvg = null, gl = null, pr = null, tex = {}, fail = false, U = {};
@@ -3881,7 +3881,7 @@ vec3 flow(vec2 uv,vec2 dir,float amt,float spd,float sc){ /* two phases offset b
   vec3 a=texture2D(img,uv-(dir+w*.6)*amt*p0).rgb,b=texture2D(img,uv-(dir+w*.6)*amt*p1).rgb;return mix(a,b,abs(p0*2.-1.));}
 void main(){vec2 sc=gl_FragCoord.xy/res;sc.y=1.-sc.y;vec2 uv=fit.xy+sc*fit.zw;vec4 m=texture2D(msk,uv);vec3 c=texture2D(img,uv).rgb;
   if(m.a>.01&&P0.z>.5&&P0.z<1.5)uv.x+=m.a*.0008*sin(t*1.3+uv.y*90.); /* leaves stirring in the breeze */
-  if(m.g>.01){vec3 s=flow(uv,vec2(-.18,1.),P0.w,P2.y,6.);c=mix(c,s,m.g);} /* smoke or mist rising, leaning with the wind */
+  if(m.g>.01){vec3 s=flow(uv,vec2(.22,-1.),P0.w,P2.y,6.);c=mix(c,s,m.g);} /* smoke or mist rising, leaning with the wind */
   if(m.b>.01){vec3 s=flow(uv,vec2(-1.,.05),P2.z,P2.w,3.);c=mix(c,s,m.b*.9);} /* clouds drifting */
   if(m.r>.01&&P2.x>.5){vec3 s=flow(uv,vec2(0.,-1.),.03,.35,9.);float sh=smoothstep(.6,.9,fbm(vec2(uv.x*90.,uv.y*14.-t*2.5)));c=mix(c,s+vec3(.06)*sh,m.r);} /* falling water streaming down, with bright streaks */
   else if(m.r>.01){float d=clamp((uv.y-P0.x)/max(.05,(1.-P0.x)*.6),0.,1.)*P0.y;vec2 o=vec2(.006*d*(fbm(vec2(uv.x*3.,uv.y*60.-t*.6))-.5)+.003*sin(uv.y*240.-t*1.4+fbm(uv*8.)*6.)*d,.0015*sin(uv.x*30.+t*.9)*d);
