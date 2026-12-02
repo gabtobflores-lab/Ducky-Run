@@ -1,0 +1,157 @@
+// Autumn, rendered for real: a valley at golden hour. A heightfield world (eroded hills, a lake, far ridges) carries a forest of
+// thousands of individual crowns (maples, oaks, birches, a few evergreens), each its own colour, lit by a low sun with soft
+// shadows, translucent backlit leaves, valley mist, aerial perspective, and a sky of golden-hour clouds. Baked offline (bake.js);
+// variant 0 = the picture, variant 1 = the animation mask (R water, G mist, B sky clouds, A sunlit leaf shimmer).
+const float ASP=1800./2600.;
+const float WL=0.;                                        /* lake level */
+const float CS=7.5;                                       /* forest cell size (m) */
+vec3 L;
+float hsh(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}
+vec3 noised(vec2 x){vec2 p=floor(x),f=fract(x);vec2 u=f*f*(3.-2.*f),du=6.*f*(1.-f);
+  float a=hsh(p),b=hsh(p+vec2(1,0)),c=hsh(p+vec2(0,1)),d=hsh(p+vec2(1,1));
+  return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y,du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx));}
+const mat2 M2=mat2(.8,-.6,.6,.8);
+float fbm(vec2 p){float v=0.,a=.5;for(int k=0;k<5;k++){v+=a*vn(p);p=M2*p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+float fbm3(vec2 p){float v=0.,a=.5;for(int k=0;k<3;k++){v+=a*vn(p);p=M2*p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+/* eroded terrain: derivative-damped fbm (ridges stay sharp, slopes smooth, like real weathered hills) */
+float efbm(vec2 p,int oct){float a=0.,b=1.;vec2 d=vec2(0.);for(int i=0;i<9;i++){if(i>=oct)break;vec3 n=noised(p);d+=n.yz;a+=b*n.x/(1.+dot(d,d));b*=.5;p=M2*p*2.;}return a;}
+float valleyX(float z){return 120.*sin(z/900.+1.)+60.*sin(z/370.);}
+float terr(vec2 xz,int oct){
+  float h=efbm(xz/1100.+vec2(3.7,1.2),oct)*330.;
+  float v=abs(xz.x-valleyX(xz.y));
+  float val=smoothstep(60.,900.,v);
+  h=h*mix(.10,1.,val)+mix(4.,150.,val)-30.+12.*vn(xz/90.);           /* a broad valley floor */
+  float rv=abs(xz.x-valleyX(xz.y)+40.*sin(xz.y/210.));h-=34.*smoothstep(70.,10.,rv)*smoothstep(-200.,300.,xz.y);  /* a winding river */
+  h-=30.*smoothstep(380.,120.,length((xz-vec2(valleyX(1700.),1700.))*vec2(1.,.45)));                              /* widening into a lake */
+  h+=smoothstep(2500.,9000.,xz.y)*(1.-smoothstep(9000.,16000.,xz.y)*.3)*1100.*efbm(xz/2600.+vec2(9.1,4.),oct>4?oct-2:2); /* far blue ranges */
+  return h;}
+/* forest: one crown per cell (most cells), shaped by species; returns crown height above ground, plus per-tree info */
+float forestDens(vec2 xz){return smoothstep(.32,.5,vn(xz/260.)+.25*vn(xz/60.));}
+float canopy(vec2 xz,float g,out vec4 info){
+  info=vec4(0.);if(g<WL+1.5)return 0.;
+  float best=0.;vec2 c0=floor(xz/CS);
+  float dn=forestDens(xz)*smoothstep(5.,14.,g-WL);           /* grassy banks along the water */
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(float(i),float(j));float hs=hsh(c);if(hs>.35+.64*dn)continue;
+    vec2 o=(vec2(hsh(c+3.1),hsh(c+7.7))-.5)*CS*.75;vec2 cp=(c+.5)*CS+o;
+    float sp=vn(cp/140.+5.)+.35*(hsh(c+9.)-.5);                         /* species patches */
+    float ever=step(.78,sp)*step(.5,hsh(c+4.4));
+    float R=CS*(.55+.5*hsh(c+1.3));float Ht=12.+12.*hsh(c+5.5);
+    vec2 dv=(xz-cp)/R;float r=length(dv)*(1.+.28*(vn(dv*2.2+hs*40.)-.5));if(r>=1.)continue;   /* an irregular crown outline */
+    float h;if(ever>.5){h=Ht*1.05*(1.-pow(r,1.5))+1.;}else{float Rv=R*.8;h=Ht-Rv+Rv*sqrt(1.-r*r);}
+    if(h>best){best=h;info=vec4(hsh(c+2.2),sp,r,ever);}}
+  return best;}
+float H(vec2 xz,int oct,out vec4 info,out float g){g=terr(xz,oct);float c=canopy(xz,g,info);float lf=0.;
+  if(c>0.){lf=((fbm3(xz*.5+info.x*9.)-.5)*2.8+(vn(xz*2.1)-.5)*.9)*(1.-info.w*.55);}           /* leaf clumps: the crown's surface breaks into clusters */
+  return max(g+c+lf*step(.01,c),WL);}
+float Hs(vec2 xz,int oct){vec4 i;float g;return H(xz,oct,i,g);}
+float Hc(vec2 xz){float g=terr(xz,5);vec4 i;return max(g+canopy(xz,g,i),WL);}  /* cheap: for shadows */
+float march(vec3 ro,vec3 rd,float tmax,out float tr){float t=1.;tr=0.;float lh=0.,ly=0.;
+  for(int i=0;i<520;i++){vec3 p=ro+rd*t;float oc=t<3000.?7.:5.;float h=Hs(p.xz,int(oc));float d=p.y-h;
+    if(d<.002*t){tr=t;break;}
+    t+=max(d*(t<1500.?.32:.45),.01+t*.0015);if(t>tmax)break;}
+  return t;}
+float shadow(vec3 p){float s=1.,t=.6;for(int i=0;i<56;i++){vec3 q=p+L*t;float h=Hc(q.xz);float d=q.y-h;s=min(s,7.*d/t);if(s<.01)break;t+=clamp(d*.6,.4,40.);if(t>2500.)break;}return clamp(s,0.,1.);}
+vec3 sunCol(){return vec3(1.,.62,.33)*5.2;}
+vec3 skyBase(vec3 rd){float y=rd.y;float sd=max(dot(rd,L),0.);
+  float az=dot(normalize(rd.xz),normalize(L.xz))*.5+.5;
+  vec3 zen=vec3(.05,.15,.46),mid=vec3(.18,.38,.78),hor=mix(vec3(.62,.66,.74),vec3(1.30,.82,.48),pow(az,4.));
+  vec3 c=mix(hor,mid,smoothstep(0.,.12,y));c=mix(c,zen,smoothstep(.08,.5,y));
+  c+=vec3(1.,.52,.22)*pow(sd,22.)*.6*(1.-smoothstep(0.,.4,y)*.5)+vec3(1.,.68,.38)*pow(sd,120.)*1.6+vec3(1.,.85,.6)*pow(sd,900.)*6.;
+  c+=vec3(.9,.45,.2)*.22*pow(az,6.)*exp(-y*9.);                       /* the warm band low along the horizon toward the sun */
+  return c;}
+vec4 clouds(vec3 ro,vec3 rd,out float cm){cm=0.;if(rd.y<.005)return vec4(0.);
+  float tc=(2600.-ro.y)/rd.y;vec2 uv=(ro+rd*tc).xz;
+  vec2 q=uv/5200.;q+=vec2(fbm3(q*1.7),fbm3(q*1.7+4.))*.5;
+  float cov=.64+.1*vn(uv/20000.);
+  float d=fbm(q*1.6+vec2(2.,7.))*.65+fbm(q*5.+vec2(5.,1.))*.35;float dd=smoothstep(cov-.06,cov+.16,d);
+  float ci=smoothstep(.62,.95,fbm(vec2(uv.x/9000.,uv.y/2500.)+vec2(9.,3.)))*.45;      /* thin streaks of cirrus higher up */
+  dd=max(dd,ci*(1.-dd));
+  vec2 sdir=normalize(L.xz);float dl=fbm((q+sdir*.04)*1.6+vec2(2.,7.))*.65+fbm((q+sdir*.04)*5.+vec2(5.,1.))*.35;float lit=clamp(.45+(d-dl)*9.,0.,1.); /* side toward the sun lit, far side in shade */
+  float sd=max(dot(rd,L),0.);
+  vec3 sh=vec3(.30,.33,.46),li=vec3(1.55,.90,.55)*1.15;
+  vec3 col=mix(sh,li,lit*.85+.15)*(1.+pow(sd,8.)*2.5*(1.-dd*.6));        /* silver lining near the sun */
+  col=mix(col,vec3(1.3,.85,.6)*1.2,(1.-dd)*.5*smoothstep(.3,1.,lit));
+  float fade=smoothstep(.005,.10,rd.y);dd*=fade;cm=dd;
+  return vec4(col,dd*.95);}
+vec3 sky(vec3 ro,vec3 rd,out float cm){vec3 c=skyBase(vec3(rd.x,max(rd.y,0.),rd.z));vec4 cl=clouds(ro,rd,cm);c=mix(c,cl.rgb,cl.a);
+  float sd=dot(rd,L);c+=vec3(30.,22.,14.)*smoothstep(.99965,.9999,sd)*(1.-cl.a*.85);  /* the sun's disc */
+  return c;}
+/* aerial perspective + valley mist (height fog integrated along the ray) */
+vec3 atmo(vec3 c,vec3 ro,vec3 rd,float t,out float mist){float sd=max(dot(rd,L),0.);
+  vec3 fc=mix(vec3(.40,.53,.80),vec3(1.30,.84,.55),pow(sd,10.)*.9);
+  float fa=1.-exp(-t*.00011);
+  float b=1./22.;float y0=ro.y-WL-2.;float ry=abs(rd.y)<1e-4?1e-4:rd.y;
+  float mi=.0006*exp(-y0*b)*(1.-exp(-t*ry*b))/(ry*b);                   /* exponential mist hugging the valley floor */
+  vec3 pm=ro+rd*min(t,3000.)*.6;mi*=smoothstep(.35,.75,fbm3(pm.xz/380.+vec2(3.,1.)))*2.;
+  mist=1.-exp(-mi);
+  c=mix(c,fc*1.05,fa);
+  vec3 mc=mix(vec3(.72,.77,.90),vec3(1.6,1.08,.70),pow(sd,8.)*.9);
+  return mix(c,mc,mist*.85);}
+vec3 leafCol(vec4 info,vec2 xz){float k=info.x,sp=info.y;
+  vec3 crim=vec3(.30,.025,.02),red=vec3(.48,.07,.02),org=vec3(.62,.20,.03),gold=vec3(.62,.38,.05),yel=vec3(.55,.48,.10),grn=vec3(.16,.22,.05),brn=vec3(.24,.11,.04),ever=vec3(.03,.07,.035);
+  if(info.w>.5)return ever*(.8+.4*k);
+  float s=fract(sp*2.3+k*.55);vec3 c;
+  if(s<.2)c=mix(crim,red,s/.2);else if(s<.45)c=mix(red,org,(s-.2)/.25);else if(s<.72)c=mix(org,gold,(s-.45)/.27);else if(s<.9)c=mix(gold,yel,(s-.72)/.18);else c=mix(yel,grn,(s-.9)/.1);
+  c=mix(c,brn,step(.93,fract(k*7.13))*.7);                                  /* the odd bare, brown tree */
+  float v=vn(xz*.7+k*30.);c*=.75+.5*v;                                       /* variation within each crown */
+  return c;}
+vec3 shadeLand(vec3 p,vec3 rd,float t,out float shim){shim=0.;vec4 info;float g;int oc=t<2500.?8:6;
+  float h=H(p.xz,oc,info,g);float e=max(.04,t*.0009);
+  vec3 n=normalize(vec3(Hs(p.xz-vec2(e,0.),oc)-Hs(p.xz+vec2(e,0.),oc),2.*e,Hs(p.xz-vec2(0.,e),oc)-Hs(p.xz+vec2(0.,e),oc)));
+  bool tree=h>g+.6&&h>WL+.01;float sh=shadow(p+vec3(0.,.4,0.));
+  float dif=clamp(dot(n,L),0.,1.);
+  /* occlusion: how far the surface sits below its neighbours (gaps between crowns fall into deep shade) */
+  float ao=0.;float r=2.2+t*.002;for(int k=0;k<6;k++){float a=float(k)*1.047;ao+=clamp((Hs(p.xz+vec2(cos(a),sin(a))*r,5)-h)/r,0.,1.5);}
+  ao=clamp(1.-ao/6.*.9,0.,1.);
+  vec3 alb,c;
+  if(tree){alb=leafCol(info,p.xz);
+    float wrap=clamp((dot(n,L)+.35)/1.35,0.,1.);
+    float bk=pow(clamp(dot(rd,L),0.,1.),3.)*(1.-info.w*.7);                 /* light glowing through backlit leaves */
+    float rim=pow(1.-clamp(dot(n,-rd),0.,1.),3.)*.6;
+    c=alb*sunCol()*(wrap*sh*.95)+alb*vec3(.30,.38,.55)*(.35+.65*n.y)*ao*.9+alb*vec3(1.,.55,.25)*sunCol()*.35*(bk+rim*.4)*sh;
+    c*=mix(.55,1.,ao);
+    float wall=smoothstep(.5,7.,h-p.y);c*=mix(1.,.16,wall);                 /* the hidden lower crown and trunks: deep shade under the canopy */
+    float spec=pow(clamp(dot(reflect(rd,n),L),0.,1.),24.)*.12*sh;c+=sunCol()*spec*alb*2.;
+    shim=clamp(dif*sh*ao*1.4,0.,1.)*(1.-info.w)*smoothstep(4000.,600.,t);
+  }else{float sl=1.-n.y;vec2 xz=p.xz;
+    vec3 grass=mix(vec3(.30,.20,.07),vec3(.45,.30,.10),vn(xz*.08));         /* dry golden grass and fallen leaves */
+    vec3 rock=mix(vec3(.18,.16,.15),vec3(.30,.27,.24),vn(xz*.3));
+    alb=mix(grass,rock,smoothstep(.25,.55,sl+.2*vn(xz*.05)));
+    alb=mix(alb,vec3(.42,.12,.03),smoothstep(.55,.8,vn(xz*.25))*.5*(1.-sl));
+    c=alb*sunCol()*dif*sh+alb*vec3(.30,.38,.55)*(.4+.6*n.y)*ao*.8;c*=mix(.4,1.,ao);}
+  return c;}
+vec3 water(vec3 p,vec3 rd,float t,out float wm){wm=1.;
+  vec2 q=p.xz;float e=.6;float w0=fbm3(q*vec2(.05,.12));
+  vec3 n=normalize(vec3((fbm3((q+vec2(e,0.))*vec2(.05,.12))-w0)*.35,1.,(fbm3((q+vec2(0.,e))*vec2(.05,.12))-w0)*.7));
+  n=normalize(mix(n,vec3(0.,1.,0.),smoothstep(300.,3500.,t)*.7));
+  vec3 rr=reflect(rd,n);rr.y=abs(rr.y);
+  float tr;float tt=march(p+vec3(0.,.5,0.),rr,9000.,tr);vec3 rc;float cm;
+  if(tr>0.){vec3 pp=p+rr*tt;float sm;rc=shadeLand(pp,rr,tt,sm);float mi;rc=atmo(rc,p,rr,tt,mi);}
+  else rc=sky(p,rr,cm);
+  float fr=.02+.98*pow(1.-clamp(dot(n,-rd),0.,1.),5.);
+  vec3 c=mix(vec3(.02,.03,.03),rc,clamp(fr*1.5+.25,0.,1.));
+  float gl=pow(clamp(dot(reflect(rd,n),L),0.,1.),900.)*60.+pow(clamp(dot(reflect(rd,n),L),0.,1.),60.)*1.2;  /* the sun's glitter path */
+  c+=sunCol()*gl*shadow(p+vec3(0.,.5,0.));
+  return c;}
+vec3 aces(vec3 x){x*=.62;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+vec4 render(vec2 uv){
+  L=normalize(vec3(.25,.11,1.));                                           /* a low golden sun, ahead and to the right */
+  vec3 ro=vec3(-60.,0.,-400.);ro.y=max(terr(ro.xz,8)+45.,240.);
+  vec3 ta=vec3(valleyX(3000.)+80.,ro.y-260.,3000.);vec3 ww=normalize(ta-ro),uu=normalize(cross(ww,vec3(0.,1.,0.))),vv=cross(uu,ww);
+  vec2 s=vec2((uv.x-.5)*ASP,(.5-uv.y));vec3 rd=normalize(s.x*uu+s.y*vv+1.05*ww);
+  float tr;float t=march(ro,rd,24000.,tr);vec3 c;float cm=0.,mist=0.,wm=0.,shim=0.;
+  if(tr>0.){vec3 p=ro+rd*t;if(terr(p.xz,6)<WL+.4){p.y=WL;c=water(p,rd,t,wm);}else c=shadeLand(p,rd,t,shim);c=atmo(c,ro,rd,t,mist);}
+  else{c=sky(ro,rd,cm);float m2;vec3 ch=atmo(c,ro,rd,24000.,m2);c=mix(c,ch,.5*exp(-max(rd.y,0.)*28.));}  /* haze only low on the horizon */
+  if(variant>1.5)return vec4(vec3(shim),1.);if(variant>.5)return vec4(wm,mist,cm,1.);
+  vec3 col=aces(c);
+  col=pow(col,vec3(1./2.2));
+  col=mix(col,col*vec3(1.04,.99,.92),.5);                                   /* warm grade */
+  float lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,1.08);
+  col*=1.-.22*pow(length((uv-vec2(.5,.45))*vec2(1.,.8))*1.3,2.5);          /* lens fall-off */
+  return vec4(col,1.);}
+void main(){vec4 acc=vec4(0.);int n=int(SS);for(int j=0;j<3;j++)for(int i=0;i<3;i++){if(i>=n||j>=n)continue;vec2 o=(vec2(float(i),float(j))+.5)/SS;vec2 fc=gl_FragCoord.xy-.5+o;
+  vec2 uv=vec2(fc.x/res.x,1.-fc.y/res.y);acc+=render(uv);}
+  acc/=SS*SS;
+  if(variant<.5)acc.rgb+=(hsh(gl_FragCoord.xy*1.3)-.5)*.018;                 /* fine film grain */
+  gl_FragColor=acc;}
