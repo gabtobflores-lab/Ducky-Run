@@ -156,7 +156,7 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,int q,bool sh,out float heat){
   float f=field(p.xz);alb=mix(alb,vec3(.03,.026,.025),f);
   float dif=clamp((dot(n,L)+.06)/1.06,0.,1.)*.85;float s=sh?sshadow(p+n*.02):.6;
   vec3 c=alb*SUNC*dif*s;
-  vec3 amb=mix(vec3(.085,.08,.13),vec3(.21,.20,.30),pow(n.y*.5+.5,2.));float ao=clamp(.45+.55*n.y,0.,1.);
+  vec3 amb=mix(vec3(.09,.085,.14),vec3(.30,.28,.42),pow(n.y*.5+.5,2.));float ao=clamp(.45+.55*n.y,0.,1.);
   if(q>1){float h0=terrain(p.xz,0);float occ=0.;for(int k=0;k<4;k++){float a=float(k)*1.5708+.4;vec2 o=vec2(cos(a),sin(a))*(.8+t*.01);occ+=max(terrain(p.xz+o,0)-h0,0.);}ao*=clamp(1.-occ*.35,.25,1.);}
   c+=alb*amb*ao*1.4;
   vec3 gl=lavaGlow(p);c+=alb*gl*(.55+.45*clamp(dot(n,vec3(0.,1.,0.)),0.,1.))*ao;
