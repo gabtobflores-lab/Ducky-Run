@@ -36,37 +36,38 @@ void isl(int i,out vec3 c,out vec4 m){
 int OCT=4;                    // detail of the rock, lowered with distance
 float gMat=0.;                // material of the last hit: 0 rock 1 grass 2 tree 3 wall 4 roof 5 dome 6 gold
 float gId=0.;
+float gLim=1e9;              // a step limit for grid cells (kept apart from the distance, so it can never fake a hit)
 // the top surface of an island (local coords): gentle hills, sloping down at the rim
 float topH(vec2 q,float R,float sd){float r=length(q)/R;return 4.*(fbm2(q*.03+sd,4)-.5)-3.5*r*r*r*r+1.;}
 float islandD(vec3 p,vec3 c,vec4 m,out float mat){
   vec3 q=p-c;float R=m.x,D=m.y,sd=m.z;mat=0.;
   float bb=length(q*vec3(1.,1.15,1.)+vec3(0.,D*.42,0.))-max(R*1.25,D*.62)-8.;if(bb>6.)return bb;
   float r=length(q.xz),an=atan(q.z,q.x);
-  float lob=n2(vec2(an*2.2+sd,sd))-.5;                                            // a few big lobes round the rim
+  float lob=n2(vec2(an*2.2+sd,sd))-.5+.35*(n2(vec2(an*7.+sd*2.,sd))-.5);                                            // a few big lobes round the rim
   float Dl=D*(.6+.6*n2(vec2(an*1.9+sd*3.,1.7))+.25*(n2(vec2(an*5.+sd,4.))-.5));                                 // an uneven bottom: hanging spurs
   float s=clamp(-q.y/Dl,0.,1.);
-  float ex=.68+.32*fract(sd*.37);float tier=.06*smoothstep(.3,.33,fract(s*2.+sd))*step(.5,fract(sd*.71));
+  float ex=.68+.32*fract(sd*.37);float tier=0.;
   float prof=R*(1.+.35*lob)*pow(1.-s,ex)*(1.+.14*(1.-s)*(1.-s))*(1.+.07*sin(s*6.+sd))*(1.-tier);
   float fl=fbm3(vec3(q.x*.05,q.y*.012,q.z*.05)+sd,OCT);                            // vertical fluting: rain-carved columns
   float ch=fbm3(q*.11+sd*1.7,OCT>2?2:1);                                           // chunky blocks
   float strata=smoothstep(.35,.6,fract((q.y+.18*q.x-.1*q.z)*.075+fl*.9));                           // hard bands step the wall in and out
   float big=n3(q*.022+sd*2.3);prof*=(.72+.56*big*mix(.4,1.,s));
   prof*=.78+.42*fl+.1*ch-.035*strata*(1.-s);
-  float dSide=(r-prof)*.55;
+  float dSide=(r-prof)*.45;
   float ht=topH(q.xz,R,sd);
   float dTop=q.y-ht;
   float d=smax(dSide,dTop,1.4);
   d=max(d,-(q.y+Dl+2.));
   if(dTop>-1.6&&r<prof-1.)mat=1.;                                                  // grass on top
   // trees: forest patches and scattered single trees on the grass (5-10 m crowns), none in the streets
-  if(q.y>ht-2.&&q.y<ht+4.){float ts=2.2;vec2 cell=floor(q.xz/ts);vec2 o=vec2(h2(cell+sd),h2(cell+sd+3.1));vec2 ctr=(cell+.3+.4*o)*ts;
+  if(q.y>ht-2.&&q.y<ht+4.){float ts=2.2;vec2 cell=floor(q.xz/ts);vec2 o=vec2(h2(cell+sd),h2(cell+sd+3.1));vec2 ctr=(cell+.15+.7*o)*ts;
     float rr=length(ctr)/R,city=m.w>.05?1.-smoothstep(.5*m.w,.6*m.w+.04,rr):0.;
     float fo=n2(ctr*.045+sd*2.)+.25*n2(ctr*.2+sd);
-    float keep=(fo>.55-.08*(1.-city)?1.:0.)+(h2(cell+sd+9.)>.9?1.:0.);keep*=step(rr,.93)*(1.-city*.9);
-    if(keep>.5){float tr=.55+.45*h2(cell+sd+7.);float th=topH(ctr,R,sd);
-      vec3 tq=vec3(q.x-ctr.x,q.y-th-tr*1.05,q.z-ctr.y);float dt=length(tq/vec3(1.,1.3,1.))*.85-tr;
+    float keep=(fo>.55-.08*(1.-city)?1.:0.)+(h2(cell+sd+9.)>.9?1.:0.);keep*=step(length(ctr),prof-2.5)*(1.-city*.9)*step(.12,h2(cell+sd+5.5));
+    if(keep>.5){float tr=.4+.65*h2(cell+sd+7.)*h2(cell+sd+8.3)+.2*fo;float th=topH(ctr,R,sd);
+      vec3 tq=vec3(q.x-ctr.x,q.y-th-tr*1.05,q.z-ctr.y);float dt=length(tq/vec3(1.,1.15+.4*h2(cell+sd+2.2),1.))*.8-tr+(n3(q*1.7+sd)-.5)*.45*tr;
       if(dt<d){d=dt;mat=2.;}}
-    d=min(d,ts*.5-max(abs(q.x-(cell.x+.5)*ts),abs(q.z-(cell.y+.5)*ts))+1.1);}
+    gLim=min(gLim,ts*.5-max(abs(q.x-(cell.x+.5)*ts),abs(q.z-(cell.y+.5)*ts))+.5);}
   // the city: houses in blocks, round towers, domed halls, a ring wall, a great keep with a spire
   if(m.w>.05&&r<R*.7&&q.y<ht+20.&&q.y>ht-2.){
     float cs=2.8;vec2 cell=floor(q.xz/cs);vec2 lc=q.xz-(cell+.5)*cs;vec2 cc=(cell+.5)*cs;float rr=length(cc)/R;
@@ -101,7 +102,7 @@ float islandD(vec3 p,vec3 c,vec4 m,out float mat){
     if(m.w>.95){float wr=R*.58*m.w+2.;float wb=topH(normalize(q.xz+1e-4)*wr,R,sd);float dw=max(abs(r-wr)-.25,abs(q.y-wb-.6)-1.3);
       float ta=6.28318/28.;float a2=mod(an+ta*.5,ta)-ta*.5;vec2 tp=vec2(cos(a2),sin(a2))*r-vec2(wr,0.);float dt=max(length(tp)-.7,abs(q.y-wb-1.)-2.);
       if(dw<d){d=dw;mat=3.;}if(dt<d){d=dt;mat=3.;}}
-    float bnd=cs*.5-max(abs(lc.x),abs(lc.y));d=min(d,bnd+.3);                       // never step past a cell wall
+    float bnd=cs*.5-max(abs(lc.x),abs(lc.y));gLim=min(gLim,bnd+.3);                       // never step past a cell wall
   }
   return d;
 }
@@ -116,7 +117,7 @@ float bridgeD(vec3 p){vec3 ab=BR1-BR0;float l=length(ab.xz);vec2 dir=ab.xz/l;vec
   float span=l/5.;float uu=mod(u,span)-span*.5;                                    // little arches under the deck
   float wall=max(max(abs(v)-.6,y+.2),max(-u,u-l));wall=max(wall,-(length(vec2(uu,y+2.4))-span*.42));wall=max(wall,-y-3.4);
   return min(min(deck,rail),wall);}
-float map(vec3 p){float d=1e9,best=0.;gMat=0.;
+float map(vec3 p){float d=1e9,best=0.;gMat=0.;gLim=1e9;
   for(int i=0;i<NI;i++){vec3 c;vec4 m;isl(i,c,m);float mt;float di=islandD(p,c,m,mt);if(di<d){d=di;best=mt;}}
   gMat=best;return d;}
 vec3 nrm(vec3 p,float e){vec2 k=vec2(1.,-1.);return normalize(k.xyy*map(p+k.xyy*e)+k.yyx*map(p+k.yyx*e)+k.yxy*map(p+k.yxy*e)+k.xxx*map(p+k.xxx*e));}
@@ -159,7 +160,7 @@ float cloudD(vec3 p,int o){float d=0.;
   return d;}
 
 vec3 fogCol(vec3 rd){vec3 c=skyC(rd);return mix(c,mix(vec3(.70,.78,.88),vec3(.95,.86,.72),.5*pow(max(dot(rd,L),0.),2.)),.35);}
-float fogA(float t){return 1.-exp(-t*.00034);}
+float fogA(float t){return 1.-exp(-t*.00044);}
 
 void main(){
   vec3 accC=vec3(0.),accM=vec3(0.);int n=int(SS);
@@ -172,7 +173,7 @@ void main(){
     vec3 ro=vec3(0.,0.,0.);
     // --- solid geometry ---
     float t=2.,tHit=-1.,mat=0.;
-    for(int k=0;k<320;k++){vec3 p=ro+rd*t;OCT=t<400.?5:t<1200.?4:3;float d=map(p);if(d<.0012*t+.01){tHit=t;mat=gMat;break;}t+=d*.75;if(t>9000.)break;}
+    for(int k=0;k<320;k++){vec3 p=ro+rd*t;OCT=t<400.?5:t<1200.?4:3;float d=map(p);if(d<.0012*t+.01){tHit=t;mat=gMat;break;}t+=min(d*.7,max(gLim,.04));if(t>9000.)break;}
     // --- waterfalls (analytic curtains facing the camera) ---
     float wA=0.;vec3 wC=vec3(0.);float mist=0.;float tW=1e9;
     for(int w=0;w<3;w++){vec3 W;float wid,len;
@@ -184,12 +185,12 @@ void main(){
       vec3 H=rd*tw;vec3 tg=normalize(vec3(-nw.z,0.,nw.x));float u=dot(H-W,tg),v=W.y-H.y;
       if(v<-.5||v>len)continue;float sp=v/len;
       float hw=wid*(1.+1.8*sp)+.4*sin(v*.08+float(w));
-      float edge=smoothstep(hw,hw*.55,abs(u+.8*sin(v*.03+float(w)*2.)*sp));
+      float ue=u+.8*sin(v*.03+float(w)*2.)*sp+(fbm2(vec2(v*.08,float(w)*3.),3)-.5)*hw*.6;float edge=smoothstep(hw,hw*.35,abs(ue));
       float streak=fbm2(vec2(u*1.6,v*.06-u*.1)+float(w)*9.,4);
-      float a=edge*smoothstep(-.5,.6,v)*(1.-smoothstep(.55,1.,sp))*(.55+.6*streak);
+      float a=edge*smoothstep(-.5,.6,v)*(1.-smoothstep(.4,1.,sp))*clamp(.25+1.1*streak*streak,0.,1.)*.9;
       float spray=smoothstep(.35,1.,sp)*smoothstep(hw*2.2,0.,abs(u))*(.5+.5*fbm2(vec2(u*.4,v*.05)+3.,3));
       a=clamp(a,0.,1.);
-      vec3 lit=vec3(1.,.95,.86)*2.1*(.6+.4*streak),shd=vec3(.55,.66,.80)*1.1;
+      vec3 lit=vec3(1.,.95,.86)*1.6*(.6+.4*streak),shd=vec3(.55,.66,.80)*1.1;
       float side=clamp(dot(tg,L)*.5+.6,0.,1.);
       vec3 col=mix(shd,lit,side*(1.-.5*sp))*(1.-.3*sp);
       float fa=fogA(tw);col=mix(col,fogCol(rd),fa);
@@ -216,10 +217,10 @@ void main(){
       }else if(mat<1.5){alb=mix(vec3(.07,.09,.04),vec3(.15,.17,.08),fbm2(p.xz*.12,4));alb*=.8+.4*n2(p.xz*.9);alb=mix(alb,vec3(.22,.25,.11),smoothstep(.55,.75,fbm2(p.xz*.03+2.,3))*.4);alb=mix(alb,vec3(.42,.38,.24),smoothstep(.65,.8,fbm2(p.xz*.05+4.,3))*.5);}
       else if(mat<2.5){float lf=fbm3(p*.9,3);alb=mix(vec3(.05,.10,.04),vec3(.16,.24,.08),lf);alb=mix(alb,vec3(.20,.20,.07),smoothstep(.6,.8,fbm3(p*.12,2))*.4);nn=normalize(nn+(vec3(fbm3(p*1.3,2),fbm3(p*1.3+5.,2),fbm3(p*1.3+9.,2))-.5)*.9);}
       else if(mat<3.5){alb=vec3(.60,.56,.50)*(.85+.25*n2(p.xz*.5+p.y));
-        float win=step(.55,fract(p.y*.55))*step(.6,fract((p.x+p.z)*.45))*step(.3,abs(nn.y-0.)<.5?1.:0.);alb=mix(alb,vec3(.10,.09,.09),win*.85*(1.-step(.5,nn.y)));}
-      else if(mat<4.5){alb=gId<.55?vec3(.24,.29,.34):vec3(.52,.26,.17);alb*=.85+.25*step(.5,fract(p.y*3.));spec=.25;}
+        alb*=1.-.12*step(.6,fract(p.y*1.3))*(1.-step(.5,nn.y));}
+      else if(mat<4.5){alb=gId<.5?vec3(.21,.24,.28):mix(vec3(.50,.28,.19),vec3(.42,.31,.25),gId);alb*=.85+.25*step(.5,fract(p.y*3.));spec=.25;}
       else if(mat<5.5){alb=vec3(.30,.50,.46);spec=.5;}
-      else {alb=vec3(.85,.62,.28);spec=1.;}
+      else {alb=vec3(.40,.42,.44);spec=.3;}
       vec3 sunC=vec3(1.,.82,.60)*3.6;
       vec3 skyA=vec3(.38,.52,.80)*.8;
       vec3 bnc=vec3(.95,.92,.88)*.85;                                                // light thrown up by the cloud sea
@@ -240,8 +241,8 @@ void main(){
         vec2 oc=ro.xz-tc.xz,dd=rd.xz;float A=dot(dd,dd),B=dot(oc,dd),C=dot(oc,oc)-tr*tr*1.9;float D=B*B-A*C;
         if(D>0.){float sq=sqrt(D);ta=min(ta,max((-B-sq)/A,0.));tb=max(tb,(-B+sq)/A);}}
       tb=min(tb,min(tEnd,9000.));
-      float tt=ta;float mu=dot(rd,L);float hg1=(1.-.36)/pow(1.+.36-1.2*mu,1.5),hg2=(1.-.09)/pow(1.+.09+.6*mu,1.5);float ph=(.7*hg1+.3*hg2)*.25/3.14159*4.+.08;
-      for(int k=0;k<300;k++){if(tt>tb||T<.015||variant>8.5)break;float dt=max(1.6,tt*.006);vec3 p=ro+rd*(tt+dt*h2(gl_FragCoord.xy+float(k)*.37));
+      float jit=h2(gl_FragCoord.xy*1.731+o*97.13);float tt=ta+max(1.6,ta*.006)*jit;float mu=dot(rd,L);float hg1=(1.-.36)/pow(1.+.36-1.2*mu,1.5),hg2=(1.-.09)/pow(1.+.09+.6*mu,1.5);float ph=(.7*hg1+.3*hg2)*.25/3.14159*4.+.08;
+      for(int k=0;k<300;k++){if(tt>tb||T<.015||variant>8.5)break;float dt=max(1.6,tt*.006);vec3 p=ro+rd*tt;
         int oc=tt<500.?5:tt<2000.?4:3;float d=cloudD(p,oc);
         if(d>.003){float ls=0.,st=4.;for(int j=0;j<6;j++){ls+=cloudD(p+L*st,3)*st;st*=1.7;}
           float lt=exp(-ls*.055),ms=max(lt,.4*exp(-ls*.012));float powder=1.-exp(-d*5.);
@@ -250,7 +251,7 @@ void main(){
           vec3 S=vec3(1.,.9,.76)*3.6*ms*ph*mix(.5,1.,powder)*ish+vec3(.44,.56,.80)*(.35+.65*hy)*(.5+.5*lt)*.95+vec3(.9,.86,.8)*.05*(1.-hy);
           S=mix(S,fogCol(rd),fogA(tt));
           float ext=d*.42*dt;float a=1.-exp(-ext);cc+=T*S*a;T*=1.-a;}
-        else{tt+=dt*2.2;continue;}
+        else{tt+=dt*1.7;continue;}
         tt+=dt;}}
     float cA=1.-T;
     // composite: clouds over (waterfall over surface) — the waterfalls sit nearer than the cloud sea they fall into
