@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="67df188">
+<meta name="build" content="2ce419f">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3934,7 +3934,7 @@ function evMask(k) { const src = EVMASK[k] || (window.__evMask && window.__evMas
 const ARTP = { /* how each baked scene moves: [water start, water strength, glow mode, mist amount], [glint tint r,g,b, lens fall-off], [water mode, mist speed, cloud amount, cloud speed] */
   inferno: [[.72, 1, 0, .035], [1, .75, .45, .25], [0, .045, .02, -.02]], /* ash blows to the right */
   autumn: [[.45, .5, 1, .015], [1, .95, .85, .15], [0, .02, .02, .02]],
-  skybound: [[.76, 1, 2, .03], [1, .97, .9, .15], [1, .03, .02, .02]] };
+  skybound: [[.76, 1, 2, .03], [1, .97, .9, .15], [1, .03, .012, .02]] };
 const ARTGL = (() => { let cvg = null, gl = null, pr = null, tex = {}, fail = false, U = {};
   const FS = `precision highp float;uniform vec2 res;uniform float t;uniform sampler2D img,msk;uniform vec4 fit,P0,P1,P2; /* per event: P0 water start, water strength, glow mode (0 lava pulse, 1 leaf shimmer, 2 twinkle), mist amount; P1 glint tint, lens fall-off; P2 water mode (0 ripples, 1 falling water), mist speed, cloud amount, cloud speed */
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -3943,11 +3943,11 @@ float fbm(vec2 p){float v=0.,a=.5;for(int k=0;k<4;k++){v+=a*vn(p);p=p*2.03+vec2(
 vec3 flow(vec2 uv,vec2 dir,float amt,float spd,float sc){ /* two phases offset by half a cycle, cross-faded: endless motion without smearing */
   float p0=fract(t*spd),p1=fract(t*spd+.5);vec2 w=vec2(fbm(uv*sc+t*.02),fbm(uv*sc+7.3-t*.02))-.5;
   vec3 a=texture2D(img,uv-(dir+w*.6)*amt*p0).rgb,b=texture2D(img,uv-(dir+w*.6)*amt*p1).rgb;return mix(a,b,abs(p0*2.-1.));}
-void main(){vec2 sc=gl_FragCoord.xy/res;sc.y=1.-sc.y;vec2 uv=fit.xy+sc*fit.zw;vec4 m=texture2D(msk,uv);vec3 c=texture2D(img,uv).rgb;
+void main(){vec2 sc=gl_FragCoord.xy/res;sc.y=1.-sc.y;vec2 uv=fit.xy+sc*fit.zw;vec4 m=vec4(texture2D(msk,vec2(uv.x,uv.y*.5)).rgb,texture2D(msk,vec2(uv.x,.5+uv.y*.5)).r); /* the mask arrives packed opaque: RGB above, alpha below */vec3 c=texture2D(img,uv).rgb;
   if(m.a>.01&&P0.z>.5&&P0.z<1.5)uv.x+=m.a*.0008*sin(t*1.3+uv.y*90.); /* leaves stirring in the breeze */
   if(m.g>.01){vec3 s=flow(uv,vec2(.22,-1.),P0.w,P2.y,6.);c=mix(c,s,m.g);} /* smoke or mist rising, leaning with the wind */
   if(m.b>.01){vec3 s=flow(uv,vec2(-1.,.05),P2.z,P2.w,3.);c=mix(c,s,m.b*.9);} /* clouds drifting */
-  if(m.r>.01&&P2.x>.5){vec3 s=flow(uv,vec2(0.,-1.),.03,.35,9.);float sh=smoothstep(.6,.9,fbm(vec2(uv.x*90.,uv.y*14.-t*2.5)));c=mix(c,s+vec3(.06)*sh,m.r);} /* falling water streaming down, with bright streaks */
+  if(m.r>.01&&P2.x>.5){vec3 s=flow(uv,vec2(0.,1.),.03,.35,9.);float sh=smoothstep(.6,.9,fbm(vec2(uv.x*90.,uv.y*14.-t*2.5)));c=mix(c,s+vec3(.06)*sh,m.r);} /* falling water streaming down, with bright streaks */
   else if(m.r>.01){float d=clamp((uv.y-P0.x)/max(.05,(1.-P0.x)*.6),0.,1.)*P0.y;vec2 o=vec2(.006*d*(fbm(vec2(uv.x*3.,uv.y*60.-t*.6))-.5)+.003*sin(uv.y*240.-t*1.4+fbm(uv*8.)*6.)*d,.0015*sin(uv.x*30.+t*.9)*d);
     vec3 s=texture2D(img,uv+o).rgb;float gl=smoothstep(.72,.9,fbm(vec2(uv.x*14.-t*.08,uv.y*120.+t*.3)))*smoothstep(.0,.5,dot(s,vec3(.5,.35,.15))); /* ripples and moving glints */
     s+=P1.rgb*gl*.35*P0.y;c=mix(c,s,m.r);}
@@ -6040,7 +6040,7 @@ function newEvent(k, a) { if ((k === 'inferno' || SCENE_FS[k]) && !(EVART[k] || 
       const edge = (L, col, al, w) => { ctx.strokeStyle = col; ctx.beginPath(); L.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); for (let q = 1; q <= 6; q++) { ctx.globalAlpha = a * al; ctx.lineWidth = base * w * q / 6; ctx.stroke(); } }; // soft, graded bands
       edge(top, '#fff', .045, .7); edge(bot, '#000', .06, .9); ctx.restore();
       ctx.globalAlpha = a * .55; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach(([px, py, tw], j) => { const yy = py + (base - base * (.12 + .88 * Math.abs(tw))) / 2 + 1.5; j ? ctx.lineTo(px, yy) : ctx.moveTo(px, yy); }); ctx.stroke(); } } // the glossy edge
-  if (k === 'skybound') { const gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, sx = gx(.78), sy = gy(.12); ctx.save(); ctx.globalCompositeOperation = 'screen';
+  if (k === 'skybound' && !ART) { const gx = u => (u * cv.width - offX) / scale, gy = v => (v * cv.height - offY) / scale, sx = gx(.78), sy = gy(.12); ctx.save(); ctx.globalCompositeOperation = 'screen';
     for (let i = 0; i < 7; i++) { const an = 1.75 + i * .22 + .04 * Math.sin(t * .1 + i), w = .05 + .03 * Math.sin(i * 2.1), L = H * 1.3; ctx.globalAlpha = a * (.06 + .04 * Math.sin(t * .3 + i * 1.7)); // light rays fanning from the sun, slowly turning
       const g = ctx.createLinearGradient(sx, sy, sx + Math.cos(an) * L, sy + Math.sin(an) * L); g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(1, 'rgba(255,250,235,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(an - w) * L, sy + Math.sin(an - w) * L); ctx.lineTo(sx + Math.cos(an + w) * L, sy + Math.sin(an + w) * L); ctx.fill(); }
     ctx.globalCompositeOperation = 'source-over';
@@ -6049,7 +6049,7 @@ function newEvent(k, a) { if ((k === 'inferno' || SCENE_FS[k]) && !(EVART[k] || 
         ctx.globalAlpha = a * .75; ctx.strokeStyle = '#2b3550'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 7, y - fla); ctx.quadraticCurveTo(x - 3, y - 2, x, y); ctx.quadraticCurveTo(x + 3, y - 2, x + 7, y - fla); ctx.stroke(); } }
     for (let i = 0; i < 4; i++) { const x = ((i * .29 + t * .008 * (1 + i * .3)) % 1.4 - .2) * (W + 2 * ex) - ex, y = H * (.3 + i * .17); ctx.globalAlpha = a * .32; ctx.drawImage(softBlob('255,255,255'), x - 200, y - 38, 400, 76); } // soft wisps drifting past in front
     ctx.restore(); ctx.globalAlpha = a; }
-  if (k === 'skybound') { if (!SB) [['skybound0', .025, 1.3], ['skybound1', .04, 4.1]].forEach(([key, sp, ph]) => { const L = SCENE.get(key); if (!L) return; // the rendered sea of cloud, drifting slowly
+  if (k === 'skybound' && !ART) { if (!SB) [['skybound0', .025, 1.3], ['skybound1', .04, 4.1]].forEach(([key, sp, ph]) => { const L = SCENE.get(key); if (!L) return; // the rendered sea of cloud, drifting slowly
       const fin = Math.min(1, (performance.now() - L.t0) / 600), w = L.c.width / scale, amp = (w - (W + 2 * ex) * 1.05) / 2, off = Math.sin(t * sp + ph) * Math.max(0, amp);
       ctx.globalAlpha = a * fin; ctx.drawImage(L.c, (W - w) / 2 + off, H * L.top - offY / scale, w, L.c.height / scale); });
     if (false) [[.2, .3, 1], [.8, .2, .72], [.62, .52, .55]].forEach(([fx, fy, sc], i) => { const x = fx * W, y = fy * H + Math.sin(t * .45 + i * 2) * 7; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;

@@ -42,7 +42,9 @@ for k in ['autumn', 'inferno', 'skybound', 'prism']:
             s, n = re.subn(r"(const EVART = \{[^}]*?\b%s: )''" % k, lambda m: m.group(1) + "'" + uri + "'", s, count=1); assert n == 1, k; break
     f = 'art/%s-mask.png' % k
     if os.path.exists(f):
-        uri = 'data:image/png;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
+        # packed opaque: the mask's RGB on top, its alpha as grey below (Safari un-premultiplies a decoded PNG, which would wipe RGB wherever alpha is 0)
+        from PIL import Image; import io; im = Image.open(f).convert('RGBA'); w, h = im.size; pk = Image.new('RGB', (w, h * 2)); pk.paste(im.convert('RGB'), (0, 0)); pk.paste(im.getchannel('A').convert('RGB'), (0, h))
+        bio = io.BytesIO(); pk.save(bio, 'PNG', optimize=True); uri = 'data:image/png;base64,' + base64.b64encode(bio.getvalue()).decode()
         s, n = re.subn(r"(EVMASK = \{[^}]*?\b%s: )''" % k, lambda m: m.group(1) + "'" + uri + "'", s, count=1); assert n == 1, 'mask ' + k
 open(out + '/index.html', 'w').write(s)
 PY
