@@ -27,7 +27,7 @@ void isl(int i,out vec3 c,out vec4 m,out vec4 k){k=vec4(0.,1.,0.,.25);
   else if(i==3){c=vec3(215.,-28.,1180.);m=vec4(60.,80.,5.9,.4);k=vec4(2.,2.4,.5,.3);}     // far right: a long ridge
   else if(i==4){c=vec3(-330.,64.,1560.);m=vec4(115.,140.,7.3,.4);k=vec4(0.,1.,0.,.45);}   // far left, high
   else if(i==5){c=vec3(120.,-8.,2650.);m=vec4(180.,150.,8.8,.5);k=vec4(1.,1.,0.,.3);}     // the great far mesa
-  else if(i==6){c=vec3(-104.,150.,470.);m=vec4(40.,58.,10.2,.3);k=vec4(0.,1.,0.,.55);}    // high above on the left: seen from below, its underside swept aside
+  else if(i==6){c=vec3(-104.,150.,470.);m=vec4(30.,52.,10.2,.3);k=vec4(2.,2.,.35,.45);}    // high above on the left: seen from below, its underside swept aside
   else if(i==7){c=vec3(150.,-34.,420.);m=vec4(24.,34.,11.6,0.);k=vec4(3.,1.,0.,.2);}      // right: a cluster of rock spires
   else if(i==8){c=vec3(-330.,22.,1050.);m=vec4(40.,52.,13.1,.4);k=vec4(0.,1.,0.,.35);}    // left: the viaduct's far end
   else if(i==9){c=vec3(300.,38.,760.);m=vec4(36.,50.,14.7,.3);k=vec4(2.,2.,-.6,.4);}      // mid right, high: a ridge
@@ -61,10 +61,11 @@ float islandD(vec3 p,vec3 c,vec4 m,vec4 k,out float mat){
   float prof;
   if(k.x>.5&&k.x<1.5)prof=R*(1.+.3*lob)*pow(max(1.-pow(s,2.6),0.),.55);          // mesa: sheer walls, a blunt broken base
   else prof=R*(1.+.35*lob)*pow(1.-s,.68+.32*fract(sd*.37))*(1.+.14*(1.-s)*(1.-s))*(1.+.07*sin(s*6.+sd));
-  float fl=fbm3(vec3(q.x*.05,q.y*.012,q.z*.05)+sd,OCT);                            // vertical fluting: rain-carved columns
-  float ch=fbm3(q*.11+sd*1.7,OCT>2?2:1);                                           // chunky blocks
-  float strata=smoothstep(.35,.6,fract((q.y+.18*q.x-.1*q.z)*.075+fl*.9));
-  float big=n3(q*.022+sd*2.3);prof*=(.72+.56*big*mix(.4,1.,s));
+  float fs=clamp(55./R,.1,1.);vec3 qf=q*fs;                                          // big islands carry proportionally big crags
+  float fl=fbm3(vec3(qf.x*.05,qf.y*.012,qf.z*.05)+sd,OCT);                         // vertical fluting: rain-carved columns
+  float ch=fbm3(qf*.11+sd*1.7,OCT>2?2:1);                                          // chunky blocks
+  float strata=smoothstep(.35,.6,fract((qf.y+.18*qf.x-.1*qf.z)*.075+fl*.9));
+  float big=n3(qf*.022+sd*2.3);prof*=(.72+.56*big*mix(.4,1.,s));
   prof*=.78+.42*fl+.1*ch-.035*strata*(1.-s);
   float dSide=(r-prof)*.45*min(1.,1./E+.25);
   float ht=topH(qe,R,sd);
@@ -80,7 +81,7 @@ float islandD(vec3 p,vec3 c,vec4 m,vec4 k,out float mat){
       float dsp=max((length(q.xz-o)-rad)*.5,max(-y-Dl*.5,y-Hs*(.92+.08*ch)));
       if(dsp<d){d=dsp;mat=(y>Hs*(.9+.08*ch)-1.2)?1.:0.;}}}
   // trees: forest patches and scattered trees on the grass (5-10 m crowns), and gardens between the houses
-  if(q.y>ht-2.&&q.y<ht+4.){float ts=2.2;vec2 cell=floor(q.xz/ts);vec2 o=vec2(h2(cell+sd),h2(cell+sd+3.1));vec2 ctr=(cell+.15+.7*o)*ts;
+  if(R<150.&&q.y>ht-2.&&q.y<ht+4.){float ts=2.2;vec2 cell=floor(q.xz/ts);vec2 o=vec2(h2(cell+sd),h2(cell+sd+3.1));vec2 ctr=(cell+.15+.7*o)*ts;
     float rr=length(ctr)/R,city=m.w>.05?1.-smoothstep(.5*m.w,.6*m.w+.04,rr):0.;
     float fo=n2(ctr*.045+sd*2.)+.25*n2(ctr*.2+sd);
     float terr=gTer*smoothstep(.45,.55,rr)*(1.-step(.82,fo));                      // the terraces are farmed, not wooded
@@ -90,7 +91,7 @@ float islandD(vec3 p,vec3 c,vec4 m,vec4 k,out float mat){
       if(dt<d){d=dt;mat=2.;}}
     gLim=min(gLim,ts*.5-max(abs(q.x-(cell.x+.5)*ts),abs(q.z-(cell.y+.5)*ts))+.5);}
   // the town: houses thinning out into the woods, a few towers and domed halls; on the citadel a ring wall and many towers
-  if(m.w>.05&&r<R*.7&&q.y<ht+24.&&q.y>ht-2.){
+  if(R<150.&&m.w>.05&&r<R*.7&&q.y<ht+24.&&q.y>ht-2.){
     float cs=2.8;vec2 cell=floor(q.xz/cs);vec2 lc=q.xz-(cell+.5)*cs;vec2 cc=(cell+.5)*cs;float rr=length(cc)/R;
     float hh=h2(cell+sd*1.9),hk=h2(cell+sd+4.4),base=topH(cc,R,sd);
     float street=step(.12,abs(fract(cc.x/(cs*4.)+.0)-.5))*step(.12,abs(fract(cc.y/(cs*5.))-.5));
@@ -200,8 +201,8 @@ void main(){
     float pit=-.06;rd=vec3(rd.x,rd.y*cos(pit)+rd.z*sin(pit),-rd.y*sin(pit)+rd.z*cos(pit));
     vec3 ro=vec3(0.,0.,0.);
     // --- solid geometry ---
-    float t=2.,tHit=-1.,mat=0.;
-    for(int k=0;k<420;k++){vec3 p=ro+rd*t;OCT=t<400.?5:t<1200.?4:t<2500.?3:2;float d=map(p);if(d<min(.0012*t+.01,2.5)){tHit=t;mat=gMat;break;}t+=min(d*.7,max(gLim,.04));if(t>9000.)break;}
+    float t=2.,tHit=-1.,mat=0.;float nst=0.;vec3 dbgN=vec3(0.);
+    for(int k=0;k<420;k++){nst+=1.;vec3 p=ro+rd*t;OCT=t<400.?5:t<1200.?4:t<2500.?3:2;float d=map(p);if(d<min(.0012*t+.01,2.5)){tHit=t;mat=gMat;break;}t+=min(d*.7,max(gLim,.04));if(t>9000.)break;}
     // --- waterfalls (analytic curtains facing the camera) ---
     float wA=0.;vec3 wC=vec3(0.);float mist=0.;float tW=1e9;
     for(int w=0;w<4;w++){vec3 W;float wid,len;
@@ -230,13 +231,14 @@ void main(){
     if(tHit>0.){vec3 p=ro+rd*tHit;float e=max(.02,tHit*.0012);OCT=tHit<400.?5:tHit<1200.?4:tHit<2500.?3:2;vec3 nn=nrm(p,e);map(p);mat=gMat;
       float sh=softSh(p+nn*.08*max(1.,tHit*.01),10.)*islShadow(p+L*30.);
       float oc=ao(p,nn);
+      if(variant>10.5){dbgN=vec3(nn*.5+.5)*vec3(1.,1.,0.)+vec3(0.,0.,sh);}
       vec3 alb;float spec=0.;
       // which island: for rock colour variation
-      if(mat<.5){float fl=fbm3(vec3(p.x*.05,p.y*.012,p.z*.05),4),bands=fract((p.y+.18*p.x-.1*p.z)*.075+fl*.9+.3*n2(p.xz*.01));
-        alb=mix(vec3(.50,.40,.31),vec3(.66,.56,.44),smoothstep(.2,.8,fbm3(p*.08,3)));
+      if(mat<.5){float gfs=tHit>2500.?.15:1.;vec3 pp=p*gfs;float fl=fbm3(vec3(pp.x*.05,pp.y*.012,pp.z*.05),4),bands=fract((pp.y+.18*pp.x-.1*pp.z)*.075+fl*.9+.3*n2(pp.xz*.01));
+        alb=mix(vec3(.50,.40,.31),vec3(.66,.56,.44),smoothstep(.2,.8,fbm3(pp*.08,3)));
         alb=mix(alb,vec3(.36,.27,.21),smoothstep(.5,.62,bands)*.7);                   // iron-stained bands
         alb=mix(alb,vec3(.70,.65,.57),smoothstep(.85,.95,bands)*.6);                  // pale limestone beds
-        alb*=.82+.3*n2(vec2(atan(p.z,p.x)*60.,p.y*.03));                              // rain streaks
+        alb*=.82+.3*n2(vec2(atan(p.z,p.x)*60.*gfs,pp.y*.03));                              // rain streaks
         alb=mix(alb,vec3(.20,.26,.14),smoothstep(.62,.8,nn.y)*.8);                    // moss on ledges
         // hanging roots just under the rim
         float rim=0.;for(int i=0;i<NI;i++){vec3 c;vec4 m,k;isl(i,c,m,k);float dy=p.y-(c.y-1.);float rr=length(p.xz-c.xz);if(rr<m.x*1.6)rim=max(rim,smoothstep(-16.,-1.,dy)*smoothstep(1.,-1.,dy));}
@@ -262,7 +264,7 @@ void main(){
       sc=alb*lin;
       vec3 hv=normalize(L-rd);float sp=pow(max(dot(nn,hv),0.),mat>5.5?60.:30.)*spec*sh;sc+=sunC*sp*.5;glint=sp*step(4.5,mat);
       // aerial perspective with the island shadows carving the haze
-      float fa=fogA(tHit);sc=mix(sc,fogCol(rd)*(.8+.2*islShadow(ro+rd*tHit*.5)),fa);
+      float fa=fogA(tHit)*mix(1.,exp(-max(p.y,0.)/1300.),.8);sc=mix(sc,fogCol(rd)*(.8+.2*islShadow(ro+rd*tHit*.5)),fa);   // thinner air aloft
     }else{sc=cirrus(rd,skyC(rd));}
     // --- clouds, in front of whatever was hit ---
     float tEnd=tHit>0.?tHit:9000.;vec3 cc=vec3(0.);float T=1.;
@@ -286,6 +288,8 @@ void main(){
         else{tt+=dt*1.7;continue;}
         tt+=dt;}}
     float cA=1.-T;
+    if(variant>10.5){accM+=dbgN;continue;}
+    if(variant>9.5){accM+=vec3(tHit>0.?1.:0.,nst/420.,0.);continue;}
     // composite: clouds over (waterfall over surface) — the waterfalls sit nearer than the cloud sea they fall into
     vec3 base=mix(sc,wC,wA);
     vec3 col=cc+T*base;
