@@ -41,6 +41,7 @@ float volcano(vec2 p,int q){vec2 d=p-CV;float r=length(d);vec2 dir=d/max(r,.001)
   h+=2.6*exp(-pow(length(p-(CV+vec2(-6.,2.5)))/3.4,2.))+1.4*exp(-pow(length(p-(CV+vec2(5.5,4.)))/2.6,2.));   // an older summit on the left shoulder, a parasitic cone on the right
   float rimR=2.1+.5*(n2(dir*2.3+3.1)-.5);
   h-=3.8*smoothstep(rimR,rimR*.3,r);                                            // the crater
+  h+=.5*exp(-pow((r-rimR*1.02)/.45,2.))*(.6+.8*n2(dir*5.+2.));                     // a ragged raised rim
   float an=atan(d.y,d.x);h-=1.3*exp(-pow((an-A1)/.32,2.))*smoothstep(4.5,1.3,r);  // breached on the side the lava pours out
   float a=smoothstep(1.3,5.,r)*smoothstep(32.,9.,r);
   if(a>0.){float g1=n3(vec3(dir*3.3,r*.28)),v1=abs(g1*2.-1.);float e=(1.25*(v1-.5));
@@ -74,15 +75,19 @@ float lavaHeat(vec2 p,float h){vec2 d=p-CV;float r=length(d);float k=0.;
   float l1,l2;float c1=chan(p,A1,0.,1.9,16.5,.36,l1),c2=chan(p,A2,1.7,2.4,11.,.26,l2);
   float b=chan(p,A1+.16,4.,6.5,13.,.28,l1),b2=chan(p,A2-.14,2.5,5.5,9.5,.22,l2),b3=chan(p,-1.5,5.,2.3,6.5,.2,l2),b4=chan(p,A1-.2,7.,9.,15.,.24,l2);   // branches and short upper tongues
   float rv=max(max(c1,c2*.85),max(max(b*.8,b2*.7),max(b3*.65,b4*.7)));
-  if(rv>0.){float along=r;float cr=smoothstep(.42,.72,n2(vec2(along*1.7,l1*5.)+3.)*.6+n2(p*7.)*.4);        // dark crust plates riding the flow
-    float core=smoothstep(.35,.95,rv);k=max(k,rv*(.25+.6*core)*(1.-.9*cr*(1.-core*.4))*(.55+.45*smoothstep(15.,3.,r)));}
-  float rimR=1.75;float crat=smoothstep(rimR*.85,rimR*.35,r);k=max(k,crat*(.75+.25*n2(p*4.)));
+  if(rv>0.){vec2 cq=vec2(r*2.4,l1*3.2)+vec2(n2(p*1.3),n2(p*1.3+4.))*.9;vec3 cv=vor(cq);float cracks=smoothstep(.13,.0,cv.y)*(.6+.4*cv.z);   // black crust split by glowing cracks
+    float plate=smoothstep(.45,.72,n2(vec2(r*1.5,l1*4.)+3.)*.6+n2(p*6.)*.4);                                   // crust plates rafting on the open flow
+    float core=smoothstep(.5,1.,rv)*(1.-.8*plate);float hot=.72+.28*smoothstep(15.,3.,r);
+    k=max(k,max(core*hot*(.9+.1*n2(p*4.)),cracks*smoothstep(.04,.45,rv)*.58));}
+  float rimR=1.75;float crat=smoothstep(rimR*.85,rimR*.35,r);k=max(k,crat*(.82+.18*n2(p*4.)));
   k=max(k,smoothstep(.72,.9,n2(p*2.6+4.))*smoothstep(4.8,2.,r)*.8);                     // incandescent spots on the upper cone
   float f=field(p);if(f>0.){vec2 wq=p+vec2(n2(p*.8),n2(p*.8+5.))*1.4;vec3 v=vor(wq*1.5);float cracks=smoothstep(.10,.0,v.y)*smoothstep(.25,.75,n2(wq*1.1+v.z*3.))*(.4+.6*v.z);vec3 v2=vor(wq*4.3+3.);cracks=max(cracks,smoothstep(.06,0.,v2.y)*.45*smoothstep(.4,.8,n2(wq*2.3)));
-    float front=smoothstep(.0,.45,f)*(1.-smoothstep(.6,1.,f)*.3);float hot=smoothstep(.45,.8,n2(p*.9+1.))*.75;
-    k=max(k,f*(cracks*1.+hot*.6*(1.-cracks))*front);}
+    float front=smoothstep(.0,.45,f);float brk=smoothstep(.70,.86,n2(p*2.3+1.))*smoothstep(.3,.7,n2(p*.6+8.))*.95;   // breakouts of fresh lava through the crust
+    k=max(k,front*max(cracks*.7,brk*smoothstep(.2,.8,f)));}
   return clamp(k,0.,1.);}
-vec3 lavaCol(float k){vec3 c=mix(vec3(.45,.03,.0),vec3(1.,.27,.03),smoothstep(.0,.55,k));c=mix(c,vec3(1.,.72,.34),smoothstep(.6,1.,k));return c*(k*k*5.+k*1.1);}
+vec3 lavaCol(float k){ // as in eruption photographs: black crust, deep red, orange, a yellow-white core
+  vec3 c=mix(vec3(0.),vec3(.55,.03,.0),smoothstep(.04,.3,k));c=mix(c,vec3(1.,.24,.02),smoothstep(.3,.6,k));
+  c=mix(c,vec3(1.,.60,.17),smoothstep(.6,.85,k));c=mix(c,vec3(1.,.92,.72),smoothstep(.86,1.,k));return c*(k*k*k*10.+k*.7);}
 // light from the lava on its surroundings (crater, rivers, field), as a smooth field
 vec3 lavaGlow(vec3 p){vec2 d=p.xz-CV;float r=length(d);
   float g=20./(1.+pow(length(p-vec3(CV.x,9.,CV.y))*.85,2.));
@@ -151,7 +156,7 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,int q,bool sh,out float heat){
   float f=field(p.xz);alb=mix(alb,vec3(.03,.026,.025),f);
   float dif=clamp((dot(n,L)+.06)/1.06,0.,1.)*.85;float s=sh&&dif>0.?sshadow(p+n*.02):(dif>0.?.6:0.);
   vec3 c=alb*SUNC*dif*s;
-  vec3 amb=mix(vec3(.12,.115,.18),vec3(.18,.17,.26),n.y*.5+.5);float ao=clamp(.45+.55*n.y,0.,1.);
+  vec3 amb=mix(vec3(.095,.09,.145),vec3(.145,.14,.21),n.y*.5+.5);float ao=clamp(.45+.55*n.y,0.,1.);
   if(q>1){float h0=terrain(p.xz,0);float occ=0.;for(int k=0;k<4;k++){float a=float(k)*1.5708+.4;vec2 o=vec2(cos(a),sin(a))*(.8+t*.01);occ+=max(terrain(p.xz+o,0)-h0,0.);}ao*=clamp(1.-occ*.35,.25,1.);}
   c+=alb*amb*ao*1.4;
   vec3 gl=lavaGlow(p);c+=alb*gl*(.55+.45*clamp(dot(n,vec3(0.,1.,0.)),0.,1.))*ao;
@@ -160,25 +165,42 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,int q,bool sh,out float heat){
   return c;}
 
 // volume: the plume, the umbrella of ash and the steam
-vec4 volume(vec3 ro,vec3 rd,float tmax,int steps,bool full,out float aCol,out float aUmb){aCol=0.;aUmb=0.;
+float aEm;
+vec4 volume(vec3 ro,vec3 rd,float tmax,int steps,bool full,out float aCol,out float aUmb){aCol=0.;aUmb=0.;aEm=0.;
   vec3 bmin=vec3(-9.,-.3,10.),bmax=vec3(48.,34.,56.);vec3 iv=1./rd;vec3 t0=(bmin-ro)*iv,t1=(bmax-ro)*iv;vec3 tn=min(t0,t1),tf=max(t0,t1);
   float ta=max(max(tn.x,tn.y),max(tn.z,0.)),tb=min(min(tf.x,tf.y),tf.z);tb=min(tb,tmax);if(ta>=tb)return vec4(0.,0.,0.,1.);
   vec3 col=vec3(0.);float T=1.;float mu=dot(rd,L);float hg1=(1.-.36)/pow(1.+.36-1.2*mu,1.5)*.08,hg2=(1.-.04)/pow(1.04+.4*mu,1.5)*.08;float ph=mix(hg2,hg1,.6);
   float dt=(tb-ta)/float(steps);float t=ta+dt*h2(gl_FragCoord.xy+ro.xz*7.);
   for(int i=0;i<160;i++){if(i>=steps||T<.01||t>tb)break;vec3 p=ro+rd*t;float wc;float d=plume(p,full?5:3,wc);
+    {float fh=p.y-PB.y+.8;float fz=length(p.xz-PB.xz-vec2(.1*fh,0.));float jet=smoothstep(.9+.32*fh,0.,fz)*smoothstep(4.2,.3,fh)*step(0.,fh);   // the lava fountain: a jet of incandescent spatter
+      if(jet>0.){float cl=smoothstep(.5,.85,n3(p*3.3+11.))*.8+.2;float tk=clamp(1.-fh/4.2,0.,1.);vec3 Ej=lavaCol(.7+.28*tk)*jet*cl*1.6;col+=T*Ej*dt;aEm+=T*jet*cl*dt*1.2;}}
     if(d>.003){float ls=0.;if(full){for(int j=0;j<6;j++){float wj;ls+=plume(p+L*(.5+float(j*j)*.55),2,wj)*(.5+float(j)*.5);}}else ls=2.;
       float tr=exp(-ls*2.8);float hh=p.y-PB.y;
       vec3 S=SUNC*tr*ph*.75+SUNC*tr*.015;                                                // silver-gold edges toward the sun, deep shade elsewhere
       float pd=plume(p-vec3(0.,1.2,0.),2,wc);float below=exp(-pd*1.6);
-      vec3 G=vec3(1.,.32,.08)*(5.*exp(-max(hh,0.)*.34)*below*below+lavaGlow(p).x*.08);              // lit from below by the lava
-      vec3 st=p-STM;G+=vec3(1.,.4,.12)*6.*exp(-max(st.y,0.)*.5)*smoothstep(4.,0.,length(st.xz));
+      vec3 G=vec3(1.,.26,.06)*(6.5*exp(-max(hh,0.)*.3)*below*below+lavaGlow(p).x*.1);              // lit from below by the lava
+      vec3 st=p-STM;G+=vec3(1.,.32,.08)*10.*exp(-max(st.y,0.)*.5)*smoothstep(4.,0.,length(st.xz));
       vec3 A=mix(vec3(.16,.10,.11),vec3(.15,.155,.20),smoothstep(4.,18.,hh));
-      vec3 E=vec3(1.,.42,.1)*9.*exp(-max(hh,0.)*1.1)*smoothstep(1.4,0.,length(p.xz-PB.xz))*step(-.4,hh);   // incandescent spatter in the vent
+      vec3 E=vec3(1.,.30,.06)*7.*exp(-max(hh,0.)*1.1)*smoothstep(1.4,0.,length(p.xz-PB.xz))*step(-.4,hh);   // incandescent spatter in the vent
       float alb=.24;vec3 Ld=(S+G+A)*alb+E;
       float ext=d*1.8*dt;float ab=1.-exp(-ext);col+=T*Ld*ab;aCol+=T*ab*wc;aUmb+=T*ab*(1.-wc);T*=exp(-ext);}
     t+=dt;}
   return vec4(col,T);}
 
+float segD(vec3 ro,vec3 rd,vec3 a,vec3 b,out float tr,out float sp){vec3 ba=b-a,w=ro-a;float B=dot(rd,ba),C=dot(ba,ba),D=dot(rd,w),E=dot(ba,w);
+  float den=max(C-B*B,1e-6);float s=clamp((E-B*D)/den,0.,1.);tr=B*s-D;sp=s;return length(ro+rd*max(tr,0.)-a-ba*s);}
+vec3 ejecta(vec3 ro,vec3 rd,float tmax,out float em){vec3 c=vec3(0.);em=0.;
+  for(int i=0;i<16;i++){float fi=float(i);float az=h2(vec2(fi,1.7))*6.283,el=1.0+.35*h2(vec2(fi,3.1)),v=3.4+2.4*h2(vec2(fi,5.9));
+    vec3 dir=vec3(cos(az)*cos(el),sin(el),sin(az)*cos(el));vec3 p0=vec3(PB.x,PB.y-.5,PB.z);vec3 prev=p0;float ttot=2.*dir.y*v/9.8*1.15;
+    for(int k=1;k<=7;k++){float tt=ttot*float(k)/7.;vec3 pk=p0+dir*v*tt-vec3(0.,.5*9.8*tt*tt,0.)*1.;
+      float tr,sp;float d=segD(ro,rd,prev,pk,tr,sp);if(tr>0.&&tr<tmax){float wdt=.022+tr*.0006;float age=(float(k-1)+sp)/7.;
+        float g=exp(-d*d/(wdt*wdt))*(1.-age*.75);c+=lavaCol(.92-.55*age)*g*.55;em+=g*.6;}
+      prev=pk;}}
+  return c;}
+vec3 lightning(vec3 ro,vec3 rd,float tmax){vec3 c=vec3(0.);vec3 a=vec3(8.5,28.5,35.);float glow=0.,core=0.;
+  for(int k=0;k<7;k++){float fk=float(k);vec3 b=a+vec3((h2(vec2(fk,8.1))-.6)*1.6,-1.1-.5*h2(vec2(fk,2.2)),(h2(vec2(fk,4.4))-.5)*.6);
+    float tr,sp;float d=segD(ro,rd,a,b,tr,sp);if(tr>0.&&tr<tmax){core+=exp(-d*d/.0016);glow+=exp(-d/1.8);}a=b;}
+  return vec3(.75,.80,1.)*(core*.45+glow*.03);}   // faint volcanic lightning deep in the ash
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 camRay(vec2 uv){float pt=.175;vec3 fw=vec3(0.,sin(pt),cos(pt)),rt=vec3(1.,0.,0.),up=vec3(0.,cos(pt),-sin(pt));
   return normalize(fw+(uv.x-.5)*ASP*1.04*rt+(.5-uv.y)*1.04*up);}
@@ -204,14 +226,15 @@ vec4 render(vec2 uv){vec3 rd=camRay(uv);
   else{dist=400.;hp=RO+rd*dist;c=sky(rd);vec4 cd=cloudDeck(rd);c=mix(c,cd.rgb,cd.a);cldA=cd.a;}
   if(dist<399.){float fd=dist;float fg=1.-exp(-fd*.021*exp(-max(hp.y,0.)*.045)*.62);c=mix(c,haze(rd,fd,hp),fg);
     float lm=1.-exp(-fd*.022*exp(-max(hp.y,0.)*.8));c=mix(c,haze(rd,fd,hp)*vec3(.95,.9,1.),lm*.45);}       // low mist lying on the lake and in the valleys
-  float aC,aU;vec4 v=volume(RO,rd,dist,150,true,aC,aU);c=c*v.a+v.rgb;
+  float aC,aU;vec4 v=volume(RO,rd,dist,150,true,aC,aU);c=c*v.a+v.rgb;float emF=aEm;
+  float emA;c+=ejecta(RO,rd,dist,emA)*(.45+.55*v.a);c+=lightning(RO,rd,dist)*(.12+.3*sqrt(v.a));
   if(variant>.5&&variant<1.5)return vec4(water*v.a,clamp(aC*1.3,0.,1.),clamp(max(aU*1.2,cldA*v.a),0.,1.),1.);
-  if(variant>1.5)return vec4(vec3(heat*v.a),1.);
+  if(variant>1.5)return vec4(vec3(clamp(heat*v.a+emF+emA,0.,1.)),1.);
   // grade: exposure, ACES, a touch of warmth in the highs and cool in the lows
-  c*=.78;c=aces(c);c=pow(c,vec3(1.02,1.0,.98));c=c*.94+vec3(.012,.010,.018);
+  c*=.72;c=aces(c);c=pow(c,vec3(1.02,1.0,.98));c=c*.94+vec3(.012,.010,.018);
   float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,c*vec3(.92,.95,1.08),(1.-smoothstep(.0,.25,l))*.35);
   c=mix(vec3(l),c,1.04);
-  c+=(h2(gl_FragCoord.xy*1.37+variant)-.5)*.012;
+  c+=(h2(gl_FragCoord.xy*1.37+variant)+h2(gl_FragCoord.xy*.73+5.1)-1.)*.014;   // triangular dither: no banding
   return vec4(clamp(c,0.,1.),1.);}
 
 void main(){L=normalize(camRay(vec2(.255,.475)));
