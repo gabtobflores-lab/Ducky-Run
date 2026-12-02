@@ -98,6 +98,7 @@ vec4 fuego(vec2 uv,vec2 P){float Hh=VB-VY;float v=(P.x-VX*asp)/Hh,h=(VB-uv.y)/Hh
   float fo=smoothstep(fl+.012,fl-.012,h+.015*(ridge(vec2(v*30.,h*8.),3)-.5));
   vec3 fc=mix(vec3(.05,.055,.085),vec3(.15,.1,.13),lit*.7)*(.75+.5*fbm3(vec2(v*70.,h*50.)));c=mix(c,fc,fo);
   c=mix(c,hazeC(uv),.05+.6*pow(smoothstep(.45,.0,h),1.4)); /* aerial haze toward the foot, luminous */
+  c=mix(c,mix(vec3(.88,.52,.47),vec3(1.,.66,.5),exp(-abs(uv.x-sunp.x)*2.)),smoothstep(.2,.0,h)*.6); /* its foot dissolving into warm, glowing mist */
   c+=vec3(1.,.58,.32)*exp(-dsk/.007)*smoothstep(.05,-.45,sx)*.9+vec3(1.,.5,.3)*exp(-dsk/.04)*smoothstep(-.2,-.8,sx)*.12; /* the sunlit skyline */
   vec3 L1=chan(v,h,.05,.34,-.12,1.,.3,.012),L2=chan(v,h,.012,-.13,.06,7.,.5,.009),L3=chan(v,h,-.025,-.42,.12,13.,.68,.006);
   float core=max(max(L1.x,L2.x*.9),L3.x*.7),gl=L1.y+L2.y*.75+L3.y*.45,crust=max(max(L1.z,L2.z),L3.z);

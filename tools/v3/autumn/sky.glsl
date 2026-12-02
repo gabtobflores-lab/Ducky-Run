@@ -14,7 +14,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     float band=smoothstep(.02,.1,uv.y)*(1.-smoothstep(.2,.3,uv.y));float a=smoothstep(.56,.8,ci)*band*.4;sky=mix(sky,mix(vec3(.9,.9,.96),vec3(1.,.9,.74),exp(-r*2.)),a); }
   vec3 L=vec3(0.);
   { float an=atan(d.y,d.x);float ray=fbm3(vec2(an*6.,t*.02))*.65+vn(vec2(an*19.,t*.04))*.35;ray=smoothstep(.48,.86,ray); /* faint rays fanning through the haze */
-    L+=vec3(1.,.76,.44)*ray*exp(-r*2.2)*.2*smoothstep(.02,.18,r)*w; }
+    L+=vec3(1.,.76,.44)*ray*exp(-r*2.4)*.15*smoothstep(.02,.18,r)*w; }
   L+=sunCam(P,S,1.05)*vec3(1.,.95,.86);
   vec3 c=1.-(1.-sky)*exp(-L);
   for(int i=0;i<2;i++){float fi=float(i); /* soft altocumulus in two depths, drifting slowly; lit from the sun's side */

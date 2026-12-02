@@ -16,6 +16,7 @@ float pkH(float x,float fi){float pk=0.;for(int j=0;j<2;j++){float fj=float(j),f
 float rfb(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,-.6,.6,.8);for(int k=0;k<5;k++){v+=a*vn(p);p=m*p*2.1+vec2(1.7,9.2);a*=.5;}return v/.97;}
 /* the sea of cloud, one row of billows: the halo's technique, lit from the sun on the right */
 vec4 seaRow(vec2 uv,vec2 P,float fi,float dep,float base,float A,float hzk){
+  if(uv.y<base-A*1.3-.01)return vec4(0.); /* above the tallest billow: nothing to do */
   float s1=mix(.05,.16,dep),x=P.x+fi*.37;float hh=bankH(x,fi,dep);float fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5;float top=base-A*hh;float soft=A*mix(.18,.1,dep);
   float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
   float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl,0.,1.);
@@ -25,40 +26,40 @@ vec4 seaRow(vec2 uv,vec2 P,float fi,float dep,float base,float A,float hzk){
   col=mix(col,hazeC(uv.y),hzk*(.6+.4*exp(-dd*30.)));
   col+=vec3(1.,.97,.9)*exp(-max(dd,0.)/(A*.25+.002))*.12*smoothstep(.3,1.,facing)*dep; /* the sunlit crowns of the near billows, warm white */
   return vec4(col,m);}
-/* towering cumulus far off at the sides, castles of cloud: a tall billowing mass, its density churned by warped noise, lit by how the
-   density falls away toward the sun, so the crowns glow on their right and the hollows and the base sink into blue-grey, all softened by the haze */
+/* towering cumulus far off at the sides: a narrow billowing tower with rounded cauliflower crowns, brightest on the upper right where the
+   sun strikes, a flat blue base, soft translucent edges melting into the haze. Shaded from three octaves only: it is far away and soft */
 float cuD(vec2 P,vec2 B,float W,float Hh,float fi){vec2 q=vec2((P.x-B.x)/W,(B.y-P.y)/Hh);
-  float w=mix(1.,.5,q.y)+.12*sin(q.y*6.+fi),xs=(q.x-.18*sin(q.y*2.5+fi))/w;float env=1.-xs*xs-1.4*pow(max(q.y-.72,0.)/.3,2.);
-  vec2 p=P*17.+fi;vec2 wv=vec2(fbm3(p*.45),fbm3(p*.45+5.2));float n=fbm3(p+wv*1.4)*.82+vn(p*2.6+3.)*.18;
-  return (env*.85+(n-.5)*1.1)*smoothstep(-.03,.07,q.y);}
-vec4 cumulus(vec2 uv,vec2 P,vec2 B,float W,float Hh,float fi){if(abs(P.x-B.x)>W*1.5||uv.y>B.y+.01||uv.y<B.y-Hh*1.15)return vec4(0.);
-  float d=cuD(P,B,W,Hh,fi);float m=smoothstep(0.,.045,d);if(m<=0.)return vec4(0.);
-  vec2 Ld=vec2(.75,-.66);float d2=cuD(P+Ld*.008,B,W,Hh,fi);float l=clamp((d-d2)*4.+.5,0.,1.); /* lit where the cloud thins toward the sun */
-  float qy=(B.y-uv.y)/Hh;l=clamp(l+.25*(qy-.4)-.25*smoothstep(.3,.9,d)*.5,0.,1.);
-  vec3 c=mix(vec3(.56,.64,.83),vec3(1.,.985,.95),smoothstep(.1,.9,l));c=mix(c,vec3(.55,.62,.79),smoothstep(.35,0.,qy)*.55); /* blue-grey toward the base */
-  c=mix(c,hazeC(uv.y),.26+.3*smoothstep(.4,0.,qy));return vec4(c,m*.96);}
+  float w=mix(1.,.62,q.y),xs=(q.x-.12*sin(q.y*2.5+fi))/w;float env=1.-xs*xs-1.6*pow(max(q.y-.7,0.)/.3,2.);
+  vec2 p=vec2(P.x/W,P.y/Hh*2.4)*1.9+fi;float n=fbm3(p+.6*vn(p*.5+4.)); /* big round billows */
+  return (env*.9+(n-.5)*1.2)*smoothstep(-.01,.05,q.y);}
+vec4 cumulus(vec2 uv,vec2 P,vec2 B,float W,float Hh,float fi){if(abs(P.x-B.x)>W*1.45||uv.y>B.y+.005||uv.y<B.y-Hh*1.2)return vec4(0.);
+  float d=cuD(P,B,W,Hh,fi);if(d<=0.)return vec4(0.);float m=smoothstep(0.,.16,d);
+  vec2 Ld=vec2(.75,-.66);float d2=cuD(P+Ld*W*.12,B,W,Hh,fi);float qy=(B.y-uv.y)/Hh;
+  float l=clamp((d-d2)*2.6+.3+.45*qy,0.,1.); /* lit where the cloud rounds away toward the sun, the crowns most of all */
+  vec3 c=mix(vec3(.58,.67,.86),vec3(1.,.985,.95),smoothstep(.15,.85,l));c=mix(c,vec3(.52,.61,.82),smoothstep(.3,0.,qy)*.6); /* a flat blue base */
+  c=mix(c,hazeC(uv.y),.4+.3*smoothstep(.45,0.,qy));return vec4(c,m*.9);}
 /* an island, in units of its half-width: the turf's edge, and how far its rock hangs below it */
 float rimY(float u,float sd){float e=max(0.,1.-u*u);return -.05*sqrt(e)-.03*(rfb(vec2(u*5.,sd))-.5);}
 float under(float u,float sd){float e=max(0.,1.-u*u);float k=pkH(u*.36+sd*.31+.37,1.);float main=pow(max(0.,1.-(sqrt((u+.06)*(u+.06)+.012)-.11)/.72),1.5);return (.08+pow(e,.8)*(.24+.62*k)*.95+.62*main*(.75+.25*k))*smoothstep(1.,.8,abs(u));} /* one great hanging spire, lesser crags round it */
 vec4 island(vec2 P,vec2 C,float s,float sd,float hz,float det,vec2 S){
-  vec2 q=(P-C)/s;float u=q.x,v=q.y;vec4 o=vec4(0.);if(abs(u)>1.1||v<-1.||v>2.3)return o;float pxs=px/s;
+  vec2 q=(P-C)/s;float u=q.x,v=q.y;vec4 o=vec4(0.);if(abs(u)>1.1||v<-1.||v>(det>.4?2.3:1.75))return o;float pxs=px/s;
   vec3 hzc=hazeC(P.y);float rt=rimY(u,sd),bY=rt+under(u,sd),cyl=smoothstep(-.85,.95,u);
-  { float m=step(abs(u),1.)*smoothstep(rt-pxs,rt+pxs,v)*smoothstep(bY+pxs*1.2,bY-pxs*1.2,v); /* the rock, an upside-down mountain */
+  if(v>rt-pxs&&v<bY+pxs*1.2){ float m=step(abs(u),1.)*smoothstep(rt-pxs,rt+pxs,v)*smoothstep(bY+pxs*1.2,bY-pxs*1.2,v); /* the rock, an upside-down mountain */
     if(m>0.){float dd=v-rt,fr=clamp(dd/max(bY-rt,.01),0.,1.);
       float xs=u+dd*.5*(ridge(vec2(u*6.+sd,v*4.),4)-.5);float ee=.14,sl=(under(u+ee,sd)-under(u-ee,sd))/(2.*ee); /* fall lines running down to the tips, as on the halo's peaks */
       float xf=u*4.+1.1*rfb(vec2(u*1.6,v*2.2)+sd)+.15*v;float fl=sin(xf*6.2832)*(.5+.5*rfb(vec2(u*3.,v*3.)+sd+4.)); /* rounded buttresses of rock, each lit on its sunward side */
-      float fac=smoothstep(-.8,.8,-sl);float fct=ridge(vec2(xs*9.+sd,v*3.),3)-.5;float l=smoothstep(.05,.95,cyl*.85+.1*fl+.2*fac+.25*fct-.1); /* turned toward the sun on the right, each buttress catching it on its sunward face */
+      float fac=smoothstep(-.8,.8,-sl);float fct=det>.4?ridge(vec2(xs*9.+sd,v*3.),3)-.5:0.;float l=smoothstep(.05,.95,cyl*.85+.1*fl+.2*fac+.25*fct-.1); /* turned toward the sun on the right, each buttress catching it on its sunward face */
       float bp=v*5.+.9*rfb(vec2(u*1.7,sd+2.))+.35*u;float bi=floor(bp),bf=fract(bp); /* strata of sandstone, each band its own tone */
       vec3 rk=mix(vec3(.64,.52,.42),vec3(.84,.7,.54),hs(vec2(bi,sd)));rk=mix(rk,vec3(.66,.62,.6),.3*hs(vec2(bi,sd+1.)));rk*=.88+.2*rfb(vec2(u*14.,v*24.)+sd);
-      float gul=smoothstep(.6,.85,ridge(vec2(xs*20.+sd,dd*5.),4))*smoothstep(.0,.15,dd);
+      float gul=det>.4?smoothstep(.6,.85,ridge(vec2(xs*20.+sd,dd*5.),4))*smoothstep(.0,.15,dd):0.;
       vec3 lit=rk*vec3(1.2,1.04,.84),shd=mix(vec3(.27,.32,.5),rk*.4+vec3(.04,.08,.18),.35);vec3 c=mix(shd,lit,l);
       c*=1.-.22*gul;c*=.72+.28*smoothstep(.0,.2,bf);c+=lit*.2*smoothstep(.8,1.,bf)*(.3+.7*l); /* a shadow under each ledge, its lip catching the light */
       c*=1.-.42*exp(-dd/.09); /* in the shade of the overhanging turf */
       c+=vec3(.2,.26,.36)*smoothstep(.5,1.,fr)*(1.-.6*l)*.5; /* light thrown up from the bright sea of cloud below */
       c+=vec3(1.,.96,.88)*exp(-(bY-v)/.025)*.28*l; /* the sunlit silhouette */
-      float moss=smoothstep(.55,.78,rfb(vec2(u*8.,v*11.)+sd+9.))*exp(-dd/.3);c=mix(c,mix(vec3(.18,.3,.16),vec3(.42,.58,.25),l),moss*.65);
+      if(det>.4){float moss=smoothstep(.55,.78,rfb(vec2(u*8.,v*11.)+sd+9.))*exp(-dd/.3);c=mix(c,mix(vec3(.18,.3,.16),vec3(.42,.58,.25),l),moss*.65);
       float aa=.04,lp=rfb(vec2(u*11.,v*6.)+sd+bi*.7),led=smoothstep(.64-aa,.64+aa,lp+.15*(1.-fr))*smoothstep(.72,.8,bf+.22*(rfb(vec2(u*40.,v*20.)+bi)-.5)-.12*smoothstep(.6,.9,lp)); /* grass and ferns caught on the ledges, crisp against the rock, like the halo's snow */
-      c=mix(c,mix(vec3(.16,.3,.14),vec3(.5,.7,.28),smoothstep(.0,1.,l*.9+.1)),led*.9*(1.-hz));
+      c=mix(c,mix(vec3(.16,.3,.14),vec3(.5,.7,.28),smoothstep(.0,1.,l*.9+.1)),led*.9*(1.-hz));}
       if(det>.3){float rx=u*48.+sd;float rid=floor(rx),rf=fract(rx)-.5;float rl=.06+.32*pow(hs(vec2(rid,sd+4.)),2.); /* roots hanging under the turf */
         float root=smoothstep(.2,.06,abs(rf+.15*sin(dd*30.+rid)))*step(dd,rl)*step(.5,hs(vec2(rid,sd+6.)))*(1.-dd/rl);c=mix(c,mix(vec3(.13,.17,.1),vec3(.34,.38,.22),l),root*.75);}
       c=mix(c,hzc,hz+(1.-hz)*.1*fr);o=over(o,vec4(c,m));} }
@@ -66,7 +67,7 @@ vec4 island(vec2 P,vec2 C,float s,float sd,float hz,float det,vec2 S){
     float m=smoothstep(ue,ue-.03,abs(u))*smoothstep(rt-pxs,rt+pxs,v)*smoothstep(rt+gth+pxs,rt+gth-pxs,v);
     if(m>0.){float g=rfb(vec2(u*30.,v*40.)+sd);vec3 c=mix(vec3(.2,.37,.13),vec3(.55,.74,.3),clamp(.25+.55*cyl+.35*(g-.5),0.,1.));c*=1.-.3*smoothstep(.0,1.,(v-rt)/gth);
       c+=vec3(1.,.97,.85)*exp(-(v-rt)/.012)*.18*cyl;c=mix(c,hzc,hz);o=over(o,vec4(c,m));} }
-  if(det>.2){ /* the trees: separate crowns, each lit along its sunward rim and shaded beneath, a few dark conifers among them for rhythm */
+  if(det>.2&&v<rt+.02&&v>rt-(det>.7?.45:.3)){ /* the trees: separate crowns, each lit along its sunward rim and shaded beneath, a few dark conifers among them for rhythm */
     vec2 Ld=vec2(.8,-.6);float cwd=det>.7?.06:.11;float ci=floor(u/cwd);
     for(int k=-2;k<=2;k++){float id=ci+float(k);float h1=hs(vec2(id,sd+21.)),h2=hs(vec2(id,sd+23.)),h3=hs(vec2(id,sd+25.));
       float cx=(id+.5+(h1-.5)*.6)*cwd;float grove=smoothstep(.4,.58,rfb(vec2(cx*1.8,sd+11.)))*smoothstep(.92,.72,abs(cx));
@@ -85,7 +86,7 @@ vec4 island(vec2 P,vec2 C,float s,float sd,float hz,float det,vec2 S){
         c+=vec3(.6,.62,.3)*smoothstep(.72,.98,nl)*max(dot(nn/max(nl,1e-3),Ld),0.)*.45; /* the sunlit rim */
         float tk=smoothstep(r*.09+pxs,r*.09-pxs,abs(d.x))*step(-hgt+r*1.8,d.y);if(tk>m){c=vec3(.2,.15,.11)*(.8+.4*step(0.,d.x));m=tk;}}
       o=over(o,vec4(mix(c,hzc,hz),m));} }
-  if(det>.7){ /* the tower and its hall: pale limestone laid in courses, the shaded side cool, a few windows lit warm within, a slim pennant */
+  if(det>.7&&u>.05&&u<.65&&v<rt+.03){ /* the tower and its hall: pale limestone laid in courses, the shaded side cool, a few windows lit warm within, a slim pennant */
     for(int i=0;i<3;i++){float cx=i==0?.34:i==1?.2:.47,tw=i==0?.045:i==1?.11:.03,th=i==0?.62:i==1?.2:.36,rh=i==1?.1:i==0?.26:.16;
       float g0=rimY(cx,sd)+.02,lu=(u-cx)/tw,hu=g0-v;
       if(abs(lu)<1.&&hu>0.&&hu<th){float sh=i==1?clamp(.68+.22*lu,0.,1.):smoothstep(-.9,.8,lu)*.85+.15*sqrt(max(0.,1.-lu*lu));
@@ -103,7 +104,7 @@ vec4 island(vec2 P,vec2 C,float s,float sd,float hz,float det,vec2 S){
       if(i==0){float tp=rb-rh,pole=smoothstep(.006+pxs,.006-pxs,abs(u-cx))*step(tp-.09,v)*step(v,tp);vec3 pc=vec3(.3,.3,.34); /* a slim pennant on the spire */
         float fx=u-cx,fy=v-(tp-.08+.012*fx/.14+.008*sin(fx*45.)),fh=.014*(1.-fx/.15);float fm=step(0.,fx)*step(fx,.15)*smoothstep(fh+pxs,fh-pxs,abs(fy));
         if(fm>0.){pc=mix(vec3(.45,.13,.12),vec3(.75,.27,.2),.5+.5*sin(fx*45.+1.2));pole=max(pole,fm);}if(pole>0.)o=over(o,vec4(mix(pc,hzc,hz),pole));}} }
-  if(det>.4){ float uw=-.6+.05*det-.0,v0=rimY(uw,sd)+.03,fall=v-v0; /* a waterfall pouring off the edge, thinning into spray as it falls toward the clouds */
+  if(det>.4&&u<-.2&&u>-1.){ float uw=-.6+.05*det-.0,v0=rimY(uw,sd)+.03,fall=v-v0; /* a waterfall pouring off the edge, thinning into spray as it falls toward the clouds */
     if(fall>0.){float xc=uw-.05*fall*fall*.4,w=(.025+.05*fall)*(1.+.3*(1.-det)),ac=(u-xc)/w;
       if(abs(ac)<1.6){float st=vn(vec2(ac*3.+sd,fall*2.2))*.5+vn(vec2(ac*9.,fall*5.))*.3+vn(vec2(ac*20.,fall*11.))*.2;
         float body=smoothstep(1.,.45,abs(ac))*(.45+.55*smoothstep(.3,.7,st))*smoothstep(2.,1.,fall)*smoothstep(.0,.04,fall);
@@ -112,10 +113,10 @@ vec4 island(vec2 P,vec2 C,float s,float sd,float hz,float det,vec2 S){
   return o;}
 vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);vec4 o=vec4(0.);
   if(variant<.5){
-    o=over(o,cumulus(uv,P,vec2(.04*asp,.72),.1,.43,31.)); /* towering cumulus far off at the sides */
-    o=over(o,cumulus(uv,P,vec2(1.01*asp,.72),.075,.38,37.));
+    o=over(o,cumulus(uv,P,vec2(.02*asp,.74),.062,.36,31.)); /* towering cumulus far off at the sides */
+    o=over(o,cumulus(uv,P,vec2(1.0*asp,.74),.055,.33,37.));
     o=over(o,island(P,vec2(.8*asp,.33),.02,7.,.64,0.,S)); /* a tiny far island in the gap beside it */
-    for(int i=0;i<3;i++){float fi=float(i),dep=fi*.12;o=over(o,seaRow(uv,P,fi+20.,dep,.725+fi*.02,mix(.05,.065,fi*.5),.9-fi*.08));} /* a range of cloud along the far horizon, pale with distance */
+    if(uv.y<.84)for(int i=0;i<3;i++){float fi=float(i),dep=fi*.12;o=over(o,seaRow(uv,P,fi+20.,dep,.725+fi*.02,mix(.05,.065,fi*.5),.9-fi*.08));} /* a range of cloud along the far horizon, pale with distance */
     o=over(o,island(P,vec2(.1*asp,.355),.05,3.,.48,.3,S)); /* far islands, pale in the haze */
     o=over(o,island(P,vec2(.92*asp,.44),.075,5.,.36,.5,S));
     o=over(o,island(P,vec2(.47*asp,.465),.165,1.,.05,1.,S)); /* the great island */

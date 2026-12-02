@@ -9,7 +9,7 @@
     const near = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * .75)), tw = .5 + .5 * Math.sin(t * (1.3 + r * 2) + i * 3); if (near < .05) continue; ctx.globalAlpha = g * near * tw * .55; const s = 2 + 3 * r2; ctx.drawImage(db, x - s, y - s, s * 2, s * 2); }
   ctx.restore(); ctx.globalAlpha = 1;
   const SP = AUL(); ctx.save(); // photographic leaves tumbling down, lit from the low sun at the upper left
-  AULV.forEach((L, n) => { if (!L.near && n % 3 === 0) return; const y = (((L.y + t * L.v) % 1.25) - .12) * H, sway = Math.sin(t * L.sf + L.ph), x = -ex + (((L.x + t * .01 * (1 + L.v * 12)) % 1.1 + 1.1) % 1.1 - .05) * span + sway * L.sw;
+  AULV.forEach((L, n) => { if (L.near || n % 3 === 0) return; /* (the big out-of-focus leaves stay out: they read as blobs against the landscape) */ const y = (((L.y + t * L.v) % 1.25) - .12) * H, sway = Math.sin(t * L.sf + L.ph), x = -ex + (((L.x + t * .01 * (1 + L.v * 12)) % 1.1 + 1.1) % 1.1 - .05) * span + sway * L.sw;
     const flip = Math.cos(t * L.ff + L.ph * 2), face = flip >= 0, fx = Math.max(.1, Math.abs(flip)), rot = L.rot + t * L.sp + sway * .55, k = L.s / 80, sy = .82 + .18 * Math.abs(Math.sin(t * L.ff * .5 + L.ph));
     const img = (L.near ? (face ? SP.D : SP.DB) : (face ? SP.F : SP.B))[L.kind], toward = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * 1.15));
     for (let gh = 0; gh < 2; gh++) { ctx.save(); ctx.translate(x, y - (gh ? 0 : (L.near ? 6 : 2.5))); ctx.rotate(rot); ctx.scale(k * fx, k * sy); // a faint trail behind it: a hint of motion blur
