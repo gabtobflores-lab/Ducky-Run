@@ -20,18 +20,18 @@ float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mi
 // ---- the islands: centre (x, top height, z), (radius, depth, seed, how much city) ----
 const int NI=12;
 void isl(int i,out vec3 c,out vec4 m){
-  if(i==0){c=vec3(-50.,-34.,124.);m=vec4(46.,82.,1.3,1.);}        // hero: near left, below the eye, its city seen from above
-  else if(i==1){c=vec3(64.,52.,335.);m=vec4(52.,118.,2.7,1.);}     // right, above the eye: the eroded underside and its waterfall
-  else if(i==2){c=vec3(-12.,-16.,640.);m=vec4(60.,98.,4.1,1.);}    // middle, centre
-  else if(i==3){c=vec3(160.,8.,1180.);m=vec4(88.,140.,5.9,1.);}    // far right
-  else if(i==4){c=vec3(-330.,64.,1560.);m=vec4(115.,175.,7.3,.7);} // far left, high
-  else if(i==5){c=vec3(95.,-8.,2450.);m=vec4(170.,230.,8.8,1.);}   // the great far city
-  else if(i==6){c=vec3(-84.,150.,480.);m=vec4(40.,78.,10.2,.6);}   // high above on the left: seen from below
-  else if(i==7){c=vec3(9.,-30.5,196.);m=vec4(9.5,24.,11.6,0.);}     // a small rock, joined to the hero by a bridge
-  else if(i==8){c=vec3(-150.,-34.,930.);m=vec4(30.,52.,13.1,.4);}  // a small far island, left
-  else if(i==9){c=vec3(270.,38.,760.);m=vec4(42.,82.,14.7,.8);}     // mid right, high
-  else if(i==10){c=vec3(-230.,-6.,760.);m=vec4(48.,90.,16.3,.9);}   // mid left
-  else {c=vec3(-40.,22.,1650.);m=vec4(95.,150.,17.9,1.);}           // far centre-left
+  if(i==0){c=vec3(-50.,-34.,124.);m=vec4(46.,62.,1.3,1.);}         // hero: near left, below the eye, its town seen from above
+  else if(i==1){c=vec3(84.,50.,345.);m=vec4(50.,66.,2.7,.7);}      // right, above the eye: its rock underside and a waterfall
+  else if(i==2){c=vec3(-60.,70.,1300.);m=vec4(80.,100.,4.1,.5);}    // far, centre: soft in the haze
+  else if(i==3){c=vec3(205.,-28.,1180.);m=vec4(80.,100.,5.9,.5);}   // far right
+  else if(i==4){c=vec3(-330.,64.,1560.);m=vec4(115.,140.,7.3,.4);} // far left, high
+  else if(i==5){c=vec3(120.,-8.,2650.);m=vec4(180.,190.,8.8,.7);}  // the great far island
+  else if(i==6){c=vec3(-104.,150.,470.);m=vec4(40.,50.,10.2,.3);}  // high above on the left: seen from below
+  else if(i==7){c=vec3(150.,-22.,420.);m=vec4(12.,22.,11.6,0.);}   // a small rock, right
+  else if(i==8){c=vec3(-185.,-52.,960.);m=vec4(30.,40.,13.1,.3);}  // a small far island, left
+  else if(i==9){c=vec3(300.,38.,760.);m=vec4(42.,58.,14.7,.4);}    // mid right, high
+  else if(i==10){c=vec3(-255.,24.,780.);m=vec4(48.,62.,16.3,.5);}  // mid left
+  else {c=vec3(-420.,22.,2100.);m=vec4(95.,120.,17.9,.4);}         // far left
 }
 int OCT=4;                    // detail of the rock, lowered with distance
 float gMat=0.;                // material of the last hit: 0 rock 1 grass 2 tree 3 wall 4 roof 5 dome 6 gold
@@ -43,9 +43,9 @@ float islandD(vec3 p,vec3 c,vec4 m,out float mat){
   float bb=length(q*vec3(1.,1.15,1.)+vec3(0.,D*.42,0.))-max(R*1.25,D*.62)-8.;if(bb>6.)return bb;
   float r=length(q.xz),an=atan(q.z,q.x);
   float lob=n2(vec2(an*2.2+sd,sd))-.5;                                            // a few big lobes round the rim
-  float Dl=D*(.72+.55*n2(vec2(an*1.6+sd*3.,1.7)));                                 // an uneven bottom: hanging spurs
+  float Dl=D*(.6+.6*n2(vec2(an*1.9+sd*3.,1.7))+.25*(n2(vec2(an*5.+sd,4.))-.5));                                 // an uneven bottom: hanging spurs
   float s=clamp(-q.y/Dl,0.,1.);
-  float ex=.6+.55*fract(sd*.37);float tier=.06*smoothstep(.3,.33,fract(s*2.+sd))*step(.5,fract(sd*.71));
+  float ex=.68+.32*fract(sd*.37);float tier=.06*smoothstep(.3,.33,fract(s*2.+sd))*step(.5,fract(sd*.71));
   float prof=R*(1.+.35*lob)*pow(1.-s,ex)*(1.+.14*(1.-s)*(1.-s))*(1.+.07*sin(s*6.+sd))*(1.-tier);
   float fl=fbm3(vec3(q.x*.05,q.y*.012,q.z*.05)+sd,OCT);                            // vertical fluting: rain-carved columns
   float ch=fbm3(q*.11+sd*1.7,OCT>2?2:1);                                           // chunky blocks
@@ -98,7 +98,7 @@ float islandD(vec3 p,vec3 c,vec4 m,out float mat){
       vec3 dq=kq-vec3(3.6,0.,1.5);float dd=max(length(dq.xz)-2.4,abs(dq.y-1.8)-1.8),ds=length(dq-vec3(0.,3.6,0.))-2.4;
       if(dk<d){d=dk;mat=3.;}if(dsp<d){d=dsp;mat=6.;}if(dd<d){d=dd;mat=3.;}if(ds<d){d=ds;mat=5.;}}
     // a ring wall with round towers
-    {float wr=R*.58*m.w+2.;float wb=topH(normalize(q.xz+1e-4)*wr,R,sd);float dw=max(abs(r-wr)-.25,abs(q.y-wb-.6)-1.3);
+    if(m.w>.95){float wr=R*.58*m.w+2.;float wb=topH(normalize(q.xz+1e-4)*wr,R,sd);float dw=max(abs(r-wr)-.25,abs(q.y-wb-.6)-1.3);
       float ta=6.28318/28.;float a2=mod(an+ta*.5,ta)-ta*.5;vec2 tp=vec2(cos(a2),sin(a2))*r-vec2(wr,0.);float dt=max(length(tp)-.7,abs(q.y-wb-1.)-2.);
       if(dw<d){d=dw;mat=3.;}if(dt<d){d=dt;mat=3.;}}
     float bnd=cs*.5-max(abs(lc.x),abs(lc.y));d=min(d,bnd+.3);                       // never step past a cell wall
@@ -118,7 +118,6 @@ float bridgeD(vec3 p){vec3 ab=BR1-BR0;float l=length(ab.xz);vec2 dir=ab.xz/l;vec
   return min(min(deck,rail),wall);}
 float map(vec3 p){float d=1e9,best=0.;gMat=0.;
   for(int i=0;i<NI;i++){vec3 c;vec4 m;isl(i,c,m);float mt;float di=islandD(p,c,m,mt);if(di<d){d=di;best=mt;}}
-  float db=bridgeD(p);if(db<d){d=db;best=3.;}
   gMat=best;return d;}
 vec3 nrm(vec3 p,float e){vec2 k=vec2(1.,-1.);return normalize(k.xyy*map(p+k.xyy*e)+k.yyx*map(p+k.yyx*e)+k.yxy*map(p+k.yxy*e)+k.xxx*map(p+k.xxx*e));}
 float softSh(vec3 p,float k){float r=1.,t=.6;for(int i=0;i<56;i++){float h=map(p+L*t);r=min(r,k*h/t);if(r<.01)break;t+=clamp(h*.8,.4,25.);if(t>700.)break;}return clamp(r,0.,1.);}
@@ -160,7 +159,7 @@ float cloudD(vec3 p,int o){float d=0.;
   return d;}
 
 vec3 fogCol(vec3 rd){vec3 c=skyC(rd);return mix(c,mix(vec3(.70,.78,.88),vec3(.95,.86,.72),.5*pow(max(dot(rd,L),0.),2.)),.35);}
-float fogA(float t){return 1.-exp(-t*.0003);}
+float fogA(float t){return 1.-exp(-t*.00034);}
 
 void main(){
   vec3 accC=vec3(0.),accM=vec3(0.);int n=int(SS);
@@ -178,8 +177,8 @@ void main(){
     float wA=0.;vec3 wC=vec3(0.);float mist=0.;float tW=1e9;
     for(int w=0;w<3;w++){vec3 W;float wid,len;
       if(w==0){W=vec3(-18.6,-38.6,84.5);wid=1.6;len=70.;}
-      else if(w==1){W=vec3(40.,49.5,280.);wid=2.4;len=130.;}
-      else{W=vec3(14.,-17.5,588.);wid=2.2;len=60.;}
+      else if(w==1){W=vec3(62.,46.,292.);wid=2.2;len=120.;}
+      else{W=vec3(-262.,-11.,705.);wid=2.;len=55.;}
       vec3 nw=normalize(vec3(W.x,0.,W.z));float dn=dot(rd,nw);if(dn<=0.)continue;float tw=dot(W,nw)/dn;if(tw<0.)continue;
       if(tHit>0.&&tw>tHit)continue;
       vec3 H=rd*tw;vec3 tg=normalize(vec3(-nw.z,0.,nw.x));float u=dot(H-W,tg),v=W.y-H.y;
@@ -214,14 +213,14 @@ void main(){
         float roots=smoothstep(.55,.85,n2(vec2(atan(p.z-150.,p.x+60.)*240.,0.)+vec2(0.,p.y*.02)))*rim;
         alb=mix(alb,vec3(.13,.11,.08),roots*.8);
         alb=mix(alb,vec3(.18,.25,.10),rim*.35);
-      }else if(mat<1.5){alb=mix(vec3(.07,.09,.04),vec3(.15,.17,.08),fbm2(p.xz*.12,4));alb*=.8+.4*n2(p.xz*.9);alb=mix(alb,vec3(.30,.31,.13),smoothstep(.55,.75,fbm2(p.xz*.03+2.,3))*.6);alb=mix(alb,vec3(.42,.38,.24),smoothstep(.65,.8,fbm2(p.xz*.05+4.,3))*.5);}
+      }else if(mat<1.5){alb=mix(vec3(.07,.09,.04),vec3(.15,.17,.08),fbm2(p.xz*.12,4));alb*=.8+.4*n2(p.xz*.9);alb=mix(alb,vec3(.22,.25,.11),smoothstep(.55,.75,fbm2(p.xz*.03+2.,3))*.4);alb=mix(alb,vec3(.42,.38,.24),smoothstep(.65,.8,fbm2(p.xz*.05+4.,3))*.5);}
       else if(mat<2.5){float lf=fbm3(p*.9,3);alb=mix(vec3(.05,.10,.04),vec3(.16,.24,.08),lf);alb=mix(alb,vec3(.20,.20,.07),smoothstep(.6,.8,fbm3(p*.12,2))*.4);nn=normalize(nn+(vec3(fbm3(p*1.3,2),fbm3(p*1.3+5.,2),fbm3(p*1.3+9.,2))-.5)*.9);}
       else if(mat<3.5){alb=vec3(.60,.56,.50)*(.85+.25*n2(p.xz*.5+p.y));
         float win=step(.55,fract(p.y*.55))*step(.6,fract((p.x+p.z)*.45))*step(.3,abs(nn.y-0.)<.5?1.:0.);alb=mix(alb,vec3(.10,.09,.09),win*.85*(1.-step(.5,nn.y)));}
       else if(mat<4.5){alb=gId<.55?vec3(.24,.29,.34):vec3(.52,.26,.17);alb*=.85+.25*step(.5,fract(p.y*3.));spec=.25;}
       else if(mat<5.5){alb=vec3(.30,.50,.46);spec=.5;}
       else {alb=vec3(.85,.62,.28);spec=1.;}
-      vec3 sunC=vec3(1.,.84,.64)*3.6;
+      vec3 sunC=vec3(1.,.82,.60)*3.6;
       vec3 skyA=vec3(.38,.52,.80)*.8;
       vec3 bnc=vec3(.95,.92,.88)*.85;                                                // light thrown up by the cloud sea
       float dif=max(dot(nn,L),0.);
@@ -248,7 +247,7 @@ void main(){
           float lt=exp(-ls*.055),ms=max(lt,.4*exp(-ls*.012));float powder=1.-exp(-d*5.);
           float hy=clamp((p.y-CB)/(CT-CB+120.),0.,1.);
           float ish=islShadow(p);
-          vec3 S=vec3(1.,.9,.76)*3.6*ms*ph*mix(.5,1.,powder)*ish+vec3(.42,.55,.80)*(.25+.75*hy)*(.45+.55*lt)*.8+vec3(.9,.86,.8)*.05*(1.-hy);
+          vec3 S=vec3(1.,.9,.76)*3.6*ms*ph*mix(.5,1.,powder)*ish+vec3(.44,.56,.80)*(.35+.65*hy)*(.5+.5*lt)*.95+vec3(.9,.86,.8)*.05*(1.-hy);
           S=mix(S,fogCol(rd),fogA(tt));
           float ext=d*.42*dt;float a=1.-exp(-ext);cc+=T*S*a;T*=1.-a;}
         else{tt+=dt*2.2;continue;}
@@ -264,9 +263,9 @@ void main(){
       float mu=max(dot(rd,L),0.);col+=vec3(1.,.85,.62)*(.04+.22*pow(mu,6.))*(sh-.55)*fogA(min(tEnd,3000.))*1.4;}
     // tone and grade
     col*=1.05;
-    vec3 x=col;col=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);                               // ACES (Narkowicz)
-    col=pow(clamp(col,0.,1.),vec3(1./1.05));
-    float lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,1.06);
+    col=1.-exp(-col*1.55);                                                              // gentle filmic shoulder
+    col=clamp(col,0.,1.);col=mix(col,col*col*(3.-2.*col),.18);       // a soft toe, a whisper of contrast
+    float lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,.96);
     col=mix(col,col*vec3(1.02,1.,.97),.6);
     accC+=col;
     accM+=vec3(wA*(1.-cA),max(mist,0.)*(1.-cA*.5),cA*(1.-wA)*1.);
