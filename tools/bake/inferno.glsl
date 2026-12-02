@@ -34,7 +34,7 @@ const float A1=-1.14, A2=-1.95;     // the two lava channels' directions from th
 float meander(float r,float s){return .10*sin(r*.42+s)+.05*sin(r*1.13+2.*s);}
 float chan(vec2 p,float a0,float s,float r0,float r1,float w,out float lat){vec2 d=p-CV;float r=length(d);float an=atan(d.y,d.x);
   float da=an-(a0+meander(r,s));lat=da*r;float wr=w*(.75+.5*smoothstep(r0,r1,r));
-  return smoothstep(wr,wr*.25,abs(lat))*smoothstep(r0,r0+.8,r)*smoothstep(r1,r1-2.5,r);}
+  float x=abs(lat+(n2(p*2.7+s)-.5)*wr*.6)/wr;return exp(-x*x*3.2)*smoothstep(r0,r0+.8,r)*smoothstep(r1,r1-2.5,r);}   // soft-edged, wandering
 float volcano(vec2 p,int q){vec2 d=p-CV;float r=length(d);vec2 dir=d/max(r,.001);
   float lob=1.+.32*(n2(dir*1.3+1.7)-.5)+.12*(n2(dir*3.1+5.)-.5);float re=r/lob;
   float h=VH*(1./(1.+pow(re/6.3,1.8))-.075);
@@ -190,11 +190,11 @@ vec4 volume(vec3 ro,vec3 rd,float tmax,int steps,bool full,out float aCol,out fl
 float segD(vec3 ro,vec3 rd,vec3 a,vec3 b,out float tr,out float sp){vec3 ba=b-a,w=ro-a;float B=dot(rd,ba),C=dot(ba,ba),D=dot(rd,w),E=dot(ba,w);
   float den=max(C-B*B,1e-6);float s=clamp((E-B*D)/den,0.,1.);tr=B*s-D;sp=s;return length(ro+rd*max(tr,0.)-a-ba*s);}
 vec3 ejecta(vec3 ro,vec3 rd,float tmax,out float em){vec3 c=vec3(0.);em=0.;
-  for(int i=0;i<16;i++){float fi=float(i);float az=h2(vec2(fi,1.7))*6.283,el=1.05+.38*h2(vec2(fi,3.1)),v=6.+4.*h2(vec2(fi,5.9));
-    vec3 dir=vec3(cos(az)*cos(el),sin(el),sin(az)*cos(el));vec3 p0=vec3(PB.x,PB.y-.5,PB.z);vec3 prev=p0;float ttot=2.*dir.y*v/9.8*1.15;
-    for(int k=1;k<=7;k++){float tt=ttot*float(k)/7.;vec3 pk=p0+dir*v*tt-vec3(0.,.5*9.8*tt*tt,0.)*1.;
-      float tr,sp;float d=segD(ro,rd,prev,pk,tr,sp);if(tr>0.&&tr<tmax){float wdt=.022+tr*.0006;float age=(float(k-1)+sp)/7.;
-        float g=exp(-d*d/(wdt*wdt))*(1.-age*.75);c+=lavaCol(.92-.55*age)*g*.55;em+=g*.6;}
+  for(int i=0;i<12;i++){float fi=float(i);float az=h2(vec2(fi,1.7))*6.283,el=1.18+.3*h2(vec2(fi,3.1)),v=4.2+2.6*h2(vec2(fi,5.9));   // bombs thrown from the vent: short glowing arcs (as in a long exposure)
+    vec3 dir=vec3(cos(az)*cos(el),sin(el),sin(az)*cos(el));vec3 p0=vec3(PB.x,PB.y-.4,PB.z);vec3 prev=p0;float ttot=2.*dir.y*v/9.8*(.75+.35*h2(vec2(fi,7.7)));float br=.4+.6*h2(vec2(fi,9.3));
+    for(int k=1;k<=12;k++){float tt=ttot*float(k)/12.;vec3 pk=p0+dir*v*tt-vec3(0.,.5*9.8*tt*tt,0.);
+      float tr,sp;float d=segD(ro,rd,prev,pk,tr,sp);if(tr>0.&&tr<tmax){float wdt=.016+tr*.0005;float age=(float(k-1)+sp)/12.;
+        float g=exp(-d*d/(wdt*wdt))*pow(1.-age,1.6)*br;c+=lavaCol(.95-.5*age)*g*.4;em+=g*.6;}
       prev=pk;}}
   return c;}
 vec3 lightning(vec3 ro,vec3 rd,float tmax){vec3 c=vec3(0.);vec3 a=vec3(5.5,28.,35.);float glow=0.,core=0.;

@@ -35,10 +35,10 @@ float canopy(vec2 xz,float g,out vec4 info){
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=c0+vec2(float(i),float(j));float hs=hsh(c);if(hs>.5+.5*dn)continue;
     vec2 o=(vec2(hsh(c+3.1),hsh(c+7.7))-.5)*CS*.75;vec2 cp=(c+.5)*CS+o;
     float sp=vn(cp/140.+5.)+.35*(hsh(c+9.)-.5);                         /* species patches */
-    float ever=step(.70,vn(cp/140.+5.)+.12*vn(cp/35.))*step(.12,hsh(c+4.4));   /* evergreens grow in whole stands */            /* evergreens grow in patches */
+    float ever=step(.79,vn(cp/140.+5.)+.12*vn(cp/35.))*step(.12,hsh(c+4.4));   /* evergreens grow in whole stands */            /* evergreens grow in patches */
     float R=CS*(.78+.45*hsh(c+1.3));float Ht=(14.+7.*hsh(c+5.5)+3.*vn(cp/60.))*mix(.35,1.,smoothstep(-2.,14.,g-WL));   /* lower, scrubbier trees along the banks */   /* crowns merge into one soft canopy */
     vec2 dv=(xz-cp)/R;float r=length(dv)*(1.+.42*(vn(dv*2.2+hs*40.)-.5)+.18*(vn(dv*5.5+hs*17.)-.5));if(r>=1.)continue;   /* an irregular crown outline */
-    float h;if(ever>.5){h=Ht*.95*(1.-pow(r,2.4))+1.;}else{float Rv=R*.42;h=Ht-Rv+Rv*pow(1.-r*r,.6);}
+    float h;if(ever>.5){h=Ht*(1.-.55*pow(r,2.));}else{float Rv=R*.42;h=Ht-Rv+Rv*pow(1.-r*r,.6);}
     if(h>best){best=h;info=vec4(hsh(c+2.2),sp,r,ever);}}
   return best;}
 float H(vec2 xz,int oct,out vec4 info,out float g){g=terr(xz,oct);float c=canopy(xz,g,info);float lf=0.;
