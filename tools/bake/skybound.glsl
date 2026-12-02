@@ -159,7 +159,7 @@ float islShadow(vec3 p){float v=1.;for(int i=0;i<NI;i++){vec3 c;vec4 m,k;isl(i,c
 
 // ---- the sky ----
 vec3 skyC(vec3 rd){float y=max(rd.y,0.),mu=dot(rd,L);
-  vec3 zen=vec3(.07,.20,.52),mid=vec3(.22,.43,.78),hor=vec3(.74,.83,.93);
+  vec3 zen=vec3(.06,.21,.56),mid=vec3(.24,.47,.84),hor=vec3(.76,.86,.96);
   vec3 c=mix(hor,mid,smoothstep(0.,.22,y));c=mix(c,zen,smoothstep(.15,.9,y));        // deep blue overhead, pale at the horizon
   c=mix(c,vec3(1.,.87,.68),.42*pow(max(mu,0.),3.)*(1.-y));                           // warm near the sun
   c+=vec3(1.,.80,.55)*(.20*pow(max(mu,0.),10.)+.55*pow(max(mu,0.),90.));
@@ -188,8 +188,8 @@ float cloudD(vec3 p,int o){float d=0.;
   d=max(d,towerD(p,vec3(-260.,0.,3600.),420.,250.));
   return d;}
 
-vec3 fogCol(vec3 rd){vec3 c=skyC(vec3(rd.x,max(rd.y,0.)*.7,rd.z));return mix(c,mix(vec3(.72,.82,.94),vec3(1.,.88,.72),.55*pow(max(dot(rd,L),0.),2.)),.3);}
-float fogA(float t){return 1.-exp(-t*.00031);}
+vec3 fogCol(vec3 rd){vec3 c=skyC(vec3(rd.x,max(rd.y,0.)*.7,rd.z));return mix(c,mix(vec3(.74,.85,.97),vec3(1.,.9,.76),.5*pow(max(dot(rd,L),0.),2.)),.25);}
+float fogA(float t){return 1.-exp(-t*.00023);}
 
 void main(){
   vec3 accC=vec3(0.),accM=vec3(0.);int n=int(SS);
@@ -282,7 +282,7 @@ void main(){
           float lt=exp(-ls*.055),ms=max(lt,.4*exp(-ls*.012));float powder=1.-exp(-d*5.);
           float hy=clamp((p.y-CB)/(CT-CB+120.),0.,1.);
           float ish=islShadow(p);
-          vec3 S=vec3(1.,.88,.70)*4.4*ms*ph*mix(.5,1.,powder)*ish+vec3(.42,.56,.86)*(.32+.68*hy)*(.5+.5*lt)*.78+vec3(.9,.86,.8)*.04*(1.-hy);
+          vec3 S=vec3(1.,.88,.70)*4.4*ms*ph*mix(.5,1.,powder)*ish+vec3(.50,.64,.92)*(.45+.55*hy)*(.6+.4*lt)*.92+vec3(.9,.86,.8)*.04*(1.-hy);
           S=mix(S,fogCol(rd),fogA(tt));
           float ext=d*.42*dt;float a=1.-exp(-ext);cc+=T*S*a;T*=1.-a;}
         else{tt+=dt*1.7;continue;}
@@ -297,7 +297,7 @@ void main(){
     col=mix(col,vec3(.92,.94,.96)*1.2,mist*.55);
     // haze shafts: light in the air, broken by the islands' shadows
     {float sh=0.;for(int k=0;k<20;k++){float tk=(float(k)+h2(gl_FragCoord.xy*.7+float(k)))*min(tEnd,3000.)/20.;sh+=islShadow(ro+rd*tk);}sh/=20.;
-      float mu=max(dot(rd,L),0.);col+=vec3(1.,.85,.62)*(.04+.22*pow(mu,6.))*(sh-.55)*fogA(min(tEnd,3000.))*1.4;}
+      float mu=max(dot(rd,L),0.);col+=vec3(1.,.85,.62)*(.04+.22*pow(mu,6.))*(sh-.7)*fogA(min(tEnd,3000.))*1.1;}
     // tone and grade
     col*=1.05;
     col=1.-exp(-col*1.6);                                                              // gentle filmic shoulder

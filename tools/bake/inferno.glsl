@@ -102,12 +102,12 @@ vec3 sky(vec3 rd){float e=max(rd.y,0.);float mu=dot(rd,L);
   float sw=pow(max(mu,0.),4.);c+=vec3(1.5,.60,.16)*sw*(1.-smoothstep(0.,.3,e))*.9;
   c*=mix(.5,1.,pow(mu*.5+.5,1.6));
   float sd=acos(clamp(mu,-1.,1.));
-  c+=vec3(1.,.66,.38)*4.5*smoothstep(.0135,.0085,sd)+vec3(1.,.55,.24)*(exp(-sd*34.)*3.+exp(-sd*9.)*.8);
+  c+=vec3(1.,.80,.55)*26.*smoothstep(.0125,.0095,sd)+vec3(1.,.52,.20)*(exp(-sd*90.)*7.+exp(-sd*26.)*1.6+exp(-sd*7.)*.45+exp(-sd*2.2)*.12);
   return c;}
 float ashSky(vec3 rd){return max(smoothstep(-.1,.5,rd.x+.1)*smoothstep(.06,.4,rd.y),smoothstep(.22,.5,rd.y)*.7);}   // the ash spreading downwind darkens that part of the sky
 vec4 cloudDeck(vec3 rd){if(rd.y<.004)return vec4(0.);float tt=(46.-RO.y)/rd.y;vec2 q=(RO.xz+rd.xz*tt)*.0085;q.x*=.8;
   vec2 w=vec2(fbm3(vec3(q*1.4,1.),3),fbm3(vec3(q*1.4,5.),3));q+=w*.5;
-  float f=fbm3(vec3(q*vec2(1.,2.4),2.),5);float d=smoothstep(.42,.72,f)*(1.-.85*smoothstep(.985,.999,dot(rd,L)));if(d<=.001)return vec4(0.);
+  float f=fbm3(vec3(q*vec2(1.,2.4),2.),5);float d=smoothstep(.50,.80,f)*.8*(1.-.85*smoothstep(.985,.999,dot(rd,L)));if(d<=.001)return vec4(0.);
   float fl=fbm3(vec3((q+L.xz*.05)*vec2(1.,2.4),2.),4);float lit=exp(-max(fl-.42,0.)*6.);
   float mu=dot(rd,L);vec3 sl=vec3(2.6,1.05,.42)*(pow(max(mu,0.),3.)*1.8+.22)*lit;
   sl*=.35+.65*smoothstep(.4,.06,rd.y);vec3 c=vec3(.085,.06,.10)*(1.-.4*d)+sl*(.55+.45*(1.-d));
@@ -154,13 +154,13 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,int q,bool sh,out float heat){
   alb*=.8+.4*n2(p.xz*9.);
   if(isRock){alb=vec3(.06,.055,.056)*(.75+.5*n2(p.xz*18.));alb*=1.-.6*smoothstep(.07,0.,e);}
   float f=field(p.xz);alb=mix(alb,vec3(.03,.026,.025),f);
-  float dif=clamp((dot(n,L)+.06)/1.06,0.,1.)*.85;float s=sh&&dif>0.?sshadow(p+n*.02):(dif>0.?.6:0.);
+  float dif=clamp((dot(n,L)+.06)/1.06,0.,1.)*.85;float s=sh?sshadow(p+n*.02):.6;
   vec3 c=alb*SUNC*dif*s;
-  vec3 amb=mix(vec3(.095,.09,.145),vec3(.145,.14,.21),n.y*.5+.5);float ao=clamp(.45+.55*n.y,0.,1.);
+  vec3 amb=mix(vec3(.085,.08,.13),vec3(.21,.20,.30),pow(n.y*.5+.5,2.));float ao=clamp(.45+.55*n.y,0.,1.);
   if(q>1){float h0=terrain(p.xz,0);float occ=0.;for(int k=0;k<4;k++){float a=float(k)*1.5708+.4;vec2 o=vec2(cos(a),sin(a))*(.8+t*.01);occ+=max(terrain(p.xz+o,0)-h0,0.);}ao*=clamp(1.-occ*.35,.25,1.);}
   c+=alb*amb*ao*1.4;
   vec3 gl=lavaGlow(p);c+=alb*gl*(.55+.45*clamp(dot(n,vec3(0.,1.,0.)),0.,1.))*ao;
-  float fr=pow(1.-clamp(dot(n,-rd),0.,1.),4.);c+=fr*sky(reflect(rd,n))*.025*ao;                 // backlit rims catching the sky
+  float fr=pow(1.-clamp(dot(n,-rd),0.,1.),3.);c+=fr*sky(reflect(rd,n))*.02*ao;c+=alb*SUNC*fr*max(dot(n,L)+.15,0.)*s*1.4;   // the sunward silhouette catches the low sun                 // backlit rims catching the sky
   c+=lavaCol(heat)*(1.-.25*float(isRock));
   return c;}
 
@@ -176,7 +176,7 @@ vec4 volume(vec3 ro,vec3 rd,float tmax,int steps,bool full,out float aCol,out fl
       if(jet>0.){float cl=smoothstep(.5,.85,n3(p*3.3+11.))*.8+.2;float tk=clamp(1.-fh/4.2,0.,1.);vec3 Ej=lavaCol(.7+.28*tk)*jet*cl*1.6;col+=T*Ej*dt;aEm+=T*jet*cl*dt*1.2;}}
     if(d>.003){float ls=0.;if(full){for(int j=0;j<6;j++){float wj;ls+=plume(p+L*(.5+float(j*j)*.55),2,wj)*(.5+float(j)*.5);}}else ls=2.;
       float tr=exp(-ls*2.8);float hh=p.y-PB.y;
-      vec3 S=SUNC*tr*ph*.75+SUNC*tr*.015;                                                // silver-gold edges toward the sun, deep shade elsewhere
+      vec3 S=SUNC*tr*ph*1.05+SUNC*tr*.02;                                                // silver-gold edges toward the sun, deep shade elsewhere
       float pd=plume(p-vec3(0.,1.2,0.),2,wc);float below=exp(-pd*1.6);
       vec3 G=vec3(1.,.26,.06)*(6.5*exp(-max(hh,0.)*.3)*below*below+lavaGlow(p).x*.1);              // lit from below by the lava
       vec3 st=p-STM;G+=vec3(1.,.32,.08)*10.*exp(-max(st.y,0.)*.5)*smoothstep(4.,0.,length(st.xz));
@@ -217,7 +217,7 @@ vec4 render(vec2 uv){vec3 rd=camRay(uv);
     vec3 rr=reflect(rd,n);if(rr.y<.002)rr.y=.002;rr=normalize(rr);
     float tr=marchT(hp+vec3(0.,.01,0.),rr,200.,0,160);vec3 rc;float h2_;
     if(tr>0.){vec3 q=hp+rr*tr;rc=shadeTerrain(q,rr,tr,0,false,h2_);float fd=tr+tW;float fg=1.-exp(-fd*.021*exp(-max(q.y,0.)*.045)*.62);rc=mix(rc,haze(rr,tr,q),fg);
-      float lm=1.-exp(-fd*.022*exp(-max(q.y,0.)*.8));rc=mix(rc,haze(rr,tr,q)*vec3(.95,.9,1.),lm*.45);}
+      float lm=1.-exp(-fd*.022*exp(-max(q.y,0.)*.8));rc=mix(rc,haze(rr,tr,q)*vec3(.95,.9,1.),lm*.3);}
     else{rc=sky(rr);vec4 cd=cloudDeck(rr);rc=mix(rc,cd.rgb,cd.a);}
     float a1,a2;vec4 vr=volume(hp+vec3(0.,.01,0.),rr,tr>0.?tr:300.,56,false,a1,a2);rc=rc*vr.a+vr.rgb;
     float F=.05+.95*pow(1.-max(dot(n,-rd),0.),3.5);
@@ -225,7 +225,8 @@ vec4 render(vec2 uv){vec3 rd=camRay(uv);
     c=mix(body,rc,F);}
   else{dist=400.;hp=RO+rd*dist;c=sky(rd);vec4 cd=cloudDeck(rd);c=mix(c,cd.rgb,cd.a);cldA=cd.a;}
   if(dist<399.){float fd=dist;float fg=1.-exp(-fd*.021*exp(-max(hp.y,0.)*.045)*.62);c=mix(c,haze(rd,fd,hp),fg);
-    float lm=1.-exp(-fd*.022*exp(-max(hp.y,0.)*.8));c=mix(c,haze(rd,fd,hp)*vec3(.95,.9,1.),lm*.45);}       // low mist lying on the lake and in the valleys
+    float lm=1.-exp(-fd*.022*exp(-max(hp.y,0.)*.8));c=mix(c,haze(rd,fd,hp)*vec3(.95,.9,1.),lm*.3);}       // low mist lying on the lake and in the valleys
+  if(dist<399.&&hp.y<3.){float vm=(1.-exp(-max(dist-14.,0.)*.11*exp(-max(hp.y,0.)*1.1)));c=mix(c,haze(rd,dist,hp)*1.25+lavaGlow(hp+vec3(0.,.5,0.))*.03,vm*.55);}   // luminous mist at the foot of the cone: it stands clear of the dark hills in front
   float aC,aU;vec4 v=volume(RO,rd,dist,150,true,aC,aU);c=c*v.a+v.rgb;float emF=aEm;
   float emA;c+=ejecta(RO,rd,dist,emA)*(.45+.55*v.a);c+=lightning(RO,rd,dist)*(.12+.3*sqrt(v.a));
   if(variant>.5&&variant<1.5)return vec4(water*v.a,clamp(aC*1.3,0.,1.),clamp(max(aU*1.2,cldA*v.a),0.,1.),1.);
