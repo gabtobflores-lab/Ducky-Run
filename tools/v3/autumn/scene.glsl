@@ -123,6 +123,7 @@ vec4 grove(vec2 uv,vec2 P,vec2 S){ /* the far shore: a grove of aspen, pale trun
   float m=max(smoothstep(topC-px,topC+px,uv.y),inS);if(m<=0.||uv.y>WL+.002)return vec4(0.);
   float cb=WL-.016+.006*vn(vec2(P.x*70.,2.)); /* the underside of the crowns, ragged */
   vec3 c=forest(P,21.,.95-.25*smoothstep(topC,cb,uv.y),.2,.0062);
+  if(!(c.r==c.r))return vec4(0.,1.,1.,1.);if(!(inS==inS))return vec4(1.,1.,0.,1.);
   { vec3 sc=mix(vec3(.09,.13,.1),vec3(.26,.32,.18),smoothstep(.003,-.012,sf)*.8+.1*(1.-tier));sc=mix(sc,hazeC(P,S),.12);c=mix(c,sc,inS*(1.-smoothstep(cb-.006,cb+.004,uv.y))); }
   if(uv.y>cb){float u=(uv.y-cb)/(WL-cb);vec3 und=mix(vec3(.12,.085,.06),vec3(.19,.12,.07),u); /* the shade beneath, pale trunks standing in it */
     float tx=P.x/.0042+.6*vn(vec2(P.x*40.,3.)),ti=floor(tx),tf=fract(tx)-.5-(hs(vec2(ti,3.))-.5)*.6;float tw=.07+.06*hs(vec2(ti,5.));float tr=smoothstep(tw+.05,tw-.05,abs(tf+(uv.y-WL)*8.*(hs(vec2(ti,9.))-.5)))*step(.55,hs(vec2(ti,7.)))*(1.-inS);
@@ -130,7 +131,7 @@ vec4 grove(vec2 uv,vec2 P,vec2 S){ /* the far shore: a grove of aspen, pale trun
     c=mix(c,und,smoothstep(.0,.3,u+.2*(vn(vec2(P.x*260.,1.))-.5)));}
   { float bk=WL-.0035-.0025*vn(vec2(P.x*140.,6.))-.002*smoothstep(.6,.9,vn(vec2(P.x*600.,2.))); /* a bank of dry grass and willow at the water's edge */
     float gm=smoothstep(bk-px,bk+px,uv.y);vec3 gc=mix(vec3(.6,.46,.22),vec3(.26,.18,.09),smoothstep(bk,WL,uv.y))*(.85+.3*vn(vec2(P.x*900.,3.)));gc+=vec3(1.,.85,.6)*exp(-(uv.y-bk)/.0008)*.15;c=mix(c,gc,gm); }
-  c=mix(c,hazeC(P,S),.12);return vec4(c,m);}
+  c=mix(c,hazeC(P,S),.12);if(!(c.r==c.r))c=vec3(1.,0.,1.);if(c.r<0.||c.g<0.)c=vec3(0.,1.,0.);if(m<0.||m>1.)c=vec3(0.,0.,1.);return vec4(c,m);}
 vec4 land(vec2 uv,vec2 P,vec2 S){vec4 o=vec4(0.);
   o=over(o,bells(uv,P,S));
   o=over(o,farRidge(uv,P,S));

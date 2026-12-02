@@ -29,11 +29,11 @@ vec4 seaRow(vec2 uv,vec2 P,float fi,float dep,float base,float A,float hzk){
    density falls away toward the sun, so the crowns glow on their right and the hollows and the base sink into blue-grey, all softened by the haze */
 float cuD(vec2 P,vec2 B,float W,float Hh,float fi){vec2 q=vec2((P.x-B.x)/W,(B.y-P.y)/Hh);
   float w=mix(1.,.5,q.y)+.12*sin(q.y*6.+fi),xs=(q.x-.18*sin(q.y*2.5+fi))/w;float env=1.-xs*xs-1.4*pow(max(q.y-.72,0.)/.3,2.);
-  vec2 p=P*17.+fi;vec2 wv=vec2(fbm3(p*.45),fbm3(p*.45+5.2));float n=fbm(p+wv*1.4);
+  vec2 p=P*17.+fi;vec2 wv=vec2(fbm3(p*.45),fbm3(p*.45+5.2));float n=fbm3(p+wv*1.4)*.82+vn(p*2.6+3.)*.18;
   return (env*.85+(n-.5)*1.1)*smoothstep(-.03,.07,q.y);}
 vec4 cumulus(vec2 uv,vec2 P,vec2 B,float W,float Hh,float fi){if(abs(P.x-B.x)>W*1.5||uv.y>B.y+.01||uv.y<B.y-Hh*1.15)return vec4(0.);
-  float d=cuD(P,B,W,Hh,fi);float m=smoothstep(0.,.1,d);if(m<=0.)return vec4(0.);
-  vec2 Ld=vec2(.75,-.66);float d2=cuD(P+Ld*.008,B,W,Hh,fi);float l=clamp((d-d2)*3.5+.5,0.,1.); /* lit where the cloud thins toward the sun */
+  float d=cuD(P,B,W,Hh,fi);float m=smoothstep(0.,.045,d);if(m<=0.)return vec4(0.);
+  vec2 Ld=vec2(.75,-.66);float d2=cuD(P+Ld*.008,B,W,Hh,fi);float l=clamp((d-d2)*4.+.5,0.,1.); /* lit where the cloud thins toward the sun */
   float qy=(B.y-uv.y)/Hh;l=clamp(l+.25*(qy-.4)-.25*smoothstep(.3,.9,d)*.5,0.,1.);
   vec3 c=mix(vec3(.56,.64,.83),vec3(1.,.985,.95),smoothstep(.1,.9,l));c=mix(c,vec3(.55,.62,.79),smoothstep(.35,0.,qy)*.55); /* blue-grey toward the base */
   c=mix(c,hazeC(uv.y),.26+.3*smoothstep(.4,0.,qy));return vec4(c,m*.96);}

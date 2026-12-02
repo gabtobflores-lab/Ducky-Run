@@ -25,6 +25,27 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     sky+=vec3(1.,.95,.88)*exp(-dot(f,f)*90.)*tw*(.25+.5*pr)*(1.-smoothstep(.05,.3,uv.y))*(fract(h*37.)*.7+.3); } }
   sky*=1.-.1*pr*(1.-smoothstep(.3,.65,uv.y)); /* the sky darkens a little across the event */
   vec3 L=sunCam(P,S,.85)*vec3(1.,.8,.58);vec3 c=1.-(1.-sky)*exp(-L);
+  { /* the eruption column, live: a dense dark turbulent stem from the crater; higher up the wind shears it into a broad canopy drifting right and thinning into haze.
+       its billows are fractal noise rising and shearing slowly, so it evolves rather than repeats: shadowed cores deep umber and violet, the sunset-facing
+       upper rims lit rose and gold, its base lit orange-red by the fire beneath (anchored to the crater as the scenery drifts with the camera) */
+    float cx=(.45-cam.x*.0105)*asp+.0056,CY=.47,PH=.41;float s=(CY-uv.y)/PH;
+    if(s>-.02&&s<1.25){float sp=max(s,0.),can=smoothstep(.38,1.,sp);
+      float xc=cx+.035*sp+.24*can*sp+.008*sin(sp*6.-t*.15);
+      float w=.013+.07*sp,wl=w+.025*can,wr=w+.2*can;float dx=P.x-xc,a=dx/(dx<0.?wl:wr);
+      if(a>-1.9&&a<1.9){
+        float vv=log(w/.013)*6.5-t*.1;           /* height counted in the column's own width, so the billows swell as they rise; scrolling upward */
+        vec2 q=vec2(dx/(w+.03*can)*1.5-can*t*.03,vv); /* billows sized by the column's width, never stretched; the canopy shearing away downwind */
+        vec2 wq=(vec2(fbm3(q*.55+vec2(t*.02,0.)),fbm3(q*.55+vec2(4.,t*.015)))-.5)*1.3;
+        float n=fbm(q+wq),n2=fbm(q+wq+vec2(-.2,.18)); /* a second look a little toward the sun: where the ash thins that way, its rim is lit */
+        float prof=1.-a*a;
+        float top=smoothstep(.8,1.2,sp)*1.2+can*.1;float d=prof*1.4+(n-.5)*1.6-.25-top;
+        float d2=(1.-(a-.12)*(a-.12))*1.4+(n2-.5)*1.6-.25-top;
+        float al=smoothstep(.0,.45,d)*smoothstep(-.02,.03,s)*mix(1.,.82,can);
+        if(al>.003){float lit=clamp((d-d2)*2.6,0.,1.),sunlit=smoothstep(.12,.6,sp);
+          vec3 col=mix(vec3(.13,.075,.08),vec3(.22,.14,.21),can*.8+.2*(1.-smoothstep(.0,.6,d)))*(.75+.5*n);
+          col+=vec3(1.,.57,.4)*lit*sunlit*.95+vec3(.6,.32,.38)*(1.-smoothstep(.0,.5,d))*sunlit*.35; /* rose and gold rims; the thin edges glowing with the sky behind */
+          float fire=exp(-sp/.13);col+=vec3(1.,.3,.07)*fire*(.55+.6*(1.-smoothstep(.0,.7,d)))+vec3(1.,.62,.28)*exp(-sp/.025)*1.3; /* the fire beneath */
+          c=mix(c,col,al*.97);}}}}
   if(bk<.5){float v=(P.x-.45*asp)/.31,h=(.77-uv.y)/.31;float m=smoothstep(-.004,.004,fH(v)-h); /* a plain volcano and lake until the painted ones are ready */
     vec3 vc=mix(vec3(.12,.09,.16),vec3(.3,.18,.22),smoothstep(.2,-.6,v));vc+=vec3(1.,.4,.12)*exp(-length(vec2(v-.02,(1.-h)*1.6))/.05)*.7;c=mix(c,vc,m);
     float lk=smoothstep(.773,.777,uv.y);c=mix(c,mix(vec3(.1,.07,.12),vec3(.04,.04,.08),smoothstep(.78,1.,uv.y)),lk);}
