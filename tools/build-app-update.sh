@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Refreshes app-update/: the exact files the Mac updater (update-mac.sh) copies into the Xcode project's MirrorDrop folder.
 #   index.html          the game, about 400 KB
-#   aurora.mp4          our pre-rendered aurora loop (from tools/aurora-render), played by the game in the app
+#   aurora.mp4          not shipped any more: the aurora is drawn live (see AURORA_VIDEO below)
 #   index-inline.html   the same file, kept for older updaters that ask for it
 # Run tools/build-release.sh first so release/index.html is current.
 set -euo pipefail
@@ -22,9 +22,11 @@ s = s.replace('<link rel="manifest" href="manifest.webmanifest">\n', '', 1)
 s = re.sub(r'<link rel="(apple-touch-icon|icon)"[^>]*>\n?', '', s)
 s = re.sub(r"<script>if \('serviceWorker' in navigator[^\n]*</script>\n", '', s)
 open(out + '/index-inline.html', 'w').write(s)
-# the app plays our pre-rendered aurora loop (tools/aurora-render/aurora.mp4), kept beside the game as its own file
+# the aurora is drawn live in the app again (its luminous blue look); the pre-rendered loop (tools/aurora-render/aurora.mp4) is kept
+# for reference only. Set AURORA_VIDEO = True to ship it beside the game again.
 import shutil
-if os.path.exists('tools/aurora-render/aurora.mp4'):
+AURORA_VIDEO = False
+if AURORA_VIDEO and os.path.exists('tools/aurora-render/aurora.mp4'):
     shutil.copy('tools/aurora-render/aurora.mp4', out + '/aurora.mp4')
     s, n = re.subn(r"(const AURVID = \{ type: '[^']*', )src: '', data: ''", r"\1src: 'aurora.mp4', data: ''", s); assert n == 1, 'AURVID'
 elif os.path.exists(out + '/aurora.mp4'): os.remove(out + '/aurora.mp4')

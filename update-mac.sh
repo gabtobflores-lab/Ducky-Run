@@ -26,7 +26,7 @@ update_web() {  # $1 = the MirrorDrop folder with index.html + MirrorDropApp.swi
   mkdir -p "$bk"; cp "$1/MirrorDropApp.swift" "$1/index.html" "$bk/" 2>/dev/null
   get app-update/MirrorDropApp.swift "$1/MirrorDropApp.swift"
   get "app-update/${MD_VARIANT:+tester-$MD_VARIANT/}index.html" "$1/index.html"   # MD_VARIANT=all or free installs a tester build instead
-  get app-update/aurora.mp4 "$1/aurora.mp4"   # our own pre-rendered aurora loop
+  rm -f "$1/aurora.mp4"   # the aurora is drawn live again; an older pre-rendered loop is removed
   get app-update/blackhole.mp4 "$1/blackhole.mp4"   # our ray-traced black hole loop
   echo "  game installed"
   # iOS's launch screen looks exactly like the game's loading screen, so opening the app flows straight into it
