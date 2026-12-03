@@ -158,6 +158,7 @@
   #ocont{display:none;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#e6f6ff,#c8e9fb);color:#1d6fa5;box-shadow:0 0 0 1.5px rgba(61,160,220,.28) inset,0 4px 14px rgba(61,160,220,.18)}#ocont.on{display:flex;overflow:hidden}#ocont.on::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);animation:cshine 3.2s ease-in-out 1s infinite;pointer-events:none}@keyframes cshine{0%{left:-50%}35%,100%{left:120%}}
   @media (prefers-reduced-motion: reduce){#ocont.on::after,.cspk.got,.cspk.got .n{animation:none}}#ocont small{font-size:11px;font-weight:700;letter-spacing:.04em;color:#4b93c2;text-transform:none}
   #ocont:active{box-shadow:0 0 0 1.5px rgba(61,160,220,.4) inset}
+  .cmk{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.02em;color:#3d8fc4;background:rgba(61,160,220,.13);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
   #oext{display:none;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#fff6e3,#fbe3b4);color:#a8661b;box-shadow:0 0 0 1.5px rgba(233,162,59,.32) inset,0 4px 14px rgba(233,162,59,.18)}#oext.on{display:flex}#oext small{font-size:11px;font-weight:700;letter-spacing:.04em;color:#c08033;text-transform:none}#oext:active{box-shadow:0 0 0 1.5px rgba(233,162,59,.45) inset}
   .shd-i{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
   #oearn{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:0;margin-top:-8px}#oearn .earn{display:inline-flex;align-items:center;gap:4px;color:#c27a1c;font-size:12.5px;font-weight:700;opacity:.9}#oearn .earn .shd-i{width:13px;height:13px}
@@ -857,7 +858,7 @@ const DAY0 = new Date(2026, 0, 1), DFEAT = ['wind', 'rain', 'storm', 'snow', 'fo
 const dayNum = k => Math.round((keyDate(k) - DAY0) / 864e5) + 1;
 function dayInfo(k) { const r = mulberry(hashStr('mirrordrop-day-' + k)); r(); return { n: dayNum(k), per: r() < .45 ? 2 : 3, feat: DFEAT[r() * DFEAT.length | 0] }; }
 // ---------- Mirror Shards: the one currency, earned by catching gems, spent only on continues ----------
-const ECON = { perGem: 5, daily: 50, streakDays: 7, packs: [[1, 3000], [2, 6000], [5, 12000], [10, 20000], [20, 36000]], cash: { 1: ['mirrordrop.continues.1', '$0.29'], 2: ['mirrordrop.continues.2', '$0.49'], 5: ['mirrordrop.continues.5', '$0.99'], 10: ['mirrordrop.continues.10', '$1.79'], 20: ['mirrordrop.continues.20', '$2.99'] }, limit: 2, vipLimit: 3, vipWeekly: 2 }; // tune the economy here
+const ECON = { perGem: 5, daily: 50, streakDays: 7, packs: [[1, 3000], [2, 6000], [5, 12000], [10, 20000], [20, 36000]], cash: { 1: ['mirrordrop.continues.1', '$0.29'], 2: ['mirrordrop.continues.2', '$0.49'], 5: ['mirrordrop.continues.5', '$0.99'], 10: ['mirrordrop.continues.10', '$1.79'], 20: ['mirrordrop.continues.20', '$2.99'] }, limit: 1, maxLimit: 2, vipLimit: 3, vipWeekly: 2, rankCap: { 4: 2, 5: 1 } }; // tune the economy here. 1.2: continues per run Free 1 / Max 2 / VIP 3; Insane ranks up to 2, Impossible up to 1
 const SHARD_SVG = '<svg class="shd-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="3.2" transform="rotate(45 12 12)" fill="url(#mdShardG)"/><rect x="7.4" y="9.6" width="4.2" height="4.2" rx="1.1" transform="rotate(45 9.5 11.7)" fill="#fff" fill-opacity=".6"/></svg>';
 let vip = false, vipUntil = 0, vipRenews = false; // VIP comes only from the App Store's own subscription status, never from saved data
 const weekKey = (d = new Date()) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); return dateKey(m); }; // weeks start on Monday
@@ -869,7 +870,11 @@ function saveWallet() { const ks = Object.keys(wal.dd).sort(); while (ks.length 
 function vipWeek() { const wk = weekKey(); if (vip && wal.vfWk !== wk) { wal.vf = ECON.vipWeekly; wal.vfWk = wk; saveWallet(); } } // two free continues each week: topped up, never piled up
 const vipFree = () => { vipWeek(); return vip && wal.vfWk === weekKey() ? wal.vf : 0; };
 const contOwned = () => wal.cont + vipFree();
-const contLimit = () => vip ? ECON.vipLimit : ECON.limit;
+const contLimit = () => vip ? ECON.vipLimit : ent >= 3 ? ECON.maxLimit : ECON.limit;
+const rankCap = () => mode === 'daily' ? 0 : bucket() in ECON.rankCap ? ECON.rankCap[bucket()] : Infinity; // continues a ranked score may use on this difficulty
+const contOf = e => Math.max(0, +(e.c != null ? e.c : e.context) | 0 || 0); // continues used by a board entry (local: c; Game Center: context)
+const ranked = (L, sc) => { const A = L.slice().sort((a, b) => sc(b) - sc(a) || contOf(a) - contOf(b)); return A.map(e => ({ e, rk: 1 + A.filter(o => sc(o) > sc(e) || (sc(o) === sc(e) && contOf(o) < contOf(e))).length })); }; // a tie goes to fewer continues; a true draw shares its place
+const contMark = e => { const n = contOf(e); return n ? `<i class="cmk" title="${n} continue${n === 1 ? '' : 's'} used" aria-label="${n} continue${n === 1 ? '' : 's'} used">↻${n}</i>` : ''; };
 const contLeftRound = () => Math.max(0, contLimit() - runCont);
 let runGems = 0, runT0 = 0, statsOpen = false, achOpen = false;
 let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runPrevBest = 0 /* the best this run set out to beat */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
@@ -927,10 +932,10 @@ function recordRun(sc) { // this phone's top ten runs for each setting, plus Gam
   { const st = prof.st, t = Math.max(0, (performance.now() - runT0) / 1000); if (!runCont && !runExt) { st.runs++; st.diff[bucket()] = (st.diff[bucket()] | 0) + 1; if (mode === 'daily' && sc > 0) st.daily++; } else st.conts++;
     st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); }
   if (!runCont && !runExt) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
-  if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now() };
+  if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now(), c: runCont };
   if ((runCont || runExt) && lastEntry) { const j = L.indexOf(lastEntry); if (j >= 0) L.splice(j, 1); } lastEntry = e; // after a continue, the run's earlier entry gives way to its final score
-  L.push(e); L.sort((a, b) => b.s - a.s || a.d - b.d); L.length = Math.min(L.length, 10); saveKey('mirrorBoard', JSON.stringify(board));
-  if (IS_NATIVE && !(mode === 'daily' && dailyFor) && !runCont) { pendingGc.push({ leaderboardId: lbId(), score: sc }); pendingGc = pendingGc.slice(-50); try { localStorage.mirrorPending = JSON.stringify(pendingGc); } catch (e) {} flushGc(); }
+  L.push(e); L.sort((a, b) => b.s - a.s || contOf(a) - contOf(b) || a.d - b.d); L.length = Math.min(L.length, 10); saveKey('mirrorBoard', JSON.stringify(board));
+  if (IS_NATIVE && !(mode === 'daily' && dailyFor)) { pendingGc.push({ leaderboardId: lbId(), score: runRanked === null ? sc : runRanked, context: runRanked === null ? runCont : runRankC }); /* 1.2: continued runs are ranked too, marked with their continues (Game Center context) */ pendingGc = pendingGc.slice(-50); try { localStorage.mirrorPending = JSON.stringify(pendingGc); } catch (e) {} flushGc(); }
   return L.indexOf(e) + 1; }
 // soft slide-in whenever a label's text actually changes
 function bump(el) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
@@ -1197,7 +1202,7 @@ let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, l
 // visual-only feedback timers (they never affect the rules)
 const fx = { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 };
 const crash = { ball: [null, null], shards: [], waves: [], tmpl: null, hole: -1 };
-let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = ''; // the Daily's own event; continues used in this run
+let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = '', runRanked = null, runRankC = 0; /* 1.2: the ranked score, frozen once a run goes over its difficulty's continue cap */ // the Daily's own event; continues used in this run
 const CMB = { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0, t: 0 }; // the combo pill's spring
 // weather: rare random FOG and super-rare STORM (visual events; lightning can electrify a block and slide it side to side)
 // per-second chances once the cooldown has passed; warn = seconds of notice before it starts (longer for events that affect play)
@@ -1233,7 +1238,7 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // elect
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
-  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null; runExt = false;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
@@ -1313,7 +1318,7 @@ function showOver() {
   $('#over .logo').innerHTML = won ? '<span class="c">COMPLETE</span>' : crash.ball[0] && crash.ball[0].abd ? '<span class="p">TAKEN</span>' : '<span class="p">CRASH</span>';
   $('#onew').textContent = newBest ? 'NEW BEST' : ''; $('#ocombo').textContent = fx.maxCombo > 1 ? `best combo ×${fx.maxCombo}${fx.maxCombo > (prof.comboPrev || 0) && prof.comboPrev ? ' · new record' : ''}` : '';
   syncDiffUI(); $('#oshare').classList.remove('hide'); /* sharing is offered after every run */ $('#oearn').innerHTML = runNote; syncCont(); $('#oext').classList.toggle('on', won && mode === 'normal' && !previewEv); show('#over', true);
-  $('#onote').textContent = freeHardRun ? 'That was today\'s free Hard run. Unlock Hard to play it any time.' : '';
+  $('#onote').textContent = freeHardRun ? 'That was today\'s free Hard run. Unlock Hard to play it any time.' : runRanked !== null ? `Ranked score: ${runRanked.toLocaleString()}. ${NAMES[bucket()]} ranks runs with up to ${rankCap()} continue${rankCap() === 1 ? '' : 's'}; your personal best still counts.` : '';
   if (freeHardRun) setTimeout(() => { if (state === 'dead') openUnlock(3, { title: 'Liked Hard?', sub: 'Play it any time with Pro or Max. Pay once, keep it forever. No ads, no subscription.' }); }, 1500); // the offer appears only at moments like this
   else if (newBest && mode === 'normal' && bucket() === 3 && ent < 3) { let shown = false; try { shown = localStorage.mirrorNudged === '1'; } catch (e) {}
     if (!shown) { saveKey('mirrorNudged', '1'); setTimeout(() => { if (state === 'dead') openUnlock(3, { title: 'You\'ve mastered Hard.', sub: 'Ready for Insane? It\'s included with Max. Pay once, keep it forever.' }); }, 1500); } }
@@ -1327,6 +1332,7 @@ function canContinue() { return state === 'dead' && !won && !previewEv && mode !
 function syncCont() { const b = $('#ocont'), on = canContinue(); b.classList.toggle('on', on); b.disabled = false; if (on) { const n = contOwned(); b.innerHTML = `CONTINUE<small>${n} continue${n === 1 ? '' : 's'} saved</small>`; } }
 function doContinue() {
   if (contBusy || !canContinue()) return; contBusy = true; $('#ocont').disabled = true;
+  if (runRanked === null && runCont + 1 > rankCap()) { runRanked = score; runRankC = runCont; banner = 'PLAYING ON'; bannerSub = [banner, 'RANKED SCORE KEPT AT ' + score.toLocaleString()]; fxA = 1; } // over the difficulty's cap: the ranked score stays where it was; the run plays on for fun and the personal best
   if (vipFree() > 0) wal.vf--; else wal.cont--; runCont++; saveWallet(); // spent and saved before anything else, so a restart can't hand it back
   show('#over', false); haptic('success'); [523, 784, 1047].forEach((f, i) => bell(f, .012, 1.2, 'fx', .9, i * .07));
   crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.tmpl = null; crash.hole = -1; crash.shown = false; fx.dead = 0; fx.freeze = 0; shake = 0;
@@ -7412,10 +7418,10 @@ function drawDivider(k) {
 let shownScore = 0;
 let heatC = null;
 const themeMeta = document.querySelector('meta[name=theme-color]');
-const bannerEl = document.getElementById('banner'); let bannerTxt = '', bannerOn = false, nightOn = false;
+const bannerEl = document.getElementById('banner'); let bannerTxt = '', bannerOn = false, nightOn = false, bannerSub = ['', '']; // bannerSub: [the banner it belongs to, its small line] (otherwise the level)
 function bannerUI(al, y, k) { // the speed-up banner as a real liquid-glass card over the scene
   if (al <= .01) { if (bannerOn) { bannerEl.style.opacity = 0; bannerOn = false; } return; }
-  const tx = banner + '|' + level; if (tx !== bannerTxt) { bannerTxt = tx; bannerEl.firstChild.textContent = banner; bannerEl.lastChild.textContent = 'LEVEL ' + (level + 1); }
+  const tx = banner + '|' + level; if (tx !== bannerTxt) { bannerTxt = tx; bannerEl.firstChild.textContent = banner; bannerEl.lastChild.textContent = bannerSub[0] === banner && bannerSub[1] ? bannerSub[1] : 'LEVEL ' + (level + 1); }
   const cy = (offY + y * scale) / dpr, sc2 = scale / dpr; bannerEl.style.opacity = al; bannerEl.style.transform = `translate(-50%,${cy - 46 * sc2}px) scale(${sc2 * (.94 + .06 * k)})`; bannerOn = true; }
 function draw() {
   { const n = state !== 'menu' && uiNight() > .5; if (n !== nightOn) { nightOn = n; document.body.classList.toggle('night', n); themeMeta && themeMeta.setAttribute('content', n ? '#0b1020' : '#f6f1ea'); } } // glass and Safari's bars tint to the sky
@@ -7667,7 +7673,7 @@ const GUIDE = [
 const GUIDE_MORE = [
   ['g8c', '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', 'Combo', 'Catch gems one after another to build a combo: each gem is worth as many points as your combo (×2, ×3… up to ×8). Miss a gem and it starts again at ×1. Your best combo in a run earns bonus Mirror Shards.'],
   ['gsh', SHARD_SVG.replace('class="shd-i" ', ''), 'Mirror Shards', 'The gems you catch are Mirror Shards, kept between runs: 5 for each gem, more in golden hour and among the fireflies. Finishing the Daily adds 50. Spend them on continues in Purchase Continues.'],
-  ['gcont', '<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/>', 'Continues', 'When a run ends you can use a continue to pick it up right where you crashed, with the same score. Up to 2 per round (3 with VIP). Not in the Daily, and continued runs don\'t go to the world leaderboard. A 7-day Daily streak earns one free.']];
+  ['gcont', '<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/>', 'Continues', 'When a run ends you can use a continue to pick it up right where you crashed, with the same score. Up to 1 per run, 2 with Max and 3 with VIP. Not in the Daily. Continued runs are ranked with a ↻ mark, and on a tie fewer continues ranks higher. Insane ranks runs with up to 2 continues and Impossible up to 1: past that you can play on, but your ranked score stays where it was. A 7-day Daily streak earns one free.']];
 const GUIDE_VIP = [ // advanced tips: everything basic stays free; these are extra strategy for VIP members
   ['Read two rows ahead', 'Every row is safe for exactly one position: outer, middle or inner. Spot the next safe gap early and count the taps before the row arrives.'],
   ['Use the turn at the edge', 'From the outer column the balls turn around. Sometimes the quickest way to the inner gap is through the edge: count both ways.'],
@@ -7689,13 +7695,13 @@ function loadFriends() { if (!IS_NATIVE || !gc.ok || frBusy) return; frBusy = tr
 function friendsHTML() {
   const demo = !IS_NATIVE && !!MD_TEST; // the tester shows the section with sample friends, so it can be seen outside the app
   if (!IS_NATIVE && !demo) return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><div class="frsum" style="padding:12px 14px">Friends, friend leaderboards and challenges use Game Center in the Mirror Drop app on iPhone and iPad.</div></div></div>`;
-  if (demo && !fr) { const bd = {}; NAMES.forEach((n, i) => { bd[lbId(i, 'normal')] = [{ alias: 'sam_drops', score: 320 + i * 60, rank: 1 }, { alias: shownName(), score: 260 + i * 45, rank: 2, me: true }, { alias: 'lee.plays', score: 140 + i * 30, rank: 3 }]; });
+  if (demo && !fr) { const bd = {}; NAMES.forEach((n, i) => { bd[lbId(i, 'normal')] = [{ alias: 'sam_drops', score: 320 + i * 60, rank: 1 }, { alias: shownName(), score: 260 + i * 45, rank: 2, me: true }, { alias: 'lee.plays', score: 140 + i * 30, rank: 3, context: 1 }]; });
     fr = { id: lbId(), at: Date.now(), entries: bd[lbId(bucket(), 'normal')], friends: ['sam_drops', 'lee.plays'], boards: bd, feed: [{ a: 'sam_drops', s: 440, d: 2, at: Date.now() - 36e5 }, { a: 'lee.plays', s: 230, d: 3, at: Date.now() - 864e5 }], demo: 1 }; }
   if (!gc.ok && !demo) return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><button type="button" class="row" data-act="signin"><span class="nm">Add friends, compare and challenge<small>Sign in with Game Center</small></span><span class="chev">›</span></button></div></div>`;
   const E = fr && fr.id === lbId() ? fr.entries : [], me = Math.max(bestNow() || 0, ...E.filter(e => e.me).map(e => +e.score || 0)), others = E.filter(e => !e.me), stale = fr && Date.now() - fr.at > 6e5;
   const prof2 = n => { const B = fr && fr.boards || {}; return NAMES.map((nm, i) => { const L = B[lbId(i, 'normal')] || [], th = L.find(e => e.alias === n), mine = Math.max(bests[per + '_' + i] || 0, +(L.find(e => e.me) || {}).score || 0);
       return `<div class="cmp"><span>${nm}</span><b class="${mine >= (th ? +th.score : 0) ? 'w' : ''}">${mine ? mine.toLocaleString() : '–'}</b><b class="${th && +th.score > mine ? 'w' : ''}">${th ? (+th.score).toLocaleString() : '–'}</b></div>`; }).join(''); }; // a friend's profile: your best and theirs on every difficulty
-  const rows = E.length ? E.map(e => `<div class="frrow${e.me ? ' me' : ''}"><span class="rk">${e.rank}</span><span class="nm"${e.me ? '' : ` data-act="frpro" data-n="${esc(e.alias)}" role="button"`}>${esc(e.alias)}${e.me ? ' (you)' : ' ›'}</span><b>${(+e.score || 0).toLocaleString()}</b>${e.me ? '' : `<button class="mini alt" data-act="frchal" data-s="${+e.score || 0}" data-n="${esc(e.alias)}">${me > e.score ? 'Brag' : 'Challenge'}</button>`}</div>`).join('')
+  const rows = E.length ? ranked(E, e => +e.score || 0).map(({ e, rk }) => `<div class="frrow${e.me ? ' me' : ''}"><span class="rk">${rk}</span><span class="nm"${e.me ? '' : ` data-act="frpro" data-n="${esc(e.alias)}" role="button"`}>${esc(e.alias)}${e.me ? ' (you)' : ' ›'}${contMark(e)}</span><b>${(+e.score || 0).toLocaleString()}</b>${e.me ? '' : `<button class="mini alt" data-act="frchal" data-s="${+e.score || 0}" data-n="${esc(e.alias)}">${me > e.score ? 'Brag' : 'Challenge'}</button>`}</div>`).join('')
     : `<div class="empty">${frBusy ? 'Loading friends…' : fr ? 'No friend scores on ' + NAMES[bucket()] + ' yet.' : 'Add friends in Game Center to see their scores here.'}</div>`;
   if (!demo && !frBusy && (!fr || Date.now() - fr.at > 6e4)) setTimeout(loadFriends, 0); // fresh scores whenever the profile opens (cached copy shown meanwhile, and offline)
   return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><div class="frsum">${fr ? (fr.friends.length + ' friend' + (fr.friends.length === 1 ? '' : 's')) : 'Game Center friends'} · ${others.length ? others.filter(e => e.score > me).length + ' ahead of you on ' + NAMES[bucket()] : NAMES[bucket()]}</div>
@@ -7822,9 +7828,9 @@ function renderSheet() {
     if (IS_NATIVE) h += gc.ok ? `<button class="row world" data-act="world"><span class="av">🌍</span><span class="nm">World leaderboard<small>Game Center · everyone on ${NAMES[sc]}</small></span><span class="chev">›</span></button>`
       : `<button class="row world" data-act="signin"><span class="av">🌍</span><span class="nm">World leaderboard<small>Sign in with Game Center to compete</small></span><span class="chev">›</span></button>`;
     if (IS_NATIVE && gc.ok && fr && fr.boards) { const FL = fr.boards[lbId(sc, 'normal')] || []; // friends only, on this difficulty
-      h += `<div class="lbt">Friends · ${NAMES[sc]}</div>` + (FL.length ? FL.map(e => `<div class="row${e.me ? ' me' : ''}"><span class="rk r${e.rank - 1}">${e.rank}</span><span class="nm">${esc(e.alias)}${e.me ? ' (you)' : ''}</span><span class="sc">${(+e.score || 0).toLocaleString()}</span></div>`).join('') : `<div class="empty">No friend scores on ${NAMES[sc]} yet.</div>`); }
+      h += `<div class="lbt">Friends · ${NAMES[sc]}</div>` + (FL.length ? ranked(FL, e => +e.score || 0).map(({ e, rk }) => `<div class="row${e.me ? ' me' : ''}"><span class="rk r${rk - 1}">${rk}</span><span class="nm">${esc(e.alias)}${e.me ? ' (you)' : ''}${contMark(e)}</span><span class="sc">${(+e.score || 0).toLocaleString()}</span></div>`).join('') : `<div class="empty">No friend scores on ${NAMES[sc]} yet.</div>`); }
     h += `<div class="lbt">Your best runs · ${N} columns</div>`;
-    h += L.length ? L.map((e, i) => `<div class="row"><span class="rk r${i}">${i + 1}</span><span class="nm">${new Date(e.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span><span class="sc">${e.s}</span></div>`).join('')
+    h += L.length ? ranked(L, e => e.s).map(({ e, rk }) => `<div class="row"><span class="rk r${rk - 1}">${rk}</span><span class="nm">${new Date(e.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}${contMark(e)}</span><span class="sc">${e.s}</span></div>`).join('')
       : `<div class="empty">No runs on ${NAMES[sc]} yet.<br>Every finished run is ranked here.</div>`;
     if (!IS_NATIVE) h += `<div class="foot">World leaderboards are in the App Store app.</div>`;
   }

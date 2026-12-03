@@ -119,7 +119,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
             guard let id = opts["leaderboardId"] as? String, let score = (opts["score"] as? NSNumber)?.intValue else { return (nil, "leaderboardId and score are required") }
             guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
             do {
-                try await GKLeaderboard.submitScore(score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [id])
+                let context = (opts["context"] as? NSNumber)?.intValue ?? 0 // 1.2: continues used in the run, so boards can mark them and break ties
+                try await GKLeaderboard.submitScore(score, context: context, player: GKLocalPlayer.local, leaderboardIDs: [id])
                 return ([String: Any](), nil)
             } catch {
                 return (nil, error.localizedDescription)
