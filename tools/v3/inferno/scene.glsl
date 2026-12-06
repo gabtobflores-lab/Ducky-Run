@@ -102,7 +102,7 @@ float lavaHeat(float v,float h,out float glow){                 // the filigree 
   float fan=smoothstep(-1.1,-.82,th)*smoothstep(1.05,.8,th);
   float df=fbm(vec2(th*8.,s*4.-1.3));
   glow=sat(lf)*fan*exp(-s*3.4)*(.45+.55*df);                     // the rock itself glowing round the strands
-  float heat=smoothstep(.5,.8,df)*exp(-s*3.8)*sat(lf)*.5;       // glowing debris
+  float heat=smoothstep(.45,.8,df)*exp(-s*3.4)*sat(lf)*.6;       // glowing debris
   if(fan*sat(lf+.15)<=.001||s>.7){glow=0.;return 0.;}
   for(int k=0;k<3;k++){float fk=float(k);
     float fq=k==0?15.:k==1?34.:8.;float f=(th+(vn(vec2(th*3.+fk*5.,s*6.))-.5)*(.012+.008*fk))*fq;float id=floor(f),fr=fract(f)-.5;id+=fk*100.;
@@ -110,7 +110,7 @@ float lavaHeat(float v,float h,out float glow){                 // the filigree 
     float pick=k==0?.85*sat(lf):k==1?.9*sat(lf):.45*sat(lf);
     len*=fan*(.4+.6*sat(lf));
     float wob=(vn(vec2(id*1.7,s*7.))-.5)*.45;
-    float wd=(k==0?.08+.07*hs(vec2(id,2.)):k==1?.06+.05*hs(vec2(id,2.)):.05)*(1.-s*.8);
+    float wd=(k==0?.08+.07*hs(vec2(id,2.)):k==1?.06+.05*hs(vec2(id,2.)):.05)*(1.-s*.8)*1.7;
     float str=smoothstep(wd,wd*.25,abs(fr-wob))*step(hs(vec2(id,3.)),pick);
     float brk=smoothstep(.32,.62,vn(vec2(id*3.1,s*(26.+fk*14.))));          // breaking into rolling blocks
     str*=mix(1.,brk,smoothstep(k==0?.06:.03,k==0?.2:.14,s));
@@ -143,7 +143,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     vec3 cn=mix(vec3(.018,.024,.05),vec3(.042,.052,.09),gul*.6+.2*fbm3(vec2(v*30.,h*20.)));
     cn+=vec3(.12,.3,.36)*exp(-dep*140.)*.45+vec3(.07,.15,.26)*exp(-dep*10.)*.2;
     float glow;float heat=lavaHeat(v,h,glow);
-    cn+=vec3(.42,.1,.03)*glow*.55+vec3(.6,.15,.04)*sat(heat*3.)*.25;
+    cn+=vec3(.45,.1,.03)*glow*.85+vec3(.6,.15,.04)*sat(heat*3.)*.25;
     cn=mix(cn,lavaC(.3+.7*heat),smoothstep(.05,.3,heat));
     float cd=length(vec2((x-cx)*asp/(.11*K),(y-Y0-.008*K)/(.02*K)));cn+=vec3(1.,.42,.12)*exp(-cd*cd*.8)*.35;
     float veil=smoothstep(.6,.7,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));

@@ -164,33 +164,35 @@ float bil(float x,float s,float sd){float h=0.;for(int k=-1;k<=1;k++){float id=f
 // the sea of cloud as irregular billow masses at many scales, overlapping in depth; a few big rolling heads in front
 vec3 seaBase(vec2 uv){float k=(uv.y-HZ)/(1.-HZ);
   vec3 b=mix(vec3(.88,.70,.72),vec3(.52,.53,.77),smoothstep(.0,.28,k));return mix(b,vec3(.43,.47,.72),smoothstep(.45,1.,k));}
-vec4 cloudMasses(vec2 uv,vec2 P,vec3 base,float mpath,float warm){ // front to back: the nearest rows that cover this point decide it, so most rows are never evaluated
-  vec3 acc=vec3(0.);float rem=1.,any=0.;
-  for(int jj=0;jj<10;jj++){int j=9-jj;float fj=float(j),t=fj/9.;
+vec4 cloudMasses(vec2 uv,vec2 P,vec3 base,float mpath,float warm){
+  /* front to back: the nearest row whose billows reach this point decides it. Each billow is a rounded, cauliflowered lump whose body and sides
+     thin softly, letting the clouds behind show through (and finally the shadowed deep of the sea), so lumps never form columns or walls */
+  vec3 deep=base*vec3(.80,.82,.94);vec3 acc=vec3(0.);float rem=1.,any=0.;
+  for(int jj=0;jj<12;jj++){int j=11-jj;float fj=float(j),t=fj/11.;
     float y0=HZ+.003+(1.-HZ)*pow(t,1.45)*1.08;float s=mix(.007,.15,pow(t,1.3));
-    if(uv.y<y0-s*1.45)continue; // this row's crests cannot reach up to here
-    float cwid=s*3.4;float xo=P.x+fj*.713;float id0=floor(xo/cwid);float sg=fract(xo/cwid)<.5?-1.:0.;
+    if(uv.y<y0-s*1.5)continue; // this row's crests cannot reach up to here
+    float cwid=s*3.4;float xo=P.x+fj*.713;float id0=floor(xo/cwid);
     float top=1e9,A=1.,mx=0.;
-    for(int k=0;k<=1;k++){float id=id0+sg+float(k);float h1=hs(vec2(id,fj)),h2=hs(vec2(id,fj+3.)),h3=hs(vec2(id,fj+7.));
+    for(int k=-1;k<=1;k++){float id=id0+float(k);float h1=hs(vec2(id,fj)),h2=hs(vec2(id,fj+3.)),h3=hs(vec2(id,fj+7.));
       if(h1<.18)continue; // a gap in the sea: the deeper cloud shows through
       float m=(id+.5+(h2-.5)*.6)*cwid,mw=cwid*(.45+.55*h3);float e=1.-pow((xo-m)/mw,2.);if(e<=0.)continue;
-      float a=s*(.30+.45*h1)*(j>7?1.35:1.);float dy=s*.7*(h2-.5);
-      if(uv.y<y0+dy-a)continue;
-      float tp=y0+dy-a*sqrt(e)*(.45+.55*bil(xo*1.0+id*.13,s*(.55+.4*h3),fj+id));
+      float a=s*(.30+.45*h1)*(j>8?1.3:1.);float dy=s*.7*(h2-.5);
+      float tp=y0+dy-a*pow(e,.65)*(.45+.55*bil(xo+id*.13,s*(.55+.4*h3),fj+id))-a*.10*(fbm3(vec2(xo/(s*.22),fj+id))-.5);
       if(tp<top){top=tp;A=a;mx=e;}}
-    if(top>1e8||uv.y<top)continue;any=1.;float dd=uv.y-top;float edge=smoothstep(.0,.3,mx);
+    if(top>1e8||uv.y<top)continue;any=1.;
+    float dd=uv.y-top;
     float calm=1.-.55*smoothstep(.69,.73,y0)*smoothstep(.87,.83,y0);
-    float pth=mpath; // the moon's path and the city's glow are live (they stay put while the sea drifts)
-    vec3 face=mix(base*1.04,base*vec3(.78,.80,.93),smoothstep(0.,A*1.5,dd)*.85*calm);
+    vec3 face=mix(base*1.04,deep,smoothstep(0.,A*1.4,dd)*.9*calm+(1.-calm)*.25);
     face*=.975+.04*fbm3(vec2(P.x,uv.y*1.6)/(s*.35)+fj);
     vec3 rimc=mix(vec3(.64,.72,.96),vec3(1.,.72,.50),warm);
-    vec3 c=face+rimc*exp(-dd/(A*.30+.0015))*(.07+.30*pth+.22*warm)*calm;
+    vec3 c=face+rimc*exp(-dd/(A*.30+.0015))*(.07+.30*mpath+.22*warm)*calm;
     float t2=top+A*.28-A*.42*bil(xo*1.09+fj*.53,s*.5,fj+.5);float d2=uv.y-t2;
-    if(d2>0.)c=mix(c*.975,c+rimc*.06*(.5+pth+warm),exp(-d2/(A*.24+.0012))*.75*calm);
+    if(d2>0.)c=mix(c*.975,c+rimc*.06*(.5+mpath+warm),exp(-d2/(A*.24+.0012))*.75*calm);
+    float lump=smoothstep(.0,.35,mx)*(1.-smoothstep(A*1.3,A*2.6,dd)); // the lump's sides and body sink into the deep
     c=mix(c,base,(1.-t)*.40);
-    acc+=rem*edge*c;rem*=1.-edge;if(rem<.02)break;
+    acc+=rem*lump*c;rem*=1.-lump;if(rem<.03)break; // where a lump thins, the clouds behind it show through
   }
-  return vec4(acc+rem*base,max(any,smoothstep(HZ-.002,HZ+.002,uv.y)));
+  return vec4(acc+rem*(any>0.?mix(deep,base,.3):base),max(any,smoothstep(HZ-.002,HZ+.002,uv.y)));
 }
 // a hanging cable strung with tiny lights
 vec4 cable4(vec2 P,vec2 a,vec2 b,float sag,float n,float haze){
