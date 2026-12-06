@@ -1225,7 +1225,7 @@ const WX = {
   golden: { dur: 36, p: 1 / 850, warn: 1.2, note: ['Golden hour', 'Every gem is worth triple'] }, // the sky passes from golden light through sunset to blue hour
   alien: { dur: 22, p: 1 / 3600, warn: 2.8, note: ['Alien invasion', 'Stay out of the beam'] },
   autumn: { dur: 22, p: 1 / 300, warn: 1.2, note: ['Autumn', 'Leaves on the wind'] }, // 1.2: golden light and falling leaves
-  prism: { dur: 22, p: 1 / 520, warn: 1.2, note: ['Prism', 'Colour flows across the sky'] }, // 1.2: flowing ribbons of colour
+  prism: { dur: 22, p: 1 / 1040, warn: 1.2, note: ['Prism', 'Some blocks are illusions'] }, // 1.2: flowing ribbons of colour; four rows of illusions per event; rarish: half the chance of a typical sky event (aurora 1/520)
   skybound: { dur: 24, p: 1 / 700, warn: 1.2, note: ['Skybound', 'Fast clouds, turbulence'] }, // 1.2: floating islands among towering clouds
   inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'Lava blocks, thick smoke'] }, // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
 };
@@ -1283,7 +1283,9 @@ function addRow() {
         for (const v of path) if (v === a.sp ? !before : v === b.sp ? !after : !(before || after)) bad.add(v); }
       for (const o of rb) if (!bad.has(o.l < per ? o.l : N - 1 - o.l) && Math.random() < wx.a * .34) o.cl = 1; if (rb.length && rb.every(o => o.cl)) rb[Math.random() * rb.length | 0].cl = 0; } } // about 1 block in 7, never a whole row
   rowLog.push({ row, sp, nd }); if (rowLog.length > 10) rowLog.shift();
-  if (R() < (wxOn('golden') ? 1 : .55)) things.push({ k: 'g', l: R() < .5 ? sp : N - 1 - sp, y: nextY - R() * 40, ph: R() * 6, row, ff: wxOn('firefly') }); // golden hour brings more gems; at dusk they are fireflies
+  const illus = wx.prQ && wxOn('prism'); if (illus) { wx.prQ = 0; wx.prN++; wx.prT = wx.t + 3.6 + Math.random() * 1.2; const bk = bucket(), cue = bk >= 5 || (bk === 4 && Math.random() < .25) ? '' : Math.random() < .25 ? 'flash' : 'glow'; // 1.2 Prism: an illusion row. Impossible gives no sign; Insane hides it a quarter of the time
+    for (let l = 0; l < N; l++) if (!things.some(o => o.row === row && o.k === 'b' && o.l === l)) things.push({ k: 'b', l, y: nextY, row, fk: l === sp || l === N - 1 - sp ? 1 : 0, cue }); } // a block on every column; the safe pair are only light (a fake on each side, so whichever ball is there passes)
+  if (R() < (wxOn('golden') ? 1 : .55) && !illus) things.push({ k: 'g', l: R() < .5 ? sp : N - 1 - sp, y: nextY - R() * 40, ph: R() * 6, row, ff: wxOn('firefly') }); // golden hour brings more gems; at dusk they are fireflies
   nextY -= rowGap() * (per === 3 ? 1.12 : 1) * (1 + .6 * Math.max(0, cost - 1));
 }
 reset();
@@ -1435,7 +1437,7 @@ function die(x, y, bi = 0, blk = null) {
   hush(700, .9, .45, .05, 160, 0, .25); [2349, 1975.5, 1568, 1318.5].forEach((f, i) => bell(f, .009, .9, 'fx', .5, .04 + i * .05)); // a soft thud, then the glass of the ball tinkling away
   // the twin ball: if it is meeting its own block at (nearly) the same moment, both shatter together as a mirror pair
   const j = 1 - bi;
-  for (const o of things) if (o.k === 'b' && o !== blk && Math.abs(o.y - BY) < 52 && Math.abs(bx[j] - bxOf(o)) < 38) { crash.ball[j] = { at: 0, burst: false, elec: !!o.elec }; o.hitAt = 0; break; }
+  for (const o of things) if (o.k === 'b' && !o.fk && o !== blk && Math.abs(o.y - BY) < 52 && Math.abs(bx[j] - bxOf(o)) < 38) { crash.ball[j] = { at: 0, burst: false, elec: !!o.elec }; o.hitAt = 0; break; }
   if (!crash.ball[j]) crash.ball[j] = { at: (crash.ball[bi].elec ? .12 : 0) + .11, burst: false, elec: crash.ball[bi].elec, chain: true }; // linked twin: shatters a beat later
   const sp = blk && blk.al ? 'alien' : blk && blk.lv ? 'lava' : blk && blk.cl ? 'puff' : wx.a > .3 && wx.phase !== 'warn' ? ({ halo: 'ice', snow: 'ice', golden: 'ember', firefly: 'fly', blossom: 'petal', eclipse: 'dark' }[wx.kind] || '') : ''; // special deaths: scattered by an alien ship, or taken by the weather
   crash.shown = false; crash.hole = wx.kind === 'bhole' && wx.a > .3 ? 0 : -1; // during the black hole, the debris of a normal shatter is drawn into it
@@ -1562,7 +1564,7 @@ function update(dt) {
     }
     if (Math.abs(o.y - BY - TURB.y) < 44 - Math.abs(TURB.y)) for (let bi = 0; bi < 2; bi++) { // turbulence moves the hit window with the balls, only ever narrowing it: a nudge can never cause a hit
       if (Math.abs(bx[bi] - x) < (o.k === 'b' ? 30 : 34)) {
-        if (o.k === 'b') { if (mode !== 'zen') return die(x, o.y, bi, o); if (!o.zen) { o.zen = true; combo = 1; fx.near = 1; burst(bx[bi], BY, 6, '#ffffff', 140, .4, 0, .8); haptic('soft'); } continue; } // Zen: nothing breaks, the combo just resets
+        if (o.k === 'b') { if (o.fk) { if (!o.pass) prismPass(o, bi); continue; } if (mode !== 'zen') return die(x, o.y, bi, o); if (!o.zen) { o.zen = true; combo = 1; fx.near = 1; burst(bx[bi], BY, 6, '#ffffff', 140, .4, 0, .8); haptic('soft'); } continue; } // Zen: nothing breaks, the combo just resets
         if (!o.got) {
           o.got = true; const gv = combo * (wxOn('golden') ? 3 : o.ff ? 2 : 1); if (mode !== 'zen' && !previewEv) runGems++; if (mode !== 'zen' && !previewEv) runShards += ECON.perGem * (wxOn('golden') ? 3 : o.ff ? 2 : 1); /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' ? Math.min(GOAL, score + gv) : score + gv; if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
           fx.gem = 1; fx.combo = 1; fx.maxCombo = Math.max(fx.maxCombo, combo); // visual feedback only
@@ -1735,7 +1737,7 @@ function updateWeather(dt) {
     }
   } else {
     wx.t += dt;
-    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 1.4 + Math.random() * 1.6; wx.nextGlow = .6; wx.hits = 0; } // warning always comes first
+    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 1.4 + Math.random() * 1.6; wx.nextGlow = .6; wx.hits = 0; wx.prN = 0; wx.prT = 2.6 + Math.random(); wx.prQ = 0; } // warning always comes first
     else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur) { wx.phase = 'out'; wx.t = 0; }
     else if (wx.phase === 'out' && wx.p <= 0) { wx.kind = ''; wx.phase = ''; wx.cool = 30 + Math.random() * 30; } // long quiet spell before the next one
   }
@@ -1747,6 +1749,7 @@ function updateWeather(dt) {
     const av = (BY - o.y) / Math.max(1, speed) - .35; o.sw = av >= 1.53 ? 2 : av >= .45 ? 1 : 0; o.ts = o.sw === 1 && av < .83 ? .83 / av : 1; } } // the strike lands: the block is charged, and its slides are fitted to finish well before it reaches the balls
   if (wx.bolt) { wx.bolt.t += dt; if (wx.bolt.t > wx.bolt.dur) wx.bolt = null; }
   for (const g of wx.glows) g.t += dt; wx.glows = wx.glows.filter(g => g.t < g.dur);
+  if (wx.kind === 'prism' && wx.phase === 'on' && wxOn('prism') && wx.prN < 4 && wx.t >= wx.prT) wx.prQ = 1; // 1.2 Prism: four rows of illusions per event, the next row generated becomes one
   if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextGlow -= dt) <= 0) { wx.nextGlow = .7 + Math.random() * 1.8; cloudGlow(); } // rain has no lightning of any kind
   if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextBolt -= dt) <= 0) { wx.nextBolt = 1.4 + Math.random() * 1.8; lightning(); } // 1.2: lightning about 1.75x as often (one every 2.3 s on average, was 4)
   // electrified blocks: two readable side switches (to the mirror column and back), finished long before they reach the balls
@@ -7605,6 +7608,16 @@ function drawCloudBlk(o, x, y, w, h) { // 1.2 Skybound: a cloud block, falling f
 function cloudCues() { // 1.2 Skybound: a cloud block about to drop in lights its lane at the top edge, so it never arrives unannounced
   for (const o of things) if (o.cl && o.y < -20 && o.y > -420) { const x = bxOf(o), k = smooth((o.y + 420) / 360) * (state === 'play' ? 1 : 0); if (k < .01) continue;
     ctx.save(); ctx.globalAlpha = .55 * k; ctx.drawImage(softBlob('214,200,255'), x - 46, -40, 92, 120); ctx.globalAlpha = .8 * k; ctx.strokeStyle = '#efeaff'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const cy = 18 + hudDY + 6 * Math.sin(t * 9); ctx.beginPath(); ctx.moveTo(x - 9, cy); ctx.lineTo(x, cy + 8); ctx.lineTo(x + 9, cy); ctx.stroke(); ctx.restore(); } }
+function drawFake(o, x, y, w, h, motion) { // 1.2 Prism: an illusion, drawn exactly like a block; its only tells are a faint glow, or three quick fades as it enters the screen
+  let al = 1; if (o.cue === 'flash' && y > -20) { if (o.ft === undefined) o.ft = t; const q = (t - o.ft) / .9; if (q < 1) al = 1 - .88 * (.5 - .5 * Math.cos(q * 6.283 * 3)); }
+  if (o.pt !== undefined) { const q = clamp01((t - o.pt) / .35); if (q >= 1) return; al *= 1 - q; ctx.save(); ctx.globalCompositeOperation = 'lighter'; [['255,90,140', -1], ['90,230,255', 1]].forEach(([c, s2]) => { ctx.globalAlpha = .5 * (1 - q); ctx.fillStyle = `rgba(${c},.55)`; ctx.beginPath(); ctx.roundRect(x - w / 2 + s2 * 9 * q, y - h / 2 - 3 * q, w, h, 12); ctx.fill(); }); ctx.restore(); } // passed through: it splits into its colours and is gone
+  const gl = o.cue === 'glow' && o.pt === undefined ? .8 + .2 * Math.sin(t * 2.2 + o.l) : 0; if (gl) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .6 * gl; ctx.drawImage(softBlob('206,222,255'), x - w * .95, y - h * 1.25, w * 1.9, h * 2.5); ctx.restore(); } // the faint glow
+  ctx.globalAlpha = al; drawBlock(x, y, w, h, motion); ctx.globalAlpha = 1;
+  if (gl) { ctx.strokeStyle = `rgba(214,230,255,${.42 * gl})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.roundRect(x - w / 2 + .6, y - h / 2 + .6, w - 1.2, h - 1.2, 12); ctx.stroke(); } } // and a slightly brighter edge
+function prismPass(o, bi) { // 1.2 Prism: slipping through an illusion: a small shimmer of spectral sparks and a rising glass chime
+  o.pass = 1; o.pt = t; const x = bx[bi], y = BY + TURB.y;
+  for (let k = 0; k < 14; k++) { const an = k / 14 * 6.283, v = 70 + Math.random() * 90; parts.push({ x: x + Math.cos(an) * 10, y: y + Math.sin(an) * 10, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 30, g: 40, life: .55, max: .55, r: 1.2 + Math.random() * 1.4, col: `hsla(${k / 14 * 360 | 0},95%,72%,.95)` }); }
+  if (t - (prismPass.t || -9) > .15) { prismPass.t = t; [1318.5, 1760, 2349.3].forEach((f, i) => bell(f, .011, 1, 'fx', .8, i * .05)); hush(5000, 2, .25, .015, 0, 0, .3); haptic('soft'); } } // the mirrored pair shimmer together, one chime
 const LAVAP = { base: '#ff7a1f', hi: '#ffd27a', lo: '#d9480f', deep: '#7a1d06', core: '255,236,190', rgb: '255,122,31' };
 const lavaTex = v => sprite('lava' + v, 210, 132, (g, w, h) => { // 1.2 Inferno: a lava block's crust, rendered once at 3x: dark cooled rock split by glowing molten seams
   const R = mulberry(77 + v * 131), rr = (x0, y0, ww, hh, r) => { g.beginPath(); g.roundRect(x0, y0, ww, hh, r); };
@@ -7718,7 +7731,7 @@ function draw() {
       ctx.save(); ctx.translate(x + Math.sin(k * 75) * 3.2 * dmp, o.y - 3 * sq); ctx.scale(1 + .07 * sq, 1 - .13 * sq);
       if (o.al) drawAlien(o, 0, 0, bw(), 44); else if (o.lv) drawLava(o, 0, 0, bw(), 44); else if (o.cl) drawCloudBlk(o, 0, 0, bw(), 44); else drawBlock(0, 0, bw(), 44, 0, o.elec); ctx.restore();
     } else { { const bk = wx.kind === 'storm' ? boltK() : 0; if (bk > .08 && wx.bolt) { const sx2 = Math.sign(x - wx.bolt.pts[0][0]) || 1; ctx.fillStyle = `rgba(10,14,28,${.4 * bk})`; ctx.beginPath(); ctx.roundRect(x - bw() / 2 + sx2 * 14 * bk, o.y - 22 + 16 * bk, bw(), 44, 12); ctx.fill(); } } // lightning casts a shadow
-      if (o.al) { drawAlien(o, x, o.y, bw(), 44); continue; } if (o.lv) { drawLava(o, x, o.y, bw(), 44); continue; } if (o.cl) { drawCloudBlk(o, x, o.y, bw(), 44); continue; } const dkv = wxOn('eclipse') ? Math.max(ECL.tot, ECL.dk) * (1 - smooth(clamp01((o.y - H * .38) / (H * .2)))) : 0; if (dkv > .01) ctx.globalAlpha = 1 - .95 * dkv; /* in totality the blocks are lost in the dark until they come close */ drawBlock(x, o.y, bw(), 44, state === 'dead' ? 0 : motion, o.elec); ctx.globalAlpha = 1; if (wetA > .02) wetBlock(o, x, o.y, bw(), 44, wetA); if (snowA > .02 || o.sn) snowBlock(o, x, o.y, bw(), 44, snowA); if (wx.kind === 'bhole' && wx.a > .02) holeBlock(x, o.y, bw(), 44, wx.a); }
+      if (o.al) { drawAlien(o, x, o.y, bw(), 44); continue; } if (o.lv) { drawLava(o, x, o.y, bw(), 44); continue; } if (o.cl) { drawCloudBlk(o, x, o.y, bw(), 44); continue; } if (o.fk) { drawFake(o, x, o.y, bw(), 44, state === 'dead' ? 0 : motion); continue; } const dkv = wxOn('eclipse') ? Math.max(ECL.tot, ECL.dk) * (1 - smooth(clamp01((o.y - H * .38) / (H * .2)))) : 0; if (dkv > .01) ctx.globalAlpha = 1 - .95 * dkv; /* in totality the blocks are lost in the dark until they come close */ drawBlock(x, o.y, bw(), 44, state === 'dead' ? 0 : motion, o.elec); ctx.globalAlpha = 1; if (wetA > .02) wetBlock(o, x, o.y, bw(), 44, wetA); if (snowA > .02 || o.sn) snowBlock(o, x, o.y, bw(), 44, snowA); if (wx.kind === 'bhole' && wx.a > .02) holeBlock(x, o.y, bw(), 44, wx.a); }
   }
   drawHaze(); drawSmoke(); cloudCues();
 
@@ -7999,13 +8012,13 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['halo', 'e-halo', 'Ice halo', 'A ring of light circles the sun. On the ice the balls slide well past each column and swing back before they settle.', 1],
   ['golden', 'e-gold', 'Golden hour', 'The sun sets over a sea of clouds. A gem in every row, each worth triple.', 1],
   ['eclipse', 'e-ecl', 'Solar eclipse', 'Rare. As the moon covers the sun the blocks fade into the dark; at totality you only see them in the last stretch before the balls.', 1],
-  ['prism', 'e-aur', 'Prism', 'Ribbons of colour flow across the sky.', 0],
+  ['prism', 'e-aur', 'Prism', 'Ribbons of colour flow across the sky and the light plays tricks: four times a row fills every column, but one pair of blocks is only an illusion you can pass through. Watch for a faint glow or a quick flicker.', 1],
   ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
   ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds. Everything moves a little faster, some blocks are clouds that drop quickly, and turbulence jolts the balls now and then.', 1],
   ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset. Some blocks turn to molten lava, dark ash smoke drifts across the sky and the heavy air slows the blocks.', 1],
   ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam quickly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
-const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 2, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
+const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 3, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
 function testerHTML() { // tester builds only: start a run with any event, top up shards, reset the weekly VIP gifts
   const all = MD_TEST === 'all';
   return `<div class="sgrp"><h3>TESTER · ${all ? 'OWNS EVERYTHING + VIP' : 'FREE VERSION'}</h3><div class="slist" style="padding:12px;display:flex;flex-wrap:wrap;gap:6px">`
