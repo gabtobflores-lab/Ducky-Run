@@ -9,7 +9,7 @@
   const fr = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z)); ctx.globalCompositeOperation = 'lighter';
   const mx = .25 * Wc; // the moon's path widens as it comes toward us
-  for (let i = 0; i < 4; i++) { const y0 = HZ + .005 + i * .085, w = Wc * (.05 + .07 * i); ctx.globalAlpha = A * (.16 - .02 * i); ctx.drawImage(cool, mx - w / 2, Y(y0), w, Hc * .13); }
+  for (let i = 0; i < 6; i++) { const y0 = HZ + .004 + i * .055, w = Wc * (.10 + .09 * i); ctx.globalAlpha = A * (.075 - .009 * i); ctx.drawImage(cool, mx - w / 2, Y(y0), w, Hc * .10); } // soft and broad: a sheen, never a column
   ctx.globalAlpha = A * .26; ctx.drawImage(warm, X(.74 * asp - .27, .5), Y(.645), .54 / asp * Wc, Hc * .11); // the city's glow pooled on the cloud beneath it
   for (let i = 0; i < 16; i++) { const k = fr(i, 1), d = fr(i, 2), y = HZ + .02 + .3 * d * d, spread = .02 + .16 * d; // moon glints on the crests
     const tw = Math.max(0, Math.sin(t * (.6 + .5 * fr(i, 3)) + i * 2.1)); const s = Hc * (.0016 + .002 * d);

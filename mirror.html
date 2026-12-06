@@ -3673,8 +3673,8 @@ float backD(vec2 P){ // a second, taller layer of the city behind the first, a l
   return d;}
 float great(vec2 P){
   float u=(P.x-GX)/GW;if(u<-1.05||P.y<GY-.30||P.y>.78)return 1.;
-  float base=GY+gTop(u);float bot=GY+GD*gProf(u);
-  float d=max(base-P.y,P.y-bot);d=max(d,(-1.-u)*GW);
+  float base=GY+gTop(u);
+  float d=P.y<base?base-P.y:P.y-(GY+GD*gProf(u)); /* the underside's profile is only needed below the plateau */d=max(d,(-1.-u)*GW);
   float ch=cityH(P.x,u);if(ch>0.)d=min(d,max(base-ch-P.y,P.y-base-.002));
   d=min(d,spire(P.x,P.y,SX,base,.27,.0062));
   float x1=GX-.86*GW,x2=GX-.72*GW,x3=GX-.62*GW,x4=GX-.36*GW,x5=GX-.24*GW,x6=GX-.10*GW;
@@ -3703,7 +3703,7 @@ vec4 greatCol(vec2 P,out float lightAmt){
     float tq=(P.y-GY)/GD*4.2+.8*fbm3(vec2(u*3.,7.));float tier=floor(tq),tf=fract(tq);
     c*=.92+.16*hs(vec2(tier,3.));c=mix(c,c*.72,smoothstep(.0,.12,tf)*smoothstep(.35,.12,tf)*.6); // a shadowed seam under each tier's lip
     // vertical facets: those turned toward the moon (up-left) catch a cool light, the others fall away
-    vec2 fq=vec2(u*3.2+.9*fbm3(vec2(P.y*9.,2.)),P.y*5.+tier*.37);float f0=fbm3(fq*vec2(1.,.6)),f1=fbm3((fq+vec2(.03,0.))*vec2(1.,.6));
+    vec2 fq=vec2(u*3.2+.9*fbm3(vec2(P.y*9.,2.)),P.y*5.+tier*.37);vec2 fa=fq*vec2(1.,.6),fb=(fq+vec2(.03,0.))*vec2(1.,.6);float f0=vn(fa)*.67+vn(fa*2.03)*.33,f1=vn(fb)*.67+vn(fb*2.03)*.33;
     float face=clamp((f0-f1)*14.,-1.,1.);c=mix(c,vec3(.22,.26,.44),max(face,0.)*.30*(1.-.4*und));c*=1.-.12*max(-face,0.);
     // the amber glow of the lit cloud beneath the city reaches the lowest crags
     float warm=exp(-pow((u+.35)/.62,2.));c=mix(c,vec3(.50,.28,.24),pow(und,2.2)*warm*.70);
@@ -3714,7 +3714,7 @@ vec4 greatCol(vec2 P,out float lightAmt){
   float inTown=step(base-ch+.002,P.y)*step(P.y,base+.001);
   float onRock=step(base,P.y)*step(P.y,base+.014)*exp(-pow((u+.4)/.5,2.));
   float fl=floor((base-P.y)/.0042);float fy=fract((base-P.y)/.0042); // floors
-  float street=smoothstep(.35,.62,vn(vec2(P.x*160.,fl*.7)))*smoothstep(.25,.6,vn(vec2(P.x*45.,fl*.21+3.))); // runs of lit windows, dark gaps between
+  float street=inTown+onRock>0.?smoothstep(.35,.62,vn(vec2(P.x*160.,fl*.7)))*smoothstep(.25,.6,vn(vec2(P.x*45.,fl*.21+3.))):0.; // runs of lit windows, dark gaps between
   float cx=floor(P.x/.0026+fl*.37);float wx=fract(P.x/.0026+fl*.37);
   float wr=hs(vec2(cx,fl));float ww=.25+.35*hs(vec2(cx,fl+5.)),wh=.30+.25*hs(vec2(cx,fl+9.));
   float dens=(pow(mas,1.2)*inTown*street+.35*onRock*street);
@@ -3788,31 +3788,31 @@ vec4 cloudMasses(vec2 uv,vec2 P,vec3 base,float mpath,float warm){
   /* front to back: the nearest row whose billows reach this point decides it. Each billow is a rounded, cauliflowered lump whose body and sides
      thin softly, letting the clouds behind show through (and finally the shadowed deep of the sea), so lumps never form columns or walls */
   vec3 deep=base*vec3(.80,.82,.94);vec3 acc=vec3(0.);float rem=1.,any=0.;
-  for(int jj=0;jj<12;jj++){int j=11-jj;float fj=float(j),t=fj/11.;
+  for(int jj=0;jj<10;jj++){int j=9-jj;float fj=float(j),t=fj/9.;
     float y0=HZ+.003+(1.-HZ)*pow(t,1.45)*1.08;float s=mix(.007,.15,pow(t,1.3));
     if(uv.y<y0-s*1.5)continue; // this row's crests cannot reach up to here
     float cwid=s*3.4;float xo=P.x+fj*.713;float id0=floor(xo/cwid);
-    float top=1e9,A=1.,mx=0.;
+    float top=1e9,A=s*.55,mx=0.,tsm=1e9;
     for(int k=-1;k<=1;k++){float id=id0+float(k);float h1=hs(vec2(id,fj)),h2=hs(vec2(id,fj+3.)),h3=hs(vec2(id,fj+7.));
       if(h1<.18)continue; // a gap in the sea: the deeper cloud shows through
       float m=(id+.5+(h2-.5)*.6)*cwid,mw=cwid*(.45+.55*h3);float e=1.-pow((xo-m)/mw,2.);if(e<=0.)continue;
-      float a=s*(.30+.45*h1)*(j>8?1.3:1.);float dy=s*.7*(h2-.5);
-      float tp=y0+dy-a*pow(e,.65)*(.45+.55*bil(xo+id*.13,s*(.55+.4*h3),fj+id))-a*.10*(fbm3(vec2(xo/(s*.22),fj+id))-.5);
-      if(tp<top){top=tp;A=a;mx=e;}}
+      float a=s*(.30+.45*h1)*(j>7?1.3:1.);float dy=s*.7*(h2-.5);
+      float tp=y0+dy-a*e*(.40+.60*bil(xo+id*.13,s*(.55+.4*h3),fj+id))+a*.9*pow(1.-e,2.); // a rounded dome of smaller billows whose sides dive away under its neighbours: no flat tops, no walls
+      top=min(top,tp);mx=max(mx,e);tsm=min(tsm,y0+dy-a*e*.75+a*.9*pow(1.-e,2.));} // all continuous across neighbouring lumps: no seams where one lump meets the next
     if(top>1e8||uv.y<top)continue;any=1.;
-    float dd=uv.y-top;
+    float dd=uv.y-top,ds=max(uv.y-min(tsm,uv.y),0.); // ds: depth below the lump's smooth dome, so its body shades smoothly
     float calm=1.-.55*smoothstep(.69,.73,y0)*smoothstep(.87,.83,y0);
-    vec3 face=mix(base*1.04,deep,smoothstep(0.,A*1.4,dd)*.9*calm+(1.-calm)*.25);
+    vec3 face=mix(base*1.04,deep,smoothstep(0.,A*1.4,ds)*.9*calm+(1.-calm)*.25);
     face*=.975+.04*fbm3(vec2(P.x,uv.y*1.6)/(s*.35)+fj);
     vec3 rimc=mix(vec3(.64,.72,.96),vec3(1.,.72,.50),warm);
     vec3 c=face+rimc*exp(-dd/(A*.30+.0015))*(.07+.30*mpath+.22*warm)*calm;
     float t2=top+A*.28-A*.42*bil(xo*1.09+fj*.53,s*.5,fj+.5);float d2=uv.y-t2;
     if(d2>0.)c=mix(c*.975,c+rimc*.06*(.5+mpath+warm),exp(-d2/(A*.24+.0012))*.75*calm);
-    float lump=smoothstep(.0,.35,mx)*(1.-smoothstep(A*1.3,A*2.6,dd)); // the lump's sides and body sink into the deep
+    float lump=smoothstep(.05,.65,mx)*(1.-smoothstep(A*1.3,A*2.6,ds)); // the lump's sides and body sink into the deep
     c=mix(c,base,(1.-t)*.40);
     acc+=rem*lump*c;rem*=1.-lump;if(rem<.03)break; // where a lump thins, the clouds behind it show through
   }
-  return vec4(acc+rem*(any>0.?mix(deep,base,.3):base),max(any,smoothstep(HZ-.002,HZ+.002,uv.y)));
+  return vec4(acc+rem*mix(base,deep,smoothstep(.0,.35,(uv.y-HZ)/(1.-HZ))*.7),max(any,smoothstep(HZ-.002,HZ+.002,uv.y)));
 }
 // a hanging cable strung with tiny lights
 vec4 cable4(vec2 P,vec2 a,vec2 b,float sag,float n,float haze){
@@ -3832,7 +3832,7 @@ vec4 fall4(vec2 P,float x,float y0,float len,float wd,float haze){
 vec4 scene(vec2 uv,vec2 P){
   GX=asp-.0313;SX=GX-.50*GW;
   if(variant<.5){ // the sea of cloud
-    if(uv.y<HZ-.06)return vec4(0.);
+    if(uv.y<HZ-.025)return vec4(0.);
     return cloudMasses(uv,P,seaBase(uv),.18,0.);}
   vec4 o=vec4(0.),L;
   if(variant<1.5){ // the archipelago, far to near
@@ -4176,7 +4176,7 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
     busy: () => !!job,
   };
 })();
-const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.59,"ov":2.4,"par":0.6,"drift":[0.02,1.3]},{"v":1,"top":0.5,"ov":1.08,"par":0.3,"drift":0},{"v":2,"top":0.18,"ov":1.08,"par":0.5,"drift":0}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.64,"ov":2.0,"par":0.5,"drift":[0.01,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
+const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.63,"ov":1.6,"par":0.6,"drift":[0.03,1.3]},{"v":1,"top":0.5,"ov":1.08,"par":0.3,"drift":0},{"v":2,"top":0.18,"ov":1.08,"par":0.5,"drift":0}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.64,"ov":2.0,"par":0.5,"drift":[0.01,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
 const SCENES = { // which events have scenery rendered once, in which layers
   halo: [{ name: 'halo', v: 0, top: .44 }, { name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* the peaks; the far and near rows of the sea of cloud, baked wide so they can drift */ /* the valley and the mist (no trees); the banner cloud on its own layer so it can move */
   blossom: [{ name: 'sakura', v: 0, top: .48 }, { name: 'sakura', v: 1, top: .6 }, { name: 'sakura', v: 2, top: .8 }],
@@ -6872,7 +6872,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   const fr = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z)); ctx.globalCompositeOperation = 'lighter';
   const mx = .25 * Wc; // the moon's path widens as it comes toward us
-  for (let i = 0; i < 4; i++) { const y0 = HZ + .005 + i * .085, w = Wc * (.05 + .07 * i); ctx.globalAlpha = A * (.16 - .02 * i); ctx.drawImage(cool, mx - w / 2, Y(y0), w, Hc * .13); }
+  for (let i = 0; i < 6; i++) { const y0 = HZ + .004 + i * .055, w = Wc * (.10 + .09 * i); ctx.globalAlpha = A * (.075 - .009 * i); ctx.drawImage(cool, mx - w / 2, Y(y0), w, Hc * .10); } // soft and broad: a sheen, never a column
   ctx.globalAlpha = A * .26; ctx.drawImage(warm, X(.74 * asp - .27, .5), Y(.645), .54 / asp * Wc, Hc * .11); // the city's glow pooled on the cloud beneath it
   for (let i = 0; i < 16; i++) { const k = fr(i, 1), d = fr(i, 2), y = HZ + .02 + .3 * d * d, spread = .02 + .16 * d; // moon glints on the crests
     const tw = Math.max(0, Math.sin(t * (.6 + .5 * fr(i, 3)) + i * 2.1)); const s = Hc * (.0016 + .002 * d);
