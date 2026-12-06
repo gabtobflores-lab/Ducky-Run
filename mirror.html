@@ -512,6 +512,7 @@
   .sopt .tx{flex:1;min-width:0;display:flex;flex-direction:column}
   .sopt b{font-size:15px;font-weight:800}
   .sopt small{font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.35}
+  .sopt.sctl{cursor:default} .sseg{flex:none;display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:rgba(43,45,66,.07)} .sseg button{border:0;background:none;font:800 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink-2);padding:8px 13px;border-radius:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s} .sseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(43,45,66,.14)}
   .sw{position:relative;flex:none;width:51px;height:31px}
   .sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
   .sw span{position:absolute;inset:0;border-radius:999px;background:rgba(120,120,128,.18);transition:background .25s var(--ease)}
@@ -751,7 +752,7 @@ document.documentElement.style.setProperty('--gaps', [1, 2, 3, 4, 5].map(k => `l
 // per = ball positions per side (2 or 3). Columns N = per * 2; the two balls always mirror each other.
 // saved progress lives on the device, so it needs no internet. In the App Store app it is also mirrored into iOS's own app storage,
 // which survives the low-storage clean-ups that can empty a web view's storage, and is restored from there if that ever happens.
-const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3', 'mirrorWallet', 'mirrorEnt', 'mirrorFreeHard']; // backed up by the app (Keychain), so they survive deleting the game
+const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3', 'mirrorWallet', 'mirrorEnt', 'mirrorFreeHard', 'mirrorCtl']; // backed up by the app (Keychain), so they survive deleting the game
 // native calls go straight through Capacitor's bridge (this single-file game has no JavaScript bundle, so Capacitor.Plugins is never filled in)
 const IS_NATIVE = (() => { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.nativePromise); } catch (e) { return false; } })();
 const capCall = (plugin, method, opts = {}) => { try { return Promise.resolve(window.Capacitor.nativePromise(plugin, method, opts)); } catch (e) { return Promise.reject(e); } };
@@ -1366,8 +1367,14 @@ function setPos(np, lane) {
 }
 const move = d => setPos(pos + d);
 function cycle() { if (pos + dirv > per - 1 || pos + dirv < 0) dirv = -dirv; move(dirv); }
-// tap anywhere: the balls step one column; at the edge they turn around
-cv.addEventListener('pointerdown', e => { e.preventDefault(); cycle(); });
+// 1.2 controls: Tap (tap anywhere: the balls step one column; at the edge they turn around) or Slide (a ball follows the finger to the column under it, its twin mirroring it)
+let ctl = 'tap'; try { ctl = localStorage.mirrorCtl === 'slide' ? 'slide' : 'tap'; } catch (e) {} let slideId = null;
+function slideTo(cx, settle) { const cw = W / N, gx = (cx * dpr - offX) / scale / cw, c = Math.max(0, Math.min(N - 1, Math.floor(gx))), np = c < per ? c : N - 1 - c; // the column under the finger, in either half
+  if (np === pos) return; if (settle) { const f = gx - Math.floor(gx); if (f < .16 || f > .84) return; } // a small dead zone at each column's edge, so a resting finger never flickers between two
+  setPos(np); }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (ctl !== 'slide') return cycle(); slideId = e.pointerId; slideTo(e.clientX, false); });
+addEventListener('pointermove', e => { if (ctl === 'slide' && slideId === e.pointerId && state === 'play') slideTo(e.clientX, true); }, { passive: true });
+['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => { if (slideId === e.pointerId) slideId = null; }, { passive: true }));
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
   if (e.repeat && state !== 'play') return;
@@ -7727,6 +7734,8 @@ function achHTML() { // Achievement Center
   const b = Math.max(0, ...Object.values(bests).map(v => +v || 0)), got = ACH.filter(a => a[3](prof.st, b));
   const rows = ACH.map(a => { const on = a[3](prof.st, b); return `<div class="achr${on ? ' on' : ''}"><span class="ai">${on ? '★' : '☆'}</span><span class="tx"><b>${a[1]}</b><small>${a[2]}</small></span></div>`; }).join('');
   return `<div class="sgrp stat${achOpen ? ' open' : ''}"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="nm">Achievements<small>${got.length} of ${ACH.length} unlocked</small></span><span class="chev">›</span></button><div class="gbody"><div class="achbar"><i style="--w:${Math.round(100 * got.length / ACH.length)}%"></i></div>${rows}</div></div></div>`; }
+function playHTML() { // 1.2: how the balls are moved
+  return `<div class="sgrp"><h3>PLAY</h3><div class="slist"><div class="sopt sctl"><span class="tx"><b>Controls</b><small>${ctl === 'slide' ? 'Slide toward a column: the ball follows your finger.' : 'Tap anywhere: the balls step one column.'}</small></span><span class="sseg" role="group" aria-label="Controls"><button type="button" data-act="ctl" data-v="tap" class="${ctl === 'tap' ? 'on' : ''}" aria-pressed="${ctl === 'tap'}">Tap</button><button type="button" data-act="ctl" data-v="slide" class="${ctl === 'slide' ? 'on' : ''}" aria-pressed="${ctl === 'slide'}">Slide</button></span></div></div></div>`; }
 function guideHTML() {
   const vipTips = vip ? GUIDE_VIP.map(([t, x]) => ['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), `${t}<span class="vtag">VIP</span>`, x]) : [['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), 'Advanced tips<span class="vtag">VIP</span>', `${GUIDE_VIP.length} more strategies for every event, with Mirror Drop VIP. <button type="button" class="evpv lk" data-act="vip">See VIP</button>`]];
   const items = GUIDE.concat(GUIDE_MORE).concat(ent >= 4 ? [['g8', '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', 'Golden Run', 'Pass your best and the balls turn to liquid gold.']] : []);
@@ -7811,6 +7820,7 @@ function renderSheet() {
     h += friendsHTML(); h += statsHTML(); h += achHTML(); // 1.2: below Continues, so the profile's first screen stays as it was
     if (MD_TEST) h += testerHTML();
     h += guideHTML();
+    h += playHTML();
     h += eventsHTML();
     { const ss = (k, b, sm) => `<label class="sopt"><span class="tx"><b>${b}</b><small>${sm}</small></span><span class="sw g"><input type="checkbox" data-snd="${k}"${prof.snd[k] ? ' checked' : ''}><span></span></span></label>`;
       h += `<div class="sgrp"><h3>SOUND</h3><div class="slist">${ss('fx', 'Sound effects', 'Game sounds and calm weather ambience.')}${ss('music', 'Music', 'Quiet music in the menu.')}</div></div>`; }
@@ -8037,6 +8047,7 @@ srows.addEventListener('click', e => {
   else if (a === 'share') shareScore(null, b);
   else if (a === 'unlock') { closeSheet(); setTimeout(() => openUnlock(), 300); }
   else if (a === 'icon') setIcon(b.dataset.v);
+  else if (a === 'ctl') { ctl = b.dataset.v === 'slide' ? 'slide' : 'tap'; saveKey('mirrorCtl', ctl); haptic('selection'); renderSheet(); }
   else if (a === 'world') capCall('GameCenter', 'showLeaderboard', { leaderboardId: lbId(lbSect === null ? bucket() : lbSect) }).catch(() => {});
   else if (a === 'prev' || a === 'next') { const sc = lbSect === null ? bucket() : lbSect; lbSect = Math.max(0, Math.min(5, sc + (a === 'next' ? 1 : -1))); renderSheet(); }
 });
