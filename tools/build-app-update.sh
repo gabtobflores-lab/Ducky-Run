@@ -35,8 +35,9 @@ if os.path.exists('tools/blackhole/blackhole.mp4'):
     shutil.copy('tools/blackhole/blackhole.mp4', out + '/blackhole.mp4')
     s, n = re.subn(r"(const BHVID = \{ type: '[^']*', )src: '', data: ''", r"\1src: 'blackhole.mp4', data: ''", s); assert n == 1, 'BHVID'
 elif os.path.exists(out + '/blackhole.mp4'): os.remove(out + '/blackhole.mp4')
-# 1.2 painted event art (art/<event>.jpg), carried inside the game so it needs no Xcode project changes and works offline
-for k in ['autumn', 'inferno', 'skybound', 'prism']:
+# 1.2 painted event art (art/<event>.jpg), carried inside the game so it needs no Xcode project changes and works offline.
+# Autumn, Inferno and Skybound are now drawn on the phone like the Ice Halo (tools/v3), so their older baked pictures are no longer shipped.
+for k in ['prism']:
     for ext, mime in (('jpg', 'image/jpeg'), ('png', 'image/png')):
         f = 'art/%s.%s' % (k, ext)
         if os.path.exists(f):

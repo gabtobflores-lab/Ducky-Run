@@ -159,6 +159,8 @@
   #ocont{display:none;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#e6f6ff,#c8e9fb);color:#1d6fa5;box-shadow:0 0 0 1.5px rgba(61,160,220,.28) inset,0 4px 14px rgba(61,160,220,.18)}#ocont.on{display:flex;overflow:hidden}#ocont.on::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);animation:cshine 3.2s ease-in-out 1s infinite;pointer-events:none}@keyframes cshine{0%{left:-50%}35%,100%{left:120%}}
   @media (prefers-reduced-motion: reduce){#ocont.on::after,.cspk.got,.cspk.got .n{animation:none}}#ocont small{font-size:11px;font-weight:700;letter-spacing:.04em;color:#4b93c2;text-transform:none}
   #ocont:active{box-shadow:0 0 0 1.5px rgba(61,160,220,.4) inset}
+  .cmk{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.02em;color:#3d8fc4;background:rgba(61,160,220,.13);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+  #oext{display:none;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#fff6e3,#fbe3b4);color:#a8661b;box-shadow:0 0 0 1.5px rgba(233,162,59,.32) inset,0 4px 14px rgba(233,162,59,.18)}#oext.on{display:flex}#oext small{font-size:11px;font-weight:700;letter-spacing:.04em;color:#c08033;text-transform:none}#oext:active{box-shadow:0 0 0 1.5px rgba(233,162,59,.45) inset}
   .shd-i{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
   #oearn{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:0;margin-top:-8px}#oearn .earn{display:inline-flex;align-items:center;gap:4px;color:#c27a1c;font-size:12.5px;font-weight:700;opacity:.9}#oearn .earn .shd-i{width:13px;height:13px}
   #oearn small{font-size:11px;font-weight:600;color:var(--ink-3)}
@@ -511,6 +513,9 @@
   .sopt .tx{flex:1;min-width:0;display:flex;flex-direction:column}
   .sopt b{font-size:15px;font-weight:800}
   .sopt small{font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.35}
+  #capcov{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:rgba(246,244,239,.97);color:var(--ink)} #capcov.on{display:flex} #capcov b{font-size:22px;font-weight:900} #capcov span{font-size:14px;font-weight:600;color:var(--ink-2);max-width:280px;line-height:1.4}
+  #retry:disabled{opacity:.55;filter:saturate(.35);cursor:default}
+  .prow .av{background:linear-gradient(180deg,#5a6b8c,#3c4a66);color:#fff} .prow .av svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2} .prow[disabled]{opacity:.55} .sopt.sctl{cursor:default} .sseg{flex:none;display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:rgba(43,45,66,.07)} .sseg button{border:0;background:none;font:800 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink-2);padding:8px 13px;border-radius:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s} .sseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(43,45,66,.14)}
   .sw{position:relative;flex:none;width:51px;height:31px}
   .sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
   .sw span{position:absolute;inset:0;border-radius:999px;background:rgba(120,120,128,.18);transition:background .25s var(--ease)}
@@ -672,6 +677,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
 
 <button id="pbtn" aria-label="Pause"><i></i><i></i></button>
 <div id="banner" aria-live="polite"><b></b><small></small></div>
+<div id="capcov" role="alert"><b>Practice is paused</b><span>Screen recording is off during Practice. Stop recording to keep practising.</span></div>
 <div id="wxnote" role="status" aria-live="polite"></div>
 <div class="screen" id="pause">
   <h1 class="logo"><span class="c">PAUSED</span></h1>
@@ -689,6 +695,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
   <div class="card best" id="obest"></div>
   <div class="card diff"><div class="dl"><span class="label">DIFFICULTY</span><b class="dname">Normal</b></div><input class="drange" type="range" min="0" max="120" step="any" value="50" aria-label="Difficulty"><div class="dlocks" aria-hidden="true"></div><div class="dticks"><span>Chill</span><span>Impossible</span></div><div class="dfoot"><div><span class="dft"></span><button type="button" class="dfl">See Packs</button></div></div></div>
   <button class="btn" id="retry">TRY AGAIN</button>
+  <button class="btn alt" id="oext" type="button">KEEP GOING<small>Play on past 1,000</small></button>
   <button class="btn alt" id="ocont" type="button">CONTINUE</button>
   <button class="btn alt" id="tomenu">RETURN TO MENU</button>
 </div>
@@ -701,7 +708,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
   <div class="ubody">
     <div class="uhead"><div class="uword"><span class="p">MIRROR</span> <span class="c">DROP</span></div><h2 id="utl">Play every mode.</h2>
       <p id="usub">The free game has Easy and Normal with fog. Pay once to unlock the rest. No ads, no subscription, works offline.</p></div>
-    <ul class="ufeats" id="ufeats" aria-label="What you get"><li class="f1" data-k="1"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 14c2.5-3.5 5.5-3.5 8 0s5.5 3.5 8 0M3 9.5c2.5-3.5 5.5-3.5 8 0s5.5 3.5 8 0"/></svg></span><span class="ft"><b>Chill and Zen</b><span>Slow down, or play a calm run you can't lose.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f2" data-k="2"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1.2 2.6 2.3 3 0-3 .7-5.8.7-8.5z"/></svg></span><span class="ft"><b>Hard, storms and hail</b><span>Faster blocks, lightning, rain and hail.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f3" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 5 13.5h6L10 22l8-11.5h-6z"/></svg></span><span class="ft"><b>Insane, Impossible and Infinite</b><span>For when Hard feels easy, and a run that never ends.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f4" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 17c3-6 6-9 9-9s6 3 9 9M7 12c1.5-3 3-4.5 5-4.5"/><circle cx="17" cy="5" r="1.6"/></svg></span><span class="ft"><b>Every weather event</b><span>Aurora, snow, meteor showers, wind, sun glare and heat.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f5" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M10 15l1.5 1.5L15 13"/></svg></span><span class="ft"><b>Daily Challenge</b><span>A new run every day, the same for everyone, with its own leaderboard.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f6" data-k="4"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><span class="ft"><b>Golden Run</b><span>Beat your best and the balls turn to liquid gold. Plus a gold app icon, gold share cards and a Supporter badge.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li></ul>
+    <ul class="ufeats" id="ufeats" aria-label="What you get"><li class="f1" data-k="1"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 14c2.5-3.5 5.5-3.5 8 0s5.5 3.5 8 0M3 9.5c2.5-3.5 5.5-3.5 8 0s5.5 3.5 8 0"/></svg></span><span class="ft"><b>Chill and Zen</b><span>Slow down, or play a calm run you can't lose.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f2" data-k="2"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1.2 2.6 2.3 3 0-3 .7-5.8.7-8.5z"/></svg></span><span class="ft"><b>Storms and hail</b><span>Lightning, rain and hail.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f3" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 5 13.5h6L10 22l8-11.5h-6z"/></svg></span><span class="ft"><b>Insane, Impossible and Infinite</b><span>For when Hard feels easy, and a run that never ends.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f4" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 17c3-6 6-9 9-9s6 3 9 9M7 12c1.5-3 3-4.5 5-4.5"/><circle cx="17" cy="5" r="1.6"/></svg></span><span class="ft"><b>Every weather event</b><span>Aurora, snow, meteor showers, wind, sun glare and heat.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f5" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M10 15l1.5 1.5L15 13"/></svg></span><span class="ft"><b>Daily Challenge</b><span>A new run every day, the same for everyone, with its own leaderboard.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f6" data-k="4"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><span class="ft"><b>Golden Run</b><span>Beat your best and the balls turn to liquid gold. Plus a gold app icon, gold share cards and a Supporter badge.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li></ul>
     <div class="uplans" id="uplans" role="radiogroup" aria-label="Choose a pack"></div>
   </div>
   <div class="udock"><button class="ucta" id="ucta" type="button">Get Max for $1.99</button>
@@ -749,7 +756,7 @@ document.documentElement.style.setProperty('--gaps', [1, 2, 3, 4, 5].map(k => `l
 // per = ball positions per side (2 or 3). Columns N = per * 2; the two balls always mirror each other.
 // saved progress lives on the device, so it needs no internet. In the App Store app it is also mirrored into iOS's own app storage,
 // which survives the low-storage clean-ups that can empty a web view's storage, and is restored from there if that ever happens.
-const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3', 'mirrorWallet', 'mirrorEnt', 'mirrorFreeHard']; // backed up by the app (Keychain), so they survive deleting the game
+const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3', 'mirrorWallet', 'mirrorEnt', 'mirrorFreeHard', 'mirrorCtl', 'mirrorPractice']; // backed up by the app (Keychain), so they survive deleting the game
 // native calls go straight through Capacitor's bridge (this single-file game has no JavaScript bundle, so Capacitor.Plugins is never filled in)
 const IS_NATIVE = (() => { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.nativePromise); } catch (e) { return false; } })();
 const capCall = (plugin, method, opts = {}) => { try { return Promise.resolve(window.Capacitor.nativePromise(plugin, method, opts)); } catch (e) { return Promise.reject(e); } };
@@ -771,7 +778,7 @@ if (nativePrefs) Promise.all(SAVE_KEYS.map(k => nativePrefs.get({ key: k }).then
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {} // ask the browser to keep the save, not clear it under storage pressure
 let per = 3; try { per = +localStorage.mirrorPer === 2 ? 2 : 3; } catch (e) {}
 let mode = 'normal'; try { mode = ['infinite', 'zen'].includes(localStorage.mirrorMode) ? localStorage.mirrorMode : 'normal'; } catch (e) {}
-const GOAL = 1000; let won = false, gate = null; // Normal mode ends the run at 1000 points
+const GOAL = 1000; let won = false, gate = null, runExt = false; // Normal mode ends the run at 1000 points, unless the player chooses to keep going (1.2: Extended Normal)
 let W = 520, N = 6, LX = [];
 let H = 800, BY = 640; // H grows on tall phones so the field fills the screen
 function layout() { W = per === 2 ? 480 : 520; N = per * 2; LX = Array.from({ length: N }, (_, i) => (i + .5) * W / N); resize(); }
@@ -833,7 +840,7 @@ const wxSK = () => mode === 'zen' ? 1 : wx.kind === 'snow' ? 1 - .24 * wx.a : wx
 // ---------- unlocks: what each pack opens (0 free, 1 Plus, 2 Pro, 3 Max, 4 Supporter) ----------
 const TIERS = ['free', 'plus', 'pro', 'max', 'supporter'], TIER_NAMES = ['Free', 'Plus', 'Pro', 'Max', 'Supporter'];
 let ent = 0; try { ent = Math.min(4, Math.max(0, +localStorage.mirrorEnt | 0)); } catch (e) {} if (MD_TEST) ent = MD_TEST === 'all' ? 4 : 0;
-const SECT_NEED = [1, 0, 0, 2, 3, 3], MODE_NEED = { normal: 0, infinite: 3, zen: 1, daily: 3 }, WX_NEED = { fog: 0, storm: 2, hail: 2, rain: 2 };
+const SECT_NEED = [1, 0, 0, 0, 3, 3], /* 1.2: Hard is free for everyone */ MODE_NEED = { normal: 0, infinite: 3, zen: 1, daily: 3, practice: 0 }, WX_NEED = { fog: 0, storm: 2, hail: 2, rain: 2 };
 const wxNeed = k => k in WX_NEED ? WX_NEED[k] : 3; // aurora, meteors, wind, sun and heat come with Max
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 let freeHardDay = ''; try { freeHardDay = localStorage.mirrorFreeHard || ''; } catch (e) {}
@@ -856,7 +863,7 @@ const DAY0 = new Date(2026, 0, 1), DFEAT = ['wind', 'rain', 'storm', 'snow', 'fo
 const dayNum = k => Math.round((keyDate(k) - DAY0) / 864e5) + 1;
 function dayInfo(k) { const r = mulberry(hashStr('mirrordrop-day-' + k)); r(); return { n: dayNum(k), per: r() < .45 ? 2 : 3, feat: DFEAT[r() * DFEAT.length | 0] }; }
 // ---------- Mirror Shards: the one currency, earned by catching gems, spent only on continues ----------
-const ECON = { perGem: 5, daily: 50, streakDays: 7, packs: [[1, 3000], [2, 6000], [5, 12000], [10, 20000], [20, 36000]], cash: { 1: ['mirrordrop.continues.1', '$0.29'], 2: ['mirrordrop.continues.2', '$0.49'], 5: ['mirrordrop.continues.5', '$0.99'], 10: ['mirrordrop.continues.10', '$1.79'], 20: ['mirrordrop.continues.20', '$2.99'] }, limit: 2, vipLimit: 3, vipWeekly: 2 }; // tune the economy here
+const ECON = { perGem: 5, daily: 50, streakDays: 7, packs: [[1, 7500], [2, 15000], [5, 30000], [10, 50000], [20, 90000]], /* 1.2: ×2.5 (a continue was 3,000) */ cash: { 1: ['mirrordrop.continues.1', '$0.29'], 2: ['mirrordrop.continues.2', '$0.49'], 5: ['mirrordrop.continues.5', '$0.99'], 10: ['mirrordrop.continues.10', '$1.79'], 20: ['mirrordrop.continues.20', '$2.99'] }, limit: 1, maxLimit: 2, vipLimit: 3, vipWeekly: 2, rankCap: { 4: 2, 5: 1 } }; // tune the economy here. 1.2: continues per run Free 1 / Max 2 / VIP 3; Insane ranks up to 2, Impossible up to 1
 const SHARD_SVG = '<svg class="shd-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="3.2" transform="rotate(45 12 12)" fill="url(#mdShardG)"/><rect x="7.4" y="9.6" width="4.2" height="4.2" rx="1.1" transform="rotate(45 9.5 11.7)" fill="#fff" fill-opacity=".6"/></svg>';
 let vip = false, vipUntil = 0, vipRenews = false; // VIP comes only from the App Store's own subscription status, never from saved data
 const weekKey = (d = new Date()) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); return dateKey(m); }; // weeks start on Monday
@@ -868,13 +875,17 @@ function saveWallet() { const ks = Object.keys(wal.dd).sort(); while (ks.length 
 function vipWeek() { const wk = weekKey(); if (vip && wal.vfWk !== wk) { wal.vf = ECON.vipWeekly; wal.vfWk = wk; saveWallet(); } } // two free continues each week: topped up, never piled up
 const vipFree = () => { vipWeek(); return vip && wal.vfWk === weekKey() ? wal.vf : 0; };
 const contOwned = () => wal.cont + vipFree();
-const contLimit = () => vip ? ECON.vipLimit : ECON.limit;
+const contLimit = () => vip ? ECON.vipLimit : ent >= 3 ? ECON.maxLimit : ECON.limit;
+const rankCap = () => mode === 'daily' ? 0 : bucket() in ECON.rankCap ? ECON.rankCap[bucket()] : Infinity; // continues a ranked score may use on this difficulty
+const contOf = e => Math.max(0, +(e.c != null ? e.c : e.context) | 0 || 0); // continues used by a board entry (local: c; Game Center: context)
+const ranked = (L, sc) => { const A = L.slice().sort((a, b) => sc(b) - sc(a) || contOf(a) - contOf(b)); return A.map(e => ({ e, rk: 1 + A.filter(o => sc(o) > sc(e) || (sc(o) === sc(e) && contOf(o) < contOf(e))).length })); }; // a tie goes to fewer continues; a true draw shares its place
+const contMark = e => { const n = contOf(e); return n ? `<i class="cmk" title="${n} continue${n === 1 ? '' : 's'} used" aria-label="${n} continue${n === 1 ? '' : 's'} used">↻${n}</i>` : ''; };
 const contLeftRound = () => Math.max(0, contLimit() - runCont);
 let runGems = 0, runT0 = 0, statsOpen = false, achOpen = false;
 let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runPrevBest = 0 /* the best this run set out to beat */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
 function dailyStreak() { const d = new Date(); if (!bests['daily_' + dateKey(d)]) d.setDate(d.getDate() - 1); let n = 0; while (bests['daily_' + dateKey(d)] && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
 let rowRng = null; const R = () => rowRng ? rowRng() : Math.random();
-const bkey = () => mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'infinite' ? '_inf' : mode === 'zen' ? '_zen' : ''); // infinite runs keep their own bests
+const bkey = () => mode === 'practice' ? 'practice' : mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'infinite' ? '_inf' : mode === 'zen' ? '_zen' : ''); // infinite runs keep their own bests
 const bestNow = () => bests[bkey()] || 0;
 // ---------- profile: one per phone. In the App Store app it is signed in with Game Center (Apple's player accounts, worldwide leaderboards);
 // everything is also kept on the device, so it works offline and survives without an account ----------
@@ -921,15 +932,15 @@ function bankRun() { // the shards caught this run go in the wallet; finishing t
   if (mode === 'daily' && !dailyFor && score > 0) { const st = dailyStreak(); if (st > 0 && st % ECON.streakDays === 0 && wal.sw !== today) { wal.sw = today; wal.cont++; note.push(`${st}-day streak: a free continue`); } }
   wal.sh += add; runEarned += add; runShards = 0; runNote = add > 0 || note.length ? `<span class="earn">${SHARD_SVG}+${add.toLocaleString()} Mirror Shards</span>` : ''; /* just the total, kept small */ saveWallet(); }
 function recordRun(sc) { // this phone's top ten runs for each setting, plus Game Center when signed in
-  if (mode === 'zen') return 0;
+  if (mode === 'zen' || mode === 'practice') return 0; // Practice keeps nothing: no score, no shards, no stats
   bankRun(); // Zen runs are for relaxing: nothing is ranked
-  { const st = prof.st, t = Math.max(0, (performance.now() - runT0) / 1000); if (!runCont) { st.runs++; st.diff[bucket()] = (st.diff[bucket()] | 0) + 1; if (mode === 'daily' && sc > 0) st.daily++; } else st.conts++;
+  { const st = prof.st, t = Math.max(0, (performance.now() - runT0) / 1000); if (!runCont && !runExt) { st.runs++; st.diff[bucket()] = (st.diff[bucket()] | 0) + 1; if (mode === 'daily' && sc > 0) st.daily++; } else st.conts++;
     st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); }
-  if (!runCont) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
-  if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now() };
-  if (runCont && lastEntry) { const j = L.indexOf(lastEntry); if (j >= 0) L.splice(j, 1); } lastEntry = e; // after a continue, the run's earlier entry gives way to its final score
-  L.push(e); L.sort((a, b) => b.s - a.s || a.d - b.d); L.length = Math.min(L.length, 10); saveKey('mirrorBoard', JSON.stringify(board));
-  if (IS_NATIVE && !(mode === 'daily' && dailyFor) && !runCont) { pendingGc.push({ leaderboardId: lbId(), score: sc }); pendingGc = pendingGc.slice(-50); try { localStorage.mirrorPending = JSON.stringify(pendingGc); } catch (e) {} flushGc(); }
+  if (!runCont && !runExt) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
+  if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now(), c: runCont };
+  if ((runCont || runExt) && lastEntry) { const j = L.indexOf(lastEntry); if (j >= 0) L.splice(j, 1); } lastEntry = e; // after a continue, the run's earlier entry gives way to its final score
+  L.push(e); L.sort((a, b) => b.s - a.s || contOf(a) - contOf(b) || a.d - b.d); L.length = Math.min(L.length, 10); saveKey('mirrorBoard', JSON.stringify(board));
+  if (IS_NATIVE && !(mode === 'daily' && dailyFor)) { pendingGc.push({ leaderboardId: lbId(), score: runRanked === null ? sc : runRanked, context: runRanked === null ? runCont : runRankC }); /* 1.2: continued runs are ranked too, marked with their continues (Game Center context) */ pendingGc = pendingGc.slice(-50); try { localStorage.mirrorPending = JSON.stringify(pendingGc); } catch (e) {} flushGc(); }
   return L.indexOf(e) + 1; }
 // soft slide-in whenever a label's text actually changes
 function bump(el) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
@@ -939,13 +950,13 @@ function syncDiffUI() {
   document.documentElement.style.setProperty('--sc', SECT_COL[bucket()]);
   document.querySelectorAll('.drange').forEach(r => { if (+r.value !== sliderV) r.value = sliderV; r.style.setProperty('--f', sliderV / 120); r.setAttribute('aria-valuetext', NAMES[bucket()]); });
   document.querySelectorAll('.dname').forEach(n => swapText(n, NAMES[bucket()]));
-  const what = mode === 'daily' ? 'Daily Challenge · today' : `${NAMES[bucket()]} · ${N} columns${mode === 'infinite' ? ' · infinite' : mode === 'zen' ? ' · zen' : ''}`;
+  const what = mode === 'practice' ? 'Practice · Hard' : mode === 'daily' ? 'Daily Challenge · today' : `${NAMES[bucket()]} · ${N} columns${mode === 'infinite' ? ' · infinite' : mode === 'zen' ? ' · zen' : ''}`;
   const bh = `<span>BEST</span><b>${bestNow() || '–'}</b><i>${what}</i>`;
   // before the first run, the menu's card teaches the one rule instead (no separate hint line, so the menu stays compact)
   ['#mbest', '#obest'].forEach(id => swapHTML($(id), bh));
   document.querySelectorAll('.seg:not(#mode)').forEach(s => { s.dataset.sel = per; });
   document.querySelectorAll('.seg button[data-per]').forEach(b => b.classList.toggle('on', +b.dataset.per === per));
-  $('#mode').dataset.mode = mode === 'daily' ? 'normal' : mode; document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); swapText($('#pername'), N + ' columns'); swapText($('#modename'), {normal:'Race to 1,000', infinite:'No finish line', zen:'No crashes', daily:'Daily Challenge'}[mode]);
+  const mm = mode === 'practice' ? (beforePractice ? beforePractice.mode : 'normal') : mode; $('#mode').dataset.mode = mm === 'daily' ? 'normal' : mm; document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mm)); swapText($('#pername'), N + ' columns'); swapText($('#modename'), {normal:'Race to 1,000', infinite:'No finish line', zen:'No crashes', daily:'Daily Challenge'}[mm] || 'Race to 1,000');
   syncLocks();
 }
 const LOCK_IMG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7.5' rx='2' fill='%23878a99'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 0 1 5 0v2' fill='none' stroke='%23878a99' stroke-width='1.8'/%3E%3C/svg%3E")`;
@@ -1191,12 +1202,12 @@ let state = 'menu', t = 0, shake = 0, demoT = 0;
 let fog = 0, resumeT = 0, fogT = 0; const bv = [0, 0], trail = [[], []], SPRING = 36;
 let goldOn = false, goldK = 0, goldAt = -9; // Golden Run (Supporter)
 let bestBanked = false; // this run's score was already saved when the app went to the background
-const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 2.4; // the alien beam's pull: seconds in it before it takes the balls
+const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 1.5; // the alien beam's pull: seconds in it before it takes the balls (1.2: faster, was 2.4)
 let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, level, levelT, fxA, banner, newBest;
 // visual-only feedback timers (they never affect the rules)
 const fx = { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 };
 const crash = { ball: [null, null], shards: [], waves: [], tmpl: null, hole: -1 };
-let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = ''; // the Daily's own event; continues used in this run
+let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = '', runRanked = null, runRankC = 0; /* 1.2: the ranked score, frozen once a run goes over its difficulty's continue cap */ // the Daily's own event; continues used in this run
 const CMB = { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0, t: 0 }; // the combo pill's spring
 // weather: rare random FOG and super-rare STORM (visual events; lightning can electrify a block and slide it side to side)
 // per-second chances once the cooldown has passed; warn = seconds of notice before it starts (longer for events that affect play)
@@ -1232,8 +1243,8 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // elect
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
-  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
-  bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null;
+  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null; runExt = false;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
   Object.assign(fx, { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 });
@@ -1281,6 +1292,7 @@ const show = (id, on) => {
 };
 const fresh = () => performance.now() - shownAt < 350;
 function startGame() {
+  if (mode === 'practice') return startPractice(); // Practice Again
   if (!canStart()) { openUnlock(needFor(), { what: !modeOpen(mode) ? mode[0].toUpperCase() + mode.slice(1) : NAMES[bucket()] }); return; }
   freeHardRun = mode !== 'daily' && !sectOpen(bucket()); if (freeHardRun) { freeHardDay = dayKey(); saveKey('mirrorFreeHard', freeHardDay); }
   show('#menu', false); show('#over', false); state = 'play'; reset(); beep(520, .15, 'triangle', .06, 300); haptic('medium'); }
@@ -1290,6 +1302,20 @@ function startDaily() { // Hard, 3 per side, the day's seed; the player's own se
   if (!beforeDaily) beforeDaily = { sliderV, per, mode };
   const info = dayInfo(dkey()); sliderV = 70; diff = SECT_DIFF[3]; mode = 'daily'; if (per !== info.per) { per = info.per; layout(); } startGame(); }
 function endDaily() { dailyFor = null; if (!beforeDaily) return; ({ sliderV, mode } = beforeDaily); diff = SECT_DIFF[section()]; if (per !== beforeDaily.per) { per = beforeDaily.per; layout(); things = []; } beforeDaily = null; } /* the field is cleared with the columns, as the columns toggle does */
+// ---------- 1.2 Practice: Hard, no events, no score, no sharing or screen recording; two runs a day for everyone ----------
+const PRACTICE_PER_DAY = 2;
+let prc = { d: '', n: 0 }; try { const v = JSON.parse(localStorage.mirrorPractice || 'null'); if (v && typeof v === 'object') prc = Object.assign(prc, v); } catch (e) {}
+const practiceLeft = () => Math.max(0, PRACTICE_PER_DAY - (prc.d === dayKey() ? prc.n | 0 : 0)); // the local date, like the Daily
+let beforePractice = null;
+function startPractice() {
+  if (!practiceLeft()) { if (state === 'dead') showOver(); return; }
+  if (!beforePractice) beforePractice = { sliderV, mode };
+  prc = { d: dayKey(), n: (prc.d === dayKey() ? prc.n | 0 : 0) + 1 }; saveKey('mirrorPractice', JSON.stringify(prc)); // spent when the run starts, so quitting can't hand it back
+  sliderV = 70; diff = SECT_DIFF[3]; mode = 'practice'; if (IS_NATIVE) capCall('App', 'practice', { on: true }).catch(() => {}); // the app hides the game while the screen is being recorded
+  closeSheet(); show('#menu', false); show('#over', false); state = 'play'; reset(); wx.cool = 1e9; beep(520, .15, 'triangle', .06, 300); haptic('medium'); }
+window.onCapture = on => { capOn = !!on; capCover(); if (capOn && mode === 'practice' && state === 'play') pauseGame(true); }; // the app reports screen recording during Practice
+let capOn = false; function capCover() { const c = $('#capcov'); if (c) c.classList.toggle('on', capOn && mode === 'practice'); }
+function endPractice() { if (!beforePractice) return; ({ sliderV, mode } = beforePractice); diff = SECT_DIFF[section()]; beforePractice = null; capOn = false; capCover(); if (IS_NATIVE) capCall('App', 'practice', { on: false }).catch(() => {}); }
 let freePause = false;
 function pauseGame(away) {
   if (state !== 'play' || resumeT > 0) return;
@@ -1297,35 +1323,38 @@ function pauseGame(away) {
   wxHide(); state = 'paused'; $('#pfog').textContent = away ? 'Paused while you were away. No fog this time.' : fog ? `Fog level ${fog}. Resuming brings thicker fog for 5 seconds.` : 'Careful: resuming brings in fog for 5 seconds.'; show('#pause', true);
 }
 function resumeGame() {
-  if (state !== 'paused') return;
+  if (state !== 'paused' || (capOn && mode === 'practice')) return;
   show('#pause', false); if (!freePause) { fog++; fogT = 5; } resumeT = 3; contResume = false; state = 'play'; beep(300, .3, 'sine', .06, -100); // fog lingers 5s after the countdown, thicker with every pause
 }
 $('#pbtn').onclick = () => pauseGame(); $('#resume').onclick = () => { if (!fresh()) resumeGame(); };
 $('#pmenu').onclick = () => { if (fresh()) return; show('#pause', false); goMenu(); };
-function goMenu() { wxHide(); show('#over', false); endDaily(); if (previewEv) { previewEv = ''; mode = previewBefore; $('#pvdone').classList.remove('on'); } state = 'menu'; reset(); syncDiffUI(); show('#menu', true); }
+function goMenu() { wxHide(); show('#over', false); endDaily(); endPractice(); if (previewEv) { previewEv = ''; mode = previewBefore; $('#pvdone').classList.remove('on'); } state = 'menu'; reset(); syncDiffUI(); show('#menu', true); }
 function finalizeRun() { if (!runPending) return; runPending = false; prof.comboPrev = prof.combo;
-  if (score > bestNow() || (bestBanked && score >= bestNow())) { bests[bkey()] = score; newBest = true; saveBests(); }
+  if (mode !== 'practice' && score > bestNow() || (bestBanked && score >= bestNow())) { bests[bkey()] = score; newBest = true; saveBests(); }
   lastRank = recordRun(score); }
 function showOver() {
   if (state !== 'dead') return;
   finalizeRun();
-  $('#over .logo').innerHTML = won ? '<span class="c">COMPLETE</span>' : crash.ball[0] && crash.ball[0].abd ? '<span class="p">TAKEN</span>' : '<span class="p">CRASH</span>';
+  const prx = mode === 'practice'; ['#oscore', '#obest', '#over .card.diff'].forEach(q => { $(q).style.display = prx ? 'none' : ''; }); // Practice shows no score
+  $('#over .logo').innerHTML = prx ? '<span class="c">PRACTICE</span>' : won ? '<span class="c">COMPLETE</span>' : crash.ball[0] && crash.ball[0].abd ? '<span class="p">TAKEN</span>' : '<span class="p">CRASH</span>';
   $('#onew').textContent = newBest ? 'NEW BEST' : ''; $('#ocombo').textContent = fx.maxCombo > 1 ? `best combo ×${fx.maxCombo}${fx.maxCombo > (prof.comboPrev || 0) && prof.comboPrev ? ' · new record' : ''}` : '';
-  syncDiffUI(); $('#oshare').classList.remove('hide'); /* sharing is offered after every run */ $('#oearn').innerHTML = runNote; syncCont(); show('#over', true);
-  $('#onote').textContent = freeHardRun ? 'That was today\'s free Hard run. Unlock Hard to play it any time.' : '';
+  syncDiffUI(); $('#oshare').classList.toggle('hide', prx); /* no sharing in Practice */ /* sharing is offered after every run */ $('#oearn').innerHTML = runNote; syncCont(); $('#oext').classList.toggle('on', won && mode === 'normal' && !previewEv); show('#over', true);
+  { const rb = $('#retry'), pl = practiceLeft(); rb.disabled = prx && !pl; rb.textContent = prx ? (pl ? 'PRACTICE AGAIN' : 'BACK TOMORROW') : 'TRY AGAIN'; } if (prx) $('#ocombo').textContent = '';
+  $('#onote').textContent = prx ? (practiceLeft() ? `${practiceLeft()} practice run${practiceLeft() === 1 ? '' : 's'} left today.` : 'That was your last practice run today. Two more tomorrow.') : freeHardRun ? 'That was today\'s free Hard run. Unlock Hard to play it any time.' : runRanked !== null ? `Ranked score: ${runRanked.toLocaleString()}. ${NAMES[bucket()]} ranks runs with up to ${rankCap()} continue${rankCap() === 1 ? '' : 's'}; your personal best still counts.` : '';
   if (freeHardRun) setTimeout(() => { if (state === 'dead') openUnlock(3, { title: 'Liked Hard?', sub: 'Play it any time with Pro or Max. Pay once, keep it forever. No ads, no subscription.' }); }, 1500); // the offer appears only at moments like this
-  else if (newBest && mode === 'normal' && bucket() === 2 && ent < 3) { let shown = false; try { shown = localStorage.mirrorNudged === '1'; } catch (e) {}
-    if (!shown) { saveKey('mirrorNudged', '1'); setTimeout(() => { if (state === 'dead') openUnlock(2, { title: 'You\'ve mastered Normal.', sub: 'Ready for Hard? It\'s included with Pro and Max. Pay once, keep it forever.' }); }, 1500); } }
+  else if (newBest && mode === 'normal' && bucket() === 3 && ent < 3) { let shown = false; try { shown = localStorage.mirrorNudged === '1'; } catch (e) {}
+    if (!shown) { saveKey('mirrorNudged', '1'); setTimeout(() => { if (state === 'dead') openUnlock(3, { title: 'You\'ve mastered Hard.', sub: 'Ready for Insane? It\'s included with Max. Pay once, keep it forever.' }); }, 1500); } }
   const ob = $('#obest'); ob.classList.remove('celebrate'); if (newBest) { void ob.offsetWidth; ob.classList.add('celebrate'); }
   // quick count-up of the final score
   const el = $('#oscore'), target = score, t0 = performance.now();
   (function tick(now) { const p = clamp01((now - t0) / 450), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(target * e); if (p < 1 && state === 'dead') requestAnimationFrame(tick); else el.textContent = target; })(t0);
 }
 // ---------- continues: pick the run back up where it ended ----------
-function canContinue() { return state === 'dead' && !won && !previewEv && mode !== 'zen' && mode !== 'daily' && contOwned() > 0 && contLeftRound() > 0; } // never in the Daily: its board stays fair
+function canContinue() { return state === 'dead' && !won && !previewEv && mode !== 'zen' && mode !== 'daily' && mode !== 'practice' && contOwned() > 0 && contLeftRound() > 0; } // never in the Daily: its board stays fair
 function syncCont() { const b = $('#ocont'), on = canContinue(); b.classList.toggle('on', on); b.disabled = false; if (on) { const n = contOwned(); b.innerHTML = `CONTINUE<small>${n} continue${n === 1 ? '' : 's'} saved</small>`; } }
 function doContinue() {
   if (contBusy || !canContinue()) return; contBusy = true; $('#ocont').disabled = true;
+  if (runRanked === null && runCont + 1 > rankCap()) { runRanked = score; runRankC = runCont; banner = 'PLAYING ON'; bannerSub = [banner, 'RANKED SCORE KEPT AT ' + score.toLocaleString()]; fxA = 1; } // over the difficulty's cap: the ranked score stays where it was; the run plays on for fun and the personal best
   if (vipFree() > 0) wal.vf--; else wal.cont--; runCont++; saveWallet(); // spent and saved before anything else, so a restart can't hand it back
   show('#over', false); haptic('success'); [523, 784, 1047].forEach((f, i) => bell(f, .012, 1.2, 'fx', .9, i * .07));
   crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.tmpl = null; crash.hole = -1; crash.shown = false; fx.dead = 0; fx.freeze = 0; shake = 0;
@@ -1333,6 +1362,13 @@ function doContinue() {
   bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = [];
   runPending = false; won = false; newBest = false; state = 'play'; resumeT = 3; contResume = true; setTimeout(() => { contBusy = false; }, 400); } // the same 3-2-1 as after a pause, without the fog
 $('#ocont').onclick = () => { if (!fresh()) doContinue(); };
+function keepGoing() { // 1.2 Extended Normal: past the finish line the run simply carries on, scoring as before; its best and its board entry become the final score
+  if (state !== 'dead' || !won || mode !== 'normal' || contBusy) return; contBusy = true; show('#over', false); haptic('success'); [659, 784, 1047].forEach((f, i) => bell(f, .012, 1.2, 'fx', .9, i * .07));
+  crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.tmpl = null; crash.hole = -1; crash.shown = false; fx.dead = 0; fx.freeze = 0; shake = 0;
+  things = things.filter(o => o.k !== 'b'); nextY = -160; gate = null; won = false; runExt = true; newBest = false; runPending = false;
+  bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; banner = 'BEYOND 1,000'; fxA = 1;
+  state = 'play'; resumeT = 3; contResume = true; setTimeout(() => { contBusy = false; }, 400); }
+$('#oext').onclick = () => { if (!fresh()) keepGoing(); };
 document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { mode = b.dataset.mode; saveKey('mirrorMode', mode); syncDiffUI(); });
 $('#daily').onclick = () => { if (fresh()) return; if (ent < 3) startDaily(); else openDaily(); };
 $('#oshare').onclick = e => shareScore(score, e.currentTarget);
@@ -1352,8 +1388,14 @@ function setPos(np, lane) {
 }
 const move = d => setPos(pos + d);
 function cycle() { if (pos + dirv > per - 1 || pos + dirv < 0) dirv = -dirv; move(dirv); }
-// tap anywhere: the balls step one column; at the edge they turn around
-cv.addEventListener('pointerdown', e => { e.preventDefault(); cycle(); });
+// 1.2 controls: Tap (tap anywhere: the balls step one column; at the edge they turn around) or Slide (a ball follows the finger to the column under it, its twin mirroring it)
+let ctl = 'tap'; try { ctl = localStorage.mirrorCtl === 'slide' ? 'slide' : 'tap'; } catch (e) {} let slideId = null;
+function slideTo(cx, settle) { const cw = W / N, gx = (cx * dpr - offX) / scale / cw, c = Math.max(0, Math.min(N - 1, Math.floor(gx))), np = c < per ? c : N - 1 - c; // the column under the finger, in either half
+  if (np === pos) return; if (settle) { const f = gx - Math.floor(gx); if (f < .16 || f > .84) return; } // a small dead zone at each column's edge, so a resting finger never flickers between two
+  setPos(np); }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (ctl !== 'slide') return cycle(); slideId = e.pointerId; slideTo(e.clientX, false); });
+addEventListener('pointermove', e => { if (ctl === 'slide' && slideId === e.pointerId && state === 'play') slideTo(e.clientX, true); }, { passive: true });
+['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => { if (slideId === e.pointerId) slideId = null; }, { passive: true }));
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
   if (e.repeat && state !== 'play') return;
@@ -1400,7 +1442,7 @@ function die(x, y, bi = 0, blk = null) {
 
 // ---------- Golden Run (Supporter): pass your best and both balls turn to liquid gold ----------
 const GOLDP = { base: '#f0bd45', hi: '#fff3c4', lo: '#c98c1c', deep: '#7d520a', core: '255,250,228', rgb: '242,190,72' };
-const goldAllowed = () => ent >= 4 && prof && prof.sup && prof.sup.run !== false && mode !== 'zen';
+const goldAllowed = () => ent >= 4 && prof && prof.sup && prof.sup.run !== false && mode !== 'zen' && mode !== 'practice';
 function updateGold(dt) {
   if (state === 'play' && !goldOn && goldAllowed() && bestNow() > 0 && score > bestNow()) { // the moment the old best falls
     goldOn = true; goldAt = t; banner = 'GOLDEN RUN'; fxA = 1; haptic('success');
@@ -1499,7 +1541,7 @@ function update(dt) {
   const sk = wxSK();
   for (const o of things) {
     o.y += speed * sk * dt; if (o.ff) { const lo = o.l < per ? LX[0] : LX[per], hi = o.l < per ? LX[per - 1] : LX[N - 1]; o.ex = clamp(LX[o.l] + Math.sin(t * 1.3 + o.ph) * lane * 1.05, lo, hi); } // a firefly gem roams between columns on its own side
-    if (o.k === 'b' && o.y > BY + 40 && !scored.has(o.row)) { scored.add(o.row); if (!(mode === 'normal' && score >= GOAL) && ++score % 10 === 0) { float(W / 2, 300, score + '!', '#e9a23b'); beep(760, .2, 'triangle', .07, 300); } }
+    if (o.k === 'b' && o.y > BY + 40 && !scored.has(o.row)) { scored.add(o.row); if (!(mode === 'normal' && score >= GOAL && !runExt) && ++score % 10 === 0) { float(W / 2, 300, score + '!', '#e9a23b'); beep(760, .2, 'triangle', .07, 300); } }
     const x = bxOf(o);
     // near miss (visual only): a block slides past right beside a ball that just dodged
     if (o.k === 'b' && !o.nm && o.y > BY) {
@@ -1521,7 +1563,7 @@ function update(dt) {
     if (o.k === 'g' && !o.got && !o.miss && o.y > BY + 70) { o.miss = true; /* a missed gem keeps falling and leaves the screen on its own, never vanishing in place */ if (!wxOn('blossom')) { if (combo > 2) { beep(440, .3, 'sine', .028, -120); } combo = 1; } } // during cherry blossom a missed gem keeps the combo // a gentle falling note when a combo is lost
   }
   things = things.filter(o => o.y < H + 80 && !(o.got && o.k === 'g'));
-  if (mode === 'normal' && !gate && score >= GOAL) { gate = { y: Math.min(nextY + 40, -80), t: 0 }; banner = 'FINAL STRETCH'; fxA = 1; beep(520, .5, 'sine', .06, 260); haptic('medium'); } // no new rows: the finish line comes down behind the last one
+  if (mode === 'normal' && !gate && !runExt && score >= GOAL) { gate = { y: Math.min(nextY + 40, -80), t: 0 }; banner = 'FINAL STRETCH'; fxA = 1; beep(520, .5, 'sine', .06, 260); haptic('medium'); } // no new rows: the finish line comes down behind the last one
   if (gate) { gate.y += speed * sk * dt; gate.t += dt; if (gate.y >= BY) return finish(); }
   nextY += speed * sk * dt;
   if (!gate) while (nextY > -300) addRow();
@@ -1671,6 +1713,7 @@ function wxNote(kind) {
 setInterval(() => { const n = $('#wxnote'); if (!wxNote.dk || !n.classList.contains('show')) return; n.classList.toggle('dark', skyE > .45 || (wx.a > .45 && wx.phase !== 'warn')); }, 120); // switches to dark glass as the night sky arrives
 function wxHide() { $('#wxnote').classList.remove('show'); clearTimeout(wxNote.h); }
 function updateWeather(dt) {
+  if (mode === 'practice') return; // Practice: no events
   if (previewEv && !pvEnding && (!wx.kind || wx.phase === 'out') && state === 'play') { endPreview(); } // the preview ends with its event
   if (mode === 'daily' && state === 'play') { dailyT += dt; if (!dailyFeat && !wx.kind && dailyT > 16) { const k = dayInfo(dkey()).feat; dailyFeat = true; wx.kind = k; wx.phase = 'warn'; wx.t = 0; if (k === 'wind') windDir = Math.random() < .5 ? -1 : 1; if (k === 'rain') wx.rv = Math.random() < .5 ? 'fast' : 'dense'; wxNote(k); } } // the day's own event, once in every run
   if (!wx.kind) {
@@ -1682,7 +1725,7 @@ function updateWeather(dt) {
     }
   } else {
     wx.t += dt;
-    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 2 + Math.random() * 2.5; wx.nextGlow = .6; wx.hits = 0; } // warning always comes first
+    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 1.4 + Math.random() * 1.6; wx.nextGlow = .6; wx.hits = 0; } // warning always comes first
     else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur) { wx.phase = 'out'; wx.t = 0; }
     else if (wx.phase === 'out' && wx.p <= 0) { wx.kind = ''; wx.phase = ''; wx.cool = 30 + Math.random() * 30; } // long quiet spell before the next one
   }
@@ -1695,7 +1738,7 @@ function updateWeather(dt) {
   if (wx.bolt) { wx.bolt.t += dt; if (wx.bolt.t > wx.bolt.dur) wx.bolt = null; }
   for (const g of wx.glows) g.t += dt; wx.glows = wx.glows.filter(g => g.t < g.dur);
   if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextGlow -= dt) <= 0) { wx.nextGlow = .7 + Math.random() * 1.8; cloudGlow(); } // rain has no lightning of any kind
-  if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextBolt -= dt) <= 0) { wx.nextBolt = 2.4 + Math.random() * 3.2; lightning(); }
+  if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextBolt -= dt) <= 0) { wx.nextBolt = 1.4 + Math.random() * 1.8; lightning(); } // 1.2: lightning about 1.75x as often (one every 2.3 s on average, was 4)
   // electrified blocks: two readable side switches (to the mirror column and back), finished long before they reach the balls
   for (const o of things) if (o.elec) {
     o.et += dt; const A = LX[o.l0], B = LX[N - 1 - o.l0], sm = q => q * q * (3 - 2 * q), te = o.et * (o.ts || 1), sw = o.sw === undefined ? 2 : o.sw;
@@ -1704,12 +1747,12 @@ function updateWeather(dt) {
     o.ex = A + (B - A) * (p1 - p2); o.l = Math.abs(o.ex - A) <= Math.abs(o.ex - B) ? o.l0 : N - 1 - o.l0;
   }
 }
-// ---------- the ship's beam: it slowly lifts the balls while they stay in the middle columns beneath it; held too long, they are taken ----------
+// ---------- the ship's beam: it lifts the balls while they stay in the middle columns beneath it; held too long, they are taken ----------
 const apPos = () => [W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * .23 + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2 + W * .055]; // where the beam leaves the ship
 function updateBeam(dt) {
   const on = wx.kind === 'alien' && wx.phase === 'on' && wx.a > .6 && state === 'play' && mode !== 'zen', inb = on && pos === per - 1;
   ABD.k = inb ? Math.min(1, ABD.k + dt / ABD_T) : 0; // stepping out of the middle frees them at once
-  ABD.lift += ((inb ? 5 + 36 * ABD.k ** 1.4 : 0) - ABD.lift) * Math.min(1, dt * (inb ? 2.5 : 9));
+  ABD.lift += ((inb ? 5 + 36 * ABD.k ** 1.4 : 0) - ABD.lift) * Math.min(1, dt * (inb ? 4 : 9));
   if (inb) { ABD.tick -= dt; if (ABD.tick <= 0) { ABD.tick = .75 - .55 * ABD.k; beep(160 + 260 * ABD.k, .25, 'sine', .018 + .03 * ABD.k, 40); haptic(ABD.k > .6 ? 'medium' : 'light'); } } else ABD.tick = 0; // a low pulse that quickens as it pulls
   if (inb && ABD.k >= 1) abduct();
 }
@@ -2063,8 +2106,8 @@ function nightSky(a, starA) { // stars with a slow twinkle on top of the cached 
     ctx.globalAlpha = a * tw * .25; ctx.fillRect(sd.x * W - 3, sd.y * H * .7 + .3, 7.6, 1); ctx.fillRect(sd.x * W + .3, sd.y * H * .7 - 3, 1, 7.6); }
   ctx.globalAlpha = 1;
 }
-const nightK = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? wx.a : wx.kind === 'eclipse' ? wx.a * ECL.dk : wx.kind === 'golden' ? wx.a * smooth(clamp01((goldP() - .4) / .45)) : wx.kind === 'firefly' ? wx.a * .9 : wx.kind === 'storm' ? wx.a * .85 : wx.kind === 'rain' ? wx.a * .7 : wx.kind === 'snow' ? wx.a * .35 : wx.kind === 'fog' ? wx.a * .15 : 0; // the pale fog keeps dark text
-const uiNight = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? smooth((wx.a - .33) / .06) : wx.kind === 'eclipse' ? smooth((nightK() - .26) / .06) : wx.kind === 'golden' ? smooth((nightK() - .35) / .1) : wx.kind === 'firefly' ? smooth((nightK() - .36) / .08) : smooth((nightK() - .3) / .3); /* a night event dims the room quickly, so the ink flips in one short step just as the twilight passes mid-tone, never sitting grey on grey */ // 0 = the Wind (day) style, 1 = the Aurora (night) style
+const nightK = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'skybound' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? wx.a : wx.kind === 'eclipse' ? wx.a * ECL.dk : wx.kind === 'golden' ? wx.a * smooth(clamp01((goldP() - .4) / .45)) : wx.kind === 'firefly' ? wx.a * .9 : wx.kind === 'storm' ? wx.a * .85 : wx.kind === 'rain' ? wx.a * .7 : wx.kind === 'snow' ? wx.a * .35 : wx.kind === 'fog' ? wx.a * .15 : 0; // the pale fog keeps dark text
+const uiNight = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'skybound' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? smooth((wx.a - .33) / .06) : wx.kind === 'eclipse' ? smooth((nightK() - .26) / .06) : wx.kind === 'golden' ? smooth((nightK() - .35) / .1) : wx.kind === 'firefly' ? smooth((nightK() - .36) / .08) : smooth((nightK() - .3) / .3); /* a night event dims the room quickly, so the ink flips in one short step just as the twilight passes mid-tone, never sitting grey on grey */ // 0 = the Wind (day) style, 1 = the Aurora (night) style
 const hudInk = al => { const k = uiNight(); return `rgba(${43 + 202 * k | 0},${45 + 202 * k | 0},${66 + 186 * k | 0},${al + (1 - al) * k * .5})`; };
 const SPR = {};
 const vignette = () => sprite('vig', 256, 512, (g, w, h) => { const r = g.createRadialGradient(w / 2, h * .45, h * .22, w / 2, h * .5, h * .72); r.addColorStop(0, 'rgba(4,6,18,0)'); r.addColorStop(1, 'rgba(4,6,18,.75)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
@@ -2733,7 +2776,7 @@ float tnoise(vec2 p){float z=1.8,z2=2.5,rz=0.;p*=rot(p.x*.06);vec2 bp=p;
 vec3 pal(float i){vec3 a=vec3(.2,1.,.6),b=vec3(.2,.75,1.),c=vec3(.35,.4,1.),d=vec3(.7,.35,1.);i=clamp(i*1.3,0.,1.);return i<.33?mix(a,b,i*3.):i<.66?mix(b,c,(i-.33)*3.):mix(c,d,(i-.66)*3.);} /* green at the hem, cyan, blue, violet higher up */
 vec3 sheetsA(vec2 q,float hd,float sd){vec3 ro=vec3(sd*1.7+t*.028,0.,-6.7+t*.012),rd=normalize(vec3(q*vec2(1.1,.5),1.3));rd.yz*=rot(.16);rd.xz*=rot(hd); /* looking up into the sky */
   vec3 acc=vec3(0.),avg=vec3(0.);
-  if(rd.y>0.){for(int i=0;i<34;i++){float fi=float(i)*1.18,of=.014*h12(gl_FragCoord.xy+sd*17.)*smoothstep(0.,15.,fi); /* layer offsets jittered per pixel, fixed in time: no banding, and no grain crawling from frame to frame */
+  if(rd.y>0.){for(int i=0;i<34;i++){float fi=float(i)*1.18,of=.014*fract(52.9829189*fract(dot(gl_FragCoord.xy+sd*17.,vec2(.06711056,.00583715))))*smoothstep(0.,15.,fi); /* layer offsets jittered per pixel with interleaved gradient noise (fixed in time): no banding, and a far finer, less visible grain than a white-noise hash */
       float pt=((.8+pow(fi,1.4)*.0022)-ro.y)/(rd.y*2.+.4)-of;vec3 bp=ro+pt*rd;float n=tnoise(bp.zx);
       vec3 c2=pal(fi/40.)*n;avg=mix(avg,c2,.5);acc+=avg*exp2(-fi*.065-2.5)*smoothstep(0.,5.,fi)*1.2;}
     acc*=smoothstep(0.,.2,rd.y);}
@@ -2745,6 +2788,9 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 q=vec2((uv.x-.5)*asp,(1.-uv.
   vec3 acc=sheetsA(q+vec2(.04*sin(t*.11),hw),.18+.1*sin(t*.06)+.03*sin(t*.17),0.);if(mk>.002)acc+=sheetsA(q+vec2(.25,.33),1.45+.05*sin(t*.035),3.)*.7*mk; /* the far display is only traced where it shows */ /* the main curtains above, and a second display further off filling the lower sky */
   vec3 sky=mix(vec3(.004,.008,.03),vec3(.02,.03,.09),smoothstep(0.,1.,1.-uv.y));sky+=vec3(.05,.03,.14)*smoothstep(.55,1.,uv.y)*.6;
   float L=dot(acc,vec3(.33));acc*=smoothstep(.018,.075,L)*.8+.2; /* a few pure dark gaps open between the curtains */
+  { float fx=uv.x*asp*130.+sin(uv.y*3.1+t*.28)*1.6+7.*vn(vec2(uv.x*asp*2.6,uv.y*1.7+t*.04)); /* fine rays streaming up every curtain, as a long exposure shows them: thin filaments that sway and drift, slightly wavy */
+    float fil=.6*vn(vec2(fx,uv.y*2.2-t*.16))+.4*vn(vec2(fx*2.3+3.,uv.y*3.1-t*.22));float pat=smoothstep(.3,.75,vn(vec2(uv.x*asp*4.+t*.02,uv.y*1.4-t*.03)+3.)); /* the rays come and go in patches, never one even comb */
+    acc*=mix(1.,mix(.86,1.17,smoothstep(.25,.8,fil)),smoothstep(.015,.11,L)*(.35+.65*pat)); }
   vec3 col=sky*(.75+.25*smoothstep(.01,.08,L))+acc*acc*7.5+acc*.75+pow(acc,vec3(3.))*18.; /* the brightest folds get a defined, almost white core; the glow round them is kept */
   { float hi=smoothstep(.06,.22,L),spot=smoothstep(.36,.7,vn(vec2(uv.x*asp*2.2+t*.015,uv.y*1.3-t*.01)+7.)); /* only in a few bright places, drifting slowly */
     float x=uv.x*asp*38.+sin(uv.y*4.+t*.35)*1.2;float rib=pow(smoothstep(.45,.95,vn(vec2(x,uv.y*1.8-t*.1))),1.5)*(.55+.45*vn(vec2(x*.35,uv.y*.7+t*.05))); /* fine ribbons running up the light */
@@ -2752,7 +2798,189 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 q=vec2((uv.x-.5)*asp,(1.-uv.
   col+=meteorsGL(vec2(uv.x*asp,uv.y),asp,.4)*(1.-smoothstep(.02,.15,dot(acc,vec3(.33)))); /* now and then a shooting star, where the sky is dark */
   { vec4 k=skyCloud(vec2(uv.x*asp,uv.y),1.6,.4,3.3,.42,.16);float band=smoothstep(.6,.8,uv.y);vec3 cc=mix(vec3(.012,.018,.04),vec3(.05,.16,.15)+acc*2.2,k.x*k.x);col=mix(col,cc,k.y*band*.9); } /* low cloud along the bottom of the sky, its tops lit green by the aurora above */
   col=1.-exp(-col*1.25);col*=auroraCalm(UV().y);gl_FragColor=vec4(col+dith(),1.);}
-`
+`,
+    /*V3SKY*/
+    v3skybound: `/* 1.2 Skybound's live sky: the blue hour just after sunset. A peach and rose afterglow low on the horizon deepens through violet into a
+   luminous blue where the obstacles fly (navy only at the very top, so dark obstacles always read); a large moon with a soft halo and a faint
+   corona; stars appearing higher up; long wisps silvered by the moon above and rose where the afterglow reaches them. The islands, the city
+   and the sea of cloud are the scenery layers (bk), rendered once; until they are ready, a plain moonlit sea of cloud stands in */
+uniform vec2 sp,ev;uniform float bk;
+void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y),M=vec2(sp.x*asp,sp.y);float y=uv.y;const float HZ=.655;
+  vec3 c=mix(vec3(.07,.12,.29),vec3(.17,.30,.57),smoothstep(.0,.20,y));
+  c=mix(c,vec3(.27,.42,.70),smoothstep(.16,.40,y));
+  c=mix(c,vec3(.48,.50,.74),smoothstep(.38,.53,y));
+  c=mix(c,vec3(.90,.66,.68),smoothstep(.50,.61,y));
+  c=mix(c,vec3(1.,.80,.66),smoothstep(.59,HZ,y));
+  vec2 d=P-M;float r=length(d);
+  c+=vec3(.62,.72,.95)*.16*exp(-r*5.)+vec3(.80,.86,1.)*.22*exp(-r*22.); /* the moon's soft halo */
+  c+=vec3(.75,.80,1.)*exp(-pow((r-.105)/.018,2.))*.035;                    /* a faint lunar corona */
+  vec2 gg=uv*vec2(230.,500.);vec2 g=floor(gg);vec2 o=fract(gg)-.5-(vec2(h12(g+7.),h12(g+9.))-.5)*.6; /* stars, higher up, gently twinkling */
+  float st=step(.990,h12(g))*smoothstep(.34,.05,y)*(.25+.75*pow(h12(g+3.),2.))*smoothstep(.32,.0,length(o))*smoothstep(.06,.14,r);
+  c+=vec3(.88,.92,1.)*st*(.75+.25*sin(t*(1.+2.*h12(g+5.))+h12(g)*30.));
+  vec2 q=vec2(P.x*2.0-P.y*.6+t*.003,P.y*15.);float n0=fbm(q+vec2(1.,0.)),n1=fbm(q+vec2(1.,-.6)); /* the wisps, drifting very slowly */
+  float w1=smoothstep(.52,.78,n0)*smoothstep(.20,.30,y)*smoothstep(.58,.44,y)*smoothstep(.3,.6,fbm3(vec2(P.x*2.+t*.002,P.y*5.)+4.));
+  vec3 wc=mix(vec3(.62,.70,.90),vec3(.98,.72,.70),smoothstep(.40,.56,y));wc+=vec3(.20,.22,.25)*clamp((n1-n0)*4.,0.,1.)*smoothstep(.5,.3,y);
+  wc+=vec3(.25,.27,.30)*exp(-r*6.);c=mix(c,wc,w1*.45);
+  float disc=smoothstep(.034,.0315,r); /* the moon: a large pale disc with soft maria, slightly warm, limb-darkened */
+  vec3 mc=vec3(1.,.98,.92)*(.93+.07*fbm(d*80.))-vec3(.09,.09,.06)*smoothstep(.52,.72,fbm(d*34.+3.))-vec3(.05)*smoothstep(.55,.75,fbm(d*60.+8.));
+  mc*=1.-.18*smoothstep(.02,.034,r);c=mix(c,mc*1.08,disc);
+  if(bk<.5){float k=clamp((y-HZ)/(1.-HZ),0.,1.); /* a plain moonlit sea of cloud until the scenery is ready */
+    vec3 s=mix(vec3(.88,.70,.72),vec3(.50,.52,.76),smoothstep(.0,.3,k));s=mix(s,vec3(.42,.46,.71),smoothstep(.4,1.,k));
+    s*=.96+.06*fbm(vec2(P.x*8./(.2+k),y*30./(.2+k)));float yy=y+.006*sin(P.x*30.)+.01*(fbm3(vec2(P.x*12.,3.))-.5);
+    c=mix(c,s,smoothstep(HZ-.004,HZ+.004,yy));}
+  gl_FragColor=vec4(clamp(c,0.,1.)+dith(),1.);}
+`,
+    v3autumn: `/* Autumn: the sky over layered ranges in golden haze. Lavender blue overhead, rose through the middle, amber gold toward the low sun at the left;
+   the sun soft and warm in the haze with very soft rays; thin stratus lit gold near the sun, rose further off, drifting slowly. The light warms a
+   little across the event (ev.y). The ranges, mist and hills are rendered once on the phone (bk = 1); without them, soft hazy ranges stand in */
+uniform vec2 sp,ev;uniform float bk;
+void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y),S=vec2(sp.x*asp,sp.y);
+  vec2 d=P-S;float r=length(d);float w=1.+.12*smoothstep(0.,1.,ev.y);
+  vec3 c=mix(vec3(.46,.55,.78),vec3(.80,.71,.80),smoothstep(.0,.42,uv.y));
+  c=mix(c,vec3(1.,.83,.62),smoothstep(.30,.56,uv.y)*.8*(.55+.45*exp(-abs(d.x)*2.)));
+  c+=vec3(1.,.80,.55)*(exp(-r*5.)*.42+exp(-r*18.)*.35)*w;
+  { float an=atan(d.y,d.x);float ray=smoothstep(.35,1.,vn(vec2(an*6.+t*.005,2.)))*vn(vec2(an*15.-t*.004,5.)); /* very soft rays, turning slowly */
+    c+=vec3(1.,.86,.66)*ray*.06*(.85+.15*sin(t*.3))*exp(-r*3.)*smoothstep(.03,.15,r); }
+  { float st=fbm(vec2(P.x*2.+3.+t*.004,uv.y*18.))*smoothstep(.20,.30,uv.y)*smoothstep(.47,.37,uv.y);st=smoothstep(.56,.74,st); /* thin stratus, drifting */
+    c=mix(c,mix(vec3(.92,.78,.80),vec3(1.,.92,.78),exp(-r*3.5)),st*.5); }
+  c=mix(c,vec3(1.,.98,.92),smoothstep(.024,.018,r));
+  if(bk<.5){ /* stand-in landscape: soft hazy ranges and the valley mist */
+    vec3 hz=mix(vec3(.79,.70,.80),vec3(1.,.84,.64),exp(-r*3.));float px=1.2/res.y;
+    for(int i=0;i<4;i++){float fi=float(i);float hy=.56+fi*.05-(.06-fi*.01)*vn(vec2(P.x*(6.-fi)+fi*3.,fi));
+      vec3 lc=mix(mix(vec3(.33,.22,.34),vec3(.48,.24,.20),fi/3.),hz,.82-fi*.14);lc=mix(lc,hz,smoothstep(hy+.01,hy+.06,uv.y)*.6);
+      c=mix(c,lc,smoothstep(hy-px,hy+px,uv.y));}
+    c=mix(c,mix(hz,vec3(1.,.92,.84),.3),smoothstep(.70,.77,uv.y)*.75); }
+  gl_FragColor=vec4(c+dith(),1.);}
+`,
+    v3inferno: `/* 1.2 Inferno's live sky, built like the Ice Halo's: blue hour, luminous low down behind the volcano, deepening to navy and stars overhead;
+   and an aurora as a long exposure shows it: folded curtains at different depths with fine rays streaming up them, a sharp bright hem
+   (cyan to white-green), a green body fading through blue into violet and magenta tops, an S-fold sweeping behind the summit with a fainter
+   curtain beyond it. Its cold light is the complement of the lava's. bk: 1 while the scenery layers are drawn (the sky then leaves its own
+   plain cone out). */
+uniform vec2 sp,ev;uniform float bk;
+float asp;
+// a long-exposure aurora: folded curtains with fine vertical rays, a sharp bright hem, green body, blue-violet-magenta tops
+float a1(float n){return fract(sin(n)*43758.5453);}
+float an(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(a1(i),a1(i+1.),f);}
+vec3 aramp(float d){                                              // colour by height above the hem
+  vec3 c=mix(vec3(.78,1.,.9),vec3(.2,1.,.5),smoothstep(.0,.012,d));
+  c=mix(c,vec3(.12,.85,.55),smoothstep(.02,.07,d));
+  c=mix(c,vec3(.18,.5,1.),smoothstep(.07,.15,d));
+  c=mix(c,vec3(.52,.3,1.),smoothstep(.14,.22,d));
+  return mix(c,vec3(.9,.25,.75),smoothstep(.2,.3,d));}
+float hemC(float x,float k){                                     // the curtain's hem: an S-curve fold sweeping across behind the summit
+  if(k>1.5)return .41-.22*(x-.5)+.02*sin(x*9.+t*.3);                  // a fold swinging toward us, crossing the main curtain
+  return k<.5?.36-.11*x+.055*sin(x*4.6-1.1)+.012*sin(x*11.+t*.25)+.004*sin(x*29.-t*.4)
+             :.3-.06*x+.035*sin(x*3.4+1.8)+.008*sin(x*13.-t*.2);}
+vec3 curtain2(float x,float y,float k,float amp){
+  float e=.002;float hm=hemC(x,k);float sl=(hemC(x+e,k)-hm)/e;   // the hem's slope: where the curtain folds toward us it gathers light
+  float d=hm-y;                                                   // height above the hem
+  float u=x*asp+d*(.12+.05*k);                                    // rays lean a little
+  float sc=k<.5?1.:k<1.5?.6:1.3;                                            // the far curtain: finer rays
+  float R=.42*an(u*22./sc+k*7.+t*.3)+.3*an(u*57./sc-t*.5+k*3.)+.18*an(u*140./sc+t*.8)+.1*an(u*330./sc-t*1.3);
+  R=pow(R,2.1);
+  float L=(.04+.24*pow(an(u*6./sc+k*11.+t*.1),1.3))*(1.+.7*R);      // each ray reaches its own height
+  float fold=1.+2.6*smoothstep(.1,.9,abs(sl));
+  float patch=smoothstep(.25,.85,an(u*2.6+k*5.+t*.05))*.75+.25*an(u*7.+k*2.);   // the display brightens and fades along its length
+  float above=smoothstep(-.0025,.0015,d)*exp(-max(d,0.)/L);
+  float hemGlow=exp(-pow(d/.0035,2.))*pow(R,1.4)*1.6*patch;
+  vec3 c=aramp(max(d,0.))*(above*(.08+2.4*R)*(.3+.7*patch)+hemGlow)*fold;
+  c+=vec3(.1,.6,.45)*exp(min(d,0.)/.02)*step(d,0.)*(.2+.6*R)*fold*(.4+.6*patch);c+=vec3(.05,.25,.3)*exp(min(d,0.)/.07)*step(d,0.)*.25*fold;     // light spilling below the hem
+  c+=aramp(max(d,0.)*.7)*exp(-max(d,0.)/.16)*smoothstep(-.02,.02,d)*.22*fold;  // the soft overall glow
+  return c*amp;}
+vec3 aurora2(float x,float y){
+  vec3 c=curtain2(x,y,1.,.45);                                    // the fainter curtain behind
+  vec3 f=curtain2(x,y,0.,1.);
+  c=c*(1.-clamp(dot(f,vec3(.33)),0.,1.)*.5)+f;
+  c+=curtain2(x,y,2.,.75)*smoothstep(.42,.56,x)*smoothstep(.98,.8,x);
+  c*=1.+.8*exp(-pow((x-.48)/.25,2.)-pow((y-.33)/.12,2.));          // strongest behind the summit
+  c*=1.-.45*exp(-pow((x-.5)*asp/.06,2.)-pow((y-.34)/.07,2.));
+  return 1.-exp(-c*1.25);}
+vec3 skyCol(float y){vec3 c=mix(vec3(.01,.016,.055),vec3(.035,.075,.19),smoothstep(.0,.32,y));
+  c=mix(c,vec3(.12,.28,.52),smoothstep(.24,.44,y));return mix(c,vec3(.22,.42,.66),smoothstep(.38,.6,y));}   // navy and stars overhead, luminous blue hour lower down
+float pl(float v,vec2 a,vec2 b){return mix(a.y,b.y,clamp((v-a.x)/(b.x-a.x),0.,1.));}
+float tungH(float v){ /* Tungurahua's skyline, traced column by column from a photograph (v across, h up, in units of its height; v=0 mid-crater) */
+  if(v<-2.379||v>1.621)return -1.;
+  if(v<-2.259)return pl(v,vec2(-2.379,0.000),vec2(-2.259,0.047));
+  if(v<-2.139)return pl(v,vec2(-2.259,0.047),vec2(-2.139,0.101));
+  if(v<-2.019)return pl(v,vec2(-2.139,0.101),vec2(-2.019,0.158));
+  if(v<-1.899)return pl(v,vec2(-2.019,0.158),vec2(-1.899,0.217));
+  if(v<-1.779)return pl(v,vec2(-1.899,0.217),vec2(-1.779,0.278));
+  if(v<-1.659)return pl(v,vec2(-1.779,0.278),vec2(-1.659,0.341));
+  if(v<-1.539)return pl(v,vec2(-1.659,0.341),vec2(-1.539,0.407));
+  if(v<-1.419)return pl(v,vec2(-1.539,0.407),vec2(-1.419,0.481));
+  if(v<-1.299)return pl(v,vec2(-1.419,0.481),vec2(-1.299,0.536));
+  if(v<-1.179)return pl(v,vec2(-1.299,0.536),vec2(-1.179,0.603));
+  if(v<-1.059)return pl(v,vec2(-1.179,0.603),vec2(-1.059,0.693));
+  if(v<-0.939)return pl(v,vec2(-1.059,0.693),vec2(-0.939,0.778));
+  if(v<-0.819)return pl(v,vec2(-0.939,0.778),vec2(-0.819,0.859));
+  if(v<-0.800)return pl(v,vec2(-0.819,0.859),vec2(-0.800,0.870));
+  if(v<-0.770)return pl(v,vec2(-0.800,0.870),vec2(-0.770,0.887));
+  if(v<-0.740)return pl(v,vec2(-0.770,0.887),vec2(-0.740,0.900));
+  if(v<-0.710)return pl(v,vec2(-0.740,0.900),vec2(-0.710,0.911));
+  if(v<-0.680)return pl(v,vec2(-0.710,0.911),vec2(-0.680,0.928));
+  if(v<-0.650)return pl(v,vec2(-0.680,0.928),vec2(-0.650,0.944));
+  if(v<-0.620)return pl(v,vec2(-0.650,0.944),vec2(-0.620,0.959));
+  if(v<-0.590)return pl(v,vec2(-0.620,0.959),vec2(-0.590,0.971));
+  if(v<-0.560)return pl(v,vec2(-0.590,0.971),vec2(-0.560,0.983));
+  if(v<-0.530)return pl(v,vec2(-0.560,0.983),vec2(-0.530,0.991));
+  if(v<-0.500)return pl(v,vec2(-0.530,0.991),vec2(-0.500,0.997));
+  if(v<-0.470)return pl(v,vec2(-0.500,0.997),vec2(-0.470,0.992));
+  if(v<-0.440)return pl(v,vec2(-0.470,0.992),vec2(-0.440,0.967));
+  if(v<-0.410)return pl(v,vec2(-0.440,0.967),vec2(-0.410,0.944));
+  if(v<-0.380)return pl(v,vec2(-0.410,0.944),vec2(-0.380,0.936));
+  if(v<-0.350)return pl(v,vec2(-0.380,0.936),vec2(-0.350,0.934));
+  if(v<-0.320)return pl(v,vec2(-0.350,0.934),vec2(-0.320,0.943));
+  if(v<-0.290)return pl(v,vec2(-0.320,0.943),vec2(-0.290,0.978));
+  if(v<-0.260)return pl(v,vec2(-0.290,0.978),vec2(-0.260,0.993));
+  if(v<-0.230)return pl(v,vec2(-0.260,0.993),vec2(-0.230,0.990));
+  if(v<-0.200)return pl(v,vec2(-0.230,0.990),vec2(-0.200,0.984));
+  if(v<-0.170)return pl(v,vec2(-0.200,0.984),vec2(-0.170,0.981));
+  if(v<-0.140)return pl(v,vec2(-0.170,0.981),vec2(-0.140,0.979));
+  if(v<-0.110)return pl(v,vec2(-0.140,0.979),vec2(-0.110,0.976));
+  if(v<-0.080)return pl(v,vec2(-0.110,0.976),vec2(-0.080,0.975));
+  if(v<-0.050)return pl(v,vec2(-0.080,0.975),vec2(-0.050,0.975));
+  if(v<-0.020)return pl(v,vec2(-0.050,0.975),vec2(-0.020,0.975));
+  if(v<0.010)return pl(v,vec2(-0.020,0.975),vec2(0.010,0.975));
+  if(v<0.040)return pl(v,vec2(0.010,0.975),vec2(0.040,0.976));
+  if(v<0.070)return pl(v,vec2(0.040,0.976),vec2(0.070,0.978));
+  if(v<0.100)return pl(v,vec2(0.070,0.978),vec2(0.100,0.982));
+  if(v<0.130)return pl(v,vec2(0.100,0.982),vec2(0.130,0.985));
+  if(v<0.160)return pl(v,vec2(0.130,0.985),vec2(0.160,0.988));
+  if(v<0.190)return pl(v,vec2(0.160,0.988),vec2(0.190,0.992));
+  if(v<0.220)return pl(v,vec2(0.190,0.992),vec2(0.220,0.996));
+  if(v<0.250)return pl(v,vec2(0.220,0.996),vec2(0.250,1.000));
+  if(v<0.280)return pl(v,vec2(0.250,1.000),vec2(0.280,0.990));
+  if(v<0.310)return pl(v,vec2(0.280,0.990),vec2(0.310,0.964));
+  if(v<0.340)return pl(v,vec2(0.310,0.964),vec2(0.340,0.943));
+  if(v<0.370)return pl(v,vec2(0.340,0.943),vec2(0.370,0.924));
+  if(v<0.400)return pl(v,vec2(0.370,0.924),vec2(0.400,0.896));
+  if(v<0.430)return pl(v,vec2(0.400,0.896),vec2(0.430,0.866));
+  if(v<0.450)return pl(v,vec2(0.430,0.866),vec2(0.450,0.846));
+  if(v<0.550)return pl(v,vec2(0.450,0.846),vec2(0.550,0.768));
+  if(v<0.650)return pl(v,vec2(0.550,0.768),vec2(0.650,0.689));
+  if(v<0.750)return pl(v,vec2(0.650,0.689),vec2(0.750,0.613));
+  if(v<0.850)return pl(v,vec2(0.750,0.613),vec2(0.850,0.556));
+  if(v<0.950)return pl(v,vec2(0.850,0.556),vec2(0.950,0.502));
+  if(v<1.050)return pl(v,vec2(0.950,0.502),vec2(1.050,0.442));
+  if(v<1.150)return pl(v,vec2(1.050,0.442),vec2(1.150,0.382));
+  if(v<1.250)return pl(v,vec2(1.150,0.382),vec2(1.250,0.318));
+  if(v<1.350)return pl(v,vec2(1.250,0.318),vec2(1.350,0.258));
+  if(v<1.450)return pl(v,vec2(1.350,0.258),vec2(1.450,0.199));
+  if(v<1.550)return pl(v,vec2(1.450,0.199),vec2(1.550,0.140));
+  if(v<1.621)return pl(v,vec2(1.550,0.140),vec2(1.621,0.106));
+  return 0.;}
+const float Y0=.435,HS=.175;
+void main(){vec2 uv=camUV(UV());asp=res.x/res.y;float x=uv.x,y=uv.y;
+  vec3 col=skyCol(y);
+  vec3 au=aurora2(x,y);float L=dot(au,vec3(.33));
+  col=col*(1.-au*.35)+au*.78;col+=vec3(.03,.09,.2)*smoothstep(.05,.5,L)*.4;
+  col+=starfield(vec2(x*asp,y),1.)*(1.-smoothstep(.04,.3,L))*(1.-smoothstep(.22,.42,y))*.9;
+  if(bk<.5){float v=(x-.5-.11*HS/asp)*asp/HS;float h=tungH(v);float sk=h<0.?2.:Y0+(1.-h)*HS;   /* a plain cone until the painted one is ready */
+    if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.6,.72,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.005)/.006,2.))*.5;}}
+  gl_FragColor=vec4(col+dith(),1.);}
+`,
+    /*END V3SKY*/ /* 1.2: the new events' skies, built like the ice halo's (tools/v3/<event>/sky.glsl, embedded by tools/v3/embed.py) */
   };
   cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; failed = true; }); // iOS can drop GPU contexts under memory pressure: fall back cleanly
   cvs.addEventListener('webglcontextrestored', () => { gl = null; failed = false; for (const k in P) delete P[k]; texOK = false; tex = null; bhT = null; VA.reset(); VB.reset(); TS = TT = TU = null; });
@@ -2802,7 +3030,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 q=vec2((uv.x-.5)*asp,(1.-uv.
     for (const k in ex) gl.uniform2fv(L(k), ex[k]);
     gl.drawArrays(gl.TRIANGLES, 0, 3); return true; };
   // the aurora: an original shader, nothing but maths, so it is sharp at any size and never repeats
-  const aurora = () => { if (!ok()) return false; const sc = Math.min(devicePixelRatio || 1, window.__mdSim ? 1 : 1.9) * skyQs; /* 1.2: soft volumetric light looks the same at 1.9x and costs ~40% less than 2.4x */ /* volumetric light is soft: rendered a little lower and scaled up, it stays smooth */ // always the phone's full sharpness (only the lowest quality tier steps down, and only to 2x)
+  const aurora = () => { if (!ok()) return false; const sc = Math.min(devicePixelRatio || 1, window.__mdSim ? 1 : 2.1) * skyQs; /* 1.2: 2.1x keeps the fine rays crisp and still costs ~25% less than 2.4x; the sky's own tuning steps it down on slower phones */ /* volumetric light is soft: rendered a little lower and scaled up, it stays smooth */ // always the phone's full sharpness (only the lowest quality tier steps down, and only to 2x)
     const w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
     if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
     if (!prog('aurora')) { failed = true; return false; }
@@ -3390,6 +3618,497 @@ vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);vec4 o=vec4(0.);
       vec3 mc=mix(vec3(.82,.88,.98),vec3(.98,.99,1.),smoothstep(.5,.85,f));o=over(o,vec4(mc,clamp(mz,0.,.92))); }}
   return o;}
 `,
+  /*V3SFS*/
+  v3skybound: `/* 1.2 Skybound's scenery, rendered once on the phone: the twilight sky-city.
+   v0: the sea of cloud, irregular billow masses at many scales, baked wide so it can drift (its moon path and the city's warm glow are live).
+   v1: the archipelago: a far giant island city, twin islands, a rock-tooth shrine and a wooded table island, strung with cables of tiny lights.
+   v2: the great island city, cropped by the right edge: an inverted mountain beneath (tiers, moonlit facets, hanging spires, roots, the amber
+       glow of the cloud below on its lowest crags) and a two-layer skyline (terraces, domes, pinnacles, arched bridges, a slender spire) alive
+       with windows clustered along its terraces and streets. Straight colour + alpha. */
+const float HZ=.655;
+float aa(float d){return clamp(.5-d/px,0.,1.);}
+float tri(float u,float c,float w){return max(0.,1.-abs(u-c)/w);}
+// ---------------------------------------------------------------- shared shapes
+float spire(float px_,float py,float x,float base,float H,float w0){ // a slender spire with two setbacks and galleries, ending in a needle
+  float t=(base-py)/H;if(t<0.||t>1.)return 1.;
+  float wd=t<.38?w0:(t<.66?w0*.72:(t<.88?w0*.48:w0*.48*(1.-(t-.88)/.12)+.00025));
+  wd*=1.+.6*exp(-pow((t-.38)/.008,2.))+.6*exp(-pow((t-.66)/.007,2.));
+  return abs(px_-x)-wd;}
+float pinn(float px_,float py,float x,float base,float H,float w0){float t=(base-py)/H;if(t<0.||t>1.)return 1.;
+  return abs(px_-x)-(w0*(t<.65?1.:1.-(t-.65)/.35)+.00025);}
+float bridge(vec2 P,float xa,float xb,float yd,float th,float spring){
+  if(P.x<xa||P.x>xb)return 1.;float m=(xa+xb)*.5,h=(xb-xa)*.5;float k=(P.x-m)/h;
+  float yb=yd+th+spring*k*k;return max(yd-P.y,P.y-yb);}
+float dome(vec2 P,float x,float base,float r){vec2 d=vec2(P.x-x,(P.y-base)*1.15);if(P.y>base)return 1.;return length(d)-r;}
+
+// ---------------------------------------------------------------- the great island city
+float GX=.43,SX=.32;const float GY=.505,GW=.22,GD=.17; /* GX, SX are set from the screen's aspect: the city stays cropped by the right edge on any screen */
+float gProf(float u){ // an inverted mountain: several hanging masses with deep notches, hanging needles, broken ledges
+  float e=max(1.-abs(u),0.);float m=.24*pow(e,.5);float j=.85+.3*vn(vec2(u*7.,1.));
+  m=max(m,.78*pow(tri(u,-.82,.30),1.25)*j);
+  m=max(m,1.00*pow(tri(u,-.45,.42),1.15)*j); // the inverted summit, under the spire
+  m=max(m,.70*pow(tri(u,-.12,.30),1.3)*j);
+  m=max(m,.62*pow(tri(u,.20,.30),1.3)*j);
+  m=max(m,1.20*pow(tri(u,-.48,.09),1.7)); // hanging spires
+  m=max(m,.95*pow(tri(u,-.74,.07),1.8));
+  m=max(m,.86*pow(tri(u,-.22,.07),1.8));
+  m=max(m,.70*pow(tri(u,.08,.06),1.8));
+  m+=.07*pow(e,.4)*(ridge(vec2(u*15.,2.),5)-.5)+.035*pow(e,.4)*(ridge(vec2(u*41.,5.),3)-.5);
+  float q=m*9.;m=mix(m,(floor(q)+smoothstep(.12,.45,fract(q)))/9.,.38);
+  return max(m,0.)*pow(min(e*7.,1.),.6);}
+float gTop(float u){return -.008*pow(max(1.-u*u,0.),1.2)-.004*fbm3(vec2(u*9.,4.))+.010*smoothstep(-.80,-1.,u)+.006*floor(smoothstep(-.82,-1.,u)*3.)/3.;}
+float cityMass(float u){return pow(max(0.,1.-abs(u+.42)/.62),1.05)*step(-.95,u);}
+float cityH(float px_,float u){ // the height of the town's roofline at x (terraces, flat roofs with turrets, gables, domes)
+  float cw=GW*.034;float id=floor(px_/cw),f=fract(px_/cw);float mas=cityMass(u);if(mas<.01)return 0.;
+  float H=GW*(.02+.24*floor(mas*5.+.7*hs(vec2(id,3.)))/5.);float rt=hs(vec2(id,5.));
+  float roof=rt<.42?(step(.84,f)+step(f,.16))*GW*.008:(rt<.78?cw*.55*(1.-abs(2.*f-1.)):cw*.5*sqrt(max(0.,1.-pow(2.*f-1.,2.))));
+  return H+roof;}
+float backD(vec2 P){ // a second, taller layer of the city behind the first, a little lighter in the air
+  float u=(P.x-GX)/GW;if(u<-.95||u>.15)return 1.;float base=GY-.004;
+  float cw=GW*.05;float id=floor(P.x/cw+7.),f=fract(P.x/cw+7.);float mas=pow(max(0.,1.-abs(u+.40)/.55),.9);
+  float H=GW*(.08+.30*floor(mas*4.+.8*hs(vec2(id,13.)))/4.)*step(.02,mas);float rt=hs(vec2(id,15.));
+  float roof=rt<.5?cw*.6*(1.-abs(2.*f-1.)):(rt<.75?cw*.5*sqrt(max(0.,1.-pow(2.*f-1.,2.))):0.);
+  float d=max(base-H-roof-P.y,P.y-base);
+  d=min(d,pinn(P.x,P.y,GX-.56*GW,base,.16,.0030));d=min(d,pinn(P.x,P.y,GX-.30*GW,base,.15,.0028));d=min(d,pinn(P.x,P.y,GX-.80*GW,base,.10,.0026));
+  d=min(d,dome(P,GX-.47*GW,base-GW*.30,.013));
+  return d;}
+float great(vec2 P){
+  float u=(P.x-GX)/GW;if(u<-1.05||P.y<GY-.30||P.y>.78)return 1.;
+  float base=GY+gTop(u);
+  float d=P.y<base?base-P.y:P.y-(GY+GD*gProf(u)); /* the underside's profile is only needed below the plateau */d=max(d,(-1.-u)*GW);
+  float ch=cityH(P.x,u);if(ch>0.)d=min(d,max(base-ch-P.y,P.y-base-.002));
+  d=min(d,spire(P.x,P.y,SX,base,.27,.0062));
+  float x1=GX-.86*GW,x2=GX-.72*GW,x3=GX-.62*GW,x4=GX-.36*GW,x5=GX-.24*GW,x6=GX-.10*GW;
+  d=min(d,pinn(P.x,P.y,x1,base,.05,.0024));d=min(d,pinn(P.x,P.y,x2,base,.085,.0030));d=min(d,pinn(P.x,P.y,x3,base,.115,.0034));
+  d=min(d,pinn(P.x,P.y,x4,base,.125,.0034));d=min(d,pinn(P.x,P.y,x5,base,.090,.0030));d=min(d,pinn(P.x,P.y,x6,base,.06,.0026));
+  d=min(d,dome(P,GX-.42*GW,base-GW*.20,.011));d=min(d,dome(P,GX-.66*GW,base-GW*.14,.008));d=min(d,dome(P,GX-.17*GW,base-GW*.11,.007));
+  d=min(d,bridge(P,x3,SX,base-.075,.0021,.008));d=min(d,bridge(P,SX,x4,base-.095,.0021,.009));d=min(d,bridge(P,x1,x2,base-.032,.0018,.004));
+  d=min(d,bridge(P,x5,x6,base-.04,.0018,.005));
+  // root tendrils hanging from the rock
+  if(P.y>GY)for(int k=0;k<9;k++){float fk=float(k);float ru=-.95+1.2*hs(vec2(fk,41.));float rx=GX+ru*GW;if(abs(P.x-rx)>.006)continue;float ry=GY+GD*gProf(ru)-.004;float L=.018+.035*hs(vec2(fk,42.));
+    float t=(P.y-ry)/L;if(t>0.&&t<1.){float x=rx+.0035*sin(t*5.+fk)*t;d=min(d,abs(P.x-x)-(.0009*(1.-t)+.00018));}}
+  return d;
+}
+vec4 greatCol(vec2 P,out float lightAmt){
+  lightAmt=0.;float d=great(P);float db=backD(P);float cov=max(aa(d),aa(db));if(cov<=0.)return vec4(0.);
+  if(d>0.){ // only the back layer here: a lighter silhouette with sparse windows and a moonlit edge
+    vec3 bc=vec3(.21,.24,.42);vec2 wq=P/vec2(.0021,.0026);vec2 wc=floor(wq),wf=fract(wq);
+    float w=step(.93,hs(wc+4.))*step(.25,wf.x)*step(wf.x,.75)*step(.2,wf.y)*step(wf.y,.7)*step(db,-.0008);
+    bc=mix(bc,vec3(1.,.72,.40)*.85,w);float dm=db<-3.*px?-1.:backD(P+vec2(-1.6*px,-.8*px));bc=mix(bc,vec3(.55,.62,.88),clamp(dm/px+.5,0.,1.)*.6);
+    return vec4(bc,aa(db));}
+  float u=(P.x-GX)/GW;float base=GY+gTop(u);
+  vec3 c=vec3(.075,.085,.19);
+  if(P.y>base){ // the rock, still the darkest thing in the frame, but modelled:
+    float und=smoothstep(GY+.005,GY+.16,P.y);
+    // layered tiers of rock, each a slightly different value, their edges broken by noise
+    float tq=(P.y-GY)/GD*4.2+.8*fbm3(vec2(u*3.,7.));float tier=floor(tq),tf=fract(tq);
+    c*=.92+.16*hs(vec2(tier,3.));c=mix(c,c*.72,smoothstep(.0,.12,tf)*smoothstep(.35,.12,tf)*.6); // a shadowed seam under each tier's lip
+    // vertical facets: those turned toward the moon (up-left) catch a cool light, the others fall away
+    vec2 fq=vec2(u*3.2+.9*fbm3(vec2(P.y*9.,2.)),P.y*5.+tier*.37);vec2 fa=fq*vec2(1.,.6),fb=(fq+vec2(.03,0.))*vec2(1.,.6);float f0=vn(fa)*.67+vn(fa*2.03)*.33,f1=vn(fb)*.67+vn(fb*2.03)*.33;
+    float face=clamp((f0-f1)*14.,-1.,1.);c=mix(c,vec3(.22,.26,.44),max(face,0.)*.30*(1.-.4*und));c*=1.-.12*max(-face,0.);
+    // the amber glow of the lit cloud beneath the city reaches the lowest crags
+    float warm=exp(-pow((u+.35)/.62,2.));c=mix(c,vec3(.50,.28,.24),pow(und,2.2)*warm*.70);
+    c=mix(c,vec3(.20,.22,.38),und*(1.-warm)*.30);
+  }
+  // windows: varied in size and warmth, strung along the terraces' floors and streets, densest in the core, with dark gaps between
+  float ch=cityH(P.x,u);float mas=cityMass(u);
+  float inTown=step(base-ch+.002,P.y)*step(P.y,base+.001);
+  float onRock=step(base,P.y)*step(P.y,base+.014)*exp(-pow((u+.4)/.5,2.));
+  float fl=floor((base-P.y)/.0042);float fy=fract((base-P.y)/.0042); // floors
+  float street=inTown+onRock>0.?smoothstep(.35,.62,vn(vec2(P.x*160.,fl*.7)))*smoothstep(.25,.6,vn(vec2(P.x*45.,fl*.21+3.))):0.; // runs of lit windows, dark gaps between
+  float cx=floor(P.x/.0026+fl*.37);float wx=fract(P.x/.0026+fl*.37);
+  float wr=hs(vec2(cx,fl));float ww=.25+.35*hs(vec2(cx,fl+5.)),wh=.30+.25*hs(vec2(cx,fl+9.));
+  float dens=(pow(mas,1.2)*inTown*street+.35*onRock*street);
+  float on=step(1.-dens*.95,wr);
+  float wshape=smoothstep(ww+.12,ww,abs(wx-.5)*2.)*smoothstep(wh+.15,wh,abs(fy-.45)*2.);
+  float win=on*wshape*step(d,-.0007)*(.55+.45*hs(vec2(cx,fl+2.)));
+  vec3 wcol=mix(vec3(1.,.58,.24),vec3(1.,.88,.58),hs(vec2(cx,fl+7.)));
+  float sw=step(abs(P.x-SX),.0016)*step(.93,hs(floor(vec2(0.,P.y/.0045))+3.))*step(base-.24,P.y)*step(P.y,base)*step(d,-.0005);
+  // a soft glow where the windows are densest
+  float glow=smoothstep(.0,.5,mas)*smoothstep(.3,.7,vn(vec2(P.x*45.,P.y*30.)))*step(P.y,base+.008);
+  c=mix(c,vec3(.42,.24,.12),glow*.22*inTown);
+  // a lighter veil of air over the city's top band, so obstacles crossing it still read
+  c=mix(c,vec3(.30,.36,.60),.20*smoothstep(base-.004,base-.03,P.y));
+  c=mix(c,wcol,max(win,sw));lightAmt=max(win,sw);
+  // moonlight: a cool rim on the edges facing the moon, up and to the left
+  float dm=d<-3.*px?-1.:great(P+vec2(-1.7*px,-.9*px)); /* only near an edge can the rims show */float rim=cov*clamp(dm/px+.5,0.,1.);
+  c=mix(c,vec3(.62,.70,.94),rim*.5);
+  // the warm cloud glow catching the undersides' lowest edges from below
+  float db2=d<-3.*px?-1.:great(P+vec2(0.,1.6*px));float rimB=cov*clamp(db2/px+.5,0.,1.)*step(base+.01,P.y)*exp(-pow((u+.35)/.7,2.));
+  c=mix(c,vec3(1.,.62,.40),rimB*.55);
+  return vec4(c,cov);
+}
+
+// ---------------------------------------------------------------- the archipelago
+float uProf(float u,float sd){float e=max(1.-abs(u),0.);float m=.25*pow(e,.5);
+  for(int k=0;k<3;k++){float fk=float(k);float c0=-.5+.5*fk+.25*(hs(vec2(fk,sd))-.5);m=max(m,(.55+.45*hs(vec2(fk,sd+1.)))*pow(tri(u,c0,.30+.15*hs(vec2(fk,sd+2.))),1.2));}
+  float nc=.6*(hs(vec2(sd,9.))-.5);m=max(m,1.15*pow(tri(u,nc,.10),1.7));
+  m+=.07*pow(e,.4)*(ridge(vec2(u*12.,sd),4)-.5);return max(m,0.)*pow(min(e*6.,1.),.6);}
+float chainD(vec2 P,int ty,float cx,float cy,float w,float dep,float sd){
+  float u=(P.x-cx)/w;if(abs(u)>1.6||P.y<cy-w*3.6||P.y>cy+dep*1.3+.01)return 1.;float top,d;
+  if(ty==0){ // a wooded table with a slim watchtower and a domed hall
+    top=cy-w*.03*(1.-u*u)-w*.15*canopy(P.x/w+sd,2.4,sd)*smoothstep(1.,.75,abs(u))*step(.1,u);
+    d=max(max(top-P.y,P.y-(cy+dep*uProf(u,sd))),(abs(u)-1.)*w);
+    d=min(d,pinn(P.x,P.y,cx-.35*w,cy,w*1.0,w*.035));d=min(d,dome(P,cx-.12*w,cy-w*.04,w*.12));d=min(d,max(max(cy-w*.10-P.y,P.y-cy),abs(P.x-cx+.18*w)-w*.22));
+  } else if(ty==1){ // a tall tooth of rock with a shrine on its tip
+    top=cy-w*.10*(1.-u*u);d=max(max(top-P.y,P.y-(cy+dep*uProf(u,sd)*.8)),(abs(u)-1.)*w);
+    float nh=w*2.8,t=(cy-P.y)/nh;if(t>0.&&t<1.){float nw=w*(.26*pow(1.-t,.5)+.07)*(1.+.3*(vn(vec2(P.y*260.,sd))-.5));d=min(d,abs(P.x-cx+w*.22*t*t)-nw);}
+    d=min(d,pinn(P.x,P.y,cx-w*.22,cy-nh+w*.02,w*.45,w*.035));
+  } else if(ty==2){ // twin lobes under one roofline, a bridge between
+    float a=pow(tri(u,-.45,.55),.7),b=pow(tri(u,.45,.55),.7);top=cy-w*.06*max(a,b)-w*.12*step(abs(u+.45),.3);
+    float pr=max(uProf((u+.45)/.55,sd)*.55*step(u,0.),uProf((u-.45)/.55,sd+3.)*.75*step(0.,u));
+    d=max(max(top-P.y,P.y-(cy+dep*pr)),(abs(u)-1.)*w);d=max(d,-max(abs(u)-.1,P.y-top-w*.05)*w);
+    d=min(d,pinn(P.x,P.y,cx+.45*w,cy-w*.06,w*.6,w*.04));
+  } else { // a giant, far off: a whole city island, its towers tiny with distance, its underside an inverted range
+    top=cy-w*.04*(1.-u*u)-w*.10*floor(pow(max(0.,1.-abs(u+.1)/.7),1.2)*3.+.6*hs(vec2(floor(P.x/(w*.06)),sd)))/3.;
+    d=max(max(top-P.y,P.y-(cy+dep*uProf(u,sd))),(abs(u)-1.)*w);
+    d=min(d,pinn(P.x,P.y,cx-.1*w,cy-w*.04,w*.55,w*.014));d=min(d,pinn(P.x,P.y,cx-.32*w,cy-w*.04,w*.32,w*.012));d=min(d,pinn(P.x,P.y,cx+.18*w,cy-w*.04,w*.36,w*.012));
+    d=min(d,dome(P,cx+.02*w,cy-w*.12,w*.06));
+  }
+  return d;
+}
+vec4 chainCol(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float haze,float lights){
+  float d=chainD(P,ty,cx,cy,w,dep,sd);float cov=aa(d);if(cov<=0.)return vec4(0.);
+  vec3 c=mix(vec3(.11,.12,.25),vec3(.42,.46,.70),haze);
+  float und=smoothstep(cy,cy+dep*.8,P.y);c=mix(c,c+vec3(.06,.05,.09),und);
+  float dm=d<-3.*px?-1.:chainD(P+vec2(-1.5*px,-.8*px),ty,cx,cy,w,dep,sd);float rim=cov*clamp(dm/px+.5,0.,1.);
+  c=mix(c,vec3(.62,.70,.93),rim*(.65-.45*haze));
+  vec2 wq=P/vec2(.0017,.0022);vec2 wc=floor(wq),wf=fract(wq);
+  float band=step(cy-w*.13,P.y)*step(P.y,cy+.002);
+  float win=step(1.-.42*lights*band*smoothstep(.3,.6,vn(vec2(P.x*150.,floor(P.y/.0022)))),hs(wc+sd))*step(.25,wf.x)*step(wf.x,.75)*step(.2,wf.y)*step(wf.y,.7)*step(d,-.0006);
+  c=mix(c,mix(vec3(1.,.70,.36),vec3(1.,.86,.56),hs(wc+2.)),win*(1.-haze*.5));
+  return vec4(c,cov);
+}
+float bil(float x,float s,float sd){float h=0.;for(int k=-1;k<=1;k++){float id=floor(x/s)+float(k);float cx=(id+.5+(hs(vec2(id,sd))-.5)*.5)*s,r=s*(.5+.45*hs(vec2(id,sd+1.)));float u=(x-cx)/r;h=max(h,sqrt(max(0.,1.-u*u))*(.25+.75*hs(vec2(id,sd+2.))));}
+  float s2=s*.37,h2=0.;for(int k=-1;k<=1;k++){float id=floor(x/s2)+float(k);float cx=(id+.5+(hs(vec2(id,sd+5.))-.5)*.6)*s2,r=s2*(.6+.4*hs(vec2(id,sd+6.)));float u=(x-cx)/r;h2=max(h2,sqrt(max(0.,1.-u*u))*hs(vec2(id,sd+7.)));}
+  return h*.8+h2*.28;}
+// the sea of cloud as irregular billow masses at many scales, overlapping in depth; a few big rolling heads in front
+vec3 seaBase(vec2 uv){float k=(uv.y-HZ)/(1.-HZ);
+  vec3 b=mix(vec3(.88,.70,.72),vec3(.52,.53,.77),smoothstep(.0,.28,k));return mix(b,vec3(.43,.47,.72),smoothstep(.45,1.,k));}
+vec4 cloudMasses(vec2 uv,vec2 P,vec3 base,float mpath,float warm){
+  /* front to back: the nearest row whose billows reach this point decides it. Each billow is a rounded, cauliflowered lump whose body and sides
+     thin softly, letting the clouds behind show through (and finally the shadowed deep of the sea), so lumps never form columns or walls */
+  vec3 deep=base*vec3(.80,.82,.94);vec3 acc=vec3(0.);float rem=1.,any=0.;
+  for(int jj=0;jj<10;jj++){int j=9-jj;float fj=float(j),t=fj/9.;
+    float y0=HZ+.003+(1.-HZ)*pow(t,1.45)*1.08;float s=mix(.007,.15,pow(t,1.3));
+    if(uv.y<y0-s*1.5)continue; // this row's crests cannot reach up to here
+    float cwid=s*3.4;float xo=P.x+fj*.713;float id0=floor(xo/cwid);
+    float top=1e9,A=s*.55,mx=0.,tsm=1e9;
+    for(int k=-1;k<=1;k++){float id=id0+float(k);float h1=hs(vec2(id,fj)),h2=hs(vec2(id,fj+3.)),h3=hs(vec2(id,fj+7.));
+      if(h1<.18)continue; // a gap in the sea: the deeper cloud shows through
+      float m=(id+.5+(h2-.5)*.6)*cwid,mw=cwid*(.45+.55*h3);float e=1.-pow((xo-m)/mw,2.);if(e<=0.)continue;
+      float a=s*(.30+.45*h1)*(j>7?1.3:1.);float dy=s*.7*(h2-.5);
+      float dv=a*.9*pow(1.-e,2.); // a rounded dome of smaller billows whose sides dive away under its neighbours: no flat tops, no walls
+      if(y0+dy-a*e*1.06+dv<=uv.y)top=min(top,y0+dy-a*e*(.40+.60*bil(xo+id*.13,s*(.55+.4*h3),fj+id))+dv); /* the billows only where they could reach this point */
+      mx=max(mx,e);tsm=min(tsm,y0+dy-a*e*.75+a*.9*pow(1.-e,2.));} // all continuous across neighbouring lumps: no seams where one lump meets the next
+    if(top>1e8||uv.y<top)continue;any=1.;
+    float dd=uv.y-top,ds=max(uv.y-min(tsm,uv.y),0.); // ds: depth below the lump's smooth dome, so its body shades smoothly
+    float lump=smoothstep(.05,.65,mx)*(1.-smoothstep(A*1.3,A*2.6,ds)); // the lump's sides and body thin away
+    if(lump<.02)continue;
+    float calm=1.-.55*smoothstep(.69,.73,y0)*smoothstep(.87,.83,y0);
+    vec3 face=mix(base*1.04,deep,smoothstep(0.,A*1.4,ds)*.9*calm+(1.-calm)*.25);
+    face*=.975+.04*fbm3(vec2(P.x,uv.y*1.6)/(s*.35)+fj);
+    vec3 rimc=mix(vec3(.64,.72,.96),vec3(1.,.72,.50),warm);
+    vec3 c=face+rimc*exp(-dd/(A*.30+.0015))*(.07+.30*mpath+.22*warm)*calm;
+    float t2=top+A*.28-A*.42*bil(xo*1.09+fj*.53,s*.5,fj+.5);float d2=uv.y-t2;
+    if(d2>0.)c=mix(c*.975,c+rimc*.06*(.5+mpath+warm),exp(-d2/(A*.24+.0012))*.75*calm);
+    c=mix(c,base,(1.-t)*.40);
+    acc+=rem*lump*c;rem*=1.-lump;if(rem<.05)break; // where a lump thins, the clouds behind it show through
+  }
+  return vec4(acc+rem*mix(base,deep,smoothstep(.0,.35,(uv.y-HZ)/(1.-HZ))*.7),max(any,smoothstep(HZ-.002,HZ+.002,uv.y)));
+}
+// a hanging cable strung with tiny lights
+vec4 cable4(vec2 P,vec2 a,vec2 b,float sag,float n,float haze){
+  if(P.x<min(a.x,b.x)-.004||P.x>max(a.x,b.x)+.004)return vec4(0.);float k=clamp((P.x-a.x)/(b.x-a.x),0.,1.);float y=mix(a.y,b.y,k)+sag*4.*k*(1.-k);
+  vec4 o=vec4(mix(vec3(.10,.11,.22),vec3(.40,.44,.66),haze),aa(abs(P.y-y)-.00045)*.85);
+  float li=floor(k*n+.5)/n;float lx=mix(a.x,b.x,li),ly=mix(a.y,b.y,li)+sag*4.*li*(1.-li)+.0016;float r=length(P-vec2(lx,ly));
+  o=over(o,vec4(1.,.72,.40,.18*exp(-r/.003)*(1.-haze*.5)));o=over(o,vec4(1.,.85,.6,smoothstep(.0014,.0006,r)*(1.-haze*.4)));
+  return o;}
+// a waterfall: a moonlit thread dissolving into mist
+vec4 fall4(vec2 P,float x,float y0,float len,float wd,float haze){
+  float k=(P.y-y0)/len;if(k<-.02||k>1.5)return vec4(0.);
+  float w=wd*(1.+k*2.2);float dx=P.x-x+.002*k*k;
+  float thread=smoothstep(1.,.1,abs(dx)/w)*(1.-smoothstep(.45,1.,k))*(.6+.4*vn(vec2(P.x*600.,P.y*35.)))*step(0.,k);
+  float mist=exp(-pow(dx/(wd*9.+.006*k),2.)-pow((k-.95)/.35,2.))*.5;
+  vec3 wc=mix(vec3(.80,.86,1.),vec3(.55,.60,.80),haze);
+  return vec4(wc,clamp(thread*.8+mist*.36,0.,1.));}
+vec4 scene(vec2 uv,vec2 P){
+  GX=asp-.0313;SX=GX-.50*GW;
+  if(variant<.5){ // the sea of cloud
+    if(uv.y<HZ-.025)return vec4(0.);
+    return cloudMasses(uv,P,seaBase(uv),.18,0.);}
+  vec4 o=vec4(0.),L;
+  if(variant<1.5){ // the archipelago, far to near
+    if(uv.y<.52||uv.y>.72)return o;
+    L=chainCol(P,3,.568*asp,.624,.055,.035,21.,.89,.5);o=over(o,vec4(L.rgb,L.a*.75));
+    L=chainCol(P,2,.47*asp,.628,.016,.026,7.,.74,.6);o=over(o,L);
+    L=chainCol(P,1,.35*asp,.612,.019,.032,3.,.58,.8);o=over(o,L);
+    o=over(o,cable4(P,vec2(.35*asp+.012,.605),vec2(.47*asp-.01,.623),.008,7.,.6));
+    L=chainCol(P,0,.15*asp,.585,.042,.07,5.,.16,1.);o=over(o,L);
+    o=over(o,fall4(P,.15*asp+.03,.588,.05,.0008,.35));
+    o=over(o,cable4(P,vec2(.15*asp+.035,.578),vec2(.35*asp-.008,.603),.012,9.,.4));
+    o=over(o,cable4(P,vec2(.15*asp+.04,.57),vec2(GX-.95*GW,GY-.004),.016,12.,.0));
+    return o;}
+  // the great island city
+  if(P.x<GX-GW-.02||uv.y>.78)return o;
+  float la;L=greatCol(P,la);
+  float glow=.10*exp(-pow((P.x-(GX-.42*GW))/.10,2.)-pow((P.y-(GY-.03))/.04,2.)); // the city's warm light in the air around its core
+  o=vec4(1.,.62,.32,glow*(1.-L.a));o=over(o,L);
+  o=over(o,fall4(P,GX-.985*GW,GY-.004,.14,.0014,.0));
+  return o;}
+`,
+  v3autumn: `/* Autumn: layered ranges in golden haze (concept A, polished). Receding ranges under a low sun at the left, each paler and cooler with distance, mist
+   pooling at their feet; the nearer ranges break into a soft tree line rimmed by the sun; a calm luminous valley mist where the balls play, faint tree
+   lines standing in it; two forested foreground hills framing the valley, a fine autumn forest seen from afar: rows of small crowns in crimson, amber
+   and gold, each gently lit on its sunward shoulder, soft warm and cool variation, the crests glowing.
+   variant 0: the ranges; variant 1: the valley mist; variant 2: the foreground hills (each shifts by its own parallax). sunp.xy: the sun (screen fractions).
+   Ported unchanged from the standalone key-art comp: same noise, same coordinates (P = uv.x * aspect, uv.y) */
+vec2 sunS(){return sunp.xy;}
+vec3 hazeAt(vec2 uv){vec2 S=sunS();vec2 d=vec2((uv.x-S.x)*asp,uv.y-S.y);float g=exp(-length(d)*3.);
+  return mix(vec3(.79,.70,.80),vec3(1.,.84,.64),g);}
+float dth(){return (hs(gl_FragCoord.xy*1.37+.5)+hs(gl_FragCoord.xy*.91+17.3)-1.)/255.;}
+float rangeTop(float x,float i){float sd=i*7.31+2.;float f=7.-i*.6;
+  return .6*pow(vn(vec2(x*f,sd)),1.6)+.25*vn(vec2(x*f*2.3,sd+3.))+.1*vn(vec2(x*f*5.3,sd+7.))+.04*vn(vec2(x*f*13.,sd+9.));}
+vec4 ranges(vec2 uv,vec2 P){
+  vec3 c=vec3(0.);float al=0.;float x=P.x;vec2 S=sunS();
+  float base[5];base[0]=.56;base[1]=.605;base[2]=.645;base[3]=.68;base[4]=.715;
+  float amp[5];amp[0]=.15;amp[1]=.10;amp[2]=.075;amp[3]=.055;amp[4]=.04;
+  float fade[5];fade[0]=.82;fade[1]=.68;fade[2]=.54;fade[3]=.42;fade[4]=.32;
+  for(int k=0;k<5;k++){float i=float(k);
+    float top0=base[k]-amp[k]*rangeTop(x,i);float top=top0;
+    if(k>=2){top-=.006*(i-1.)*canopy(x,46.+i*14.,i+3.);                      // c1's tree line, kept
+      top-=.0016*(i-1.)*canopy(x,150.+i*30.,i+13.);}                          // with a finer breakup of small crowns along it
+    float cov=smoothstep(top-px,top+px,uv.y);
+    if(cov>0.){vec3 hz=hazeAt(uv);
+      vec3 dark=mix(vec3(.33,.22,.34),vec3(.48,.24,.20),i/4.);
+      vec3 lc=mix(dark,hz,fade[k]);
+      float sx=exp(-abs(uv.x-S.x)*3.);float dt=max(uv.y-top,0.),d0=max(uv.y-top0,0.);
+      float rim=(.55*exp(-dt/.0025)+.45*exp(-d0/(.004+.002*i)))*sx;lc+=vec3(1.,.72,.42)*rim*(.45-i*.06); // the sun's rim: a fine line on the crowns, the glow from the smooth ridge
+      if(k>=3){float wf=fbm3(vec2(x*22.,uv.y*30.+i));lc=mix(lc,lc*vec3(1.16,.96,.85),smoothstep(.45,.72,wf)*.20*(1.-sx));} // soft patches of warmer wood
+      float m=smoothstep(top0+.01,top0+.055+.01*i,uv.y);lc=mix(lc,hz,m*(.55+.07*i));
+      float na=cov+al*(1.-cov);c=(lc*cov+c*al*(1.-cov))/max(na,1e-4);al=na;}
+  }
+  return vec4(c+dth(),al);}
+vec4 mist(vec2 uv,vec2 P){ // the valley mist and the faint ghost tree lines standing in it
+  vec3 hz=hazeAt(uv);float mb=smoothstep(.70,.765,uv.y);float ms=fbm(vec2(P.x*3.-1.,uv.y*13.));
+  float a=mb*(.6+.3*ms)*smoothstep(.95,.86,uv.y);vec3 c=mix(hz,vec3(1.,.92,.84),.3);
+  vec3 col=c;float al=a;
+  for(int k=0;k<2;k++){float i=float(k);float gt=.77+.035*i-.014*canopy(P.x,52.-i*14.,11.+i)-.012*vn(vec2(P.x*9.,i));
+    float g=(.16+.12*i)*smoothstep(gt+.045,gt+.004,uv.y)*smoothstep(gt-px,gt+px,uv.y);vec3 gc=mix(vec3(.55,.42,.48),hz,.35);
+    col=mix(col*al,gc,g);al=al+g*(1.-al);col=al>0.?col/al:col;}
+  return vec4(col+dth(),al);}
+float ridgeTopF(float x){float ux=x/asp;return .885-.15*smoothstep(.34,.0,ux)-.075*smoothstep(.70,1.,ux)-.012*canopy(x,34.,4.)-.006*canopy(x,80.,9.);}
+vec4 hills(vec2 uv,vec2 P){ // the two foreground hills, their silhouette and colours as in c1; the canopy a fine forest seen from afar
+  float top=ridgeTopF(P.x);float cov=smoothstep(top-px,top+px,uv.y);if(cov<=0.)return vec4(0.);
+  float dep=uv.y-top;vec2 S=sunS();
+  // a fine forest seen from afar: rows of small crowns stepping down the slope (finer than c1's), every crown its own tint, a gentle light on its
+  // sunward shoulder, little darkening between rows so it never ripples
+  float rr=-1.,rd=0.,cx=0.,cf=50.;
+  for(int r=0;r<30;r++){float fr=float(r);float tr=top+fr*(.0074+.00048*fr)+.004+.003*(hs(vec2(fr,4.))-.5);
+    float f=50.-fr*1.05;float xs=P.x+fr*.137;float t=tr-.017*(1.+fr*.04)*canopy(xs,f,fr*3.7+1.);
+    if(r==0) t=top;
+    if(uv.y>t){rr=fr;rd=uv.y-t;cx=xs;cf=f;}}
+  float s=fbm3(P*vec2(9.,11.)+2.);float h=vn(vec2(cx*cf*1.3,rr*7.1)),h2=vn(vec2(cx*cf*1.1+5.,rr*5.3));
+  vec3 crim=vec3(.74,.18,.12),amber=vec3(.95,.50,.16),gold=vec3(.98,.74,.30),spruce=vec3(.14,.17,.14);
+  vec3 leaf=mix(crim,amber,smoothstep(.40,.56,s+.16*(h-.5)));leaf=mix(leaf,gold,smoothstep(.60,.74,s+.12*(h2-.5)));
+  float sp=smoothstep(.66,.74,fbm3(P*vec2(30.,9.)+5.))*.55;leaf=mix(leaf,spruce,sp*step(.3,h));
+  vec3 shade=mix(vec3(.26,.11,.11),vec3(.32,.17,.10),smoothstep(.4,.6,s));shade=mix(shade,vec3(.10,.11,.10),sp);
+  shade=mix(shade,shade*vec3(.86,.92,1.14),.55*smoothstep(.45,.75,fbm3(P*vec2(6.,8.)+11.)));   // soft cool variation in the shade
+  float e=.25/cf;float sunSide=clamp(.5+(canopy(cx+e,cf,rr*3.7+1.)-canopy(cx-e,cf,rr*3.7+1.))*2.2,0.,1.); // the crown's shoulder that faces the low sun
+  float tex=fbm3(vec2(P.x*170.,uv.y*210.));
+  vec3 c=mix(shade,leaf*.66,.48+.26*(h-.5)+.12*(tex-.5));
+  c*=1.-.14*(1.-exp(-rd/.010));
+  c=mix(c,leaf*1.06+vec3(.06,.03,0.),exp(-rd/.0042)*(.25+.55*sunSide)*(.5+.5*h2)*.62);
+  c*=mix(1.,.80,smoothstep(.0,.16,dep));
+  c+=vec3(1.,.62,.28)*exp(-dep/.005)*.4;
+  c=mix(c,hazeAt(uv)*.85,.34*exp(-dep/.04)+.05);
+  return vec4(c+dth(),cov);}
+vec4 scene(vec2 uv,vec2 P){
+  if(variant<.5) return ranges(uv,P);
+  if(variant<1.5) return mist(uv,P);
+  return hills(uv,P);}
+`,
+  v3inferno: `/* 1.2 Inferno, built like the Ice Halo: Tungurahua erupting at blue hour, its skyline traced column by column from a photograph (only the
+   point list is kept). Rendered once on the phone, in three layers:
+   variant 0: the cone, deep navy-black, laced with a filigree of incandescent lava in two fans as in the photograph, the rock glowing round it;
+              the crater lip blazing, a column of fire over it and the plume's glowing, billowing base (the live overlay carries the plume on)
+   variant 1: luminous blue-grey stratus wrapping the cone's foot, wisps crossing it, the tops nearest the lava warmed
+   variant 2: the calm sea of cloud through the ball band, mid-dark blue, baked wide so it drifts */
+vec3 lavaC(float h){h=clamp(h,0.,1.);vec3 c=mix(vec3(.05,.018,.016),vec3(.42,.04,.012),smoothstep(0.,.3,h));
+ c=mix(c,vec3(.95,.3,.04),smoothstep(.25,.6,h));c=mix(c,vec3(1.,.72,.28),smoothstep(.55,.85,h));return mix(c,vec3(1.,.95,.82),smoothstep(.85,1.,h));}
+float sat(float x){return clamp(x,0.,1.);}
+float pl(float v,vec2 a,vec2 b){return mix(a.y,b.y,clamp((v-a.x)/(b.x-a.x),0.,1.));}
+float tungH(float v){ /* Tungurahua's skyline, traced column by column from a photograph (v across, h up, in units of its height; v=0 mid-crater) */
+  if(v<-2.379||v>1.621)return -1.;
+  if(v<-2.259)return pl(v,vec2(-2.379,0.000),vec2(-2.259,0.047));
+  if(v<-2.139)return pl(v,vec2(-2.259,0.047),vec2(-2.139,0.101));
+  if(v<-2.019)return pl(v,vec2(-2.139,0.101),vec2(-2.019,0.158));
+  if(v<-1.899)return pl(v,vec2(-2.019,0.158),vec2(-1.899,0.217));
+  if(v<-1.779)return pl(v,vec2(-1.899,0.217),vec2(-1.779,0.278));
+  if(v<-1.659)return pl(v,vec2(-1.779,0.278),vec2(-1.659,0.341));
+  if(v<-1.539)return pl(v,vec2(-1.659,0.341),vec2(-1.539,0.407));
+  if(v<-1.419)return pl(v,vec2(-1.539,0.407),vec2(-1.419,0.481));
+  if(v<-1.299)return pl(v,vec2(-1.419,0.481),vec2(-1.299,0.536));
+  if(v<-1.179)return pl(v,vec2(-1.299,0.536),vec2(-1.179,0.603));
+  if(v<-1.059)return pl(v,vec2(-1.179,0.603),vec2(-1.059,0.693));
+  if(v<-0.939)return pl(v,vec2(-1.059,0.693),vec2(-0.939,0.778));
+  if(v<-0.819)return pl(v,vec2(-0.939,0.778),vec2(-0.819,0.859));
+  if(v<-0.800)return pl(v,vec2(-0.819,0.859),vec2(-0.800,0.870));
+  if(v<-0.770)return pl(v,vec2(-0.800,0.870),vec2(-0.770,0.887));
+  if(v<-0.740)return pl(v,vec2(-0.770,0.887),vec2(-0.740,0.900));
+  if(v<-0.710)return pl(v,vec2(-0.740,0.900),vec2(-0.710,0.911));
+  if(v<-0.680)return pl(v,vec2(-0.710,0.911),vec2(-0.680,0.928));
+  if(v<-0.650)return pl(v,vec2(-0.680,0.928),vec2(-0.650,0.944));
+  if(v<-0.620)return pl(v,vec2(-0.650,0.944),vec2(-0.620,0.959));
+  if(v<-0.590)return pl(v,vec2(-0.620,0.959),vec2(-0.590,0.971));
+  if(v<-0.560)return pl(v,vec2(-0.590,0.971),vec2(-0.560,0.983));
+  if(v<-0.530)return pl(v,vec2(-0.560,0.983),vec2(-0.530,0.991));
+  if(v<-0.500)return pl(v,vec2(-0.530,0.991),vec2(-0.500,0.997));
+  if(v<-0.470)return pl(v,vec2(-0.500,0.997),vec2(-0.470,0.992));
+  if(v<-0.440)return pl(v,vec2(-0.470,0.992),vec2(-0.440,0.967));
+  if(v<-0.410)return pl(v,vec2(-0.440,0.967),vec2(-0.410,0.944));
+  if(v<-0.380)return pl(v,vec2(-0.410,0.944),vec2(-0.380,0.936));
+  if(v<-0.350)return pl(v,vec2(-0.380,0.936),vec2(-0.350,0.934));
+  if(v<-0.320)return pl(v,vec2(-0.350,0.934),vec2(-0.320,0.943));
+  if(v<-0.290)return pl(v,vec2(-0.320,0.943),vec2(-0.290,0.978));
+  if(v<-0.260)return pl(v,vec2(-0.290,0.978),vec2(-0.260,0.993));
+  if(v<-0.230)return pl(v,vec2(-0.260,0.993),vec2(-0.230,0.990));
+  if(v<-0.200)return pl(v,vec2(-0.230,0.990),vec2(-0.200,0.984));
+  if(v<-0.170)return pl(v,vec2(-0.200,0.984),vec2(-0.170,0.981));
+  if(v<-0.140)return pl(v,vec2(-0.170,0.981),vec2(-0.140,0.979));
+  if(v<-0.110)return pl(v,vec2(-0.140,0.979),vec2(-0.110,0.976));
+  if(v<-0.080)return pl(v,vec2(-0.110,0.976),vec2(-0.080,0.975));
+  if(v<-0.050)return pl(v,vec2(-0.080,0.975),vec2(-0.050,0.975));
+  if(v<-0.020)return pl(v,vec2(-0.050,0.975),vec2(-0.020,0.975));
+  if(v<0.010)return pl(v,vec2(-0.020,0.975),vec2(0.010,0.975));
+  if(v<0.040)return pl(v,vec2(0.010,0.975),vec2(0.040,0.976));
+  if(v<0.070)return pl(v,vec2(0.040,0.976),vec2(0.070,0.978));
+  if(v<0.100)return pl(v,vec2(0.070,0.978),vec2(0.100,0.982));
+  if(v<0.130)return pl(v,vec2(0.100,0.982),vec2(0.130,0.985));
+  if(v<0.160)return pl(v,vec2(0.130,0.985),vec2(0.160,0.988));
+  if(v<0.190)return pl(v,vec2(0.160,0.988),vec2(0.190,0.992));
+  if(v<0.220)return pl(v,vec2(0.190,0.992),vec2(0.220,0.996));
+  if(v<0.250)return pl(v,vec2(0.220,0.996),vec2(0.250,1.000));
+  if(v<0.280)return pl(v,vec2(0.250,1.000),vec2(0.280,0.990));
+  if(v<0.310)return pl(v,vec2(0.280,0.990),vec2(0.310,0.964));
+  if(v<0.340)return pl(v,vec2(0.310,0.964),vec2(0.340,0.943));
+  if(v<0.370)return pl(v,vec2(0.340,0.943),vec2(0.370,0.924));
+  if(v<0.400)return pl(v,vec2(0.370,0.924),vec2(0.400,0.896));
+  if(v<0.430)return pl(v,vec2(0.400,0.896),vec2(0.430,0.866));
+  if(v<0.450)return pl(v,vec2(0.430,0.866),vec2(0.450,0.846));
+  if(v<0.550)return pl(v,vec2(0.450,0.846),vec2(0.550,0.768));
+  if(v<0.650)return pl(v,vec2(0.550,0.768),vec2(0.650,0.689));
+  if(v<0.750)return pl(v,vec2(0.650,0.689),vec2(0.750,0.613));
+  if(v<0.850)return pl(v,vec2(0.750,0.613),vec2(0.850,0.556));
+  if(v<0.950)return pl(v,vec2(0.850,0.556),vec2(0.950,0.502));
+  if(v<1.050)return pl(v,vec2(0.950,0.502),vec2(1.050,0.442));
+  if(v<1.150)return pl(v,vec2(1.050,0.442),vec2(1.150,0.382));
+  if(v<1.250)return pl(v,vec2(1.150,0.382),vec2(1.250,0.318));
+  if(v<1.350)return pl(v,vec2(1.250,0.318),vec2(1.350,0.258));
+  if(v<1.450)return pl(v,vec2(1.350,0.258),vec2(1.450,0.199));
+  if(v<1.550)return pl(v,vec2(1.450,0.199),vec2(1.550,0.140));
+  if(v<1.621)return pl(v,vec2(1.550,0.140),vec2(1.621,0.106));
+  return 0.;}
+float bump(float u){float v=max(0.,1.-u*u);return v*(1.5-.5*v);}
+float bankH(float x,float fi,float dep){float s1=mix(.05,.16,dep),s2=s1*.38;float big=0.,sm=0.;      // the Ice Halo's cloud-bank skyline
+  for(int k=-2;k<=2;k++){float id=floor(x/s1)+float(k);float cx=(id+.5+(hs(vec2(id,fi))-.5)*.5)*s1,r=s1*(.75+.5*hs(vec2(id,fi+3.)));big+=exp(14.*bump((x-cx)/r)*(.6+.4*hs(vec2(id,fi+5.))));}
+  for(int k=-2;k<=2;k++){float id=floor(x/s2)+float(k);float cx=(id+.5+(hs(vec2(id,fi+7.))-.5)*.6)*s2,r=s2*(.7+.5*hs(vec2(id,fi+9.)));sm+=exp(16.*bump((x-cx)/r)*(.5+.5*hs(vec2(id,fi+2.))));}
+  float B=log(big)/14.,Sm=log(sm)/16.;return B*.75+.32*Sm*(.4+.6*B);}
+vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,vec3 shade,vec3 haze,float hz,vec3 rimc){float x=P.x+fi*.37;float s1=mix(.05,.16,dep);
+  float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
+  float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
+  float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
+  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
+  vec3 col=mix(shade,lit,ll);col=mix(col,rimc,facing*ll*.35);col+=lit*.5*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
+const float Y0=.435,HS=.175;
+const float K=HS/.40;                                            /* the plume and fire column were drawn for a cone .40 high */
+float XSf(){return .5+.11*HS/asp;}                               /* the crater's middle (v=-.11) at the centre of the screen */
+float coneSky(float x){float v=(x-XSf())*asp/HS;float h=tungH(v);return h<0.?2.:Y0+(1.-h)*HS;}
+float lavaHeat(float v,float h,out float glow){                 // the filigree of incandescent lava on the upper cone
+  float s=max(tungH(v)-h,0.);
+  float th0=(v+.11)/(.42+s*1.9);
+  float th=th0*(1.+.5*s*s)+(vn(vec2(th0*2.4,s*4.))-.5)*.07*s+(vn(vec2(th0*6.,s*9.))-.5)*.025;   // gullies curving out with the slope, wandering
+  float lf=exp(-pow((th+.42)/.32,2.))+.85*exp(-pow((th-.45)/.27,2.))+.4*exp(-pow((th-.02)/.15,2.));
+  float fan=smoothstep(-1.1,-.82,th)*smoothstep(1.05,.8,th);
+  float df=fbm(vec2(th*8.,s*4.-1.3));
+  glow=sat(lf)*fan*exp(-s*3.4)*(.45+.55*df);                     // the rock itself glowing round the strands
+  float heat=smoothstep(.45,.8,df)*exp(-s*3.4)*sat(lf)*.6;       // glowing debris
+  if(fan*sat(lf+.15)<=.001||s>.7){glow=0.;return 0.;}
+  for(int k=0;k<3;k++){float fk=float(k);
+    float fq=k==0?15.:k==1?34.:8.;float f=(th+(vn(vec2(th*3.+fk*5.,s*6.))-.5)*(.012+.008*fk))*fq;float id=floor(f),fr=fract(f)-.5;id+=fk*100.;
+    float len=k==0?(.07+.22*hs(vec2(id,1.))):k==1?(.04+.16*pow(hs(vec2(id,1.)),1.5)):(.25+.3*hs(vec2(id,1.)));
+    float pick=k==0?.85*sat(lf):k==1?.9*sat(lf):.45*sat(lf);
+    len*=fan*(.4+.6*sat(lf));
+    float wob=(vn(vec2(id*1.7,s*7.))-.5)*.45;
+    float wd=(k==0?.08+.07*hs(vec2(id,2.)):k==1?.06+.05*hs(vec2(id,2.)):.05)*(1.-s*.8)*1.7;
+    float str=smoothstep(wd,wd*.25,abs(fr-wob))*step(hs(vec2(id,3.)),pick);
+    float brk=smoothstep(.32,.62,vn(vec2(id*3.1,s*(26.+fk*14.))));          // breaking into rolling blocks
+    str*=mix(1.,brk,smoothstep(k==0?.06:.03,k==0?.2:.14,s));
+    float fall=sat(1.-s/max(len,.001));
+    float sp=k==2?smoothstep(.9,.98,vn(vec2(id*7.,s*70.)))*step(len*.6,s)*step(s,len*1.25)*smoothstep(.1,.02,abs(fr-wob)):0.;   // sparks beyond the runners' ends
+    heat=max(heat,max(str*pow(fall,.75)*(.55+.45*hs(vec2(id,4.)))*(k==0?1.:.85),sp*.8));}
+  float rim=smoothstep(.035,.0,s)*smoothstep(-.5,-.36,v)*smoothstep(.28,.14,v);
+  heat=max(heat,rim*(.55+.45*sat(lf))*(.7+.3*vn(vec2(v*50.,3.))));               // the crater lip blazing
+  return heat;}
+vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
+  float cx=XSf()-.11*HS/asp;
+  if(y<Y0-.1)return o;                                             /* nothing up here: the plume above is live */
+  // the fire column over the crater and the plume's glowing, billowing base
+  if(abs(x-cx)*asp<.14*K&&y<Y0+.02*K){ vec2 r=vec2((x-cx)*asp,Y0+.004*K-y)/K;
+    float colm=exp(-pow(r.x/(.006+r.y*.12),2.))*smoothstep(-.004,.006,r.y)*exp(-max(r.y,0.)*28.);
+    for(int i=0;i<12;i++){float fi=float(i);float hh=.008+.05*pow(fi/11.,1.2);
+      vec2 c=vec2((hs(vec2(fi,2.))-.5)*(.02+hh*.5)+hh*hh*2.2,hh);float rr=(.009+hh*.24)*(.75+.5*hs(vec2(fi,3.)));
+      vec2 d=(r-c)/vec2(1.,.85);float L=length(d);if(L>rr*1.4)continue;
+      float ang=atan(d.y,d.x);float e=L-rr*(.9+.14*vn(vec2(ang*2.5+fi*7.,fi))+.06*vn(vec2(ang*6.+fi,fi)))+(fbm3(vec2(P.x,y)*70.+fi)-.5)*.004;
+      float a=smoothstep(.003,-.002,e);if(a<=0.)continue;
+      float under=sat(-d.y/max(L,1e-4)*.8+.4);float hot=exp(-hh*34.);
+      vec3 pc=mix(vec3(.13,.13,.18),vec3(.3,.32,.4),sat(d.y/max(L,1e-4)*.6+.4)*(1.-hot));
+      pc=mix(pc,vec3(.62,.16,.08),sat(hot*1.3)*(.5+.5*under));pc=mix(pc,vec3(1.,.5,.16),pow(hot,2.)*under);
+      o=over(o,vec4(pc,a*(.85-.45*fi/11.)));}
+    o=over(o,vec4(lavaC(.9),sat(colm*1.1)));
+    o.rgb+=vec3(1.,.42,.12)*exp(-length(r*vec2(1.,1.6))*45.)*.35*o.a; }
+  float sk=coneSky(x);
+  if(y>sk-.002){float v=(x-XSf())*asp/HS,h=1.-(y-Y0)/HS;float dep=(y-sk)/HS;
+    float gul=ridge(vec2(v*9./(1.25-h),h*3.),3);
+    vec3 cn=mix(vec3(.018,.024,.05),vec3(.042,.052,.09),gul*.6+.2*fbm3(vec2(v*30.,h*20.)));
+    cn+=vec3(.12,.3,.36)*exp(-dep*140.)*.45+vec3(.07,.15,.26)*exp(-dep*10.)*.2;
+    float glow;float heat=lavaHeat(v,h,glow);
+    cn+=vec3(.45,.1,.03)*glow*.85+vec3(.6,.15,.04)*sat(heat*3.)*.25;
+    cn=mix(cn,lavaC(.3+.7*heat),smoothstep(.05,.3,heat));
+    float cd=length(vec2((x-cx)*asp/(.11*K),(y-Y0-.008*K)/(.02*K)));cn+=vec3(1.,.42,.12)*exp(-cd*cd*.8)*.35;
+    float veil=smoothstep(.6,.7,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
+    cn=mix(cn,vec3(.28,.4,.6),veil*.8);                           // the cone dissolving into the cloud
+    o=over(o,vec4(cn,smoothstep(sk,sk+.0013,y)));}
+  return o;}
+vec4 wrapL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);  // layered stratus wrapping the cone: luminous blue-grey, wisps crossing it, the top billowing higher on the left
+  float cx=XSf()-.11*HS/asp;
+  for(int i=0;i<4;i++){float fi=float(i);float wy=.635+fi*.022-.02*(1.-x)*(1.-fi*.2);
+    vec2 q=vec2(P.x*(2.4-fi*.3)+fi*3.7,y*(46.-fi*8.)+fi*7.);float f=fbm(q+vec2(fbm3(q*vec2(.4,.6))*2.,0.));
+    float band=exp(-pow((y-wy-.012*sin(P.x*4.+fi*2.)-.01*(fbm3(vec2(P.x*3.,fi))-.5))/(.006+fi*.003),2.));float a=smoothstep(.56,.85,f)*band*(.5+fi*.08);if(a<=.003)continue;
+    vec3 c=mix(vec3(.3,.42,.6),vec3(.52,.64,.8),smoothstep(.55,.9,f));
+    c+=vec3(.5,.16,.05)*exp(-pow((x-cx)/.22,2.))*(.5-fi*.1);
+    o=over(o,vec4(c,a));}
+  vec2 S=vec2(cx*asp,Y0);
+  for(int i=0;i<3;i++){float fi=float(i),dep=.35+fi*.1;float tilt=.05*(1.-x)*(1.-x);
+    float glow=exp(-pow((x-cx)/.24,2.))*(1.-fi*.3);
+    vec3 lit=vec3(.5,.62,.8)-fi*vec3(.06,.06,.06);vec3 shade=vec3(.16,.24,.4)-fi*vec3(.02,.03,.04);
+    vec3 rimc=mix(vec3(.3,.6,.62),vec3(1.,.52,.26),glow);
+    vec4 b=bank(uv,P,fi+20.,dep,.715+fi*.024-tilt+.006*sin(P.x*2.+fi*1.7),.07+fi*.01,S,lit,shade,vec3(.3,.42,.6),.25-fi*.08,rimc);
+    float bt=.715+fi*.024-tilt-.03;b.rgb+=vec3(.45,.14,.05)*glow*exp(-max(y-bt,0.)*35.)*.55;
+    o=over(o,b);}
+  return o;}
+vec4 floorL(vec2 uv,vec2 P){vec4 o=vec4(0.);vec2 S=vec2(.5*asp,.4);   // the calm sea of cloud through the ball band: mid-dark blue, so the balls read
+  for(int i=0;i<4;i++){float fi=float(i),dep=(fi*1.25+2.)/6.;
+    vec3 lit=mix(vec3(.4,.5,.68),vec3(.22,.31,.48),pow(dep,.6));vec3 shade=mix(vec3(.1,.16,.29),vec3(.05,.08,.17),dep);
+    vec4 b=bank(uv,P,fi+2.,dep,.72+pow(dep,1.5)*.27+.006*sin(P.x*2.+fi*1.7),mix(.03,.09,dep),S,lit,shade,vec3(.18,.27,.42),mix(.2,.0,dep),vec3(.25,.5,.55));
+    o=over(o,b);}
+  return o;}
+vec4 scene(vec2 uv,vec2 P){
+  if(variant<.5)return coneL(uv,P);
+  if(variant<1.5)return wrapL(uv,P);
+  return floorL(uv,P);}
+`,
+  /*END V3SFS*/ /* 1.2: the new events' scenery, rendered once on the phone like the ice halo's (tools/v3/<event>/scene.glsl) */
 };
 // ---------- event scenery, rendered once on the phone ----------
 // The landscapes of the scenic events barely move, so instead of redrawing them every frame they are rendered once, at full resolution and
@@ -3460,13 +4179,15 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
     busy: () => !!job,
   };
 })();
+const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.63,"ov":1.6,"par":0.6,"drift":[0.03,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.64,"ov":2.0,"par":0.5,"drift":[0.01,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
 const SCENES = { // which events have scenery rendered once, in which layers
   halo: [{ name: 'halo', v: 0, top: .44 }, { name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* the peaks; the far and near rows of the sea of cloud, baked wide so they can drift */ /* the valley and the mist (no trees); the banner cloud on its own layer so it can move */
   blossom: [{ name: 'sakura', v: 0, top: .48 }, { name: 'sakura', v: 1, top: .6 }, { name: 'sakura', v: 2, top: .8 }],
   firefly: [{ name: 'dusk', v: 0, top: .62 }, { name: 'dusk', v: 1, top: .66 }],
   golden: [{ name: 'gold', v: 0, top: .6 }, { name: 'gold', v: 1, top: .6 }, { name: 'gold', v: 2, top: .6 }],
 };
-const sceneSun = k => k === 'skybound' ? [.5, .2, 0, 0] : k === 'autumn' ? [.58, .5, 0, 0] : k === 'halo' ? [...toUV(W * .5, H * .25), 0, 0] : k === 'blossom' ? [.27, .55, 0, 0] : k === 'firefly' ? [...toUV(W * .3, H * 1.02), 0, 0] : k === 'golden' ? [.62, .72, 0, 0] : [.5, .2, 0, 0];
+for (const k in V3) SCENES[k] = V3[k].layers.map(L => ({ name: 'v3' + k, v: L.v, top: L.top, ov: L.ov }));
+const sceneSun = k => V3[k] ? [V3[k].sun[0], V3[k].sun[1], 0, 0] : k === 'skybound' ? [.5, .2, 0, 0] : k === 'autumn' ? [.58, .5, 0, 0] : k === 'halo' ? [...toUV(W * .5, H * .25), 0, 0] : k === 'blossom' ? [.27, .55, 0, 0] : k === 'firefly' ? [...toUV(W * .3, H * 1.02), 0, 0] : k === 'golden' ? [.62, .72, 0, 0] : [.5, .2, 0, 0];
 function sceneTick() { const k = wx.kind; if (!k || state === 'menu' || !SCENES[k]) { if (!k) SCENE.keepOnly('~'); return; } SCENE.keepOnly(k);
   SCENES[k].forEach((L, i) => SCENE.want(k + i, L.name, L.v, L.top, sceneSun(k), L.ov)); SCENE.tick(); }
 const sceneOn = k => SCENES[k] && SCENE.ok(); // the live shader leaves its own landscape out while the rendered one is used
@@ -6135,14 +6856,120 @@ const skyCv = document.getElementById('sky'); let skyVis = false;
 function drawSky() { const r = drawSky0(); if (r !== skyVis) { skyVis = r; skyCv.style.visibility = r ? 'visible' : 'hidden'; } return r; }
 function drawSky0() { skyE = 0; if (state === 'menu' || !wx.kind || wx.a < .005 || !SKYGL.ok()) return false;
   const k = wx.kind, cfg = SKYCFG[k]; let U; if (wx.kind !== drawSky0.k) { drawSky0.k = wx.kind; skyQ = skyQs = 1; skyHalf = false; qTune.sh = 0; } // each event starts at full sharpness
-  if (k === 'fog') U = {}; else if (k === 'aurora' || k === 'prism') U = {}; else if (k === 'alien') { const ea = wx.a * wx.a * (3 - 2 * wx.a), [cx, cy] = toUV(W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * (.23 - .34 * (1 - ea)) + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2); /* it descends into view as the event begins, and rises away at the end */ U = { sc: [cx, cy], sk: wx.a, ba: Math.sin(t * .23) * .07 + Math.sin(t * .61) * .025, pk: ABD.k }; } else if (k === 'bhole') { const [cx, cy] = toUV(W * .72, H * .24); U = { bc: [cx, cy], br: W * .2 * scale / cv.height, bk: wx.a }; } else if (k === 'golden') U = { gp: [goldP(), wx.a], cam: camU(), bk: sceneOn('golden') ? 1 : 0 }; else if (k === 'blossom') U = { sk: [wx.a, 0], cam: camU(), bk: sceneOn('blossom') ? 1 : 0 }; else if (k === 'eclipse') U = eclU(); else if (k === 'halo') { const [hx, hy] = toUV(W * .5 + Math.sin(t * .05) * W * .015, H * .25), R = W * .36 * scale / cv.height; U = { sp: [hx, hy], hr: [R, wx.a], cam: camU(), bk: sceneOn('halo') ? 1 : 0 }; } else if (cfg) { U = Object.assign({ cTop: '0,0,0', cMid: '0,0,0', cBot: '0,0,0', cd: '0,0,0', cl: '0,0,0', glowC: '0,0,0', hazeC: '0,0,0', cov: [0, 1, 0, .1], moon: [0, 0, 1, 0], glow: [0, 0, 0], bolt: [0, 0, 0], drift: [0, 0], scl: 2, stars: 0, mw: 0, cloudA: 0, hazeK: 0, shim: 0, rain: 0, sun: [0, 0, 0, 0], flare: [0, 0], band: [0, 1, 0, 0], mets: 0, cvar: [1, 0, 0], dusk: 0 }, cfg()); if (k === 'firefly' && sceneOn('firefly')) U.dusk = 0; /* the meadow is rendered once */ if (k === 'firefly' || k === 'blossom') U.glow = [U.glow[0], U.glow[1], U.glow[2], 0]; else delete U.glow; delete U.bolt; /* the shader's glow takes four values; the older skies were designed without it, so they keep their look and stop sending a mismatched value every frame */
+  if (V3[k]) U = { sp: V3[k].sun, cam: camU(), bk: sceneOn(k) ? 1 : 0, ev: [wx.a, wx.phase === 'on' && WX[k] ? clamp01(wx.t / WX[k].dur) : wx.phase === 'out' ? 1 : 0] }; /* 1.2 new events: their sun, the camera, whether the scenery layers are drawn, and how far the event has gone */
+  else if (k === 'fog') U = {}; else if (k === 'aurora' || k === 'prism') U = {}; else if (k === 'alien') { const ea = wx.a * wx.a * (3 - 2 * wx.a), [cx, cy] = toUV(W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * (.23 - .34 * (1 - ea)) + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2); /* it descends into view as the event begins, and rises away at the end */ U = { sc: [cx, cy], sk: wx.a, ba: Math.sin(t * .23) * .07 + Math.sin(t * .61) * .025, pk: ABD.k }; } else if (k === 'bhole') { const [cx, cy] = toUV(W * .72, H * .24); U = { bc: [cx, cy], br: W * .2 * scale / cv.height, bk: wx.a }; } else if (k === 'golden') U = { gp: [goldP(), wx.a], cam: camU(), bk: sceneOn('golden') ? 1 : 0 }; else if (k === 'blossom') U = { sk: [wx.a, 0], cam: camU(), bk: sceneOn('blossom') ? 1 : 0 }; else if (k === 'eclipse') U = eclU(); else if (k === 'halo') { const [hx, hy] = toUV(W * .5 + Math.sin(t * .05) * W * .015, H * .25), R = W * .36 * scale / cv.height; U = { sp: [hx, hy], hr: [R, wx.a], cam: camU(), bk: sceneOn('halo') ? 1 : 0 }; } else if (cfg) { U = Object.assign({ cTop: '0,0,0', cMid: '0,0,0', cBot: '0,0,0', cd: '0,0,0', cl: '0,0,0', glowC: '0,0,0', hazeC: '0,0,0', cov: [0, 1, 0, .1], moon: [0, 0, 1, 0], glow: [0, 0, 0], bolt: [0, 0, 0], drift: [0, 0], scl: 2, stars: 0, mw: 0, cloudA: 0, hazeK: 0, shim: 0, rain: 0, sun: [0, 0, 0, 0], flare: [0, 0], band: [0, 1, 0, 0], mets: 0, cvar: [1, 0, 0], dusk: 0 }, cfg()); if (k === 'firefly' && sceneOn('firefly')) U.dusk = 0; /* the meadow is rendered once */ if (k === 'firefly' || k === 'blossom') U.glow = [U.glow[0], U.glow[1], U.glow[2], 0]; else delete U.glow; delete U.bolt; /* the shader's glow takes four values; the older skies were designed without it, so they keep their look and stop sending a mismatched value every frame */
     /* (the storm's bolt glow is drawn by the 2D layer; the cloud shader's bolt light was never wired to a matching value, so nothing is sent) */
   } else return false;
   if (skyHalf && HEAVYK.includes(k) && (skyTick = !skyTick)) { const a = wx.a; skyE = a * a * (3 - 2 * a); return true; } // the held frame stays on screen
-  if (!(k === 'aurora' ? SKYGL.aurora() : k === 'bhole' && SKYGL.bhole() ? true : SKYGL.draw(k === 'fog' || k === 'bhole' || k === 'alien' || k === 'eclipse' || k === 'halo' || k === 'golden' || k === 'prism' ? k : k === 'blossom' ? 'sakura' : 'clouds', U))) return false;
+  if (!(k === 'aurora' ? SKYGL.aurora() : k === 'bhole' && SKYGL.bhole() ? true : SKYGL.draw(V3[k] ? 'v3' + k : k === 'fog' || k === 'bhole' || k === 'alien' || k === 'eclipse' || k === 'halo' || k === 'golden' || k === 'prism' ? k : k === 'blossom' ? 'sakura' : 'clouds', U))) return false;
   const a = wx.a; skyE = a * a * (3 - 2 * a); return true; }
+const G0 = () => skyE > 0;
+const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details over the twilight sky-city: the moon's path and the city's warm glow on the drifting sea of cloud, moon glints
+   on the crests, a few windows lighting and going dark, lanterns rising slowly, the waterfalls shimmering, the spire's lantern breathing */
+  const L = SCENE.get('skybound2'); if (!L || a <= .004) return;
+  const A = a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15); if (A <= .004) return;
+  const Wc = cv.width, Hc = cv.height, asp = Wc / Hc, z = 1 + .04 * camZ(), HZ = .655;
+  const GX = asp - .0313, GW = .22, GY = .505, SX = GX - .5 * GW;
+  const X = (px, par) => px / asp * Wc - scPar * par * Wc * .03, Y = py => py * Hc; // scenery coordinates to the screen, with that layer's parallax
+  const warm = softBlob('255,168,88'), cool = softBlob('186,202,255'), pale = softBlob('255,246,228');
+  const fr = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+  ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z)); ctx.globalCompositeOperation = 'lighter';
+  const mx = .25 * Wc; // the moon's path widens as it comes toward us
+  for (let i = 0; i < 6; i++) { const y0 = HZ + .004 + i * .055, w = Wc * (.10 + .09 * i); ctx.globalAlpha = A * (.075 - .009 * i); ctx.drawImage(cool, mx - w / 2, Y(y0), w, Hc * .10); } // soft and broad: a sheen, never a column
+  ctx.globalAlpha = A * .26; ctx.drawImage(warm, X(.74 * asp - .27, .5), Y(.645), .54 / asp * Wc, Hc * .11); // the city's glow pooled on the cloud beneath it
+  for (let i = 0; i < 16; i++) { const k = fr(i, 1), d = fr(i, 2), y = HZ + .02 + .3 * d * d, spread = .02 + .16 * d; // moon glints on the crests
+    const tw = Math.max(0, Math.sin(t * (.6 + .5 * fr(i, 3)) + i * 2.1)); const s = Hc * (.0016 + .002 * d);
+    ctx.globalAlpha = A * .55 * tw * tw; ctx.drawImage(pale, mx + (k - .5) * spread * Wc * 2 - s, Y(y) - s * .6, s * 2, s * 1.2); }
+  for (let i = 0; i < 12; i++) { const u = -.85 + .8 * fr(i, 4), y = GY - .003 - .012 * fr(i, 5); // windows lighting up and going dark, slowly
+    const on = .5 + .5 * Math.sin(t * (.15 + .2 * fr(i, 6)) + i * 1.7); const s = Hc * .0022;
+    ctx.globalAlpha = A * .7 * Math.pow(on, 3); ctx.drawImage(warm, X(GX + u * GW, .5) - s, Y(y) - s, s * 2, s * 2); }
+  for (let i = 0; i < 6; i++) { const ph = (t * (.012 + .006 * fr(i, 7)) + i / 6) % 1, x0 = GX - GW * (.15 + .7 * fr(i, 8)); // lanterns rising, sparse
+    const x = X(x0 + .025 * Math.sin(ph * 5 + i) - .03 * ph, .5), y = Y(GY - .03 - .30 * ph), al = Math.sin(ph * Math.PI) * (.6 + .4 * Math.sin(t * 3 + i));
+    const s = Hc * .0022, g = Hc * .012; ctx.globalAlpha = A * .9 * al; ctx.drawImage(warm, x - s, y - s, s * 2, s * 2); ctx.globalAlpha = A * .22 * al; ctx.drawImage(warm, x - g, y - g, g * 2, g * 2); }
+  ctx.fillStyle = 'rgb(205,220,255)'; // the waterfalls shimmering in the moonlight
+  [[GX - .985 * GW, GY, .10, .5, 1.6], [.15 * asp + .03, .588, .035, .3, 1]].forEach(([fx, fy, fl, par, wd], j) => {
+    for (let i = 0; i < 7; i++) { const ph = (t * (.35 + .1 * fr(i, j + 9)) + i / 7) % 1; ctx.globalAlpha = A * .35 * Math.sin(ph * Math.PI) * (1 - ph * .6);
+      ctx.fillRect(X(fx + .002 * ph * ph, par) - wd * .5, Y(fy + ph * fl), wd, Hc * fl * .12); } });
+  const sx = X(SX, .5), sy = Y(GY - .008 - .272), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
+  ctx.globalAlpha = A * .30 * br; ctx.drawImage(warm, sx - Hc * .02, sy - Hc * .02, Hc * .04, Hc * .04);
+  ctx.globalAlpha = A * .9 * br; ctx.drawImage(pale, sx - Hc * .003, sy - Hc * .003, Hc * .006, Hc * .006);
+  ctx.restore(); ctx.globalAlpha = 1;
+}; V3FX.autumn = (a) => { /* Autumn's live details: the valley mist drifting slowly, a few motes in the low sun, sparse leaves tumbling down, two butterflies */
+  const g = clamp01(skyE * 1.15) * a; if (g < .01) return; const ex = offX / scale, span = W + 2 * ex, Sx = W * .26, Sy = H * .505;
+  const z = 1 + .04 * camZ(), zx = x => W * .5 + (x - W * .5) * z, zy = y => H * .62 + (y - H * .62) * z; // follow the scenery's slow push-in
+  ctx.save(); const mw = softBlob('255,236,214'), mc = softBlob('226,222,238');
+  for (let i = 0; i < 9; i++) { const sp = 2.2 + i * .7, x = ((i * 211 + t * sp) % (span + 360)) - ex - 180 - scPar * .6 * W * .03, y = H * (.725 + .013 * i % .11 + .005 * Math.sin(t * .19 + i * 1.3)), // the valley mist, drifting in long soft banks
+      w = W * (.55 + .25 * Math.sin(i * 1.7)), h = H * (.022 + .01 * Math.sin(i * 2.9)), warm = Math.max(0, 1 - Math.abs(x - Sx) / (W * .8));
+    ctx.globalAlpha = g * (.10 + .07 * Math.sin(t * .13 + i * 2.1)); ctx.drawImage(warm > .4 ? mw : mc, zx(x - w / 2), zy(y - h / 2), w * z, h * z); }
+  ctx.globalCompositeOperation = 'lighter';
+  const db = softBlob('255,222,160');
+  for (let i = 0; i < 14; i++) { const r = (i * .618034) % 1, r2 = (i * .7548) % 1, u = (t * (.012 + .01 * r2) + r) % 1, x = Sx + (r2 - .3) * W * .8 + Math.sin(t * .3 + i) * 14, y = Sy - H * .18 + u * H * .3 + Math.sin(t * .5 + i * 2) * 6; // motes drifting in the low sun, brightest near it
+    const near = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * .7)), tw = .5 + .5 * Math.sin(t * (1.3 + r * 2) + i * 3); if (near < .05) continue; ctx.globalAlpha = g * near * tw * .45; const s = 2 + 2.5 * r2; ctx.drawImage(db, x - s, y - s, s * 2, s * 2); }
+  ctx.restore(); ctx.globalAlpha = 1;
+  const SP = AUL(); ctx.save(); // photographic leaves tumbling down, lit from the low sun at the upper left
+  AULV.forEach((L, n) => { if (L.near || n % 3 !== 0) return; /* sparse: one leaf in three; the big out-of-focus leaves stay out */ const y = (((L.y + t * L.v) % 1.25) - .12) * H, sway = Math.sin(t * L.sf + L.ph), x = -ex + (((L.x + t * .01 * (1 + L.v * 12)) % 1.1 + 1.1) % 1.1 - .05) * span + sway * L.sw;
+    const flip = Math.cos(t * L.ff + L.ph * 2), face = flip >= 0, fx = Math.max(.1, Math.abs(flip)), rot = L.rot + t * L.sp + sway * .55, k = L.s / 80, sy = .82 + .18 * Math.abs(Math.sin(t * L.ff * .5 + L.ph));
+    const img = (L.near ? (face ? SP.D : SP.DB) : (face ? SP.F : SP.B))[L.kind], toward = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * 1.15));
+    for (let gh = 0; gh < 2; gh++) { ctx.save(); ctx.translate(x, y - (gh ? 0 : (L.near ? 6 : 2.5))); ctx.rotate(rot); ctx.scale(k * fx, k * sy); // a faint trail behind it: a hint of motion blur
+      ctx.globalAlpha = g * (gh ? (L.near ? .8 : .95) : (L.near ? .28 : .2)); ctx.drawImage(img, -56, -54, 112, 112);
+      if (gh && face) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g * (.08 + .3 * toward) * fx; ctx.drawImage(img, -56, -54, 112, 112); ctx.globalCompositeOperation = 'source-over'; } // the sun shining through the leaf
+      ctx.restore(); } });
+  [['monarch', .28, .3, 0], ['lady', .72, .56, 2.7]].forEach(([sp, fx0, fy, ph]) => { const tt = t + ph * 9, glide = Math.pow(Math.max(0, Math.sin(tt * .41 + ph)), 8), // a butterfly: an erratic, bobbing flight, now and then a glide on open wings
+      beat = Math.sin(tt * 40), open = glide > .5 ? .92 + .06 * Math.sin(tt * 3) : .5 + .5 * beat, sx = .1 + .9 * open,
+      x = -ex + ((((fx0 + tt * .009 + .07 * Math.sin(tt * .23 + ph) + .03 * Math.sin(tt * .79 + 1)) % 1.2) + 1.2) % 1.2 - .1) * span,
+      y = H * fy + 34 * Math.sin(tt * .5 + ph) + 13 * Math.sin(tt * 1.6 + 2) + 5 * Math.sin(tt * 3.3) - (1 - glide) * 1.6 * beat, k = sp === 'monarch' ? .3 : .27, toward = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * 1.15));
+    ctx.save(); ctx.translate(x, y); ctx.rotate(.22 * Math.sin(tt * .6 + ph) + .12 * Math.sin(tt * 1.9)); ctx.globalAlpha = g;
+    for (const sd of [-1, 1]) { ctx.save(); ctx.scale(sd * sx * k, (.94 + .06 * open) * k); ctx.drawImage(SP.W[sp], -3, -45, 90, 90);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g * (.05 + .22 * toward) * open; ctx.drawImage(SP.W[sp], -3, -45, 90, 90); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = g; ctx.restore(); }
+    const bg = ctx.createLinearGradient(-1.2, 0, 1.2, 0); bg.addColorStop(0, '#1a0f09'); bg.addColorStop(.5, '#4a3324'); bg.addColorStop(1, '#1a0f09'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(0, .6, 1, 5.6, 0, 0, 7); ctx.fill(); // the furry body
+    ctx.fillStyle = '#22140c'; ctx.beginPath(); ctx.arc(0, -5.2, 1.1, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(30,18,10,.7)'; ctx.lineWidth = .45; ctx.beginPath(); ctx.moveTo(-.4, -5.9); ctx.quadraticCurveTo(-1.9, -8.8, -2.9, -10.1); ctx.moveTo(.4, -5.9); ctx.quadraticCurveTo(1.9, -8.8, 2.9, -10.1); ctx.stroke(); ctx.restore(); });
+  ctx.restore(); ctx.globalAlpha = 1; }; V3FX.inferno = (() => { // Inferno, live, over the traced Tungurahua: the lava strands twinkling, glowing blocks rolling down the two fans, the crater breathing,
+  // the ash plume rolling up from its baked glowing base and drifting downwind, embers rising on the heat
+  const Y0 = .435, HS = .175, K = HS / .40; // the cone's summit and height on screen (as the scenery shader has them)
+  const fanPt = (th, s, asp) => [.5 + th * (.42 + 1.9 * s) * HS / asp, Y0 + .009 * K + s * HS]; // a point on the lava fans (as the scenery shader lays them out), in screen fractions
+  const fanTh = r => r < .55 ? -.42 + (Math.random() - .5) * .5 : .45 + (Math.random() - .5) * .44;
+  const TW = Array.from({ length: 46 }, () => ({ th: fanTh(Math.random()), s: .015 + Math.pow(Math.random(), 1.8) * .26, f: Math.random() * 7, w: 2 + Math.random() * 5 }));
+  const RB = Array.from({ length: 11 }, () => ({ th: fanTh(Math.random()), off: Math.random(), per: 2.2 + Math.random() * 2.6, len: .18 + Math.random() * .25, k: Math.random() }));
+  const PF = Array.from({ length: 16 }, (_, i) => ({ off: i / 16 + Math.random() * .04, j: Math.random() - .5, k: Math.random() }));
+  const EM = Array.from({ length: 24 }, () => ({ off: Math.random(), j: Math.random(), k: Math.random(), f: Math.random() * 7 }));
+  return (a) => {
+    const L = SCENE.get('inferno0'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450), A = a * fin * clamp01(skyE * 1.15);
+    const cw = cv.width, ch = cv.height, asp = cw / ch, z = 1 + .04 * camZ(), dpr = ch / H;
+    const X = u => u * cw - scPar * .35 * cw * .03, Y = v => v * ch; // the cone layer's screen fractions to canvas pixels (its parallax)
+    const sx = X(.5), sy = Y(Y0 + .004 * K);
+    ctx.save(); ctx.setTransform(z, 0, 0, z, cw * .5 * (1 - z), ch * .62 * (1 - z));
+    const warm = softBlob('255,104,38'), hot = softBlob('255,214,150'), ash = softBlob('112,118,136'), glowA = softBlob('255,80,40');
+    ctx.globalCompositeOperation = 'lighter';
+    // the strands twinkling: small incandescent flickers scattered over the two fans, brightest near the crater
+    for (const p of TW) { const fl = Math.max(0, Math.sin(t * p.w + p.f)) ** 3; if (fl < .05) continue; const [u, v] = fanPt(p.th, p.s, asp), sz = (.8 + 1.1 * (1 - p.s / .3)) * dpr;
+      ctx.globalAlpha = A * fl * .7 * (1 - p.s * 2.2); ctx.drawImage(hot, X(u) - sz * 2, Y(v) - sz * 2, sz * 4, sz * 4); }
+    // glowing blocks rolling down the fans, gathering speed, cooling as they go
+    for (const b of RB) { const q = ((t / b.per + b.off) % 1); const s = .02 + b.len * q * q; const [u, v] = fanPt(b.th + .04 * Math.sin(q * 9 + b.k * 6) * q, s, asp);
+      const al = A * Math.min(1, q / .08) * (1 - q) * .95, sz = (1. + .9 * b.k) * dpr * (1 - q * .4); if (al < .01) continue;
+      ctx.globalAlpha = al; ctx.drawImage(hot, X(u) - sz * 2, Y(v) - sz * 2, sz * 4, sz * 4); ctx.globalAlpha = al * .35; ctx.drawImage(warm, X(u) - sz * 5, Y(v) - sz * 5, sz * 10, sz * 10); }
+    // the crater breathing
+    const br = .7 + .2 * Math.sin(t * 1.3) + .1 * Math.sin(t * 3.7);
+    ctx.globalAlpha = A * .45 * br; ctx.drawImage(warm, sx - ch * .035, sy - ch * .014, ch * .07, ch * .025);
+    ctx.globalAlpha = A * .6 * br; ctx.drawImage(hot, sx - ch * .01, sy - ch * .005, ch * .02, ch * .008);
+    // the ash plume rolling up from its glowing base: soft puffs, lit red underneath low down, greying as they rise and drift downwind
+    ctx.globalCompositeOperation = 'source-over';
+    for (const p of PF) { const q = (t * .055 + p.off) % 1, rise = .025 + q * .14, u = .5 + p.j * .008 + rise * rise * 2.6 / asp,
+        v = Y0 - rise, r = ch * (.007 + .038 * q) * (.8 + .4 * p.k), al = A * Math.min(1, q / .12) * Math.pow(1 - q, 1.4) * .55; if (al < .01) continue;
+      const x = X(u), y = Y(v);
+      ctx.globalAlpha = al; ctx.drawImage(ash, x - r, y - r, r * 2, r * 2);
+      if (q < .35) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (1 - q / .35) * .5; ctx.drawImage(glowA, x - r * .8, y - r * .3, r * 1.6, r * 1.2); ctx.globalCompositeOperation = 'source-over'; } }
+    // embers rising on the heat, drifting downwind, flickering out
+    ctx.globalCompositeOperation = 'lighter';
+    for (const e of EM) { const s = (t * (.1 + .07 * e.k) + e.off) % 1, x = sx + (e.j - .5) * ch * .016 + ch * .06 * s * s + Math.sin(t * 1.7 + e.f) * ch * .006 * s, y = sy - ch * .07 * s * (.6 + .6 * e.k);
+      const fl = .55 + .45 * Math.sin(t * 9 + e.f * 5), al = Math.min(1, s / .05) * Math.pow(1 - s, 1.5) * fl * A; if (al < .01) continue;
+      const sz = (.8 + 1.1 * e.k) * dpr * (1 - s * .5); ctx.globalAlpha = al * .85; ctx.drawImage(warm, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  };
+})();/*END V3FX*/ /* 1.2: each new event's live details, drawn over its scenery (tools/v3/<event>/overlay.js) */
+function v3Draw(k, a) { V3[k].layers.forEach((L, i) => { if (L.drift) drawCloudSea(k + i, a, scPar * (L.par || 0), L.drift[0], L.drift[1]); else drawScene(k + i, a, scPar * (L.par || 0)); }); if (V3FX[k]) V3FX[k](a); }
 function drawBackWeather() { // events that live behind the blocks and balls
   const a = wx.a; if (!wx.kind || a < .01) return;
+  if (NEWEV[wx.kind] && V3[wx.kind] && G0()) { v3Draw(wx.kind, a * a * (3 - 2 * a)); return; } /* 1.2: built like the ice halo: live sky, scenery rendered once, live details */
   if (NEWEV[wx.kind]) { if (!(wx.kind === 'prism' && skyE > 0 && !evArt('prism'))) newEvent(wx.kind, a * a * (3 - 2 * a)); return; } // Prism's light is painted live on the GPU when it can be
   const SA = { golden: 1, eclipse: 1, halo: .95, firefly: 1, blossom: .95, bhole: 1, alien: 1, storm: .95, rain: .95, snow: .95, hail: .95, fog: .92, heat: .9, wind: .95, sun: .85, aurora: 1, meteor: 1 }[wx.kind];
   const G = skyE > 0; // the GPU sky is painting this event
@@ -6383,12 +7210,17 @@ function drawGlass() { if (RM || (wx.kind === 'fog' && skyE)) return; // rain on
   }
 }
 function wetDrop(g, x, y, r, big) { // a drop on glass as Apple draws it: a clear, slightly lighter lens, a thin dark rim on top, a soft bright crescent underneath, an irregular outline
-  g.save(); g.translate(x, y); const n = 12, ph = Math.random() * 6, sq = 1 + Math.random() * .12, path = () => { g.beginPath();
+  g.save(); g.translate(x, y); const n = r > 6 ? 36 : 16, ph = Math.random() * 6, sq = 1 + Math.random() * .12, path = () => { g.beginPath();
     for (let i = 0; i <= n; i++) { const an = i / n * 6.283, rr = r * (1 + .1 * Math.sin(an * 2 + ph) + .05 * Math.sin(an * 3 - ph)), px = Math.cos(an) * rr, py = Math.sin(an) * rr * sq * (an > 0 && an < Math.PI ? 1.05 : .97); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); };
-  path(); const rg = g.createLinearGradient(0, -r, 0, r); rg.addColorStop(0, 'rgba(40,50,72,.30)'); rg.addColorStop(.35, 'rgba(210,222,240,.06)'); rg.addColorStop(.8, 'rgba(225,235,250,.20)'); rg.addColorStop(1, 'rgba(240,246,255,.34)'); g.fillStyle = rg; g.fill(); // dark at the top, light gathering at the bottom: the lens flips the sky
-  g.save(); path(); g.clip(); g.strokeStyle = 'rgba(30,38,58,.32)'; g.lineWidth = Math.max(.5, r * .16); g.beginPath(); g.arc(0, r * .06, r * .98, 3.5, 5.95); g.stroke(); // the thin dark rim along the top
-  g.strokeStyle = 'rgba(245,249,255,.55)'; g.lineWidth = Math.max(.5, r * .2); g.beginPath(); g.arc(0, -r * .05, r * .9, .5, 2.65); g.stroke(); g.restore(); // a soft bright crescent underneath
-  if (r > 2.2) { g.fillStyle = `rgba(255,255,255,${big ? .5 : .38})`; g.beginPath(); g.ellipse(-r * .32, -r * .46, r * .14, r * .08, -.5, 0, 7); g.fill(); } // a tiny, soft glint
+  // all shading is soft gradients blended into the drop, never drawn lines: real drops have no outline, only light bent through them
+  const soft = (cx, cy, rr, col, a0) => { const q = g.createRadialGradient(cx, cy, 0, cx, cy, rr); q.addColorStop(0, `rgba(${col},${a0})`); q.addColorStop(.55, `rgba(${col},${a0 * .45})`); q.addColorStop(1, `rgba(${col},0)`); return q; };
+  path(); const lens = g.createRadialGradient(0, r * .12, r * .1, 0, 0, r * 1.02); lens.addColorStop(0, 'rgba(225,235,250,.07)'); lens.addColorStop(.62, 'rgba(205,218,238,.05)'); lens.addColorStop(.86, 'rgba(36,46,68,.13)'); lens.addColorStop(1, 'rgba(28,36,56,.24)');
+  g.fillStyle = lens; g.fill(); // the lens itself: clear in the middle, darkening only gently toward its edge where the glass bends the light away
+  g.save(); path(); g.clip();
+  const top = g.createLinearGradient(0, -r, 0, r * .2); top.addColorStop(0, 'rgba(26,34,54,.22)'); top.addColorStop(1, 'rgba(26,34,54,0)'); g.fillStyle = top; g.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4); // the upper half a touch deeper: the drop shows the dark ground upside down
+  g.fillStyle = soft(0, r * .62, r * .82, '246,250,255', big ? .42 : .34); g.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4); // light gathered at the bottom, a soft caustic glow rather than a crescent line
+  g.restore();
+  if (r > 1.8) { g.fillStyle = soft(-r * .3, -r * .42, r * .26, '255,255,255', big ? .55 : .42); g.beginPath(); g.ellipse(-r * .3, -r * .42, r * .26, r * .17, -.5, 0, 7); g.fill(); } // a small soft glint where the sky catches it
   g.restore();
 }
 const glassFilm = i => sprite('film2' + i, 520, 1040, (g, w, h) => { // built once: hundreds of drops, mostly tiny, a few larger, tiles seamlessly
@@ -6458,7 +7290,7 @@ function lightning() { // a strike from the cloud base: threads between the bloc
   const react = .7, landOK = o => { const yl = o.y + speed * aZ; return yl > 24 && (BY - yl) / speed > react; }; // it lands on screen, and the charged block is still a fair distance from the balls
   const cand = things.filter(o => o.k === 'b' && !o.elec && !o.zap && landOK(o));
   let bolt = null, pre2 = pre;
-  const need = 2 - (wx.hits || 0), left = (WX.storm.dur - wx.t) / 4; // every storm charges at least two blocks: once the bolts left are only just enough, each one goes for a block
+  const need = 2 - (wx.hits || 0), left = (WX.storm.dur - wx.t) / 2.3; // every storm charges at least two blocks: once the bolts left are only just enough, each one goes for a block
   const must = need > 0 && left <= need + 1.5;
   if (must && !cand.length) { cloudGlow(); wx.nextBolt = .5; return; } // no block in a fair spot this instant: it rumbles in the cloud and tries again moments later
   if (cand.length && (must || Math.random() < .33)) {
@@ -6749,10 +7581,10 @@ function drawDivider(k) {
 let shownScore = 0;
 let heatC = null;
 const themeMeta = document.querySelector('meta[name=theme-color]');
-const bannerEl = document.getElementById('banner'); let bannerTxt = '', bannerOn = false, nightOn = false;
+const bannerEl = document.getElementById('banner'); let bannerTxt = '', bannerOn = false, nightOn = false, bannerSub = ['', '']; // bannerSub: [the banner it belongs to, its small line] (otherwise the level)
 function bannerUI(al, y, k) { // the speed-up banner as a real liquid-glass card over the scene
   if (al <= .01) { if (bannerOn) { bannerEl.style.opacity = 0; bannerOn = false; } return; }
-  const tx = banner + '|' + level; if (tx !== bannerTxt) { bannerTxt = tx; bannerEl.firstChild.textContent = banner; bannerEl.lastChild.textContent = 'LEVEL ' + (level + 1); }
+  const tx = banner + '|' + level; if (tx !== bannerTxt) { bannerTxt = tx; bannerEl.firstChild.textContent = banner; bannerEl.lastChild.textContent = bannerSub[0] === banner && bannerSub[1] ? bannerSub[1] : 'LEVEL ' + (level + 1); }
   const cy = (offY + y * scale) / dpr, sc2 = scale / dpr; bannerEl.style.opacity = al; bannerEl.style.transform = `translate(-50%,${cy - 46 * sc2}px) scale(${sc2 * (.94 + .06 * k)})`; bannerOn = true; }
 function draw() {
   { const n = state !== 'menu' && uiNight() > .5; if (n !== nightOn) { nightOn = n; document.body.classList.toggle('night', n); themeMeta && themeMeta.setAttribute('content', n ? '#0b1020' : '#f6f1ea'); } } // glass and Safari's bars tint to the sky
@@ -6930,10 +7762,10 @@ function draw() {
     if (score !== shownScore) { if (score > shownScore) fx.score = 1; shownScore = score; }
     const k = 1 + .14 * ease(fx.score);
     ctx.save(); ctx.translate(W / 2, 94); ctx.scale(k, k);
-    if (goldK < .99) { ctx.globalAlpha = 1 - goldK; txt(score + '', 0, 3, 70, 'rgba(43,45,66,.08)', 'center', 900); txt(score + '', 0, 0, 70, hudInk(1), 'center', 900); ctx.globalAlpha = 1; } goldTxt(score + '', 0, 0, 70, 'center', 900, goldK); ctx.restore(); // on a Golden Run the score turns to liquid gold
-    txt('LEVEL ' + (level + 1) + '  ·  ' + (mode === 'daily' ? 'DAILY CHALLENGE' : mode === 'zen' ? 'ZEN' : NAMES[bucket()].toUpperCase()), W / 2, 124, 14, hudInk(.45), 'center', 800);
+    if (mode === 'practice') txt('PRACTICE', 0, 0, 40, hudInk(.85), 'center', 900); /* no score in Practice */ else if (goldK < .99) { ctx.globalAlpha = 1 - goldK; txt(score + '', 0, 3, 70, 'rgba(43,45,66,.08)', 'center', 900); txt(score + '', 0, 0, 70, hudInk(1), 'center', 900); ctx.globalAlpha = 1; } if (mode !== 'practice') goldTxt(score + '', 0, 0, 70, 'center', 900, goldK); ctx.restore(); // on a Golden Run the score turns to liquid gold
+    txt('LEVEL ' + (level + 1) + '  ·  ' + (mode === 'daily' ? 'DAILY CHALLENGE' : mode === 'zen' ? 'ZEN' : mode === 'practice' ? 'HARD  ·  PRACTICE' : NAMES[bucket()].toUpperCase()), W / 2, 124, 14, hudInk(.45), 'center', 800);
     const nb = score > bestNow() && bestNow() > 0; // live high score in the top-right corner
-    if (mode !== 'zen') { if (goldOn) { goldTxt('GOLDEN RUN', W - 18, 32, 11, 'right', 900); goldTxt(Math.max(score, bestNow()) + '', W - 18, 56, 22, 'right', 900); } else { txt(nb ? 'NEW BEST' : 'BEST', W - 18, 32, 11, nb ? '#ff6b81' : '#e9a23b', 'right', 900); txt(Math.max(score, bestNow()) + '', W - 18, 56, 22, hudInk(.7), 'right', 900); } }
+    if (mode !== 'zen' && mode !== 'practice') { if (goldOn) { goldTxt('GOLDEN RUN', W - 18, 32, 11, 'right', 900); goldTxt(Math.max(score, bestNow()) + '', W - 18, 56, 22, 'right', 900); } else { txt(nb ? 'NEW BEST' : 'BEST', W - 18, 32, 11, nb ? '#ff6b81' : '#e9a23b', 'right', 900); txt(Math.max(score, bestNow()) + '', W - 18, 56, 22, hudInk(.7), 'right', 900); } }
     { const now = performance.now(), dt = Math.min(.05, Math.max(0, (now - CMB.t) / 1000)); CMB.t = now; // the combo pill moves on a soft spring: a gentle pop with each gem, settling smoothly, fading in and out
       if (combo !== CMB.last) { if (combo > CMB.last && combo > 1) CMB.v += 2.6 + Math.min(1.6, combo * .12); CMB.last = combo; if (combo > 1) CMB.n = combo; }
       const sub = 4; for (let k = 0; k < sub; k++) { const h = dt / sub, acc = -210 * (CMB.s - 1) - 17 * CMB.v; CMB.v += acc * h; CMB.s += CMB.v * h; }
@@ -7004,7 +7836,7 @@ const GUIDE = [
 const GUIDE_MORE = [
   ['g8c', '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', 'Combo', 'Catch gems one after another to build a combo: each gem is worth as many points as your combo (×2, ×3… up to ×8). Miss a gem and it starts again at ×1. Your best combo in a run earns bonus Mirror Shards.'],
   ['gsh', SHARD_SVG.replace('class="shd-i" ', ''), 'Mirror Shards', 'The gems you catch are Mirror Shards, kept between runs: 5 for each gem, more in golden hour and among the fireflies. Finishing the Daily adds 50. Spend them on continues in Purchase Continues.'],
-  ['gcont', '<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/>', 'Continues', 'When a run ends you can use a continue to pick it up right where you crashed, with the same score. Up to 2 per round (3 with VIP). Not in the Daily, and continued runs don\'t go to the world leaderboard. A 7-day Daily streak earns one free.']];
+  ['gcont', '<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/>', 'Continues', 'When a run ends you can use a continue to pick it up right where you crashed, with the same score. Up to 1 per run, 2 with Max and 3 with VIP. Not in the Daily. Continued runs are ranked with a ↻ mark, and on a tie fewer continues ranks higher. Insane ranks runs with up to 2 continues and Impossible up to 1: past that you can play on, but your ranked score stays where it was. A 7-day Daily streak earns one free.']];
 const GUIDE_VIP = [ // advanced tips: everything basic stays free; these are extra strategy for VIP members
   ['Read two rows ahead', 'Every row is safe for exactly one position: outer, middle or inner. Spot the next safe gap early and count the taps before the row arrives.'],
   ['Use the turn at the edge', 'From the outer column the balls turn around. Sometimes the quickest way to the inner gap is through the edge: count both ways.'],
@@ -7026,13 +7858,13 @@ function loadFriends() { if (!IS_NATIVE || !gc.ok || frBusy) return; frBusy = tr
 function friendsHTML() {
   const demo = !IS_NATIVE && !!MD_TEST; // the tester shows the section with sample friends, so it can be seen outside the app
   if (!IS_NATIVE && !demo) return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><div class="frsum" style="padding:12px 14px">Friends, friend leaderboards and challenges use Game Center in the Mirror Drop app on iPhone and iPad.</div></div></div>`;
-  if (demo && !fr) { const bd = {}; NAMES.forEach((n, i) => { bd[lbId(i, 'normal')] = [{ alias: 'sam_drops', score: 320 + i * 60, rank: 1 }, { alias: shownName(), score: 260 + i * 45, rank: 2, me: true }, { alias: 'lee.plays', score: 140 + i * 30, rank: 3 }]; });
+  if (demo && !fr) { const bd = {}; NAMES.forEach((n, i) => { bd[lbId(i, 'normal')] = [{ alias: 'sam_drops', score: 320 + i * 60, rank: 1 }, { alias: shownName(), score: 260 + i * 45, rank: 2, me: true }, { alias: 'lee.plays', score: 140 + i * 30, rank: 3, context: 1 }]; });
     fr = { id: lbId(), at: Date.now(), entries: bd[lbId(bucket(), 'normal')], friends: ['sam_drops', 'lee.plays'], boards: bd, feed: [{ a: 'sam_drops', s: 440, d: 2, at: Date.now() - 36e5 }, { a: 'lee.plays', s: 230, d: 3, at: Date.now() - 864e5 }], demo: 1 }; }
   if (!gc.ok && !demo) return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><button type="button" class="row" data-act="signin"><span class="nm">Add friends, compare and challenge<small>Sign in with Game Center</small></span><span class="chev">›</span></button></div></div>`;
   const E = fr && fr.id === lbId() ? fr.entries : [], me = Math.max(bestNow() || 0, ...E.filter(e => e.me).map(e => +e.score || 0)), others = E.filter(e => !e.me), stale = fr && Date.now() - fr.at > 6e5;
   const prof2 = n => { const B = fr && fr.boards || {}; return NAMES.map((nm, i) => { const L = B[lbId(i, 'normal')] || [], th = L.find(e => e.alias === n), mine = Math.max(bests[per + '_' + i] || 0, +(L.find(e => e.me) || {}).score || 0);
       return `<div class="cmp"><span>${nm}</span><b class="${mine >= (th ? +th.score : 0) ? 'w' : ''}">${mine ? mine.toLocaleString() : '–'}</b><b class="${th && +th.score > mine ? 'w' : ''}">${th ? (+th.score).toLocaleString() : '–'}</b></div>`; }).join(''); }; // a friend's profile: your best and theirs on every difficulty
-  const rows = E.length ? E.map(e => `<div class="frrow${e.me ? ' me' : ''}"><span class="rk">${e.rank}</span><span class="nm"${e.me ? '' : ` data-act="frpro" data-n="${esc(e.alias)}" role="button"`}>${esc(e.alias)}${e.me ? ' (you)' : ' ›'}</span><b>${(+e.score || 0).toLocaleString()}</b>${e.me ? '' : `<button class="mini alt" data-act="frchal" data-s="${+e.score || 0}" data-n="${esc(e.alias)}">${me > e.score ? 'Brag' : 'Challenge'}</button>`}</div>`).join('')
+  const rows = E.length ? ranked(E, e => +e.score || 0).map(({ e, rk }) => `<div class="frrow${e.me ? ' me' : ''}"><span class="rk">${rk}</span><span class="nm"${e.me ? '' : ` data-act="frpro" data-n="${esc(e.alias)}" role="button"`}>${esc(e.alias)}${e.me ? ' (you)' : ' ›'}${contMark(e)}</span><b>${(+e.score || 0).toLocaleString()}</b>${e.me ? '' : `<button class="mini alt" data-act="frchal" data-s="${+e.score || 0}" data-n="${esc(e.alias)}">${me > e.score ? 'Brag' : 'Challenge'}</button>`}</div>`).join('')
     : `<div class="empty">${frBusy ? 'Loading friends…' : fr ? 'No friend scores on ' + NAMES[bucket()] + ' yet.' : 'Add friends in Game Center to see their scores here.'}</div>`;
   if (!demo && !frBusy && (!fr || Date.now() - fr.at > 6e4)) setTimeout(loadFriends, 0); // fresh scores whenever the profile opens (cached copy shown meanwhile, and offline)
   return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><div class="frsum">${fr ? (fr.friends.length + ' friend' + (fr.friends.length === 1 ? '' : 's')) : 'Game Center friends'} · ${others.length ? others.filter(e => e.score > me).length + ' ahead of you on ' + NAMES[bucket()] : NAMES[bucket()]}</div>
@@ -7058,6 +7890,8 @@ function achHTML() { // Achievement Center
   const b = Math.max(0, ...Object.values(bests).map(v => +v || 0)), got = ACH.filter(a => a[3](prof.st, b));
   const rows = ACH.map(a => { const on = a[3](prof.st, b); return `<div class="achr${on ? ' on' : ''}"><span class="ai">${on ? '★' : '☆'}</span><span class="tx"><b>${a[1]}</b><small>${a[2]}</small></span></div>`; }).join('');
   return `<div class="sgrp stat${achOpen ? ' open' : ''}"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="nm">Achievements<small>${got.length} of ${ACH.length} unlocked</small></span><span class="chev">›</span></button><div class="gbody"><div class="achbar"><i style="--w:${Math.round(100 * got.length / ACH.length)}%"></i></div>${rows}</div></div></div>`; }
+function playHTML() { // 1.2: how the balls are moved
+  return `<div class="sgrp"><h3>PLAY</h3><div class="slist"><div class="sopt sctl"><span class="tx"><b>Controls</b><small>${ctl === 'slide' ? 'Slide toward a column: the ball follows your finger.' : 'Tap anywhere: the balls step one column.'}</small></span><span class="sseg" role="group" aria-label="Controls"><button type="button" data-act="ctl" data-v="tap" class="${ctl === 'tap' ? 'on' : ''}" aria-pressed="${ctl === 'tap'}">Tap</button><button type="button" data-act="ctl" data-v="slide" class="${ctl === 'slide' ? 'on' : ''}" aria-pressed="${ctl === 'slide'}">Slide</button></span></div>${(() => { const pl = practiceLeft(); return `<button type="button" class="row prow" data-act="practice"${pl ? '' : ' disabled'}><span class="av"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span><span class="nm">Practice<small>Hard, no events, no score. ${pl ? `${pl} of ${PRACTICE_PER_DAY} left today` : 'None left today, two more tomorrow'}</small></span><span class="chev">›</span></button>`; })()}</div></div>`; }
 function guideHTML() {
   const vipTips = vip ? GUIDE_VIP.map(([t, x]) => ['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), `${t}<span class="vtag">VIP</span>`, x]) : [['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), 'Advanced tips<span class="vtag">VIP</span>', `${GUIDE_VIP.length} more strategies for every event, with Mirror Drop VIP. <button type="button" class="evpv lk" data-act="vip">See VIP</button>`]];
   const items = GUIDE.concat(GUIDE_MORE).concat(ent >= 4 ? [['g8', '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', 'Golden Run', 'Pass your best and the balls turn to liquid gold.']] : []);
@@ -7083,7 +7917,7 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
   ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds, lanterns rising in the dawn.', 0],
   ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset: lava fountains from the crater and lightning flickers in the ash.', 0],
-  ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam slowly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
+  ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam quickly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
 const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 2, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
 function testerHTML() { // tester builds only: start a run with any event, top up shards, reset the weekly VIP gifts
@@ -7142,6 +7976,7 @@ function renderSheet() {
     h += friendsHTML(); h += statsHTML(); h += achHTML(); // 1.2: below Continues, so the profile's first screen stays as it was
     if (MD_TEST) h += testerHTML();
     h += guideHTML();
+    h += playHTML();
     h += eventsHTML();
     { const ss = (k, b, sm) => `<label class="sopt"><span class="tx"><b>${b}</b><small>${sm}</small></span><span class="sw g"><input type="checkbox" data-snd="${k}"${prof.snd[k] ? ' checked' : ''}><span></span></span></label>`;
       h += `<div class="sgrp"><h3>SOUND</h3><div class="slist">${ss('fx', 'Sound effects', 'Game sounds and calm weather ambience.')}${ss('music', 'Music', 'Quiet music in the menu.')}</div></div>`; }
@@ -7159,9 +7994,9 @@ function renderSheet() {
     if (IS_NATIVE) h += gc.ok ? `<button class="row world" data-act="world"><span class="av">🌍</span><span class="nm">World leaderboard<small>Game Center · everyone on ${NAMES[sc]}</small></span><span class="chev">›</span></button>`
       : `<button class="row world" data-act="signin"><span class="av">🌍</span><span class="nm">World leaderboard<small>Sign in with Game Center to compete</small></span><span class="chev">›</span></button>`;
     if (IS_NATIVE && gc.ok && fr && fr.boards) { const FL = fr.boards[lbId(sc, 'normal')] || []; // friends only, on this difficulty
-      h += `<div class="lbt">Friends · ${NAMES[sc]}</div>` + (FL.length ? FL.map(e => `<div class="row${e.me ? ' me' : ''}"><span class="rk r${e.rank - 1}">${e.rank}</span><span class="nm">${esc(e.alias)}${e.me ? ' (you)' : ''}</span><span class="sc">${(+e.score || 0).toLocaleString()}</span></div>`).join('') : `<div class="empty">No friend scores on ${NAMES[sc]} yet.</div>`); }
+      h += `<div class="lbt">Friends · ${NAMES[sc]}</div>` + (FL.length ? ranked(FL, e => +e.score || 0).map(({ e, rk }) => `<div class="row${e.me ? ' me' : ''}"><span class="rk r${rk - 1}">${rk}</span><span class="nm">${esc(e.alias)}${e.me ? ' (you)' : ''}${contMark(e)}</span><span class="sc">${(+e.score || 0).toLocaleString()}</span></div>`).join('') : `<div class="empty">No friend scores on ${NAMES[sc]} yet.</div>`); }
     h += `<div class="lbt">Your best runs · ${N} columns</div>`;
-    h += L.length ? L.map((e, i) => `<div class="row"><span class="rk r${i}">${i + 1}</span><span class="nm">${new Date(e.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span><span class="sc">${e.s}</span></div>`).join('')
+    h += L.length ? ranked(L, e => e.s).map(({ e, rk }) => `<div class="row"><span class="rk r${rk - 1}">${rk}</span><span class="nm">${new Date(e.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}${contMark(e)}</span><span class="sc">${e.s}</span></div>`).join('')
       : `<div class="empty">No runs on ${NAMES[sc]} yet.<br>Every finished run is ranked here.</div>`;
     if (!IS_NATIVE) h += `<div class="foot">World leaderboards are in the App Store app.</div>`;
   }
@@ -7368,6 +8203,8 @@ srows.addEventListener('click', e => {
   else if (a === 'share') shareScore(null, b);
   else if (a === 'unlock') { closeSheet(); setTimeout(() => openUnlock(), 300); }
   else if (a === 'icon') setIcon(b.dataset.v);
+  else if (a === 'practice') { if (practiceLeft()) { haptic('selection'); startPractice(); } }
+  else if (a === 'ctl') { ctl = b.dataset.v === 'slide' ? 'slide' : 'tap'; saveKey('mirrorCtl', ctl); haptic('selection'); renderSheet(); }
   else if (a === 'world') capCall('GameCenter', 'showLeaderboard', { leaderboardId: lbId(lbSect === null ? bucket() : lbSect) }).catch(() => {});
   else if (a === 'prev' || a === 'next') { const sc = lbSect === null ? bucket() : lbSect; lbSect = Math.max(0, Math.min(5, sc + (a === 'next' ? 1 : -1))); renderSheet(); }
 });
@@ -7415,7 +8252,7 @@ syncPfp();
 // ---------- the purchase sheet ----------
 const PLANS = [
   { t: 1, name: 'Plus', sub: 'Chill and Zen', price: '$0.99', cls: 'plus' },
-  { t: 2, name: 'Pro', sub: 'Hard, storms and hail', price: '$1.79', cls: '' },
+  { t: 2, name: 'Pro', sub: 'Storms and hail', price: '$1.79', cls: '' },
   { t: 3, name: 'Max', sub: 'Every mode and every event', price: '$1.99', cls: '', best: true },
   { t: 4, name: 'Supporter', sub: 'Every mode, plus the Golden Run', price: '$4.99', cls: 'sup' },
 ];
@@ -7664,8 +8501,8 @@ function setEnt(n, celebrate) { n = Math.min(4, Math.max(0, n | 0)); if (MD_TEST
 // ---------- thank you: a calm, premium moment after buying, with confetti ----------
 const THX = {
   1: ['PLUS UNLOCKED', 'Chill and Zen are yours. Take it slow whenever you like.', ['Chill', 'Zen mode']],
-  2: ['PRO UNLOCKED', 'Hard is yours, with storms and hail.', ['Chill', 'Zen mode', 'Hard', 'Storms', 'Hail']],
-  3: ['MAX UNLOCKED', 'Every difficulty, every mode and every event is yours.', ['Hard', 'Insane', 'Impossible', 'Infinite', 'Zen', 'Every event', 'Daily Challenge']],
+  2: ['PRO UNLOCKED', 'Storms and hail are yours.', ['Chill', 'Zen mode', 'Storms', 'Hail']],
+  3: ['MAX UNLOCKED', 'Every difficulty, every mode and every event is yours.', ['Insane', 'Impossible', 'Infinite', 'Zen', 'Every event', 'Daily Challenge']],
   4: ['SUPPORTER', 'Everything in Max is yours, and you\'re helping Mirror Drop grow. Your Golden Run and gold icon are waiting in your profile.', ['Every mode', 'Daily Challenge', 'Golden Run', 'Gold app icon', 'Gold share cards', 'Supporter badge']],
 };
 const thx = $('#thx'), thxc = $('#thxc'), thxb = $('#thxb'); let conf = [], thxRaf = 0, thxT0 = 0;
