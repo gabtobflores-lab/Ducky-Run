@@ -512,7 +512,9 @@
   .sopt .tx{flex:1;min-width:0;display:flex;flex-direction:column}
   .sopt b{font-size:15px;font-weight:800}
   .sopt small{font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.35}
-  .sopt.sctl{cursor:default} .sseg{flex:none;display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:rgba(43,45,66,.07)} .sseg button{border:0;background:none;font:800 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink-2);padding:8px 13px;border-radius:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s} .sseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(43,45,66,.14)}
+  #capcov{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:rgba(246,244,239,.97);color:var(--ink)} #capcov.on{display:flex} #capcov b{font-size:22px;font-weight:900} #capcov span{font-size:14px;font-weight:600;color:var(--ink-2);max-width:280px;line-height:1.4}
+  #retry:disabled{opacity:.55;filter:saturate(.35);cursor:default}
+  .prow .av{background:linear-gradient(180deg,#5a6b8c,#3c4a66);color:#fff} .prow .av svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2} .prow[disabled]{opacity:.55} .sopt.sctl{cursor:default} .sseg{flex:none;display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:rgba(43,45,66,.07)} .sseg button{border:0;background:none;font:800 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink-2);padding:8px 13px;border-radius:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s} .sseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(43,45,66,.14)}
   .sw{position:relative;flex:none;width:51px;height:31px}
   .sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
   .sw span{position:absolute;inset:0;border-radius:999px;background:rgba(120,120,128,.18);transition:background .25s var(--ease)}
@@ -674,6 +676,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
 
 <button id="pbtn" aria-label="Pause"><i></i><i></i></button>
 <div id="banner" aria-live="polite"><b></b><small></small></div>
+<div id="capcov" role="alert"><b>Practice is paused</b><span>Screen recording is off during Practice. Stop recording to keep practising.</span></div>
 <div id="wxnote" role="status" aria-live="polite"></div>
 <div class="screen" id="pause">
   <h1 class="logo"><span class="c">PAUSED</span></h1>
@@ -752,7 +755,7 @@ document.documentElement.style.setProperty('--gaps', [1, 2, 3, 4, 5].map(k => `l
 // per = ball positions per side (2 or 3). Columns N = per * 2; the two balls always mirror each other.
 // saved progress lives on the device, so it needs no internet. In the App Store app it is also mirrored into iOS's own app storage,
 // which survives the low-storage clean-ups that can empty a web view's storage, and is restored from there if that ever happens.
-const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3', 'mirrorWallet', 'mirrorEnt', 'mirrorFreeHard', 'mirrorCtl']; // backed up by the app (Keychain), so they survive deleting the game
+const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3', 'mirrorWallet', 'mirrorEnt', 'mirrorFreeHard', 'mirrorCtl', 'mirrorPractice']; // backed up by the app (Keychain), so they survive deleting the game
 // native calls go straight through Capacitor's bridge (this single-file game has no JavaScript bundle, so Capacitor.Plugins is never filled in)
 const IS_NATIVE = (() => { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.nativePromise); } catch (e) { return false; } })();
 const capCall = (plugin, method, opts = {}) => { try { return Promise.resolve(window.Capacitor.nativePromise(plugin, method, opts)); } catch (e) { return Promise.reject(e); } };
@@ -836,7 +839,7 @@ const wxSK = () => mode === 'zen' ? 1 : wx.kind === 'snow' ? 1 - .24 * wx.a : wx
 // ---------- unlocks: what each pack opens (0 free, 1 Plus, 2 Pro, 3 Max, 4 Supporter) ----------
 const TIERS = ['free', 'plus', 'pro', 'max', 'supporter'], TIER_NAMES = ['Free', 'Plus', 'Pro', 'Max', 'Supporter'];
 let ent = 0; try { ent = Math.min(4, Math.max(0, +localStorage.mirrorEnt | 0)); } catch (e) {} if (MD_TEST) ent = MD_TEST === 'all' ? 4 : 0;
-const SECT_NEED = [1, 0, 0, 0, 3, 3], /* 1.2: Hard is free for everyone */ MODE_NEED = { normal: 0, infinite: 3, zen: 1, daily: 3 }, WX_NEED = { fog: 0, storm: 2, hail: 2, rain: 2 };
+const SECT_NEED = [1, 0, 0, 0, 3, 3], /* 1.2: Hard is free for everyone */ MODE_NEED = { normal: 0, infinite: 3, zen: 1, daily: 3, practice: 0 }, WX_NEED = { fog: 0, storm: 2, hail: 2, rain: 2 };
 const wxNeed = k => k in WX_NEED ? WX_NEED[k] : 3; // aurora, meteors, wind, sun and heat come with Max
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 let freeHardDay = ''; try { freeHardDay = localStorage.mirrorFreeHard || ''; } catch (e) {}
@@ -881,7 +884,7 @@ let runGems = 0, runT0 = 0, statsOpen = false, achOpen = false;
 let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runPrevBest = 0 /* the best this run set out to beat */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
 function dailyStreak() { const d = new Date(); if (!bests['daily_' + dateKey(d)]) d.setDate(d.getDate() - 1); let n = 0; while (bests['daily_' + dateKey(d)] && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
 let rowRng = null; const R = () => rowRng ? rowRng() : Math.random();
-const bkey = () => mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'infinite' ? '_inf' : mode === 'zen' ? '_zen' : ''); // infinite runs keep their own bests
+const bkey = () => mode === 'practice' ? 'practice' : mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'infinite' ? '_inf' : mode === 'zen' ? '_zen' : ''); // infinite runs keep their own bests
 const bestNow = () => bests[bkey()] || 0;
 // ---------- profile: one per phone. In the App Store app it is signed in with Game Center (Apple's player accounts, worldwide leaderboards);
 // everything is also kept on the device, so it works offline and survives without an account ----------
@@ -928,7 +931,7 @@ function bankRun() { // the shards caught this run go in the wallet; finishing t
   if (mode === 'daily' && !dailyFor && score > 0) { const st = dailyStreak(); if (st > 0 && st % ECON.streakDays === 0 && wal.sw !== today) { wal.sw = today; wal.cont++; note.push(`${st}-day streak: a free continue`); } }
   wal.sh += add; runEarned += add; runShards = 0; runNote = add > 0 || note.length ? `<span class="earn">${SHARD_SVG}+${add.toLocaleString()} Mirror Shards</span>` : ''; /* just the total, kept small */ saveWallet(); }
 function recordRun(sc) { // this phone's top ten runs for each setting, plus Game Center when signed in
-  if (mode === 'zen') return 0;
+  if (mode === 'zen' || mode === 'practice') return 0; // Practice keeps nothing: no score, no shards, no stats
   bankRun(); // Zen runs are for relaxing: nothing is ranked
   { const st = prof.st, t = Math.max(0, (performance.now() - runT0) / 1000); if (!runCont && !runExt) { st.runs++; st.diff[bucket()] = (st.diff[bucket()] | 0) + 1; if (mode === 'daily' && sc > 0) st.daily++; } else st.conts++;
     st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); }
@@ -946,13 +949,13 @@ function syncDiffUI() {
   document.documentElement.style.setProperty('--sc', SECT_COL[bucket()]);
   document.querySelectorAll('.drange').forEach(r => { if (+r.value !== sliderV) r.value = sliderV; r.style.setProperty('--f', sliderV / 120); r.setAttribute('aria-valuetext', NAMES[bucket()]); });
   document.querySelectorAll('.dname').forEach(n => swapText(n, NAMES[bucket()]));
-  const what = mode === 'daily' ? 'Daily Challenge · today' : `${NAMES[bucket()]} · ${N} columns${mode === 'infinite' ? ' · infinite' : mode === 'zen' ? ' · zen' : ''}`;
+  const what = mode === 'practice' ? 'Practice · Hard' : mode === 'daily' ? 'Daily Challenge · today' : `${NAMES[bucket()]} · ${N} columns${mode === 'infinite' ? ' · infinite' : mode === 'zen' ? ' · zen' : ''}`;
   const bh = `<span>BEST</span><b>${bestNow() || '–'}</b><i>${what}</i>`;
   // before the first run, the menu's card teaches the one rule instead (no separate hint line, so the menu stays compact)
   ['#mbest', '#obest'].forEach(id => swapHTML($(id), bh));
   document.querySelectorAll('.seg:not(#mode)').forEach(s => { s.dataset.sel = per; });
   document.querySelectorAll('.seg button[data-per]').forEach(b => b.classList.toggle('on', +b.dataset.per === per));
-  $('#mode').dataset.mode = mode === 'daily' ? 'normal' : mode; document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); swapText($('#pername'), N + ' columns'); swapText($('#modename'), {normal:'Race to 1,000', infinite:'No finish line', zen:'No crashes', daily:'Daily Challenge'}[mode]);
+  const mm = mode === 'practice' ? (beforePractice ? beforePractice.mode : 'normal') : mode; $('#mode').dataset.mode = mm === 'daily' ? 'normal' : mm; document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mm)); swapText($('#pername'), N + ' columns'); swapText($('#modename'), {normal:'Race to 1,000', infinite:'No finish line', zen:'No crashes', daily:'Daily Challenge'}[mm] || 'Race to 1,000');
   syncLocks();
 }
 const LOCK_IMG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7.5' rx='2' fill='%23878a99'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 0 1 5 0v2' fill='none' stroke='%23878a99' stroke-width='1.8'/%3E%3C/svg%3E")`;
@@ -1288,6 +1291,7 @@ const show = (id, on) => {
 };
 const fresh = () => performance.now() - shownAt < 350;
 function startGame() {
+  if (mode === 'practice') return startPractice(); // Practice Again
   if (!canStart()) { openUnlock(needFor(), { what: !modeOpen(mode) ? mode[0].toUpperCase() + mode.slice(1) : NAMES[bucket()] }); return; }
   freeHardRun = mode !== 'daily' && !sectOpen(bucket()); if (freeHardRun) { freeHardDay = dayKey(); saveKey('mirrorFreeHard', freeHardDay); }
   show('#menu', false); show('#over', false); state = 'play'; reset(); beep(520, .15, 'triangle', .06, 300); haptic('medium'); }
@@ -1297,6 +1301,20 @@ function startDaily() { // Hard, 3 per side, the day's seed; the player's own se
   if (!beforeDaily) beforeDaily = { sliderV, per, mode };
   const info = dayInfo(dkey()); sliderV = 70; diff = SECT_DIFF[3]; mode = 'daily'; if (per !== info.per) { per = info.per; layout(); } startGame(); }
 function endDaily() { dailyFor = null; if (!beforeDaily) return; ({ sliderV, mode } = beforeDaily); diff = SECT_DIFF[section()]; if (per !== beforeDaily.per) { per = beforeDaily.per; layout(); things = []; } beforeDaily = null; } /* the field is cleared with the columns, as the columns toggle does */
+// ---------- 1.2 Practice: Hard, no events, no score, no sharing or screen recording; two runs a day for everyone ----------
+const PRACTICE_PER_DAY = 2;
+let prc = { d: '', n: 0 }; try { const v = JSON.parse(localStorage.mirrorPractice || 'null'); if (v && typeof v === 'object') prc = Object.assign(prc, v); } catch (e) {}
+const practiceLeft = () => Math.max(0, PRACTICE_PER_DAY - (prc.d === dayKey() ? prc.n | 0 : 0)); // the local date, like the Daily
+let beforePractice = null;
+function startPractice() {
+  if (!practiceLeft()) { if (state === 'dead') showOver(); return; }
+  if (!beforePractice) beforePractice = { sliderV, mode };
+  prc = { d: dayKey(), n: (prc.d === dayKey() ? prc.n | 0 : 0) + 1 }; saveKey('mirrorPractice', JSON.stringify(prc)); // spent when the run starts, so quitting can't hand it back
+  sliderV = 70; diff = SECT_DIFF[3]; mode = 'practice'; if (IS_NATIVE) capCall('App', 'practice', { on: true }).catch(() => {}); // the app hides the game while the screen is being recorded
+  closeSheet(); show('#menu', false); show('#over', false); state = 'play'; reset(); wx.cool = 1e9; beep(520, .15, 'triangle', .06, 300); haptic('medium'); }
+window.onCapture = on => { capOn = !!on; capCover(); if (capOn && mode === 'practice' && state === 'play') pauseGame(true); }; // the app reports screen recording during Practice
+let capOn = false; function capCover() { const c = $('#capcov'); if (c) c.classList.toggle('on', capOn && mode === 'practice'); }
+function endPractice() { if (!beforePractice) return; ({ sliderV, mode } = beforePractice); diff = SECT_DIFF[section()]; beforePractice = null; capOn = false; capCover(); if (IS_NATIVE) capCall('App', 'practice', { on: false }).catch(() => {}); }
 let freePause = false;
 function pauseGame(away) {
   if (state !== 'play' || resumeT > 0) return;
@@ -1304,22 +1322,24 @@ function pauseGame(away) {
   wxHide(); state = 'paused'; $('#pfog').textContent = away ? 'Paused while you were away. No fog this time.' : fog ? `Fog level ${fog}. Resuming brings thicker fog for 5 seconds.` : 'Careful: resuming brings in fog for 5 seconds.'; show('#pause', true);
 }
 function resumeGame() {
-  if (state !== 'paused') return;
+  if (state !== 'paused' || (capOn && mode === 'practice')) return;
   show('#pause', false); if (!freePause) { fog++; fogT = 5; } resumeT = 3; contResume = false; state = 'play'; beep(300, .3, 'sine', .06, -100); // fog lingers 5s after the countdown, thicker with every pause
 }
 $('#pbtn').onclick = () => pauseGame(); $('#resume').onclick = () => { if (!fresh()) resumeGame(); };
 $('#pmenu').onclick = () => { if (fresh()) return; show('#pause', false); goMenu(); };
-function goMenu() { wxHide(); show('#over', false); endDaily(); if (previewEv) { previewEv = ''; mode = previewBefore; $('#pvdone').classList.remove('on'); } state = 'menu'; reset(); syncDiffUI(); show('#menu', true); }
+function goMenu() { wxHide(); show('#over', false); endDaily(); endPractice(); if (previewEv) { previewEv = ''; mode = previewBefore; $('#pvdone').classList.remove('on'); } state = 'menu'; reset(); syncDiffUI(); show('#menu', true); }
 function finalizeRun() { if (!runPending) return; runPending = false; prof.comboPrev = prof.combo;
-  if (score > bestNow() || (bestBanked && score >= bestNow())) { bests[bkey()] = score; newBest = true; saveBests(); }
+  if (mode !== 'practice' && score > bestNow() || (bestBanked && score >= bestNow())) { bests[bkey()] = score; newBest = true; saveBests(); }
   lastRank = recordRun(score); }
 function showOver() {
   if (state !== 'dead') return;
   finalizeRun();
-  $('#over .logo').innerHTML = won ? '<span class="c">COMPLETE</span>' : crash.ball[0] && crash.ball[0].abd ? '<span class="p">TAKEN</span>' : '<span class="p">CRASH</span>';
+  const prx = mode === 'practice'; ['#oscore', '#obest', '#over .card.diff'].forEach(q => { $(q).style.display = prx ? 'none' : ''; }); // Practice shows no score
+  $('#over .logo').innerHTML = prx ? '<span class="c">PRACTICE</span>' : won ? '<span class="c">COMPLETE</span>' : crash.ball[0] && crash.ball[0].abd ? '<span class="p">TAKEN</span>' : '<span class="p">CRASH</span>';
   $('#onew').textContent = newBest ? 'NEW BEST' : ''; $('#ocombo').textContent = fx.maxCombo > 1 ? `best combo ×${fx.maxCombo}${fx.maxCombo > (prof.comboPrev || 0) && prof.comboPrev ? ' · new record' : ''}` : '';
-  syncDiffUI(); $('#oshare').classList.remove('hide'); /* sharing is offered after every run */ $('#oearn').innerHTML = runNote; syncCont(); $('#oext').classList.toggle('on', won && mode === 'normal' && !previewEv); show('#over', true);
-  $('#onote').textContent = freeHardRun ? 'That was today\'s free Hard run. Unlock Hard to play it any time.' : runRanked !== null ? `Ranked score: ${runRanked.toLocaleString()}. ${NAMES[bucket()]} ranks runs with up to ${rankCap()} continue${rankCap() === 1 ? '' : 's'}; your personal best still counts.` : '';
+  syncDiffUI(); $('#oshare').classList.toggle('hide', prx); /* no sharing in Practice */ /* sharing is offered after every run */ $('#oearn').innerHTML = runNote; syncCont(); $('#oext').classList.toggle('on', won && mode === 'normal' && !previewEv); show('#over', true);
+  { const rb = $('#retry'), pl = practiceLeft(); rb.disabled = prx && !pl; rb.textContent = prx ? (pl ? 'PRACTICE AGAIN' : 'BACK TOMORROW') : 'TRY AGAIN'; } if (prx) $('#ocombo').textContent = '';
+  $('#onote').textContent = prx ? (practiceLeft() ? `${practiceLeft()} practice run${practiceLeft() === 1 ? '' : 's'} left today.` : 'That was your last practice run today. Two more tomorrow.') : freeHardRun ? 'That was today\'s free Hard run. Unlock Hard to play it any time.' : runRanked !== null ? `Ranked score: ${runRanked.toLocaleString()}. ${NAMES[bucket()]} ranks runs with up to ${rankCap()} continue${rankCap() === 1 ? '' : 's'}; your personal best still counts.` : '';
   if (freeHardRun) setTimeout(() => { if (state === 'dead') openUnlock(3, { title: 'Liked Hard?', sub: 'Play it any time with Pro or Max. Pay once, keep it forever. No ads, no subscription.' }); }, 1500); // the offer appears only at moments like this
   else if (newBest && mode === 'normal' && bucket() === 3 && ent < 3) { let shown = false; try { shown = localStorage.mirrorNudged === '1'; } catch (e) {}
     if (!shown) { saveKey('mirrorNudged', '1'); setTimeout(() => { if (state === 'dead') openUnlock(3, { title: 'You\'ve mastered Hard.', sub: 'Ready for Insane? It\'s included with Max. Pay once, keep it forever.' }); }, 1500); } }
@@ -1329,7 +1349,7 @@ function showOver() {
   (function tick(now) { const p = clamp01((now - t0) / 450), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(target * e); if (p < 1 && state === 'dead') requestAnimationFrame(tick); else el.textContent = target; })(t0);
 }
 // ---------- continues: pick the run back up where it ended ----------
-function canContinue() { return state === 'dead' && !won && !previewEv && mode !== 'zen' && mode !== 'daily' && contOwned() > 0 && contLeftRound() > 0; } // never in the Daily: its board stays fair
+function canContinue() { return state === 'dead' && !won && !previewEv && mode !== 'zen' && mode !== 'daily' && mode !== 'practice' && contOwned() > 0 && contLeftRound() > 0; } // never in the Daily: its board stays fair
 function syncCont() { const b = $('#ocont'), on = canContinue(); b.classList.toggle('on', on); b.disabled = false; if (on) { const n = contOwned(); b.innerHTML = `CONTINUE<small>${n} continue${n === 1 ? '' : 's'} saved</small>`; } }
 function doContinue() {
   if (contBusy || !canContinue()) return; contBusy = true; $('#ocont').disabled = true;
@@ -1421,7 +1441,7 @@ function die(x, y, bi = 0, blk = null) {
 
 // ---------- Golden Run (Supporter): pass your best and both balls turn to liquid gold ----------
 const GOLDP = { base: '#f0bd45', hi: '#fff3c4', lo: '#c98c1c', deep: '#7d520a', core: '255,250,228', rgb: '242,190,72' };
-const goldAllowed = () => ent >= 4 && prof && prof.sup && prof.sup.run !== false && mode !== 'zen';
+const goldAllowed = () => ent >= 4 && prof && prof.sup && prof.sup.run !== false && mode !== 'zen' && mode !== 'practice';
 function updateGold(dt) {
   if (state === 'play' && !goldOn && goldAllowed() && bestNow() > 0 && score > bestNow()) { // the moment the old best falls
     goldOn = true; goldAt = t; banner = 'GOLDEN RUN'; fxA = 1; haptic('success');
@@ -1692,6 +1712,7 @@ function wxNote(kind) {
 setInterval(() => { const n = $('#wxnote'); if (!wxNote.dk || !n.classList.contains('show')) return; n.classList.toggle('dark', skyE > .45 || (wx.a > .45 && wx.phase !== 'warn')); }, 120); // switches to dark glass as the night sky arrives
 function wxHide() { $('#wxnote').classList.remove('show'); clearTimeout(wxNote.h); }
 function updateWeather(dt) {
+  if (mode === 'practice') return; // Practice: no events
   if (previewEv && !pvEnding && (!wx.kind || wx.phase === 'out') && state === 'play') { endPreview(); } // the preview ends with its event
   if (mode === 'daily' && state === 'play') { dailyT += dt; if (!dailyFeat && !wx.kind && dailyT > 16) { const k = dayInfo(dkey()).feat; dailyFeat = true; wx.kind = k; wx.phase = 'warn'; wx.t = 0; if (k === 'wind') windDir = Math.random() < .5 ? -1 : 1; if (k === 'rain') wx.rv = Math.random() < .5 ? 'fast' : 'dense'; wxNote(k); } } // the day's own event, once in every run
   if (!wx.kind) {
@@ -7606,10 +7627,10 @@ function draw() {
     if (score !== shownScore) { if (score > shownScore) fx.score = 1; shownScore = score; }
     const k = 1 + .14 * ease(fx.score);
     ctx.save(); ctx.translate(W / 2, 94); ctx.scale(k, k);
-    if (goldK < .99) { ctx.globalAlpha = 1 - goldK; txt(score + '', 0, 3, 70, 'rgba(43,45,66,.08)', 'center', 900); txt(score + '', 0, 0, 70, hudInk(1), 'center', 900); ctx.globalAlpha = 1; } goldTxt(score + '', 0, 0, 70, 'center', 900, goldK); ctx.restore(); // on a Golden Run the score turns to liquid gold
-    txt('LEVEL ' + (level + 1) + '  ·  ' + (mode === 'daily' ? 'DAILY CHALLENGE' : mode === 'zen' ? 'ZEN' : NAMES[bucket()].toUpperCase()), W / 2, 124, 14, hudInk(.45), 'center', 800);
+    if (mode === 'practice') txt('PRACTICE', 0, 0, 40, hudInk(.85), 'center', 900); /* no score in Practice */ else if (goldK < .99) { ctx.globalAlpha = 1 - goldK; txt(score + '', 0, 3, 70, 'rgba(43,45,66,.08)', 'center', 900); txt(score + '', 0, 0, 70, hudInk(1), 'center', 900); ctx.globalAlpha = 1; } if (mode !== 'practice') goldTxt(score + '', 0, 0, 70, 'center', 900, goldK); ctx.restore(); // on a Golden Run the score turns to liquid gold
+    txt('LEVEL ' + (level + 1) + '  ·  ' + (mode === 'daily' ? 'DAILY CHALLENGE' : mode === 'zen' ? 'ZEN' : mode === 'practice' ? 'HARD  ·  PRACTICE' : NAMES[bucket()].toUpperCase()), W / 2, 124, 14, hudInk(.45), 'center', 800);
     const nb = score > bestNow() && bestNow() > 0; // live high score in the top-right corner
-    if (mode !== 'zen') { if (goldOn) { goldTxt('GOLDEN RUN', W - 18, 32, 11, 'right', 900); goldTxt(Math.max(score, bestNow()) + '', W - 18, 56, 22, 'right', 900); } else { txt(nb ? 'NEW BEST' : 'BEST', W - 18, 32, 11, nb ? '#ff6b81' : '#e9a23b', 'right', 900); txt(Math.max(score, bestNow()) + '', W - 18, 56, 22, hudInk(.7), 'right', 900); } }
+    if (mode !== 'zen' && mode !== 'practice') { if (goldOn) { goldTxt('GOLDEN RUN', W - 18, 32, 11, 'right', 900); goldTxt(Math.max(score, bestNow()) + '', W - 18, 56, 22, 'right', 900); } else { txt(nb ? 'NEW BEST' : 'BEST', W - 18, 32, 11, nb ? '#ff6b81' : '#e9a23b', 'right', 900); txt(Math.max(score, bestNow()) + '', W - 18, 56, 22, hudInk(.7), 'right', 900); } }
     { const now = performance.now(), dt = Math.min(.05, Math.max(0, (now - CMB.t) / 1000)); CMB.t = now; // the combo pill moves on a soft spring: a gentle pop with each gem, settling smoothly, fading in and out
       if (combo !== CMB.last) { if (combo > CMB.last && combo > 1) CMB.v += 2.6 + Math.min(1.6, combo * .12); CMB.last = combo; if (combo > 1) CMB.n = combo; }
       const sub = 4; for (let k = 0; k < sub; k++) { const h = dt / sub, acc = -210 * (CMB.s - 1) - 17 * CMB.v; CMB.v += acc * h; CMB.s += CMB.v * h; }
@@ -7735,7 +7756,7 @@ function achHTML() { // Achievement Center
   const rows = ACH.map(a => { const on = a[3](prof.st, b); return `<div class="achr${on ? ' on' : ''}"><span class="ai">${on ? '★' : '☆'}</span><span class="tx"><b>${a[1]}</b><small>${a[2]}</small></span></div>`; }).join('');
   return `<div class="sgrp stat${achOpen ? ' open' : ''}"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="nm">Achievements<small>${got.length} of ${ACH.length} unlocked</small></span><span class="chev">›</span></button><div class="gbody"><div class="achbar"><i style="--w:${Math.round(100 * got.length / ACH.length)}%"></i></div>${rows}</div></div></div>`; }
 function playHTML() { // 1.2: how the balls are moved
-  return `<div class="sgrp"><h3>PLAY</h3><div class="slist"><div class="sopt sctl"><span class="tx"><b>Controls</b><small>${ctl === 'slide' ? 'Slide toward a column: the ball follows your finger.' : 'Tap anywhere: the balls step one column.'}</small></span><span class="sseg" role="group" aria-label="Controls"><button type="button" data-act="ctl" data-v="tap" class="${ctl === 'tap' ? 'on' : ''}" aria-pressed="${ctl === 'tap'}">Tap</button><button type="button" data-act="ctl" data-v="slide" class="${ctl === 'slide' ? 'on' : ''}" aria-pressed="${ctl === 'slide'}">Slide</button></span></div></div></div>`; }
+  return `<div class="sgrp"><h3>PLAY</h3><div class="slist"><div class="sopt sctl"><span class="tx"><b>Controls</b><small>${ctl === 'slide' ? 'Slide toward a column: the ball follows your finger.' : 'Tap anywhere: the balls step one column.'}</small></span><span class="sseg" role="group" aria-label="Controls"><button type="button" data-act="ctl" data-v="tap" class="${ctl === 'tap' ? 'on' : ''}" aria-pressed="${ctl === 'tap'}">Tap</button><button type="button" data-act="ctl" data-v="slide" class="${ctl === 'slide' ? 'on' : ''}" aria-pressed="${ctl === 'slide'}">Slide</button></span></div>${(() => { const pl = practiceLeft(); return `<button type="button" class="row prow" data-act="practice"${pl ? '' : ' disabled'}><span class="av"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span><span class="nm">Practice<small>Hard, no events, no score. ${pl ? `${pl} of ${PRACTICE_PER_DAY} left today` : 'None left today, two more tomorrow'}</small></span><span class="chev">›</span></button>`; })()}</div></div>`; }
 function guideHTML() {
   const vipTips = vip ? GUIDE_VIP.map(([t, x]) => ['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), `${t}<span class="vtag">VIP</span>`, x]) : [['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), 'Advanced tips<span class="vtag">VIP</span>', `${GUIDE_VIP.length} more strategies for every event, with Mirror Drop VIP. <button type="button" class="evpv lk" data-act="vip">See VIP</button>`]];
   const items = GUIDE.concat(GUIDE_MORE).concat(ent >= 4 ? [['g8', '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', 'Golden Run', 'Pass your best and the balls turn to liquid gold.']] : []);
@@ -8047,6 +8068,7 @@ srows.addEventListener('click', e => {
   else if (a === 'share') shareScore(null, b);
   else if (a === 'unlock') { closeSheet(); setTimeout(() => openUnlock(), 300); }
   else if (a === 'icon') setIcon(b.dataset.v);
+  else if (a === 'practice') { if (practiceLeft()) { haptic('selection'); startPractice(); } }
   else if (a === 'ctl') { ctl = b.dataset.v === 'slide' ? 'slide' : 'tap'; saveKey('mirrorCtl', ctl); haptic('selection'); renderSheet(); }
   else if (a === 'world') capCall('GameCenter', 'showLeaderboard', { leaderboardId: lbId(lbSect === null ? bucket() : lbSect) }).catch(() => {});
   else if (a === 'prev' || a === 'next') { const sc = lbSect === null ? bucket() : lbSect; lbSect = Math.max(0, Math.min(5, sc + (a === 'next' ? 1 : -1))); renderSheet(); }

@@ -136,6 +136,18 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
 
     func tellGame(_ js: String) { webView?.evaluateJavaScript(js, completionHandler: nil) }
 
+    // 1.2 Practice has no screen recording: while a practice run is on, the game hears whenever the screen starts or stops being captured
+    private var captureWatch: NSObjectProtocol?
+    private func tellCapture() { tellGame("window.onCapture && window.onCapture(\(UIScreen.main.isCaptured))") }
+    func watchCapture(_ on: Bool) {
+        if let w = captureWatch { NotificationCenter.default.removeObserver(w); captureWatch = nil }
+        guard on else { return }
+        captureWatch = NotificationCenter.default.addObserver(forName: UIScreen.capturedDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.tellCapture() }
+        }
+        tellCapture()
+    }
+
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
@@ -274,6 +286,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             return ([String: Any](), nil)
         case ("App", "log"):
             note(String((opts["msg"] as? String ?? "").prefix(220)))
+            return ([String: Any](), nil)
+
+        case ("App", "practice"):
+            watchCapture(opts["on"] as? Bool ?? false)
             return ([String: Any](), nil)
 
         case ("App", "safeArea"):
