@@ -2105,8 +2105,8 @@ function nightSky(a, starA) { // stars with a slow twinkle on top of the cached 
     ctx.globalAlpha = a * tw * .25; ctx.fillRect(sd.x * W - 3, sd.y * H * .7 + .3, 7.6, 1); ctx.fillRect(sd.x * W + .3, sd.y * H * .7 - 3, 1, 7.6); }
   ctx.globalAlpha = 1;
 }
-const nightK = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? wx.a : wx.kind === 'eclipse' ? wx.a * ECL.dk : wx.kind === 'golden' ? wx.a * smooth(clamp01((goldP() - .4) / .45)) : wx.kind === 'firefly' ? wx.a * .9 : wx.kind === 'storm' ? wx.a * .85 : wx.kind === 'rain' ? wx.a * .7 : wx.kind === 'snow' ? wx.a * .35 : wx.kind === 'fog' ? wx.a * .15 : 0; // the pale fog keeps dark text
-const uiNight = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? smooth((wx.a - .33) / .06) : wx.kind === 'eclipse' ? smooth((nightK() - .26) / .06) : wx.kind === 'golden' ? smooth((nightK() - .35) / .1) : wx.kind === 'firefly' ? smooth((nightK() - .36) / .08) : smooth((nightK() - .3) / .3); /* a night event dims the room quickly, so the ink flips in one short step just as the twilight passes mid-tone, never sitting grey on grey */ // 0 = the Wind (day) style, 1 = the Aurora (night) style
+const nightK = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'skybound' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? wx.a : wx.kind === 'eclipse' ? wx.a * ECL.dk : wx.kind === 'golden' ? wx.a * smooth(clamp01((goldP() - .4) / .45)) : wx.kind === 'firefly' ? wx.a * .9 : wx.kind === 'storm' ? wx.a * .85 : wx.kind === 'rain' ? wx.a * .7 : wx.kind === 'snow' ? wx.a * .35 : wx.kind === 'fog' ? wx.a * .15 : 0; // the pale fog keeps dark text
+const uiNight = () => wx.kind === 'aurora' || wx.kind === 'prism' || wx.kind === 'inferno' || wx.kind === 'skybound' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' ? smooth((wx.a - .33) / .06) : wx.kind === 'eclipse' ? smooth((nightK() - .26) / .06) : wx.kind === 'golden' ? smooth((nightK() - .35) / .1) : wx.kind === 'firefly' ? smooth((nightK() - .36) / .08) : smooth((nightK() - .3) / .3); /* a night event dims the room quickly, so the ink flips in one short step just as the twilight passes mid-tone, never sitting grey on grey */ // 0 = the Wind (day) style, 1 = the Aurora (night) style
 const hudInk = al => { const k = uiNight(); return `rgba(${43 + 202 * k | 0},${45 + 202 * k | 0},${66 + 186 * k | 0},${al + (1 - al) * k * .5})`; };
 const SPR = {};
 const vignette = () => sprite('vig', 256, 512, (g, w, h) => { const r = g.createRadialGradient(w / 2, h * .45, h * .22, w / 2, h * .5, h * .72); r.addColorStop(0, 'rgba(4,6,18,0)'); r.addColorStop(1, 'rgba(4,6,18,.75)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
@@ -2969,14 +2969,14 @@ float tungH(float v){ /* Tungurahua's skyline, traced column by column from a ph
   if(v<1.550)return pl(v,vec2(1.450,0.199),vec2(1.550,0.140));
   if(v<1.621)return pl(v,vec2(1.550,0.140),vec2(1.621,0.106));
   return 0.;}
-const float Y0=.415,HS=.40;
+const float Y0=.435,HS=.175;
 void main(){vec2 uv=camUV(UV());asp=res.x/res.y;float x=uv.x,y=uv.y;
   vec3 col=skyCol(y);
   vec3 au=aurora2(x,y);float L=dot(au,vec3(.33));
   col=col*(1.-au*.35)+au*.78;col+=vec3(.03,.09,.2)*smoothstep(.05,.5,L)*.4;
   col+=starfield(vec2(x*asp,y),1.)*(1.-smoothstep(.04,.3,L))*(1.-smoothstep(.22,.42,y))*.9;
   if(bk<.5){float v=(x-.5-.11*HS/asp)*asp/HS;float h=tungH(v);float sk=h<0.?2.:Y0+(1.-h)*HS;   /* a plain cone until the painted one is ready */
-    if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.58,.7,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.06,2.)-pow((y-Y0-.01)/.012,2.))*.5;}}
+    if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.6,.72,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.005)/.006,2.))*.5;}}
   gl_FragColor=vec4(col+dith(),1.);}
 `,
     /*END V3SKY*/ /* 1.2: the new events' skies, built like the ice halo's (tools/v3/<event>/sky.glsl, embedded by tools/v3/embed.py) */
@@ -4015,7 +4015,8 @@ vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,v
   float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
   float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
   vec3 col=mix(shade,lit,ll);col=mix(col,rimc,facing*ll*.35);col+=lit*.5*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
-const float Y0=.415,HS=.40;
+const float Y0=.435,HS=.175;
+const float K=HS/.40;                                            /* the plume and fire column were drawn for a cone .40 high */
 float XSf(){return .5+.11*HS/asp;}                               /* the crater's middle (v=-.11) at the centre of the screen */
 float coneSky(float x){float v=(x-XSf())*asp/HS;float h=tungH(v);return h<0.?2.:Y0+(1.-h)*HS;}
 float lavaHeat(float v,float h,out float glow){                 // the filigree of incandescent lava on the upper cone
@@ -4048,7 +4049,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
   float cx=XSf()-.11*HS/asp;
   if(y<Y0-.1)return o;                                             /* nothing up here: the plume above is live */
   // the fire column over the crater and the plume's glowing, billowing base
-  if(abs(x-cx)*asp<.14&&y<Y0+.02){ vec2 r=vec2((x-cx)*asp,Y0+.004-y);
+  if(abs(x-cx)*asp<.14*K&&y<Y0+.02*K){ vec2 r=vec2((x-cx)*asp,Y0+.004*K-y)/K;
     float colm=exp(-pow(r.x/(.006+r.y*.12),2.))*smoothstep(-.004,.006,r.y)*exp(-max(r.y,0.)*28.);
     for(int i=0;i<12;i++){float fi=float(i);float hh=.008+.05*pow(fi/11.,1.2);
       vec2 c=vec2((hs(vec2(fi,2.))-.5)*(.02+hh*.5)+hh*hh*2.2,hh);float rr=(.009+hh*.24)*(.75+.5*hs(vec2(fi,3.)));
@@ -4069,14 +4070,14 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float glow;float heat=lavaHeat(v,h,glow);
     cn+=vec3(.42,.1,.03)*glow*.55+vec3(.6,.15,.04)*sat(heat*3.)*.25;
     cn=mix(cn,lavaC(.3+.7*heat),smoothstep(.05,.3,heat));
-    float cd=length(vec2((x-cx)*asp/.11,(y-Y0-.008)/.02));cn+=vec3(1.,.42,.12)*exp(-cd*cd*.8)*.35;
-    float veil=smoothstep(.58,.68,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
+    float cd=length(vec2((x-cx)*asp/(.11*K),(y-Y0-.008*K)/(.02*K)));cn+=vec3(1.,.42,.12)*exp(-cd*cd*.8)*.35;
+    float veil=smoothstep(.6,.7,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
     cn=mix(cn,vec3(.28,.4,.6),veil*.8);                           // the cone dissolving into the cloud
     o=over(o,vec4(cn,smoothstep(sk,sk+.0013,y)));}
   return o;}
 vec4 wrapL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);  // layered stratus wrapping the cone: luminous blue-grey, wisps crossing it, the top billowing higher on the left
   float cx=XSf()-.11*HS/asp;
-  for(int i=0;i<4;i++){float fi=float(i);float wy=.6+fi*.022-.025*(1.-x)*(1.-fi*.2);
+  for(int i=0;i<4;i++){float fi=float(i);float wy=.635+fi*.022-.02*(1.-x)*(1.-fi*.2);
     vec2 q=vec2(P.x*(2.4-fi*.3)+fi*3.7,y*(46.-fi*8.)+fi*7.);float f=fbm(q+vec2(fbm3(q*vec2(.4,.6))*2.,0.));
     float band=exp(-pow((y-wy-.012*sin(P.x*4.+fi*2.)-.01*(fbm3(vec2(P.x*3.,fi))-.5))/(.006+fi*.003),2.));float a=smoothstep(.56,.85,f)*band*(.5+fi*.08);if(a<=.003)continue;
     vec3 c=mix(vec3(.3,.42,.6),vec3(.52,.64,.8),smoothstep(.55,.9,f));
@@ -4087,8 +4088,8 @@ vec4 wrapL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);  // layered stra
     float glow=exp(-pow((x-cx)/.24,2.))*(1.-fi*.3);
     vec3 lit=vec3(.5,.62,.8)-fi*vec3(.06,.06,.06);vec3 shade=vec3(.16,.24,.4)-fi*vec3(.02,.03,.04);
     vec3 rimc=mix(vec3(.3,.6,.62),vec3(1.,.52,.26),glow);
-    vec4 b=bank(uv,P,fi+20.,dep,.68+fi*.026-tilt+.006*sin(P.x*2.+fi*1.7),.07+fi*.01,S,lit,shade,vec3(.3,.42,.6),.25-fi*.08,rimc);
-    float bt=.68+fi*.026-tilt-.03;b.rgb+=vec3(.45,.14,.05)*glow*exp(-max(y-bt,0.)*35.)*.55;
+    vec4 b=bank(uv,P,fi+20.,dep,.715+fi*.024-tilt+.006*sin(P.x*2.+fi*1.7),.07+fi*.01,S,lit,shade,vec3(.3,.42,.6),.25-fi*.08,rimc);
+    float bt=.715+fi*.024-tilt-.03;b.rgb+=vec3(.45,.14,.05)*glow*exp(-max(y-bt,0.)*35.)*.55;
     o=over(o,b);}
   return o;}
 vec4 floorL(vec2 uv,vec2 P){vec4 o=vec4(0.);vec2 S=vec2(.5*asp,.4);   // the calm sea of cloud through the ball band: mid-dark blue, so the balls read
@@ -6919,8 +6920,8 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     ctx.fillStyle = '#22140c'; ctx.beginPath(); ctx.arc(0, -5.2, 1.1, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(30,18,10,.7)'; ctx.lineWidth = .45; ctx.beginPath(); ctx.moveTo(-.4, -5.9); ctx.quadraticCurveTo(-1.9, -8.8, -2.9, -10.1); ctx.moveTo(.4, -5.9); ctx.quadraticCurveTo(1.9, -8.8, 2.9, -10.1); ctx.stroke(); ctx.restore(); });
   ctx.restore(); ctx.globalAlpha = 1; }; V3FX.inferno = (() => { // Inferno, live, over the traced Tungurahua: the lava strands twinkling, glowing blocks rolling down the two fans, the crater breathing,
   // the ash plume rolling up from its baked glowing base and drifting downwind, embers rising on the heat
-  const Y0 = .415, HS = .40;
-  const fanPt = (th, s, asp) => [.5 + th * (.42 + 1.9 * s) * HS / asp, Y0 + .009 + s * HS]; // a point on the lava fans (as the scenery shader lays them out), in screen fractions
+  const Y0 = .435, HS = .175, K = HS / .40; // the cone's summit and height on screen (as the scenery shader has them)
+  const fanPt = (th, s, asp) => [.5 + th * (.42 + 1.9 * s) * HS / asp, Y0 + .009 * K + s * HS]; // a point on the lava fans (as the scenery shader lays them out), in screen fractions
   const fanTh = r => r < .55 ? -.42 + (Math.random() - .5) * .5 : .45 + (Math.random() - .5) * .44;
   const TW = Array.from({ length: 46 }, () => ({ th: fanTh(Math.random()), s: .015 + Math.pow(Math.random(), 1.8) * .26, f: Math.random() * 7, w: 2 + Math.random() * 5 }));
   const RB = Array.from({ length: 11 }, () => ({ th: fanTh(Math.random()), off: Math.random(), per: 2.2 + Math.random() * 2.6, len: .18 + Math.random() * .25, k: Math.random() }));
@@ -6930,31 +6931,31 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     const L = SCENE.get('inferno0'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450), A = a * fin * clamp01(skyE * 1.15);
     const cw = cv.width, ch = cv.height, asp = cw / ch, z = 1 + .04 * camZ(), dpr = ch / H;
     const X = u => u * cw - scPar * .35 * cw * .03, Y = v => v * ch; // the cone layer's screen fractions to canvas pixels (its parallax)
-    const sx = X(.5), sy = Y(Y0 + .004);
+    const sx = X(.5), sy = Y(Y0 + .004 * K);
     ctx.save(); ctx.setTransform(z, 0, 0, z, cw * .5 * (1 - z), ch * .62 * (1 - z));
     const warm = softBlob('255,104,38'), hot = softBlob('255,214,150'), ash = softBlob('112,118,136'), glowA = softBlob('255,80,40');
     ctx.globalCompositeOperation = 'lighter';
     // the strands twinkling: small incandescent flickers scattered over the two fans, brightest near the crater
-    for (const p of TW) { const fl = Math.max(0, Math.sin(t * p.w + p.f)) ** 3; if (fl < .05) continue; const [u, v] = fanPt(p.th, p.s, asp), sz = (1.1 + 1.6 * (1 - p.s / .3)) * dpr;
+    for (const p of TW) { const fl = Math.max(0, Math.sin(t * p.w + p.f)) ** 3; if (fl < .05) continue; const [u, v] = fanPt(p.th, p.s, asp), sz = (.8 + 1.1 * (1 - p.s / .3)) * dpr;
       ctx.globalAlpha = A * fl * .7 * (1 - p.s * 2.2); ctx.drawImage(hot, X(u) - sz * 2, Y(v) - sz * 2, sz * 4, sz * 4); }
     // glowing blocks rolling down the fans, gathering speed, cooling as they go
     for (const b of RB) { const q = ((t / b.per + b.off) % 1); const s = .02 + b.len * q * q; const [u, v] = fanPt(b.th + .04 * Math.sin(q * 9 + b.k * 6) * q, s, asp);
-      const al = A * Math.min(1, q / .08) * (1 - q) * .95, sz = (1.4 + 1.2 * b.k) * dpr * (1 - q * .4); if (al < .01) continue;
+      const al = A * Math.min(1, q / .08) * (1 - q) * .95, sz = (1. + .9 * b.k) * dpr * (1 - q * .4); if (al < .01) continue;
       ctx.globalAlpha = al; ctx.drawImage(hot, X(u) - sz * 2, Y(v) - sz * 2, sz * 4, sz * 4); ctx.globalAlpha = al * .35; ctx.drawImage(warm, X(u) - sz * 5, Y(v) - sz * 5, sz * 10, sz * 10); }
     // the crater breathing
     const br = .7 + .2 * Math.sin(t * 1.3) + .1 * Math.sin(t * 3.7);
-    ctx.globalAlpha = A * .45 * br; ctx.drawImage(warm, sx - ch * .07, sy - ch * .028, ch * .14, ch * .05);
-    ctx.globalAlpha = A * .6 * br; ctx.drawImage(hot, sx - ch * .02, sy - ch * .01, ch * .04, ch * .016);
+    ctx.globalAlpha = A * .45 * br; ctx.drawImage(warm, sx - ch * .035, sy - ch * .014, ch * .07, ch * .025);
+    ctx.globalAlpha = A * .6 * br; ctx.drawImage(hot, sx - ch * .01, sy - ch * .005, ch * .02, ch * .008);
     // the ash plume rolling up from its glowing base: soft puffs, lit red underneath low down, greying as they rise and drift downwind
     ctx.globalCompositeOperation = 'source-over';
-    for (const p of PF) { const q = (t * .055 + p.off) % 1, rise = .05 + q * .17, u = .5 + p.j * .014 + rise * rise * 2.2 / asp,
-        v = Y0 - rise, r = ch * (.012 + .05 * q) * (.8 + .4 * p.k), al = A * Math.min(1, q / .12) * Math.pow(1 - q, 1.4) * .55; if (al < .01) continue;
+    for (const p of PF) { const q = (t * .055 + p.off) % 1, rise = .025 + q * .14, u = .5 + p.j * .008 + rise * rise * 2.6 / asp,
+        v = Y0 - rise, r = ch * (.007 + .038 * q) * (.8 + .4 * p.k), al = A * Math.min(1, q / .12) * Math.pow(1 - q, 1.4) * .55; if (al < .01) continue;
       const x = X(u), y = Y(v);
       ctx.globalAlpha = al; ctx.drawImage(ash, x - r, y - r, r * 2, r * 2);
       if (q < .35) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (1 - q / .35) * .5; ctx.drawImage(glowA, x - r * .8, y - r * .3, r * 1.6, r * 1.2); ctx.globalCompositeOperation = 'source-over'; } }
     // embers rising on the heat, drifting downwind, flickering out
     ctx.globalCompositeOperation = 'lighter';
-    for (const e of EM) { const s = (t * (.1 + .07 * e.k) + e.off) % 1, x = sx + (e.j - .5) * ch * .03 + ch * .08 * s * s + Math.sin(t * 1.7 + e.f) * ch * .006 * s, y = sy - ch * .11 * s * (.6 + .6 * e.k);
+    for (const e of EM) { const s = (t * (.1 + .07 * e.k) + e.off) % 1, x = sx + (e.j - .5) * ch * .016 + ch * .06 * s * s + Math.sin(t * 1.7 + e.f) * ch * .006 * s, y = sy - ch * .07 * s * (.6 + .6 * e.k);
       const fl = .55 + .45 * Math.sin(t * 9 + e.f * 5), al = Math.min(1, s / .05) * Math.pow(1 - s, 1.5) * fl * A; if (al < .01) continue;
       const sz = (.8 + 1.1 * e.k) * dpr * (1 - s * .5); ctx.globalAlpha = al * .85; ctx.drawImage(warm, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
