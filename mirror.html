@@ -834,8 +834,8 @@ const params = () => ({ start: 270 + 230 * diff, step: 18 + 36 * diff, max: 600 
 // Speed-ups shrink as you get faster: the first jumps are big, later ones smaller, approaching the top speed.
 const LEVEL_TIME = 10;
 const targetSpeed = n => { const p = params(), k = 1 - Math.min(.55, 2.4 * (2 + .8 * diff) * p.step / (p.max - p.start)); return p.start + (p.max - p.start) * (1 - Math.pow(k, n)); };
-const rowGap = () => { const p = params(), k = wx.kind === 'rain' && wx.rv === 'dense' && wx.phase !== 'warn' && mode !== 'zen' ? wx.a : 0; return Math.max((p.gap - level * p.shrink) * (1 - .32 * k), speed * p.minTime * (1 - .1 * k)); }; // rain can bring the rows closer together, never closer than the fair minimum
-const wxSK = () => mode === 'zen' ? 1 : wx.kind === 'snow' ? 1 - .24 * wx.a : wx.kind === 'inferno' ? 1 - .18 * wx.a : wx.kind === 'skybound' ? 1 + .15 * wx.a : wx.kind === 'rain' && wx.rv === 'fast' ? 1 + .22 * wx.a : 1; // snow slows the blocks in the cold; a fast rain speeds them up a little; the inferno's heavy air slows them (0.82x); in Skybound everything moves faster (1.15x)
+const rowGap = () => { const p = params(), k = wx.kind === 'rain' && wx.rv === 'dense' && wx.phase !== 'warn' && mode !== 'zen' ? wx.a : 0; return Math.max((p.gap - level * p.shrink) * (1 - .32 * k), speed * (wx.kind === 'bhole' ? wxSK() : 1) * p.minTime * (1 - .1 * k)); }; // rain can bring the rows closer together, never closer than the fair minimum; near the black hole the minimum follows the faster blocks
+const wxSK = () => mode === 'zen' ? 1 : wx.kind === 'snow' ? 1 - .24 * wx.a : wx.kind === 'inferno' ? 1 - .18 * wx.a : wx.kind === 'skybound' ? 1 + .15 * wx.a : wx.kind === 'bhole' ? 1 + .5 * BH.v : wx.kind === 'rain' && wx.rv === 'fast' ? 1 + .22 * wx.a : 1; // snow slows the blocks in the cold; a fast rain speeds them up a little; the inferno's heavy air slows them (0.82x); in Skybound everything moves faster (1.15x); nearing the black hole, up to 1.5x (BH.v)
 // ---------- unlocks: what each pack opens (0 free, 1 Plus, 2 Pro, 3 Max, 4 Supporter) ----------
 const TIERS = ['free', 'plus', 'pro', 'max', 'supporter'], TIER_NAMES = ['Free', 'Plus', 'Pro', 'Max', 'Supporter'];
 let ent = 0; try { ent = Math.min(4, Math.max(0, +localStorage.mirrorEnt | 0)); } catch (e) {} if (MD_TEST) ent = MD_TEST === 'all' ? 4 : 0;
@@ -1201,6 +1201,7 @@ let state = 'menu', t = 0, shake = 0, demoT = 0;
 let fog = 0, resumeT = 0, fogT = 0; const bv = [0, 0], trail = [[], []], SPRING = 36;
 let goldOn = false, goldK = 0, goldAt = -9; // Golden Run (Supporter)
 let bestBanked = false; // this run's score was already saved when the app went to the background
+const BH = { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, win: .5, sid: null, sx: 0, sy: 0, s0: 0 }, BH_APP = 11, BH_IN = .45, BH_RING = 1.2; // 1.2 Black Hole: st '' | app (drawing closer) | esc (the prompt) | sling | away | fail; z how close (0..1, the look); v the speed it lends (1 + .5v); sl the slingshot streaks; hold: no new rows; BH_IN the prompt popping in, BH_RING the ring closing
 const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 1.5, TURB = { n: 2, k: 9, d: 1, amp: 0, y: 0, cx: 0, cy: 0 }; // TURB: Skybound's turbulence, a smooth nudge of the balls up or down and a faint camera tremble // the alien beam's pull: seconds in it before it takes the balls (1.2: faster, was 2.4)
 let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, level, levelT, fxA, banner, newBest;
 // visual-only feedback timers (they never affect the rules)
@@ -1227,7 +1228,8 @@ const WX = {
   autumn: { dur: 22, p: 1 / 300, warn: 1.2, note: ['Autumn', 'Leaves on the wind'] }, // 1.2: golden light and falling leaves
   prism: { dur: 22, p: 1 / 1040, warn: 1.2, note: ['Prism', 'Some blocks are illusions'] }, // 1.2: flowing ribbons of colour; four rows of illusions per event; rarish: half the chance of a typical sky event (aurora 1/520)
   skybound: { dur: 24, p: 1 / 700, warn: 1.2, note: ['Skybound', 'Fast clouds, turbulence'] }, // 1.2: floating islands among towering clouds
-  inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'Lava blocks, thick smoke'] }, // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
+  inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'Lava blocks, thick smoke'] },
+  bhole: { dur: 24, p: 1 / 1700, warn: 2, note: ['Black hole', 'Escape as the ring closes'] }, // 1.2: back, and now it plays: you drift closer and everything speeds up, then tap ESCAPE in time (Slide: swipe up) to slingshot away, or fall in // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
 };
 const CHIPS = []; let chipT = 0;
 const HAIL = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1.8 + Math.random() * Math.random() * 3.6, s: .75 + Math.random() * .6 })), hailHits = [];
@@ -1241,7 +1243,7 @@ const wxOn = k => wx.kind === k && wx.phase !== 'warn' && mode !== 'zen' && wx.a
 const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // electrified blocks slide, so collisions use where they are drawn; a lane past the edge (the columns changed under it) stays on the field
 function reset() {
   const p = params();
-  ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = []; rowLog = []; Object.assign(TURB, { n: 2, k: 9, y: 0, cx: 0, cy: 0 });
+  ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = []; rowLog = []; Object.assign(TURB, { n: 2, k: 9, y: 0, cx: 0, cy: 0 }); Object.assign(BH, { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, sid: null });
   fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null; runExt = false;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
@@ -1370,7 +1372,7 @@ function doContinue() {
   if (vipFree() > 0) wal.vf--; else wal.cont--; runCont++; saveWallet(); // spent and saved before anything else, so a restart can't hand it back
   show('#over', false); haptic('success'); [523, 784, 1047].forEach((f, i) => bell(f, .012, 1.2, 'fx', .9, i * .07));
   crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.tmpl = null; crash.hole = -1; crash.shown = false; fx.dead = 0; fx.freeze = 0; shake = 0;
-  ABD.k = ABD.lift = 0; things = things.filter(o => !(o.k === 'b' && o.y > BY - 420)); // clear the blocks closing in, so the run picks up with room to breathe
+  ABD.k = ABD.lift = 0; if (BH.st === 'fail') Object.assign(BH, { st: 'away', T: 0, hold: false }); /* back from the black hole: it is behind you */ things = things.filter(o => !(o.k === 'b' && o.y > BY - 420)); // clear the blocks closing in, so the run picks up with room to breathe
   bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = [];
   runPending = false; won = false; newBest = false; state = 'play'; resumeT = 3; contResume = true; setTimeout(() => { contBusy = false; }, 400); } // the same 3-2-1 as after a pause, without the fog
 $('#ocont').onclick = () => { if (!fresh()) doContinue(); };
@@ -1405,9 +1407,13 @@ let ctl = 'tap'; try { ctl = localStorage.mirrorCtl === 'slide' ? 'slide' : 'tap
 function slideTo(cx, settle) { const cw = W / N, gx = (cx * dpr - offX) / scale / cw, c = Math.max(0, Math.min(N - 1, Math.floor(gx))), np = c < per ? c : N - 1 - c; // the column under the finger, in either half
   if (np === pos) return; if (settle) { const f = gx - Math.floor(gx); if (f < .16 || f > .84) return; } // a small dead zone at each column's edge, so a resting finger never flickers between two
   setPos(np); }
-cv.addEventListener('pointerdown', e => { e.preventDefault(); if (ctl !== 'slide') return cycle(); slideId = e.pointerId; slideTo(e.clientX, false); });
-addEventListener('pointermove', e => { if (ctl === 'slide' && slideId === e.pointerId && state === 'play') slideTo(e.clientX, true); }, { passive: true });
-['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => { if (slideId === e.pointerId) slideId = null; }, { passive: true }));
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (BH.st === 'esc' && bhDown(e)) return; if (ctl !== 'slide') return cycle(); slideId = e.pointerId; slideTo(e.clientX, false); });
+addEventListener('pointermove', e => { if (BH.sid === e.pointerId && bhSwipe(e)) return; if (ctl === 'slide' && slideId === e.pointerId && state === 'play') slideTo(e.clientX, true); }, { passive: true });
+['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => { if (slideId === e.pointerId) slideId = null; if (BH.sid === e.pointerId) BH.sid = null; }, { passive: true }));
+function bhDown(e) { // 1.2 Black Hole, during the prompt: Tap players tap the ESCAPE button (taps elsewhere still move the balls); Slide players start a swipe, their finger moving the balls as ever
+  if (ctl === 'slide') { BH.sid = e.pointerId; BH.sx = e.clientX; BH.sy = e.clientY; BH.s0 = performance.now(); return false; }
+  const [x, y] = bhBtn(), gx = (e.clientX * dpr - offX) / scale, gy = (e.clientY * dpr - offY) / scale; return Math.hypot(gx - x, gy - y) < 88 ? bhTry() : false; } // a generous target
+function bhSwipe(e) { const dy = BH.sy - e.clientY; if (BH.st !== 'esc' || dy < 40 || dy < Math.abs(e.clientX - BH.sx) * 1.3 || performance.now() - BH.s0 > 500) return false; BH.sid = null; return bhTry(); } // a quick, mostly upward flick of 40 points
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
   if (e.repeat && state !== 'play') return;
@@ -1417,7 +1423,8 @@ addEventListener('keydown', e => {
   else if (state === 'paused' && (act || ['KeyP', 'Escape'].includes(e.code))) { e.preventDefault(); resumeGame(); }
   else if (state === 'dead' && act && $('#over').classList.contains('on')) { e.preventDefault(); startGame(); }
   else if (state === 'play' && !e.repeat) {
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); cycle(); }
+    if (BH.st === 'esc' && ['Space', 'ArrowUp', 'Enter'].includes(e.code)) { e.preventDefault(); bhTry(); } // a keyboard escapes with Space or Up
+    else if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); cycle(); }
   }
 });
 
@@ -1487,6 +1494,32 @@ function drawGoldBall(x, y, r, side, sx, sy, k, time) { // the game's glass ball
 }
 function goldStar(x, y, s2, a) { if (s2 < .5) return; ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = '#fffbe8'; ctx.beginPath();
   for (let i = 0; i < 8; i++) { const rr = i % 2 ? s2 * .16 : s2, an = i * Math.PI / 4; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); ctx.restore(); }
+function drawEscape() { // 1.2 Black Hole: the ESCAPE prompt: a dark glass button rimmed in the disk's light, a ring closing in on it over 1.2 s, the band where the ring counts, and the button lighting up while the window is open
+  const sling = BH.st === 'sling' && BH.T < .7, fail = BH.st === 'fail' && state === 'dead' && fx.dead < .5; if (BH.st !== 'esc' && !sling && !fail) return;
+  const [x, y] = bhBtn(), R0 = 44, rt = bhRT(), inK = BH.st === 'esc' ? clamp01(BH.T / BH_IN) : 1, pop = 1 + .12 * Math.sin(Math.PI * inK) * (1 - inK * .3), out = sling ? smooth(BH.T / .45) : fail ? smooth(fx.dead / .45) : 0, A = smooth(inK) * (1 - out), rq = clamp01(rt / BH_RING), onW = BH.st === 'esc' && rt >= BH_RING - BH.win, SP = R0 * 2.3, gr = R0 + SP * (1 - rq), wr = R0 + SP * BH.win / BH_RING, slide = ctl === 'slide';
+  ctx.save();
+  ctx.globalAlpha = .5 * A; ctx.drawImage(softBlob('4,3,8'), x - 230, y - 230, 460, 460); // the field dims a little round it, drawing the eye
+  if (A > .01) { ctx.globalAlpha = A * (onW ? .34 : .16); ctx.fillStyle = '#ffd6a0'; ctx.beginPath(); ctx.arc(x, y, wr, 0, 7); ctx.arc(x, y, R0 + 3, 0, 7, true); ctx.fill(); // the band where the ring counts
+    ctx.globalAlpha = A * .5; ctx.strokeStyle = 'rgba(255,224,186,.7)'; ctx.lineWidth = 1; ctx.setLineDash([2, 5]); ctx.beginPath(); ctx.arc(x, y, wr, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  if (BH.st === 'esc' && rt > -.12) { ctx.globalAlpha = A * Math.min(1, (rt + .12) / .2) * (.6 + .4 * rq); ctx.strokeStyle = onW ? '#fff6e4' : '#ffcf96'; ctx.lineWidth = 2.5 + 2.5 * rq; ctx.shadowColor = 'rgba(255,170,90,.95)'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(x, y, gr, 0, 7); ctx.stroke(); ctx.shadowBlur = 0; } // the ring closing in
+  if (sling) { const q = BH.T / .7; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - q) * .9; ctx.strokeStyle = '#fff1d8'; ctx.lineWidth = 5 * (1 - q) + 1; ctx.beginPath(); ctx.arc(x, y, R0 * (1 + 4 * ease(q)), 0, 7); ctx.stroke(); ctx.globalAlpha = (1 - q) * .7; ctx.drawImage(softBlob('255,220,170'), x - 120, y - 120, 240, 240); ctx.globalCompositeOperation = 'source-over'; } // escaped: the ring bursts outward in light
+  if (fail) { ctx.globalAlpha = 1 - out; ctx.strokeStyle = 'rgba(255,140,90,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R0 * (1 - .6 * out), 0, 7); ctx.stroke(); } // missed: the button collapses
+  if (A > .01) { const s2 = (onW ? 1.07 : 1) * pop * (1 - .4 * out), lit = onW ? .75 + .25 * Math.sin(t * 18) : 0; ctx.translate(x, y); ctx.scale(s2, s2);
+    ctx.globalAlpha = A * (.55 + .45 * lit); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(softBlob('255,170,96'), -R0 * 2.1, -R0 * 2.1, R0 * 4.2, R0 * 4.2); ctx.globalCompositeOperation = 'source-over'; // its glow
+    const g = ctx.createRadialGradient(0, -R0 * .35, R0 * .1, 0, 0, R0); g.addColorStop(0, lit ? `rgba(255,${206 + 30 * lit | 0},${150 + 50 * lit | 0},.96)` : 'rgba(56,40,34,.92)'); g.addColorStop(1, lit ? 'rgba(232,130,60,.95)' : 'rgba(10,8,14,.94)');
+    ctx.globalAlpha = A; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R0, 0, 7); ctx.fill(); // dark glass, glowing warm while it counts
+    const hg = ctx.createLinearGradient(0, -R0, 0, 0); hg.addColorStop(0, 'rgba(255,255,255,.28)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(0, -R0 * .45, R0 * .72, R0 * .42, 0, 0, 7); ctx.fill(); // a glassy top sheen
+    ctx.strokeStyle = `rgba(255,${222 + 30 * lit | 0},${180 + 60 * lit | 0},.95)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R0 - 1, 0, 7); ctx.stroke(); // a rim of the disk's light
+    const ink = lit ? '#2a1408' : '#fff3e2'; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px'; txt('ESCAPE', 1, slide ? 12 : 5, 13, ink, 'center', 900); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    if (slide) { const bob = (t * 1.6) % 1; ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let j = 0; j < 2; j++) { ctx.globalAlpha = A * (j ? .45 : .9) * (1 - bob * .5); const cy = -10 - j * 7 - bob * 4; ctx.beginPath(); ctx.moveTo(-8, cy + 5); ctx.lineTo(0, cy - 2); ctx.lineTo(8, cy + 5); ctx.stroke(); } } } // chevrons: swipe up
+  ctx.restore(); ctx.save(); if (A > .01) { const hs = slide ? 'SWIPE UP AS THE RING CLOSES' : 'TAP AS THE RING CLOSES', hy = y + SP + R0 + 28; ctx.font = '800 11px -apple-system,BlinkMacSystemFont,"SF Pro Rounded",system-ui,sans-serif'; if ('letterSpacing' in ctx) ctx.letterSpacing = '2px'; const hw = ctx.measureText(hs).width + 28; ctx.globalAlpha = A * .6; ctx.fillStyle = 'rgba(8,6,12,.8)'; ctx.beginPath(); ctx.roundRect(W / 2 - hw / 2, hy - 17, hw, 25, 12.5); ctx.fill(); /* a dark pill keeps the hint legible over the bright disk */ ctx.globalAlpha = A * .9; if ('letterSpacing' in ctx) ctx.letterSpacing = '2px'; txt(hs, W / 2 + 1, hy, 11, 'rgba(255,236,212,.92)', 'center', 800); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; } ctx.restore(); }
+function drawSling() { // 1.2 Black Hole: the slingshot: starlight streaks past as the speed flings you clear, warm at first and cooling as you pull away
+  const q = BH.st === 'sling' ? BH.T / 1.3 : 1; if (q >= 1) return; const k = (1 - smooth(q)) * (RM ? .35 : 1), [hx, hy] = bhPos();
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let j = 0; j < 34; j++) { const an = hash(j * 1.31) * 6.283, sp = .6 + hash(j * 2.7) * .9, d = ((hash(j * 5.1) + BH.T * sp * 1.6) % 1), r0 = 170 + d * d * 1000, len = 30 + 260 * d * d, x0 = hx + Math.cos(an) * r0, y0 = hy + Math.sin(an) * r0; // each streak races out from the hole, lengthening as it goes
+    ctx.globalAlpha = k * (.25 + .5 * hash(j * 3.3)) * Math.min(1, d * 4); ctx.strokeStyle = j % 3 ? 'rgba(255,226,190,.9)' : 'rgba(200,220,255,.9)'; ctx.lineWidth = 1 + 1.6 * hash(j * 7.7); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(an) * len, y0 + Math.sin(an) * len); ctx.stroke(); }
+  if (BH.T < .25 && !RM) { ctx.globalAlpha = (1 - BH.T / .25) * .35; ctx.fillStyle = '#ffe8cc'; ctx.fillRect(-W, -H, W * 3, H * 3); } // a flash as you break free
+  ctx.restore(); const tq = clamp01(BH.T / 1.1); if (tq < 1) { ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = '3px'; goldTxt('ESCAPED', W / 2, bhBtn()[1] - 70 - 30 * ease(tq), 30, 'center', 900, smooth(clamp01(tq * 6)) * (1 - smooth(clamp01((tq - .55) / .45)))); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore(); } } // and the word, rising in gold
 function drawGoldBurst() { // the moment it happens: a soft flash, two rings of light and streaks from each ball
   const k = (t - goldAt) / .9; if (k < 0 || k >= 1) return;
   for (let i = 0; i < 2; i++) { const x = bx[i], r = 20;
@@ -1542,12 +1575,12 @@ function update(dt) {
   // predictable speed-ups every 10 seconds, eased in over ~1s, tapering toward the difficulty's top speed
   const p = params();
   levelT += dt;
-  if (levelT >= LEVEL_TIME && !gate) { // no speed-ups during the final stretch
+  if (levelT >= LEVEL_TIME && !gate && BH.st !== 'esc' && BH.st !== 'sling') { // no speed-ups during the final stretch (nor over the black hole's escape: it waits a moment)
     levelT -= LEVEL_TIME; level++; if (mode === 'zen') level = Math.min(level, 2); fxA = 1; const capped = p.max - targetSpeed(level) < 8;
     banner = capped ? 'MAX SPEED' : 'SPEED UP!'; beep(380 + Math.min(level, 12) * 35, .4, 'triangle', .08, 280); haptic('medium');
   }
   speed += (targetSpeed(level) - speed) * Math.min(1, dt * 2.5);
-  updateWeather(dt); updateAliens(dt); updateBeam(dt); updateGold(dt); updateTurb(dt); if (state !== 'play') return;
+  updateWeather(dt); updateAliens(dt); updateBeam(dt); updateGold(dt); updateTurb(dt); updateHole(dt); if (state !== 'play') return;
 
   const lane = W / N;
   const sk = wxSK();
@@ -1578,7 +1611,7 @@ function update(dt) {
   if (mode === 'normal' && !gate && !runExt && score >= GOAL) { gate = { y: Math.min(nextY + 40, -80), t: 0 }; banner = 'FINAL STRETCH'; fxA = 1; beep(520, .5, 'sine', .06, 260); haptic('medium'); } // no new rows: the finish line comes down behind the last one
   if (gate) { gate.y += speed * sk * dt; gate.t += dt; if (gate.y >= BY) return finish(); }
   nextY += speed * sk * dt;
-  if (!gate) while (nextY > -300) addRow();
+  if (!gate) { if (BH.hold) nextY = Math.min(nextY, -300); else while (nextY > -300) addRow(); } // the black hole holds the rows back so its escape prompt has an empty field
 }
 
 // ---------- draw: shared components ----------
@@ -1738,7 +1771,7 @@ function updateWeather(dt) {
   } else {
     wx.t += dt;
     if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 1.4 + Math.random() * 1.6; wx.nextGlow = .6; wx.hits = 0; wx.prN = 0; wx.prT = 2.6 + Math.random(); wx.prQ = 0; } // warning always comes first
-    else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur) { wx.phase = 'out'; wx.t = 0; }
+    else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur && !(wx.kind === 'bhole' && (BH.hold || BH.st === 'esc' || BH.st === 'sling'))) { wx.phase = 'out'; wx.t = 0; } // the black hole never leaves mid-escape
     else if (wx.phase === 'out' && wx.p <= 0) { wx.kind = ''; wx.phase = ''; wx.cool = 30 + Math.random() * 30; } // long quiet spell before the next one
   }
   { const quick = wx.kind === 'sun' || wx.kind === 'wind', slow = wx.kind === 'aurora' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'alien' || wx.kind === 'eclipse' || wx.kind === 'firefly' || wx.kind === 'golden', fin = quick ? .7 : slow ? 4 : 3, fout = quick ? .8 : slow ? 3.2 : 2.6; // the night skies arrive and leave unhurried // seconds to fade in and out
@@ -1795,6 +1828,7 @@ function spDeathSound(sp) { // each weather death has its own small sound
   else if (sp === 'fly') { for (let j = 0; j < 9; j++) bell(1800 + Math.random() * 1600, .005, .5, 'fx', .6, j * .06); hush(3000, 2, .4, .02, 5000, 0, .3); }
   else if (sp === 'petal') { [1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => bell(f, .008, 1.4, 'fx', .9, i * .08)); hush(2400, 1.2, .8, .025, 900, 0, .3); }
   else if (sp === 'dark') { beep(110, 1.2, 'sine', .06, -40); [1760, 2217.5, 2637].forEach((f, i) => bell(f, .009, 2, 'fx', 1, .45 + i * .06)); }
+  else if (sp === 'spag') { beep(150, 1.5, 'sine', .08, -118); hush(1600, 1.1, 1.4, .05, 110, 0, .5); [329.63, 311.13, 293.66].forEach((f, i) => bell(f, .012, 2.6, 'fx', 1, .25 + i * .22)); } // 1.2 Black Hole: a long falling tone, a rush of air sinking away, bells sliding down as the light reddens
   else if (sp === 'puff') { hush(1700, .8, .5, .05, 520, 0, .35); bell(1567.98, .012, 1.1, 'fx', .8, .06); bell(2093, .009, 1.3, 'fx', .8, .12); } // a soft whoomph and a light chime
   else if (sp === 'lava') { beep(130, .55, 'sine', .06, -50); hush(700, 1.1, .5, .05, 260, 0, .25); hush(3400, 1.4, .9, .028, 1600, .2, .2); } // a heavy splash, then the hiss of it cooling
   haptic('error'); }
@@ -1848,6 +1882,19 @@ function drawSpDeath(i, c, r, P) { // each weather takes the ball in its own sho
       if (tt < .35) { const d = Math.sin(clamp01(tt / .35) * Math.PI), bx = x + r * .72, by = y - r * .72; ctx.globalAlpha = d; ctx.drawImage(softBlob('255,255,255'), bx - 16, by - 16, 32, 32); star4(bx, by, 26 * d, d); } // the diamond ring
       const rr = r * (1.1 + 2.4 * ease(qq)); ctx.globalAlpha = (1 - qq) * .85; const g = ctx.createRadialGradient(x, y, rr * .7, x, y, rr * 1.5); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.3, 'rgba(240,244,255,.9)'); g.addColorStop(1, 'rgba(190,205,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr * 1.5, 0, 7); ctx.fill();
       ctx.globalCompositeOperation = 'source-over'; } }
+  else if (sp === 'spag') { // 1.2 Black Hole: pulled in: a tremble as the pull takes hold, then the ball is stretched toward the hole into a thinning strand of light (spaghettified), reddening as it nears the horizon, and is gone in a last flicker
+    const [hx, hy] = bhPos(), dx = hx - x, dy = hy - y, D = Math.hypot(dx, dy) || 1, an = Math.atan2(dy, dx), ux = dx / D, uy = dy / D;
+    if (!c.sg) { c.sg = []; for (let j = 0; j < 26; j++) c.sg.push({ o: (R() - .5) * r * 1.8, l: R(), w: (R() < .5 ? -1 : 1) * (.5 + R() * .9), s: .6 + R() * .9 }); }
+    const q = clamp01((k - .2) / 1.05), hd = D * q * q * q; // the head races in ever faster
+    if (k < .2) { const sh = (RM ? .6 : 2.6) * k / .2, s2 = 1 + .25 * k / .2; ctx.save(); ctx.translate(x + (R() - .5) * sh, y + (R() - .5) * sh); ctx.rotate(an); drawBall(0, 0, r, P, side, s2, 1 / Math.sqrt(s2), .6, .25 * k / .2); ctx.restore(); }
+    else if (q < 1) { const st = 1.25 + 6.5 * Math.pow(q, 1.15), th = 1 / (1 + 2.4 * q), red = clamp01(q * 1.4), al = 1 - smooth(clamp01((q - .72) / .28)), px = x + ux * hd, py = y + uy * hd;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * .5; ctx.strokeStyle = `rgba(255,${226 - 110 * red | 0},${186 - 140 * red | 0},.9)`; ctx.lineWidth = r * th * .7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px - ux * r * st * .8, py - uy * r * st * .8); ctx.lineTo(px + (hx - px) * Math.min(1, .25 + q), py + (hy - py) * Math.min(1, .25 + q)); ctx.stroke(); ctx.restore(); // a strand of the ball already drawn out ahead of it
+      ctx.save(); ctx.translate(px, py); ctx.rotate(an); drawBall(r * st * .25, 0, r, P, side, st, th, .7, .3 + .5 * red, al); // the ball itself, stretched along the pull and squeezed across it
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (.45 + .4 * red); ctx.drawImage(softBlob(red > .55 ? '255,120,60' : '255,210,160'), -r * st * .8, -r * 2.2 * th - 6, r * st * 2.4, r * 4.4 * th + 12); ctx.restore(); } // its light reddening as it falls
+    else if (k < 1.65) { const f2 = clamp01((k - 1.25) / .4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.sin(f2 * Math.PI) * .7; ctx.drawImage(softBlob('255,150,80'), hx - 34, hy - 34, 68, 68); ctx.globalCompositeOperation = 'source-over'; } // the last flicker at the horizon
+    ctx.globalCompositeOperation = 'lighter'; for (const p of c.sg) { const pq = clamp01((k - .22 - p.l * .35) / (.9 + p.l * .3)); if (pq <= 0 || pq >= 1) continue; const pe = pq * pq, rr = D * (1 - pe), aa = an + Math.PI + p.w * pe * 1.9, mx = hx + Math.cos(aa) * rr - uy * p.o * (1 - pe), my = hy + Math.sin(aa) * rr + ux * p.o * (1 - pe), sz = r * .12 * p.s * (1 - .6 * pe);
+      ctx.globalAlpha = (1 - pe) * Math.min(1, pq * 6) * .9; ctx.fillStyle = `rgb(255,${230 - 120 * pe | 0},${200 - 160 * pe | 0})`; ctx.beginPath(); ctx.arc(mx, my, sz, 0, 7); ctx.fill(); } // motes torn off it spiral in round the hole
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   else if (sp === 'puff') { // 1.2 Skybound: struck by a cloud, the ball swells and washes out to white, then pops into a puff of cloud that billows out and thins away
     if (!c.pf) { c.pf = []; for (let j = 0; j < 15; j++) c.pf.push({ an: j / 15 * 6.283 + R() * .4, v: 60 + R() * 95, s: .5 + R() * .6, ph: R() * 7, lil: R() < .4 }); }
     const q = clamp01(k / .22);
@@ -1905,6 +1952,36 @@ function updateTurb(dt) { // 1.2 Skybound turbulence: every 4-7 s the balls are 
   if (state === 'play' && wxOn('skybound') && (TURB.n -= dt) <= 0) { TURB.n = 4 + Math.random() * 3; TURB.k = 0; TURB.d = .8 + Math.random() * .4; TURB.amp = (Math.random() < .5 ? -1 : 1) * (4 + Math.random() * 3) * wx.a; hush(900, .7, .5, .022, 380, 0, .3); haptic('light'); } // a soft gust of air
   TURB.k += dt; const q = clamp01(TURB.k / TURB.d), live = TURB.k < TURB.d, sh = live && !RM ? (1 - q) * Math.min(1, TURB.k / .08) : 0;
   TURB.y = live ? TURB.amp * Math.sin(Math.PI * smooth(q)) : 0; TURB.cx = Math.sin(TURB.k * 37) * 1.2 * sh; TURB.cy = Math.cos(TURB.k * 29) * .9 * sh; }
+const bhPos = () => [(.76 * cv.width - offX) / scale, (.335 * cv.height - offY) / scale], bhBtn = () => [W / 2, H * .45], bhRT = () => BH.T - BH_IN; // 1.2 Black Hole: where the sky draws the hole (game coordinates); the ESCAPE button; the ring's clock (0 as it starts closing, BH_RING as it meets the button)
+function updateHole(dt) { // 1.2 Black Hole: you drift closer and everything speeds up; close enough, the ESCAPE prompt; then the slingshot away, or the fall in
+  if (wx.kind !== 'bhole') { if (BH.st) Object.assign(BH, { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, sid: null }); return; }
+  const live = wxOn('bhole') && !gate, to = (k, v, r) => { BH[k] += (v - BH[k]) * Math.min(1, dt * r); }; let zt = 0, vt = 0; BH.T += dt;
+  if (!BH.st) { if (wx.phase === 'on') { BH.st = 'app'; BH.T = 0; } }
+  else if (BH.st === 'app') { const q = clamp01(BH.T / BH_APP); zt = smooth(q) * (live ? 1 : .45); vt = BH.z; // slowly drawn in: the hole grows and the blocks quicken, smoothly up to 1.5x
+    BH.hold = live && BH.T >= BH_APP - (BY + 340) / Math.max(1, speed * wxSK()) - .5; // the rows stop just early enough that the field is empty when the prompt appears
+    if (!live && (q >= 1 || BH.hold)) { BH.st = 'away'; BH.T = 0; BH.hold = false; } // in Zen (or the final stretch) it is only to look at: it passes by
+    else if (live && q >= 1 && !things.some(o => o.k === 'b' && o.y < BY + 46)) { BH.st = 'esc'; BH.T = 0; BH.win = [.62, .56, .5, .44, .38, .32][bucket()] || .44; beep(70, 1.9, 'sine', .07, 150); hush(260, .8, 1.8, .05, 1300, 0, .4); haptic('medium'); } } // the prompt, a low swell rising under it; harder difficulties give a shorter window
+  else if (BH.st === 'esc') { const rt = bhRT(); zt = 1; vt = 1; BH.hold = true;
+    if (!live) { BH.st = 'away'; BH.T = 0; BH.hold = false; }
+    else if (rt > BH_RING + .12) return bhFail(); // too late
+    else if (rt >= BH_RING - BH.win && !BH.wc) { BH.wc = 1; bell(1318.5, .016, .5, 'fx', .5); haptic('light'); } } // the window opens: a bright tick
+  else if (BH.st === 'sling') { const q = BH.T / 1.3; zt = .5; vt = q < .45 ? 1.6 : .9; BH.sl = 1 - smooth(clamp01(q)); BH.hold = BH.T < 1; if (q >= 1) { BH.st = 'away'; BH.T = 0; } } // flung away: a burst of speed through the empty field, then the rows return
+  else if (BH.st === 'away') BH.hold = false; // it falls behind: the hole shrinks back and the speed eases down
+  if (BH.st !== 'esc') BH.wc = 0; if (BH.st !== 'sling') BH.sl = Math.max(0, BH.sl - dt * 2);
+  to('z', zt, BH.st === 'sling' ? 2.6 : BH.st === 'away' ? .35 : 2); to('v', live || BH.st === 'away' ? vt : 0, BH.st === 'sling' ? 7 : BH.st === 'away' ? .45 : 2.5); }
+function bhTry() { // an escape attempt (a tap on the button, a quick swipe up): inside the window it succeeds; too early and the hole has you
+  if (BH.st !== 'esc' || state !== 'play' || resumeT > 0) return false; const rt = bhRT(); if (rt < -.1) return true; // still appearing: ignored
+  if (rt >= BH_RING - BH.win) bhEscape(); else bhFail(); return true; }
+function bhEscape() { // escaped: the speed it lent you slingshots you away
+  BH.st = 'sling'; BH.T = 0; BH.sl = 1; BH.at = t; shake = Math.max(shake, 4); haptic('heavy');
+  beep(90, .9, 'sine', .08, 500); hush(400, .9, 1.3, .07, 4200, 0, .35); [659.26, 987.77, 1318.5, 1975.5].forEach((f, i) => bell(f, .014, 1.6, 'fx', .7, .08 + i * .06)); // a deep thrust, a rising rush of air, bright notes as you break free
+  for (let i = 0; i < 2; i++) { burst(bx[i], BY, 16, '#ffe2b8', 320, .7, -200, 1.1); burst(bx[i], BY, 6, '#ffffff', 220, .5, 0, .9); } }
+function bhFail() { // missed it: pulled in, a special death (the balls stretch toward the hole and are gone)
+  BH.st = 'fail'; BH.T = 0; BH.hold = false; BH.sid = null; state = 'dead'; shake = 0; fx.freeze = 0; fx.dead = 0; crash.shards = []; crash.waves = []; crash.tmpl = null; crash.hole = -1; crash.first = 0; crash.shown = false; wxHide();
+  crash.ball = [0, 1].map(i => ({ at: 99, burst: false, elec: false, sp: 'spag', x0: bx[i], y0: BY + TURB.y, d: i ? .12 : 0 })); spDeathSound('spag'); runPending = true; }
+function bhLook() { // how the sky shows it: [zoom about the hole, streaks (+ flung outward, - falling in)]; Zen and Reduce Motion stay gentle
+  if (wx.kind !== 'bhole') return [1, 0]; const zm = RM || mode === 'zen' ? .25 : .6, f = BH.st === 'fail' && state === 'dead' ? fx.dead : 0, rq = BH.st === 'esc' ? clamp01(bhRT() / BH_RING) : 0;
+  return [1 + zm * BH.z + .06 * rq + (RM ? .15 : .45) * smooth(clamp01(f / 1.3)), (f ? -smooth(clamp01(f / .4)) : BH.sl) * (RM ? .35 : 1)]; }
 function windOffset() { // a soft sideways nudge that rises and falls smoothly during the gust
   if (wx.kind !== 'wind' || wx.phase !== 'on') return 0;
   const q = clamp01(wx.t / WX.wind.dur); return windDir * 40 * Math.sin(q * Math.PI) * Math.min(1, wx.a * 1.2);
@@ -2519,7 +2596,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y),C=vec2
   c*=.82;c=1.-exp(-c*1.5);gl_FragColor=vec4(c+dith(),1.);}`, /* the whole event sits a little darker */
     bholemap: `/* the black hole, rendered live from its traced light paths: each pixel knows where its light crossed the disk (first crossing in front,
    second the far side bent over and under the hole); the disk turns faster near the hole, its silky rings drift, the side turning towards us is brighter */
-uniform sampler2D mA,mB;uniform vec2 va,vb;
+uniform sampler2D mA,mB;uniform vec2 va,vb,vz; /* 1.2 vz: x the zoom about the hole as you draw closer (1 = far), y the slingshot streaks (+ flung outward, - falling in) */
 /* the sky behind it, seen through the bent light (the point-lens equation, as gravitational lensing works): each pixel looks back to the sky at
    beta = theta - thetaE^2/theta. Near the hole the stars stream round it, stretch into arcs and an Einstein ring, and pairs of images are born and
    die at the ring as the sky slowly turns behind - the effect that makes Interstellar's black hole feel alive */
@@ -2538,17 +2615,20 @@ vec3 disk(vec4 m,float far){float wm=smoothstep(.45,.95,m.a);if(wm<=0.)return ve
   float T=pow(r/2.6,-.75)*pow(max(1.-sqrt(2.4/r),0.),.25);float I=pow(T,2.6)*(.75+.55*s);
   I*=smoothstep(2.6,3.1,r)*pow(clamp((10.-r)/4.,0.,1.),1.5)*(1.+.28*sin(ph))*(1.+.5*pow(max(0.,cos(pr*1.-1.3)),10.)*exp(-pow((r-3.3)/.8,2.))*(.65+.35*sin(t*.45)));  /* soft edges; the approaching side brighter; a hot flare of gas orbiting close in */
   return hot(clamp((r-2.6)/3.4,0.,1.))*I*(far>.5?1.15:1.)*wm;}
-void main(){vec2 p=UV();float sa=res.x/res.y;vec2 q=p;if(sa<va.x)q.x=.5+(p.x-.5)*sa/va.x;else q.y=.5+(p.y-.5)*va.x/sa;
+void main(){vec2 p0=UV(),HP=vec2(.76,.335);float Z=max(vz.x,1.);vec2 p=HP+(p0-HP)/Z;float sa=res.x/res.y;vec2 q=p;if(sa<va.x)q.x=.5+(p.x-.5)*sa/va.x;else q.y=.5+(p.y-.5)*va.x/sa; /* drawing closer: the view closes in on the hole, so the shadow, the disk and the lensing all grow */
   q+=vec2(sin(t*.21),cos(t*.17))*.0015;                                         /* depth: the hole sits far behind the play, shifting a little against the balls, and drifts very slightly */
   vec4 A=texture2D(mA,q),B=texture2D(mB,q);float sm=(1.-smoothstep(.15,.6,A.a))*(1.-smoothstep(.15,.6,B.a));
   { vec2 tx=vec2(1./360.,1./780.);float aA=0.,aB=0.;for(int i=0;i<4;i++){vec2 o=vec2(i==0?1.:i==1?-1.:0.,i==2?1.:i==3?-1.:0.)*tx;aA+=texture2D(mA,q+o).a;aB+=texture2D(mB,q+o).a;}
     A.a=min(A.a,(A.a+aA)/5.);B.a=min(B.a,(B.a+aB)/5.);B.a*=smoothstep(.55,.85,(B.a+aB)/5.); } /* a hit counts fully only where its neighbours agree: the thin ring stays clean, without stray specks */
-  vec3 c=vec3(.004,.004,.008)+lsky(vec2(p.x*sa,p.y),vec2(.76*sa,.325),.37*sa*1.18)*sm; /* the stars drift slowly, and less than the hole does: they are further still */
+  vec3 c=vec3(.004,.004,.008)+lsky(vec2(p0.x*sa,p0.y),vec2(.76*sa,.325+.01*(Z-1.)),.37*sa*1.18*Z)*sm; /* the stars keep their size; only the Einstein ring widens, so the lensing reaches further out */ /* the stars drift slowly, and less than the hole does: they are further still */
   vec3 dB=disk(B,1.),dA=disk(A,0.);
   c=c*(1.-clamp(length(dB)*1.6,0.,.97))+dB;c=c*(1.-clamp(length(dA)*1.6,0.,.97))+dA;   /* far side first, then the near crossing in front */
-  vec3 gl=vec3(0.);for(int k=0;k<12;k++){float a=float(k)*2.39996,rr=.012+.05*fract(float(k)*.618);vec2 o=vec2(cos(a),sin(a))*rr*vec2(1.,sa/va.x); /* soft bloom: light spilling round the bright disk, as through a lens */
+  vec3 gl=vec3(0.);for(int k=0;k<12;k++){float a=float(k)*2.39996,rr=.012+.05*fract(float(k)*.618);vec2 o=vec2(cos(a),sin(a))*rr*vec2(1.,sa/va.x)/Z; /* soft bloom: light spilling round the bright disk, as through a lens */
     vec4 g=texture2D(mA,q+o),g2=texture2D(mB,q+o);float rA=2.6+g.r*7.4,rB=2.6+g2.r*7.4;gl+=step(.75,g.a)*pow(2.6/rA,2.)+step(.75,g2.a)*pow(2.6/rB,2.);}
-  c+=vec3(1.,.72,.42)*gl/12.*.09;
+  c+=vec3(1.,.72,.42)*gl/12.*(.09+.05*(Z-1.));
+  if(abs(vz.y)>.01){vec2 d=vec2((p0.x-HP.x)*sa,p0.y-HP.y);float r=length(d),f=atan(d.y,d.x)*7.639+24.,id=floor(f),h=hs(vec2(id,3.)),h2=hs(vec2(id,7.)); /* the slingshot: light streaming out from the hole as you are flung away (or pouring in as you fall) */
+    float aw=abs(fract(f)-.5-(h-.5)*.5)*r/7.639,u=fract(r*(2.2+h2*2.)-t*(vz.y>0.?2.4:-1.8)*(.7+h)+h2*9.),seg=smoothstep(0.,.12,u)*(1.-smoothstep(.25,.7,u));
+    c+=vec3(1.,.88,.72)*exp(-pow(aw/(.0014+.004*r),2.))*seg*step(.45,h)*abs(vz.y)*smoothstep(.17*Z,.26*Z,r)*.11;} /* never inside the shadow */
   c*=1.15*5.5*va.y;
   c=1.-exp(-c*1.35);c=pow(c,vec3(1./1.06));gl_FragColor=vec4(c+dith(),1.);}`,
     golden: `/* golden hour over a sea of clouds: across the event the sun sinks from a warm golden sky into the clouds, the light turns to sunset, then to blue hour with the first stars.
@@ -3080,7 +3160,7 @@ void main(){vec2 uv=camUV(UV());asp=res.x/res.y;float x=uv.x,y=uv.y;
     const vt = VA.tex(); if (vt && VA.aspect()) return pass('auroravid', [['vid', vt, 0]], null, w, h, { va: [VA.aspect(), 0] }); /* the pre-rendered loop */
     return pass('aurora', [], null, w, h, {}); };
   const bhole = () => { if (!ok()) return false; const T2 = bhTex(); if (T2) { const sc = Math.min(devicePixelRatio || 1, 2.4) * skyQs, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc)); if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
-      if (!prog('bholemap')) return false; const ok2 = pass('bholemap', [['mA', T2[0], 0], ['mB', T2[1], 1]], null, w, h, { va: [BHMAP[0].naturalWidth / BHMAP[0].naturalHeight, wx.a], vb: [(bhPar += ((bx ? (bx[0] - W * .25) / (W * .25) : 0) - bhPar) * .06), Math.min(9, t - tapT)] }); return ok2; }
+      if (!prog('bholemap')) return false; const ok2 = pass('bholemap', [['mA', T2[0], 0], ['mB', T2[1], 1]], null, w, h, { va: [BHMAP[0].naturalWidth / BHMAP[0].naturalHeight, wx.a], vb: [(bhPar += ((bx ? (bx[0] - W * .25) / (W * .25) : 0) - bhPar) * .06), Math.min(9, t - tapT)], vz: bhLook() }); return ok2; }
     const vt = VB.tex(); if (!vt || !VB.aspect()) return false; const sc = Math.min(devicePixelRatio || 1, qLevel > 1 ? 2 : 3), w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
     if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } if (!prog('auroravid')) return false; return pass('auroravid', [['vid', vt, 0]], null, w, h, { va: [VB.aspect(), 0] }); }; // the ray-traced loop, when it is available // one pass, straight to the screen, drawn entirely by the GPU: light enough for full resolution on every iPhone
   const rgb = c => c.split(',').map(v => v / 255);
@@ -6900,7 +6980,7 @@ function drawSky() { const r = drawSky0(); if (r !== skyVis) { skyVis = r; skyCv
 function drawSky0() { skyE = 0; if (state === 'menu' || !wx.kind || wx.a < .005 || !SKYGL.ok()) return false;
   const k = wx.kind, cfg = SKYCFG[k]; let U; if (wx.kind !== drawSky0.k) { drawSky0.k = wx.kind; skyQ = skyQs = 1; skyHalf = false; qTune.sh = 0; } // each event starts at full sharpness
   if (V3[k]) U = { sp: V3[k].sun, cam: camU(), bk: sceneOn(k) ? 1 : 0, ev: [wx.a, wx.phase === 'on' && WX[k] ? clamp01(wx.t / WX[k].dur) : wx.phase === 'out' ? 1 : 0] }; /* 1.2 new events: their sun, the camera, whether the scenery layers are drawn, and how far the event has gone */
-  else if (k === 'fog') U = {}; else if (k === 'aurora' || k === 'prism') U = {}; else if (k === 'alien') { const ea = wx.a * wx.a * (3 - 2 * wx.a), [cx, cy] = toUV(W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * (.23 - .34 * (1 - ea)) + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2); /* it descends into view as the event begins, and rises away at the end */ U = { sc: [cx, cy], sk: wx.a, ba: Math.sin(t * .23) * .07 + Math.sin(t * .61) * .025, pk: ABD.k }; } else if (k === 'bhole') { const [cx, cy] = toUV(W * .72, H * .24); U = { bc: [cx, cy], br: W * .2 * scale / cv.height, bk: wx.a }; } else if (k === 'golden') U = { gp: [goldP(), wx.a], cam: camU(), bk: sceneOn('golden') ? 1 : 0 }; else if (k === 'blossom') U = { sk: [wx.a, 0], cam: camU(), bk: sceneOn('blossom') ? 1 : 0 }; else if (k === 'eclipse') U = eclU(); else if (k === 'halo') { const [hx, hy] = toUV(W * .5 + Math.sin(t * .05) * W * .015, H * .25), R = W * .36 * scale / cv.height; U = { sp: [hx, hy], hr: [R, wx.a], cam: camU(), bk: sceneOn('halo') ? 1 : 0 }; } else if (cfg) { U = Object.assign({ cTop: '0,0,0', cMid: '0,0,0', cBot: '0,0,0', cd: '0,0,0', cl: '0,0,0', glowC: '0,0,0', hazeC: '0,0,0', cov: [0, 1, 0, .1], moon: [0, 0, 1, 0], glow: [0, 0, 0], bolt: [0, 0, 0], drift: [0, 0], scl: 2, stars: 0, mw: 0, cloudA: 0, hazeK: 0, shim: 0, rain: 0, sun: [0, 0, 0, 0], flare: [0, 0], band: [0, 1, 0, 0], mets: 0, cvar: [1, 0, 0], dusk: 0 }, cfg()); if (k === 'firefly' && sceneOn('firefly')) U.dusk = 0; /* the meadow is rendered once */ if (k === 'firefly' || k === 'blossom') U.glow = [U.glow[0], U.glow[1], U.glow[2], 0]; else delete U.glow; delete U.bolt; /* the shader's glow takes four values; the older skies were designed without it, so they keep their look and stop sending a mismatched value every frame */
+  else if (k === 'fog') U = {}; else if (k === 'aurora' || k === 'prism') U = {}; else if (k === 'alien') { const ea = wx.a * wx.a * (3 - 2 * wx.a), [cx, cy] = toUV(W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * (.23 - .34 * (1 - ea)) + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2); /* it descends into view as the event begins, and rises away at the end */ U = { sc: [cx, cy], sk: wx.a, ba: Math.sin(t * .23) * .07 + Math.sin(t * .61) * .025, pk: ABD.k }; } else if (k === 'bhole') { const [cx, cy] = toUV(W * .72, H * .24); U = { bc: [cx, cy], br: W * .2 * scale / cv.height * bhLook()[0], bk: wx.a }; } /* the live fallback grows as you draw closer too */ else if (k === 'golden') U = { gp: [goldP(), wx.a], cam: camU(), bk: sceneOn('golden') ? 1 : 0 }; else if (k === 'blossom') U = { sk: [wx.a, 0], cam: camU(), bk: sceneOn('blossom') ? 1 : 0 }; else if (k === 'eclipse') U = eclU(); else if (k === 'halo') { const [hx, hy] = toUV(W * .5 + Math.sin(t * .05) * W * .015, H * .25), R = W * .36 * scale / cv.height; U = { sp: [hx, hy], hr: [R, wx.a], cam: camU(), bk: sceneOn('halo') ? 1 : 0 }; } else if (cfg) { U = Object.assign({ cTop: '0,0,0', cMid: '0,0,0', cBot: '0,0,0', cd: '0,0,0', cl: '0,0,0', glowC: '0,0,0', hazeC: '0,0,0', cov: [0, 1, 0, .1], moon: [0, 0, 1, 0], glow: [0, 0, 0], bolt: [0, 0, 0], drift: [0, 0], scl: 2, stars: 0, mw: 0, cloudA: 0, hazeK: 0, shim: 0, rain: 0, sun: [0, 0, 0, 0], flare: [0, 0], band: [0, 1, 0, 0], mets: 0, cvar: [1, 0, 0], dusk: 0 }, cfg()); if (k === 'firefly' && sceneOn('firefly')) U.dusk = 0; /* the meadow is rendered once */ if (k === 'firefly' || k === 'blossom') U.glow = [U.glow[0], U.glow[1], U.glow[2], 0]; else delete U.glow; delete U.bolt; /* the shader's glow takes four values; the older skies were designed without it, so they keep their look and stop sending a mismatched value every frame */
     /* (the storm's bolt glow is drawn by the 2D layer; the cloud shader's bolt light was never wired to a matching value, so nothing is sent) */
   } else return false;
   if (skyHalf && HEAVYK.includes(k) && (skyTick = !skyTick)) { const a = wx.a; skyE = a * a * (3 - 2 * a); return true; } // the held frame stays on screen
@@ -7160,7 +7240,7 @@ function drawMother(a) { // the mothership: a vast smooth disc high in the sky, 
     ctx.globalAlpha = a * on; ctx.drawImage(softBlob('190,255,235'), lx - 10, ly - 10, 20, 20); ctx.globalAlpha = a * on * .9; ctx.fillStyle = '#f2fffb'; ctx.beginPath(); ctx.arc(lx, ly, 1.6, 0, 7); ctx.fill(); }
   ctx.restore(); ctx.globalAlpha = 1; }
 function holeBlock(x, y, w, h, k) { // light from the disk falls on the side of each block that faces the black hole, warmer and stronger the closer it is
-  const hx = W * .72, hy = H * .24, dx = hx - x, dy = hy - y, dist = Math.hypot(dx, dy), f = k * Math.min(1, (W * .9) / (dist + W * .2)) ** 1.6; if (f < .02) return;
+  k *= 1 + .5 * BH.z; const [hx, hy] = bhPos(), dx = hx - x, dy = hy - y, dist = Math.hypot(dx, dy), f = k * Math.min(1, (W * .9) / (dist + W * .2)) ** 1.6; if (f < .02) return;
   const ux = dx / dist, uy = dy / dist, x0 = x - w / 2, y0 = y - h / 2, g = ctx.createLinearGradient(x + ux * w * .5, y + uy * h * .5, x - ux * w * .1, y - uy * h * .1);
   g.addColorStop(0, `rgba(255,214,160,${.42 * f})`); g.addColorStop(1, 'rgba(255,214,160,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 12); ctx.fill();
   ctx.save(); ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 12); ctx.clip(); ctx.strokeStyle = `rgba(255,232,196,${.75 * f})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x0 + ux * 2.5, y0 + uy * 2.5, w, h, 12); ctx.stroke(); ctx.restore(); } // a bright rim along the lit edge
@@ -7488,7 +7568,7 @@ function drawStorm() { // a cloud deck of three blurred, parallaxing layers; lig
   drawBolt(); // the strike leaves the cloud in front of it
 }
 function updateCrash(dt) {
-  if (crash.hole >= 0) { crash.hole += dt; const hx = W * .8, hy = H * .31; // the black hole draws the pieces in: a moment of normal flight, then a pull that grows as they near it; they shrink and redden as they fall in
+  if (crash.hole >= 0) { crash.hole += dt; const [hx, hy] = bhPos(); // the black hole draws the pieces in: a moment of normal flight, then a pull that grows as they near it; they shrink and redden as they fall in
     for (const f of crash.shards) { const dx = hx - f.x, dy = hy - f.y, d = Math.hypot(dx, dy) + 1, pull = Math.min(1, crash.hole / .35) * (1400 + 9e5 / (d + 60)); f.vx += (dx / d * pull - dy / d * pull * .18 * (f.i ? 1 : -1)) * dt; f.vy += (dy / d * pull + dx / d * pull * .18 * (f.i ? 1 : -1)) * dt; // inward, with a little swirl
       const dm = 1 - 3.4 * dt; f.vx *= dm; f.vy *= dm; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += (f.spin || 0) * dt * 2; f.hs = clamp01(d / (H * .22)); f.life = d < 12 ? 0 : Math.max(f.life, .2); f.red = 1 - f.hs; } }
   else for (const f of crash.shards) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += (f.kind === 's' ? 620 : 480) * dt; const d = 1 - 1.6 * dt; f.vx *= d; f.vy *= d; f.rot += (f.spin || 0) * dt; f.life -= dt; }
@@ -7783,6 +7863,7 @@ function draw() {
     if (state === 'play') { const nd = (pos + dirv > per - 1 || pos + dirv < 0) ? -dirv : dirv; drawArrow(x, BY + TURB.y - ABD.lift, (x < W / 2 ? 1 : -1) * nd, .32 + fx.arrow * .4, ease(fx.arrow)); }
   }
   if (goldOn) drawGoldBurst();
+  if (wx.kind === 'bhole' && BH.st) { drawSling(); drawEscape(); } // 1.2 Black Hole: the slingshot streaks and the ESCAPE prompt
   parts.forEach(q => { ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); });
   ctx.globalAlpha = 1;
   drawStorm();
@@ -8021,9 +8102,10 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
   ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds. Everything moves a little faster, some blocks are clouds that drop quickly, and turbulence jolts the balls now and then.', 1],
   ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset. Some blocks turn to molten lava, dark ash smoke drifts across the sky and the heavy air slows the blocks.', 1],
+  ['bhole', 'e-hole', 'Black hole', 'You drift toward a black hole: it grows, its light bends round it, and everything speeds up, to half again as fast. When ESCAPE appears, tap it as the ring closes (with Slide, swipe up) and the speed slingshots you away. Miss, and it pulls you in.', 1],
   ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam quickly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
-const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 3, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
+const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 3, skybound: 3, inferno: 3, bhole: 4 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
 function testerHTML() { // tester builds only: start a run with any event, top up shards, reset the weekly VIP gifts
   const all = MD_TEST === 'all';
   return `<div class="sgrp"><h3>TESTER · ${all ? 'OWNS EVERYTHING + VIP' : 'FREE VERSION'}</h3><div class="slist" style="padding:12px;display:flex;flex-wrap:wrap;gap:6px">`
