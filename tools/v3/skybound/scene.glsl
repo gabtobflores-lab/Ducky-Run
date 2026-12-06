@@ -73,7 +73,7 @@ vec4 greatCol(vec2 P,out float lightAmt){
   if(d>0.){ // only the back layer here: a lighter silhouette with sparse windows and a moonlit edge
     vec3 bc=vec3(.21,.24,.42);vec2 wq=P/vec2(.0021,.0026);vec2 wc=floor(wq),wf=fract(wq);
     float w=step(.93,hs(wc+4.))*step(.25,wf.x)*step(wf.x,.75)*step(.2,wf.y)*step(wf.y,.7)*step(db,-.0008);
-    bc=mix(bc,vec3(1.,.72,.40)*.85,w);float dm=backD(P+vec2(-1.6*px,-.8*px));bc=mix(bc,vec3(.55,.62,.88),clamp(dm/px+.5,0.,1.)*.6);
+    bc=mix(bc,vec3(1.,.72,.40)*.85,w);float dm=db<-3.*px?-1.:backD(P+vec2(-1.6*px,-.8*px));bc=mix(bc,vec3(.55,.62,.88),clamp(dm/px+.5,0.,1.)*.6);
     return vec4(bc,aa(db));}
   float u=(P.x-GX)/GW;float base=GY+gTop(u);
   vec3 c=vec3(.075,.085,.19);
@@ -110,10 +110,10 @@ vec4 greatCol(vec2 P,out float lightAmt){
   c=mix(c,vec3(.30,.36,.60),.20*smoothstep(base-.004,base-.03,P.y));
   c=mix(c,wcol,max(win,sw));lightAmt=max(win,sw);
   // moonlight: a cool rim on the edges facing the moon, up and to the left
-  float dm=great(P+vec2(-1.7*px,-.9*px));float rim=cov*clamp(dm/px+.5,0.,1.);
+  float dm=d<-3.*px?-1.:great(P+vec2(-1.7*px,-.9*px)); /* only near an edge can the rims show */float rim=cov*clamp(dm/px+.5,0.,1.);
   c=mix(c,vec3(.62,.70,.94),rim*.5);
   // the warm cloud glow catching the undersides' lowest edges from below
-  float db2=great(P+vec2(0.,1.6*px));float rimB=cov*clamp(db2/px+.5,0.,1.)*step(base+.01,P.y)*exp(-pow((u+.35)/.7,2.));
+  float db2=d<-3.*px?-1.:great(P+vec2(0.,1.6*px));float rimB=cov*clamp(db2/px+.5,0.,1.)*step(base+.01,P.y)*exp(-pow((u+.35)/.7,2.));
   c=mix(c,vec3(1.,.62,.40),rimB*.55);
   return vec4(c,cov);
 }
@@ -150,7 +150,7 @@ vec4 chainCol(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float h
   float d=chainD(P,ty,cx,cy,w,dep,sd);float cov=aa(d);if(cov<=0.)return vec4(0.);
   vec3 c=mix(vec3(.11,.12,.25),vec3(.42,.46,.70),haze);
   float und=smoothstep(cy,cy+dep*.8,P.y);c=mix(c,c+vec3(.06,.05,.09),und);
-  float dm=chainD(P+vec2(-1.5*px,-.8*px),ty,cx,cy,w,dep,sd);float rim=cov*clamp(dm/px+.5,0.,1.);
+  float dm=d<-3.*px?-1.:chainD(P+vec2(-1.5*px,-.8*px),ty,cx,cy,w,dep,sd);float rim=cov*clamp(dm/px+.5,0.,1.);
   c=mix(c,vec3(.62,.70,.93),rim*(.65-.45*haze));
   vec2 wq=P/vec2(.0017,.0022);vec2 wc=floor(wq),wf=fract(wq);
   float band=step(cy-w*.13,P.y)*step(P.y,cy+.002);
@@ -166,15 +166,15 @@ vec3 seaBase(vec2 uv){float k=(uv.y-HZ)/(1.-HZ);
   vec3 b=mix(vec3(.88,.70,.72),vec3(.52,.53,.77),smoothstep(.0,.28,k));return mix(b,vec3(.43,.47,.72),smoothstep(.45,1.,k));}
 vec4 cloudMasses(vec2 uv,vec2 P,vec3 base,float mpath,float warm){ // front to back: the nearest rows that cover this point decide it, so most rows are never evaluated
   vec3 acc=vec3(0.);float rem=1.,any=0.;
-  for(int jj=0;jj<13;jj++){int j=12-jj;float fj=float(j),t=fj/12.;
+  for(int jj=0;jj<10;jj++){int j=9-jj;float fj=float(j),t=fj/9.;
     float y0=HZ+.003+(1.-HZ)*pow(t,1.45)*1.08;float s=mix(.007,.15,pow(t,1.3));
     if(uv.y<y0-s*1.45)continue; // this row's crests cannot reach up to here
-    float cwid=s*3.4;float xo=P.x+fj*.713;float id0=floor(xo/cwid);
+    float cwid=s*3.4;float xo=P.x+fj*.713;float id0=floor(xo/cwid);float sg=fract(xo/cwid)<.5?-1.:0.;
     float top=1e9,A=1.,mx=0.;
-    for(int k=-1;k<=1;k++){float id=id0+float(k);float h1=hs(vec2(id,fj)),h2=hs(vec2(id,fj+3.)),h3=hs(vec2(id,fj+7.));
+    for(int k=0;k<=1;k++){float id=id0+sg+float(k);float h1=hs(vec2(id,fj)),h2=hs(vec2(id,fj+3.)),h3=hs(vec2(id,fj+7.));
       if(h1<.18)continue; // a gap in the sea: the deeper cloud shows through
       float m=(id+.5+(h2-.5)*.6)*cwid,mw=cwid*(.45+.55*h3);float e=1.-pow((xo-m)/mw,2.);if(e<=0.)continue;
-      float a=s*(.30+.45*h1)*(j>9?1.35:1.);float dy=s*.7*(h2-.5);
+      float a=s*(.30+.45*h1)*(j>7?1.35:1.);float dy=s*.7*(h2-.5);
       if(uv.y<y0+dy-a)continue;
       float tp=y0+dy-a*sqrt(e)*(.45+.55*bil(xo*1.0+id*.13,s*(.55+.4*h3),fj+id));
       if(tp<top){top=tp;A=a;mx=e;}}

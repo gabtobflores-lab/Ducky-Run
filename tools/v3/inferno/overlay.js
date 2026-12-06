@@ -1,37 +1,43 @@
-(() => { // Inferno, live (the eruption plume itself is drawn by the live sky):
-  // a lava fountain, embers and incandescent spatter over the summit; the crater's glow breathing; light from the lava and the sun trembling on the lake
-  const FT = Array.from({ length: 34 }, () => ({ off: Math.random(), j: Math.random() - .5, k: Math.random(), h: .012 + Math.random() * .03, per: .9 + Math.random() * .9 }));
-  const EM = Array.from({ length: 26 }, () => ({ off: Math.random(), j: Math.random(), k: Math.random(), f: Math.random() * 7 }));
-  const BM = Array.from({ length: 9 }, () => ({ off: Math.random(), j: Math.random() - .5, k: Math.random(), per: 1.6 + Math.random() * 1.6 }));
+(() => { // Inferno, live, over the traced Tungurahua: the lava strands twinkling, glowing blocks rolling down the two fans, the crater breathing,
+  // the ash plume rolling up from its baked glowing base and drifting downwind, embers rising on the heat
+  const Y0 = .415, HS = .40;
+  const fanPt = (th, s, asp) => [.5 + th * (.42 + 1.9 * s) * HS / asp, Y0 + .009 + s * HS]; // a point on the lava fans (as the scenery shader lays them out), in screen fractions
+  const fanTh = r => r < .55 ? -.42 + (Math.random() - .5) * .5 : .45 + (Math.random() - .5) * .44;
+  const TW = Array.from({ length: 46 }, () => ({ th: fanTh(Math.random()), s: .015 + Math.pow(Math.random(), 1.8) * .26, f: Math.random() * 7, w: 2 + Math.random() * 5 }));
+  const RB = Array.from({ length: 11 }, () => ({ th: fanTh(Math.random()), off: Math.random(), per: 2.2 + Math.random() * 2.6, len: .18 + Math.random() * .25, k: Math.random() }));
+  const PF = Array.from({ length: 16 }, (_, i) => ({ off: i / 16 + Math.random() * .04, j: Math.random() - .5, k: Math.random() }));
+  const EM = Array.from({ length: 24 }, () => ({ off: Math.random(), j: Math.random(), k: Math.random(), f: Math.random() * 7 }));
   return (a) => {
     const L = SCENE.get('inferno0'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450), A = a * fin * clamp01(skyE * 1.15);
-    const cw = cv.width, ch = cv.height, asp = cw / ch, z = 1 + .04 * camZ(), dpr = ch / H, Hh = .31;
-    const X = (u, par) => u * cw - scPar * par * cw * .03; // a scene layer's screen fraction to canvas pixels
-    const sx = X(.45 + .018 * Hh / asp, .35), sy = ch * (.77 - Hh * .975); // the crater, where the scenery puts it
+    const cw = cv.width, ch = cv.height, asp = cw / ch, z = 1 + .04 * camZ(), dpr = ch / H;
+    const X = u => u * cw - scPar * .35 * cw * .03, Y = v => v * ch; // the cone layer's screen fractions to canvas pixels (its parallax)
+    const sx = X(.5), sy = Y(Y0 + .004);
     ctx.save(); ctx.setTransform(z, 0, 0, z, cw * .5 * (1 - z), ch * .62 * (1 - z));
-    const warm = softBlob('255,104,38'), hot = softBlob('255,206,140');
-    // the lava fountain: incandescent clots flung up from the crater, falling back onto the rim
+    const warm = softBlob('255,104,38'), hot = softBlob('255,214,150'), ash = softBlob('112,118,136'), glowA = softBlob('255,80,40');
     ctx.globalCompositeOperation = 'lighter';
-    for (const f of FT) { const u = (t / f.per + f.off) % 1, x = sx + f.j * ch * .022 * u, y = sy - ch * f.h * 4 * u * (1 - u), sz = (1 + 1.4 * f.k) * dpr * (1 - u * .4);
-      ctx.globalAlpha = A * (1 - u * .5) * .9; ctx.drawImage(hot, x - sz * 2, y - sz * 2, sz * 4, sz * 4); ctx.globalAlpha = A * .25; ctx.drawImage(warm, x - sz * 5, y - sz * 5, sz * 10, sz * 10); }
+    // the strands twinkling: small incandescent flickers scattered over the two fans, brightest near the crater
+    for (const p of TW) { const fl = Math.max(0, Math.sin(t * p.w + p.f)) ** 3; if (fl < .05) continue; const [u, v] = fanPt(p.th, p.s, asp), sz = (1.1 + 1.6 * (1 - p.s / .3)) * dpr;
+      ctx.globalAlpha = A * fl * .7 * (1 - p.s * 2.2); ctx.drawImage(hot, X(u) - sz * 2, Y(v) - sz * 2, sz * 4, sz * 4); }
+    // glowing blocks rolling down the fans, gathering speed, cooling as they go
+    for (const b of RB) { const q = ((t / b.per + b.off) % 1); const s = .02 + b.len * q * q; const [u, v] = fanPt(b.th + .04 * Math.sin(q * 9 + b.k * 6) * q, s, asp);
+      const al = A * Math.min(1, q / .08) * (1 - q) * .95, sz = (1.4 + 1.2 * b.k) * dpr * (1 - q * .4); if (al < .01) continue;
+      ctx.globalAlpha = al; ctx.drawImage(hot, X(u) - sz * 2, Y(v) - sz * 2, sz * 4, sz * 4); ctx.globalAlpha = al * .35; ctx.drawImage(warm, X(u) - sz * 5, Y(v) - sz * 5, sz * 10, sz * 10); }
     // the crater breathing
-    ctx.globalCompositeOperation = 'lighter'; const br = .7 + .2 * Math.sin(t * 1.3) + .1 * Math.sin(t * 3.7);
-    ctx.globalAlpha = A * .5 * br; ctx.drawImage(warm, sx - ch * .06, sy - ch * .03, ch * .12, ch * .05);
-    ctx.globalAlpha = A * .75 * br; ctx.drawImage(hot, sx - ch * .016, sy - ch * .007, ch * .032, ch * .012);
+    const br = .7 + .2 * Math.sin(t * 1.3) + .1 * Math.sin(t * 3.7);
+    ctx.globalAlpha = A * .45 * br; ctx.drawImage(warm, sx - ch * .07, sy - ch * .028, ch * .14, ch * .05);
+    ctx.globalAlpha = A * .6 * br; ctx.drawImage(hot, sx - ch * .02, sy - ch * .01, ch * .04, ch * .016);
+    // the ash plume rolling up from its glowing base: soft puffs, lit red underneath low down, greying as they rise and drift downwind
+    ctx.globalCompositeOperation = 'source-over';
+    for (const p of PF) { const q = (t * .055 + p.off) % 1, rise = .05 + q * .17, u = .5 + p.j * .014 + rise * rise * 2.2 / asp,
+        v = Y0 - rise, r = ch * (.012 + .05 * q) * (.8 + .4 * p.k), al = A * Math.min(1, q / .12) * Math.pow(1 - q, 1.4) * .55; if (al < .01) continue;
+      const x = X(u), y = Y(v);
+      ctx.globalAlpha = al; ctx.drawImage(ash, x - r, y - r, r * 2, r * 2);
+      if (q < .35) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (1 - q / .35) * .5; ctx.drawImage(glowA, x - r * .8, y - r * .3, r * 1.6, r * 1.2); ctx.globalCompositeOperation = 'source-over'; } }
     // embers rising on the heat, drifting downwind, flickering out
-    for (const e of EM) { const s = (t * (.11 + .08 * e.k) + e.off) % 1, x = sx + (e.j - .5) * ch * .03 + ch * .09 * s * s + Math.sin(t * 1.7 + e.f) * ch * .006 * s, y = sy - ch * .1 * s * (.6 + .6 * e.k);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const e of EM) { const s = (t * (.1 + .07 * e.k) + e.off) % 1, x = sx + (e.j - .5) * ch * .03 + ch * .08 * s * s + Math.sin(t * 1.7 + e.f) * ch * .006 * s, y = sy - ch * .11 * s * (.6 + .6 * e.k);
       const fl = .55 + .45 * Math.sin(t * 9 + e.f * 5), al = Math.min(1, s / .05) * Math.pow(1 - s, 1.5) * fl * A; if (al < .01) continue;
       const sz = (.8 + 1.1 * e.k) * dpr * (1 - s * .5); ctx.globalAlpha = al * .85; ctx.drawImage(warm, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
-    // incandescent spatter thrown from the crater, arcing down onto the upper cone
-    for (const b of BM) { const u = (t / b.per + b.off) % 1; if (u > .7) continue; const q = u / .7, vx = b.j * ch * .09, vy = ch * (.05 + .05 * b.k);
-      for (let i = 0; i < 3; i++) { const qq = Math.max(0, q - i * .025), x = sx + vx * qq, y = sy - vy * 4 * qq * (1 - qq) * 1.1 + ch * .03 * qq * qq;
-        const sz = (1.6 - i * .4) * dpr; ctx.globalAlpha = A * (1 - q * .6) * (1 - i * .3) * .9; ctx.drawImage(hot, x - sz * 2, y - sz * 2, sz * 4, sz * 4); } }
-    // the lake: the lava's light and the low sun trembling in long horizontal slivers
-    ctx.globalCompositeOperation = 'screen'; const yL = ch * .778, cols = [[.61, warm, 1], [.47, warm, .6], [.34, warm, .4], [.12, hot, .8]];
-    for (let i = 0; i < 40; i++) { const c = cols[i % 4], r1 = (i * .618034) % 1, r2 = (i * .41421) % 1, k = Math.pow((i + .5) / 40, 1.4), y = yL + (ch - yL) * (.03 + .95 * k);
-      const life = .5 + .5 * Math.sin(t * (.6 + r2 * .8) + i * 2.1); if (life < .2) continue;
-      const len = (6 + 26 * r2) * (.4 + 1.4 * k) * dpr, th = (.5 + 1.4 * k) * dpr, x = X(c[0], .6) + (r1 - .5) * cw * (.03 + .1 * k) + Math.sin(t * .8 + i) * 3 * dpr;
-      ctx.globalAlpha = A * c[2] * life * (.25 + .3 * (1 - k)); ctx.drawImage(c[1], x - len / 2, y - th, len, th * 2); }
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
 })()
