@@ -1201,7 +1201,7 @@ let state = 'menu', t = 0, shake = 0, demoT = 0;
 let fog = 0, resumeT = 0, fogT = 0; const bv = [0, 0], trail = [[], []], SPRING = 36;
 let goldOn = false, goldK = 0, goldAt = -9; // Golden Run (Supporter)
 let bestBanked = false; // this run's score was already saved when the app went to the background
-const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 2.4; // the alien beam's pull: seconds in it before it takes the balls
+const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 1.5; // the alien beam's pull: seconds in it before it takes the balls (1.2: faster, was 2.4)
 let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, level, levelT, fxA, banner, newBest;
 // visual-only feedback timers (they never affect the rules)
 const fx = { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 };
@@ -1724,7 +1724,7 @@ function updateWeather(dt) {
     }
   } else {
     wx.t += dt;
-    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 2 + Math.random() * 2.5; wx.nextGlow = .6; wx.hits = 0; } // warning always comes first
+    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 1.4 + Math.random() * 1.6; wx.nextGlow = .6; wx.hits = 0; } // warning always comes first
     else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur) { wx.phase = 'out'; wx.t = 0; }
     else if (wx.phase === 'out' && wx.p <= 0) { wx.kind = ''; wx.phase = ''; wx.cool = 30 + Math.random() * 30; } // long quiet spell before the next one
   }
@@ -1737,7 +1737,7 @@ function updateWeather(dt) {
   if (wx.bolt) { wx.bolt.t += dt; if (wx.bolt.t > wx.bolt.dur) wx.bolt = null; }
   for (const g of wx.glows) g.t += dt; wx.glows = wx.glows.filter(g => g.t < g.dur);
   if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextGlow -= dt) <= 0) { wx.nextGlow = .7 + Math.random() * 1.8; cloudGlow(); } // rain has no lightning of any kind
-  if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextBolt -= dt) <= 0) { wx.nextBolt = 2.4 + Math.random() * 3.2; lightning(); }
+  if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextBolt -= dt) <= 0) { wx.nextBolt = 1.4 + Math.random() * 1.8; lightning(); } // 1.2: lightning about 1.75x as often (one every 2.3 s on average, was 4)
   // electrified blocks: two readable side switches (to the mirror column and back), finished long before they reach the balls
   for (const o of things) if (o.elec) {
     o.et += dt; const A = LX[o.l0], B = LX[N - 1 - o.l0], sm = q => q * q * (3 - 2 * q), te = o.et * (o.ts || 1), sw = o.sw === undefined ? 2 : o.sw;
@@ -1746,12 +1746,12 @@ function updateWeather(dt) {
     o.ex = A + (B - A) * (p1 - p2); o.l = Math.abs(o.ex - A) <= Math.abs(o.ex - B) ? o.l0 : N - 1 - o.l0;
   }
 }
-// ---------- the ship's beam: it slowly lifts the balls while they stay in the middle columns beneath it; held too long, they are taken ----------
+// ---------- the ship's beam: it lifts the balls while they stay in the middle columns beneath it; held too long, they are taken ----------
 const apPos = () => [W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * .23 + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2 + W * .055]; // where the beam leaves the ship
 function updateBeam(dt) {
   const on = wx.kind === 'alien' && wx.phase === 'on' && wx.a > .6 && state === 'play' && mode !== 'zen', inb = on && pos === per - 1;
   ABD.k = inb ? Math.min(1, ABD.k + dt / ABD_T) : 0; // stepping out of the middle frees them at once
-  ABD.lift += ((inb ? 5 + 36 * ABD.k ** 1.4 : 0) - ABD.lift) * Math.min(1, dt * (inb ? 2.5 : 9));
+  ABD.lift += ((inb ? 5 + 36 * ABD.k ** 1.4 : 0) - ABD.lift) * Math.min(1, dt * (inb ? 4 : 9));
   if (inb) { ABD.tick -= dt; if (ABD.tick <= 0) { ABD.tick = .75 - .55 * ABD.k; beep(160 + 260 * ABD.k, .25, 'sine', .018 + .03 * ABD.k, 40); haptic(ABD.k > .6 ? 'medium' : 'light'); } } else ABD.tick = 0; // a low pulse that quickens as it pulls
   if (inb && ABD.k >= 1) abduct();
 }
@@ -7155,7 +7155,7 @@ function lightning() { // a strike from the cloud base: threads between the bloc
   const react = .7, landOK = o => { const yl = o.y + speed * aZ; return yl > 24 && (BY - yl) / speed > react; }; // it lands on screen, and the charged block is still a fair distance from the balls
   const cand = things.filter(o => o.k === 'b' && !o.elec && !o.zap && landOK(o));
   let bolt = null, pre2 = pre;
-  const need = 2 - (wx.hits || 0), left = (WX.storm.dur - wx.t) / 4; // every storm charges at least two blocks: once the bolts left are only just enough, each one goes for a block
+  const need = 2 - (wx.hits || 0), left = (WX.storm.dur - wx.t) / 2.3; // every storm charges at least two blocks: once the bolts left are only just enough, each one goes for a block
   const must = need > 0 && left <= need + 1.5;
   if (must && !cand.length) { cloudGlow(); wx.nextBolt = .5; return; } // no block in a fair spot this instant: it rumbles in the cloud and tries again moments later
   if (cand.length && (must || Math.random() < .33)) {
@@ -7782,7 +7782,7 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
   ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds, lanterns rising in the dawn.', 0],
   ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset: lava fountains from the crater and lightning flickers in the ash.', 0],
-  ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam slowly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
+  ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam quickly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
 const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 2, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
 function testerHTML() { // tester builds only: start a run with any event, top up shards, reset the weekly VIP gifts
