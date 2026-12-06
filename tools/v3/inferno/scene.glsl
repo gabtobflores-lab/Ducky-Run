@@ -90,7 +90,8 @@ vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,v
   float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
   float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
   vec3 col=mix(shade,lit,ll);col=mix(col,rimc,facing*ll*.35);col+=lit*.5*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
-const float Y0=.415,HS=.40;
+const float Y0=.435,HS=.175;
+const float K=HS/.40;                                            /* the plume and fire column were drawn for a cone .40 high */
 float XSf(){return .5+.11*HS/asp;}                               /* the crater's middle (v=-.11) at the centre of the screen */
 float coneSky(float x){float v=(x-XSf())*asp/HS;float h=tungH(v);return h<0.?2.:Y0+(1.-h)*HS;}
 float lavaHeat(float v,float h,out float glow){                 // the filigree of incandescent lava on the upper cone
@@ -123,7 +124,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
   float cx=XSf()-.11*HS/asp;
   if(y<Y0-.1)return o;                                             /* nothing up here: the plume above is live */
   // the fire column over the crater and the plume's glowing, billowing base
-  if(abs(x-cx)*asp<.14&&y<Y0+.02){ vec2 r=vec2((x-cx)*asp,Y0+.004-y);
+  if(abs(x-cx)*asp<.14*K&&y<Y0+.02*K){ vec2 r=vec2((x-cx)*asp,Y0+.004*K-y)/K;
     float colm=exp(-pow(r.x/(.006+r.y*.12),2.))*smoothstep(-.004,.006,r.y)*exp(-max(r.y,0.)*28.);
     for(int i=0;i<12;i++){float fi=float(i);float hh=.008+.05*pow(fi/11.,1.2);
       vec2 c=vec2((hs(vec2(fi,2.))-.5)*(.02+hh*.5)+hh*hh*2.2,hh);float rr=(.009+hh*.24)*(.75+.5*hs(vec2(fi,3.)));
@@ -144,14 +145,14 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float glow;float heat=lavaHeat(v,h,glow);
     cn+=vec3(.42,.1,.03)*glow*.55+vec3(.6,.15,.04)*sat(heat*3.)*.25;
     cn=mix(cn,lavaC(.3+.7*heat),smoothstep(.05,.3,heat));
-    float cd=length(vec2((x-cx)*asp/.11,(y-Y0-.008)/.02));cn+=vec3(1.,.42,.12)*exp(-cd*cd*.8)*.35;
-    float veil=smoothstep(.58,.68,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
+    float cd=length(vec2((x-cx)*asp/(.11*K),(y-Y0-.008*K)/(.02*K)));cn+=vec3(1.,.42,.12)*exp(-cd*cd*.8)*.35;
+    float veil=smoothstep(.6,.7,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
     cn=mix(cn,vec3(.28,.4,.6),veil*.8);                           // the cone dissolving into the cloud
     o=over(o,vec4(cn,smoothstep(sk,sk+.0013,y)));}
   return o;}
 vec4 wrapL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);  // layered stratus wrapping the cone: luminous blue-grey, wisps crossing it, the top billowing higher on the left
   float cx=XSf()-.11*HS/asp;
-  for(int i=0;i<4;i++){float fi=float(i);float wy=.6+fi*.022-.025*(1.-x)*(1.-fi*.2);
+  for(int i=0;i<4;i++){float fi=float(i);float wy=.635+fi*.022-.02*(1.-x)*(1.-fi*.2);
     vec2 q=vec2(P.x*(2.4-fi*.3)+fi*3.7,y*(46.-fi*8.)+fi*7.);float f=fbm(q+vec2(fbm3(q*vec2(.4,.6))*2.,0.));
     float band=exp(-pow((y-wy-.012*sin(P.x*4.+fi*2.)-.01*(fbm3(vec2(P.x*3.,fi))-.5))/(.006+fi*.003),2.));float a=smoothstep(.56,.85,f)*band*(.5+fi*.08);if(a<=.003)continue;
     vec3 c=mix(vec3(.3,.42,.6),vec3(.52,.64,.8),smoothstep(.55,.9,f));
@@ -162,8 +163,8 @@ vec4 wrapL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);  // layered stra
     float glow=exp(-pow((x-cx)/.24,2.))*(1.-fi*.3);
     vec3 lit=vec3(.5,.62,.8)-fi*vec3(.06,.06,.06);vec3 shade=vec3(.16,.24,.4)-fi*vec3(.02,.03,.04);
     vec3 rimc=mix(vec3(.3,.6,.62),vec3(1.,.52,.26),glow);
-    vec4 b=bank(uv,P,fi+20.,dep,.68+fi*.026-tilt+.006*sin(P.x*2.+fi*1.7),.07+fi*.01,S,lit,shade,vec3(.3,.42,.6),.25-fi*.08,rimc);
-    float bt=.68+fi*.026-tilt-.03;b.rgb+=vec3(.45,.14,.05)*glow*exp(-max(y-bt,0.)*35.)*.55;
+    vec4 b=bank(uv,P,fi+20.,dep,.715+fi*.024-tilt+.006*sin(P.x*2.+fi*1.7),.07+fi*.01,S,lit,shade,vec3(.3,.42,.6),.25-fi*.08,rimc);
+    float bt=.715+fi*.024-tilt-.03;b.rgb+=vec3(.45,.14,.05)*glow*exp(-max(y-bt,0.)*35.)*.55;
     o=over(o,b);}
   return o;}
 vec4 floorL(vec2 uv,vec2 P){vec4 o=vec4(0.);vec2 S=vec2(.5*asp,.4);   // the calm sea of cloud through the ball band: mid-dark blue, so the balls read

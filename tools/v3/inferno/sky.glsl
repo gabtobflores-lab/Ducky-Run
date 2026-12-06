@@ -116,12 +116,12 @@ float tungH(float v){ /* Tungurahua's skyline, traced column by column from a ph
   if(v<1.550)return pl(v,vec2(1.450,0.199),vec2(1.550,0.140));
   if(v<1.621)return pl(v,vec2(1.550,0.140),vec2(1.621,0.106));
   return 0.;}
-const float Y0=.415,HS=.40;
+const float Y0=.435,HS=.175;
 void main(){vec2 uv=camUV(UV());asp=res.x/res.y;float x=uv.x,y=uv.y;
   vec3 col=skyCol(y);
   vec3 au=aurora2(x,y);float L=dot(au,vec3(.33));
   col=col*(1.-au*.35)+au*.78;col+=vec3(.03,.09,.2)*smoothstep(.05,.5,L)*.4;
   col+=starfield(vec2(x*asp,y),1.)*(1.-smoothstep(.04,.3,L))*(1.-smoothstep(.22,.42,y))*.9;
   if(bk<.5){float v=(x-.5-.11*HS/asp)*asp/HS;float h=tungH(v);float sk=h<0.?2.:Y0+(1.-h)*HS;   /* a plain cone until the painted one is ready */
-    if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.58,.7,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.06,2.)-pow((y-Y0-.01)/.012,2.))*.5;}}
+    if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.6,.72,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.005)/.006,2.))*.5;}}
   gl_FragColor=vec4(col+dith(),1.);}
