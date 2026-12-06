@@ -1,13 +1,11 @@
-(a) => { /* Autumn's live details: the valley mist drifting slowly, the river glinting far below, a few motes in the low sun, sparse leaves tumbling down, two butterflies */
-  const g = clamp01(skyE * 1.15) * a; if (g < .01) return; const ex = offX / scale, span = W + 2 * ex, Sx = W * .26, Sy = H * .50;
+(a) => { /* Autumn's live details: the valley mist drifting slowly, a few motes in the low sun, sparse leaves tumbling down, two butterflies */
+  const g = clamp01(skyE * 1.15) * a; if (g < .01) return; const ex = offX / scale, span = W + 2 * ex, Sx = W * .26, Sy = H * .505;
   const z = 1 + .04 * camZ(), zx = x => W * .5 + (x - W * .5) * z, zy = y => H * .62 + (y - H * .62) * z; // follow the scenery's slow push-in
   ctx.save(); const mw = softBlob('255,236,214'), mc = softBlob('226,222,238');
   for (let i = 0; i < 9; i++) { const sp = 2.2 + i * .7, x = ((i * 211 + t * sp) % (span + 360)) - ex - 180 - scPar * .6 * W * .03, y = H * (.725 + .013 * i % .11 + .005 * Math.sin(t * .19 + i * 1.3)), // the valley mist, drifting in long soft banks
       w = W * (.55 + .25 * Math.sin(i * 1.7)), h = H * (.022 + .01 * Math.sin(i * 2.9)), warm = Math.max(0, 1 - Math.abs(x - Sx) / (W * .8));
     ctx.globalAlpha = g * (.10 + .07 * Math.sin(t * .13 + i * 2.1)); ctx.drawImage(warm > .4 ? mw : mc, zx(x - w / 2), zy(y - h / 2), w * z, h * z); }
-  ctx.globalCompositeOperation = 'lighter'; const gb = softBlob('255,246,226');
-  for (let i = 0; i < 11; i++) { const u = i / 10, x = W * (.50 + .20 * u) - scPar * .6 * W * .03, y = H * (.733 + .004 * Math.sin(u * 6.3 + 1.2)), tw = Math.pow(Math.max(0, Math.sin(t * (1.1 + (i % 4) * .37) + i * 2.3)), 6); // the river glinting where the mist parts
-    if (tw < .02) continue; const w = 7 + 6 * ((i * .618) % 1); ctx.globalAlpha = g * tw * .5 * Math.sin(u * Math.PI); ctx.drawImage(gb, zx(x - w), zy(y - 1.6), w * 2 * z, 3.2 * z); }
+  ctx.globalCompositeOperation = 'lighter';
   const db = softBlob('255,222,160');
   for (let i = 0; i < 14; i++) { const r = (i * .618034) % 1, r2 = (i * .7548) % 1, u = (t * (.012 + .01 * r2) + r) % 1, x = Sx + (r2 - .3) * W * .8 + Math.sin(t * .3 + i) * 14, y = Sy - H * .18 + u * H * .3 + Math.sin(t * .5 + i * 2) * 6; // motes drifting in the low sun, brightest near it
     const near = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * .7)), tw = .5 + .5 * Math.sin(t * (1.3 + r * 2) + i * 3); if (near < .05) continue; ctx.globalAlpha = g * near * tw * .45; const s = 2 + 2.5 * r2; ctx.drawImage(db, x - s, y - s, s * 2, s * 2); }
