@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="49f162d">
+<meta name="build" content="2295a59">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -834,7 +834,7 @@ const params = () => ({ start: 270 + 230 * diff, step: 18 + 36 * diff, max: 600 
 const LEVEL_TIME = 10;
 const targetSpeed = n => { const p = params(), k = 1 - Math.min(.55, 2.4 * (2 + .8 * diff) * p.step / (p.max - p.start)); return p.start + (p.max - p.start) * (1 - Math.pow(k, n)); };
 const rowGap = () => { const p = params(), k = wx.kind === 'rain' && wx.rv === 'dense' && wx.phase !== 'warn' && mode !== 'zen' ? wx.a : 0; return Math.max((p.gap - level * p.shrink) * (1 - .32 * k), speed * p.minTime * (1 - .1 * k)); }; // rain can bring the rows closer together, never closer than the fair minimum
-const wxSK = () => mode === 'zen' ? 1 : wx.kind === 'snow' ? 1 - .24 * wx.a : wx.kind === 'rain' && wx.rv === 'fast' ? 1 + .22 * wx.a : 1; // snow slows the blocks in the cold; a fast rain speeds them up a little
+const wxSK = () => mode === 'zen' ? 1 : wx.kind === 'snow' ? 1 - .24 * wx.a : wx.kind === 'inferno' ? 1 - .18 * wx.a : wx.kind === 'skybound' ? 1 + .15 * wx.a : wx.kind === 'rain' && wx.rv === 'fast' ? 1 + .22 * wx.a : 1; // snow slows the blocks in the cold; a fast rain speeds them up a little; the inferno's heavy air slows them (0.82x); in Skybound everything moves faster (1.15x)
 // ---------- unlocks: what each pack opens (0 free, 1 Plus, 2 Pro, 3 Max, 4 Supporter) ----------
 const TIERS = ['free', 'plus', 'pro', 'max', 'supporter'], TIER_NAMES = ['Free', 'Plus', 'Pro', 'Max', 'Supporter'];
 let ent = 0; try { ent = Math.min(4, Math.max(0, +localStorage.mirrorEnt | 0)); } catch (e) {} if (MD_TEST) ent = MD_TEST === 'all' ? 4 : 0;
@@ -1200,7 +1200,7 @@ let state = 'menu', t = 0, shake = 0, demoT = 0;
 let fog = 0, resumeT = 0, fogT = 0; const bv = [0, 0], trail = [[], []], SPRING = 36;
 let goldOn = false, goldK = 0, goldAt = -9; // Golden Run (Supporter)
 let bestBanked = false; // this run's score was already saved when the app went to the background
-const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 1.5; // the alien beam's pull: seconds in it before it takes the balls (1.2: faster, was 2.4)
+const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 1.5, TURB = { n: 2, k: 9, d: 1, amp: 0, y: 0, cx: 0, cy: 0 }; // TURB: Skybound's turbulence, a smooth nudge of the balls up or down and a faint camera tremble // the alien beam's pull: seconds in it before it takes the balls (1.2: faster, was 2.4)
 let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, level, levelT, fxA, banner, newBest;
 // visual-only feedback timers (they never affect the rules)
 const fx = { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 };
@@ -1224,9 +1224,9 @@ const WX = {
   golden: { dur: 36, p: 1 / 850, warn: 1.2, note: ['Golden hour', 'Every gem is worth triple'] }, // the sky passes from golden light through sunset to blue hour
   alien: { dur: 22, p: 1 / 3600, warn: 2.8, note: ['Alien invasion', 'Stay out of the beam'] },
   autumn: { dur: 22, p: 1 / 300, warn: 1.2, note: ['Autumn', 'Leaves on the wind'] }, // 1.2: golden light and falling leaves
-  prism: { dur: 22, p: 1 / 520, warn: 1.2, note: ['Prism', 'Colour flows across the sky'] }, // 1.2: flowing ribbons of colour
-  skybound: { dur: 24, p: 1 / 700, warn: 1.2, note: ['Skybound', 'A city above the clouds'] }, // 1.2: floating islands among towering clouds
-  inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'The ground runs with lava'] }, // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
+  prism: { dur: 22, p: 1 / 1040, warn: 1.2, note: ['Prism', 'Some blocks are illusions'] }, // 1.2: flowing ribbons of colour; four rows of illusions per event; rarish: half the chance of a typical sky event (aurora 1/520)
+  skybound: { dur: 24, p: 1 / 700, warn: 1.2, note: ['Skybound', 'Fast clouds, turbulence'] }, // 1.2: floating islands among towering clouds
+  inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'Lava blocks, thick smoke'] }, // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
 };
 const CHIPS = []; let chipT = 0;
 const HAIL = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1.8 + Math.random() * Math.random() * 3.6, s: .75 + Math.random() * .6 })), hailHits = [];
@@ -1240,7 +1240,7 @@ const wxOn = k => wx.kind === k && wx.phase !== 'warn' && mode !== 'zen' && wx.a
 const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // electrified blocks slide, so collisions use where they are drawn; a lane past the edge (the columns changed under it) stays on the field
 function reset() {
   const p = params();
-  ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
+  ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = []; rowLog = []; Object.assign(TURB, { n: 2, k: 9, y: 0, cx: 0, cy: 0 });
   fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null; runExt = false;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
@@ -1250,7 +1250,7 @@ function reset() {
   while (nextY > -1000) addRow();
 }
 // Three ball positions: outer (columns 0+5), middle (1+4), inner (2+3). Each row is safe for exactly one position.
-let lastSafe = 0, rowId = 0, scored = new Set();
+let lastSafe = 0, rowId = 0, scored = new Set(), rowLog = []; const CLV = 1.6; // rowLog: the last rows' safe positions, so a fast cloud block is only ever placed where it is fair; CLV: how much faster cloud blocks fall
 // Taps needed to reach `target` from position p heading in direction d (balls bounce at the edges).
 function tapsTo(p, d, target) {
   let n = 0; while (p !== target && n < 6) { if (p + d > per - 1 || p + d < 0) d = -d; p += d; n++; }
@@ -1271,7 +1271,20 @@ function addRow() {
   Array.from({ length: per }, (_, i) => i).filter(q => q !== sp).forEach(q => {
     (R() < .3 ? [q, N - 1 - q] : [R() < .5 ? q : N - 1 - q]).forEach(l => things.push({ k: 'b', l, y: nextY, row }));
   });
-  if (R() < (wxOn('golden') ? 1 : .55)) things.push({ k: 'g', l: R() < .5 ? sp : N - 1 - sp, y: nextY - R() * 40, ph: R() * 6, row, ff: wxOn('firefly') }); // golden hour brings more gems; at dusk they are fireflies
+  { const rb = things.filter(o => o.row === row && o.k === 'b'); // 1.2 event blocks: Math.random, so the Daily's seeded rows stay the same for everyone
+    if (wxOn('inferno')) { for (const o of rb) if (Math.random() < wx.a * .19) o.lv = 1; if (rb.length && rb.every(o => o.lv)) rb[Math.random() * rb.length | 0].lv = 0; } // about 1 block in 6 turns to lava (a touch over 1/6 per block, since a row is never all lava)
+    if (wxOn('skybound')) { // a cloud block falls 1.6x as fast and overtakes the rows ahead: it only takes a position the player can keep clear of while it passes the balls
+      const dc = (BY - nextY) / CLV, ys = {}; for (const o of things) if (o.k === 'b' && !o.cl && o.row !== row && !(o.row in ys)) ys[o.row] = o.y; // distances below are in row travel, so they hold whatever the speed does later
+      const near = rowLog.filter(r => r.row in ys).map(r => ({ ...r, d: BY - ys[r.row] })).sort((p, q) => p.d - q.d); let a = null, b = { sp, d: BY - nextY }; for (const r of near) { if (r.d <= dc) a = r; else { b = r; break; } } // the rows reaching the balls just before and just after it
+      const bad = new Set(a && a.sp !== b.sp ? [] : [b.sp]), cw = 44 / CLV + 44 + 30; for (const r of near) if (Math.abs(r.d - dc) < cw) bad.add(r.sp); // any row meeting the balls at about the same moment
+      if (a && a.sp !== b.sp) { const path = new Set(); for (let v = Math.min(a.sp, b.sp); v <= Math.max(a.sp, b.sp); v++) path.add(v); let p = a.sp, d = a.nd, n = 0; while (p !== b.sp && n++ < 6) { if (p + d > per - 1 || p + d < 0) d = -d; p += d; path.add(p); } // every position on the way between them, tapping or sliding
+        const need = (n * .1 + .35) * speed * wxSK() * 1.15, before = dc - 44 / CLV - (a.d + 44) >= need, after = (b.d - 44) - (dc + 44 / CLV) >= need; // room to move across entirely before the cloud, or after it (taps plus a reaction)
+        for (const v of path) if (v === a.sp ? !before : v === b.sp ? !after : !(before || after)) bad.add(v); }
+      for (const o of rb) if (!bad.has(o.l < per ? o.l : N - 1 - o.l) && Math.random() < wx.a * .34) o.cl = 1; if (rb.length && rb.every(o => o.cl)) rb[Math.random() * rb.length | 0].cl = 0; } } // about 1 block in 7, never a whole row
+  rowLog.push({ row, sp, nd }); if (rowLog.length > 10) rowLog.shift();
+  const illus = wx.prQ && wxOn('prism'); if (illus) { wx.prQ = 0; wx.prN++; wx.prT = wx.t + 3.6 + Math.random() * 1.2; const bk = bucket(), cue = bk >= 5 || (bk === 4 && Math.random() < .25) ? '' : Math.random() < .25 ? 'flash' : 'glow'; // 1.2 Prism: an illusion row. Impossible gives no sign; Insane hides it a quarter of the time
+    for (let l = 0; l < N; l++) if (!things.some(o => o.row === row && o.k === 'b' && o.l === l)) things.push({ k: 'b', l, y: nextY, row, fk: l === sp || l === N - 1 - sp ? 1 : 0, cue }); } // a block on every column; the safe pair are only light (a fake on each side, so whichever ball is there passes)
+  if (R() < (wxOn('golden') ? 1 : .55) && !illus) things.push({ k: 'g', l: R() < .5 ? sp : N - 1 - sp, y: nextY - R() * 40, ph: R() * 6, row, ff: wxOn('firefly') }); // golden hour brings more gems; at dusk they are fireflies
   nextY -= rowGap() * (per === 3 ? 1.12 : 1) * (1 + .6 * Math.max(0, cost - 1));
 }
 reset();
@@ -1423,12 +1436,12 @@ function die(x, y, bi = 0, blk = null) {
   hush(700, .9, .45, .05, 160, 0, .25); [2349, 1975.5, 1568, 1318.5].forEach((f, i) => bell(f, .009, .9, 'fx', .5, .04 + i * .05)); // a soft thud, then the glass of the ball tinkling away
   // the twin ball: if it is meeting its own block at (nearly) the same moment, both shatter together as a mirror pair
   const j = 1 - bi;
-  for (const o of things) if (o.k === 'b' && o !== blk && Math.abs(o.y - BY) < 52 && Math.abs(bx[j] - bxOf(o)) < 38) { crash.ball[j] = { at: 0, burst: false, elec: !!o.elec }; o.hitAt = 0; break; }
+  for (const o of things) if (o.k === 'b' && !o.fk && o !== blk && Math.abs(o.y - BY) < 52 && Math.abs(bx[j] - bxOf(o)) < 38) { crash.ball[j] = { at: 0, burst: false, elec: !!o.elec }; o.hitAt = 0; break; }
   if (!crash.ball[j]) crash.ball[j] = { at: (crash.ball[bi].elec ? .12 : 0) + .11, burst: false, elec: crash.ball[bi].elec, chain: true }; // linked twin: shatters a beat later
-  const sp = blk && blk.al ? 'alien' : wx.a > .3 && wx.phase !== 'warn' ? ({ halo: 'ice', snow: 'ice', golden: 'ember', firefly: 'fly', blossom: 'petal', eclipse: 'dark' }[wx.kind] || '') : ''; // special deaths: scattered by an alien ship, or taken by the weather
+  const sp = blk && blk.al ? 'alien' : blk && blk.lv ? 'lava' : blk && blk.cl ? 'puff' : wx.a > .3 && wx.phase !== 'warn' ? ({ halo: 'ice', snow: 'ice', golden: 'ember', firefly: 'fly', blossom: 'petal', eclipse: 'dark' }[wx.kind] || '') : ''; // special deaths: scattered by an alien ship, or taken by the weather
   crash.shown = false; crash.hole = wx.kind === 'bhole' && wx.a > .3 ? 0 : -1; // during the black hole, the debris of a normal shatter is drawn into it
   if (crash.hole >= 0) { beep(90, 1.6, 'sine', .07, -40); hush(900, 1.2, 1.6, .04, 120, .2, .4); [164.81, 155.56, 146.83].forEach((f, i) => bell(f, .012, 3, 'fx', 1, .6 + i * .25)); }
-  if (sp) { crash.ball = [0, 1].map(i => ({ at: 99, burst: false, elec: false, sp, x0: bx[i], y0: BY, d: i === bi ? 0 : .14 })); fx.freeze = 0;
+  if (sp) { crash.ball = [0, 1].map(i => ({ at: 99, burst: false, elec: false, sp, x0: bx[i], y0: BY + TURB.y, d: i === bi ? 0 : .14 })); fx.freeze = 0;
     if (sp === 'alien') { [1567.98, 1318.5, 1046.5, 783.99].forEach((f, i) => bell(f, .011, .7, 'fx', .6, i * .06)); hush(5200, 3, .12, .03, 0, 0, .1); beep(620, .35, 'sine', .04, -420); }
     else spDeathSound(sp);
     haptic('error'); }
@@ -1533,12 +1546,12 @@ function update(dt) {
     banner = capped ? 'MAX SPEED' : 'SPEED UP!'; beep(380 + Math.min(level, 12) * 35, .4, 'triangle', .08, 280); haptic('medium');
   }
   speed += (targetSpeed(level) - speed) * Math.min(1, dt * 2.5);
-  updateWeather(dt); updateAliens(dt); updateBeam(dt); updateGold(dt); if (state !== 'play') return;
+  updateWeather(dt); updateAliens(dt); updateBeam(dt); updateGold(dt); updateTurb(dt); if (state !== 'play') return;
 
   const lane = W / N;
   const sk = wxSK();
   for (const o of things) {
-    o.y += speed * sk * dt; if (o.ff) { const lo = o.l < per ? LX[0] : LX[per], hi = o.l < per ? LX[per - 1] : LX[N - 1]; o.ex = clamp(LX[o.l] + Math.sin(t * 1.3 + o.ph) * lane * 1.05, lo, hi); } // a firefly gem roams between columns on its own side
+    o.y += speed * sk * (o.cl ? CLV : 1) * dt; if (o.ff) { const lo = o.l < per ? LX[0] : LX[per], hi = o.l < per ? LX[per - 1] : LX[N - 1]; o.ex = clamp(LX[o.l] + Math.sin(t * 1.3 + o.ph) * lane * 1.05, lo, hi); } // a firefly gem roams between columns on its own side
     if (o.k === 'b' && o.y > BY + 40 && !scored.has(o.row)) { scored.add(o.row); if (!(mode === 'normal' && score >= GOAL && !runExt) && ++score % 10 === 0) { float(W / 2, 300, score + '!', '#e9a23b'); beep(760, .2, 'triangle', .07, 300); } }
     const x = bxOf(o);
     // near miss (visual only): a block slides past right beside a ball that just dodged
@@ -1548,9 +1561,9 @@ function update(dt) {
         fx.near = 1; fx.nearCool = .9; hush(1400, 1.6, .28, .02, 450, 0, .15); burst(bx[i], BY, 4, i ? '#2ec4d6' : '#ff6b81', 120, .35, 0, .8);
       }
     }
-    if (Math.abs(o.y - BY) < 44) for (let bi = 0; bi < 2; bi++) {
+    if (Math.abs(o.y - BY - TURB.y) < 44 - Math.abs(TURB.y)) for (let bi = 0; bi < 2; bi++) { // turbulence moves the hit window with the balls, only ever narrowing it: a nudge can never cause a hit
       if (Math.abs(bx[bi] - x) < (o.k === 'b' ? 30 : 34)) {
-        if (o.k === 'b') { if (mode !== 'zen') return die(x, o.y, bi, o); if (!o.zen) { o.zen = true; combo = 1; fx.near = 1; burst(bx[bi], BY, 6, '#ffffff', 140, .4, 0, .8); haptic('soft'); } continue; } // Zen: nothing breaks, the combo just resets
+        if (o.k === 'b') { if (o.fk) { if (!o.pass) prismPass(o, bi); continue; } if (mode !== 'zen') return die(x, o.y, bi, o); if (!o.zen) { o.zen = true; combo = 1; fx.near = 1; burst(bx[bi], BY, 6, '#ffffff', 140, .4, 0, .8); haptic('soft'); } continue; } // Zen: nothing breaks, the combo just resets
         if (!o.got) {
           o.got = true; const gv = combo * (wxOn('golden') ? 3 : o.ff ? 2 : 1); if (mode !== 'zen' && !previewEv) runGems++; if (mode !== 'zen' && !previewEv) runShards += ECON.perGem * (wxOn('golden') ? 3 : o.ff ? 2 : 1); /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' ? Math.min(GOAL, score + gv) : score + gv; if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
           fx.gem = 1; fx.combo = 1; fx.maxCombo = Math.max(fx.maxCombo, combo); // visual feedback only
@@ -1723,7 +1736,7 @@ function updateWeather(dt) {
     }
   } else {
     wx.t += dt;
-    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 1.4 + Math.random() * 1.6; wx.nextGlow = .6; wx.hits = 0; } // warning always comes first
+    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 1.4 + Math.random() * 1.6; wx.nextGlow = .6; wx.hits = 0; wx.prN = 0; wx.prT = 2.6 + Math.random(); wx.prQ = 0; } // warning always comes first
     else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur) { wx.phase = 'out'; wx.t = 0; }
     else if (wx.phase === 'out' && wx.p <= 0) { wx.kind = ''; wx.phase = ''; wx.cool = 30 + Math.random() * 30; } // long quiet spell before the next one
   }
@@ -1735,6 +1748,7 @@ function updateWeather(dt) {
     const av = (BY - o.y) / Math.max(1, speed) - .35; o.sw = av >= 1.53 ? 2 : av >= .45 ? 1 : 0; o.ts = o.sw === 1 && av < .83 ? .83 / av : 1; } } // the strike lands: the block is charged, and its slides are fitted to finish well before it reaches the balls
   if (wx.bolt) { wx.bolt.t += dt; if (wx.bolt.t > wx.bolt.dur) wx.bolt = null; }
   for (const g of wx.glows) g.t += dt; wx.glows = wx.glows.filter(g => g.t < g.dur);
+  if (wx.kind === 'prism' && wx.phase === 'on' && wxOn('prism') && wx.prN < 4 && wx.t >= wx.prT) wx.prQ = 1; // 1.2 Prism: four rows of illusions per event, the next row generated becomes one
   if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextGlow -= dt) <= 0) { wx.nextGlow = .7 + Math.random() * 1.8; cloudGlow(); } // rain has no lightning of any kind
   if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextBolt -= dt) <= 0) { wx.nextBolt = 1.4 + Math.random() * 1.8; lightning(); } // 1.2: lightning about 1.75x as often (one every 2.3 s on average, was 4)
   // electrified blocks: two readable side switches (to the mirror column and back), finished long before they reach the balls
@@ -1780,12 +1794,14 @@ function spDeathSound(sp) { // each weather death has its own small sound
   else if (sp === 'fly') { for (let j = 0; j < 9; j++) bell(1800 + Math.random() * 1600, .005, .5, 'fx', .6, j * .06); hush(3000, 2, .4, .02, 5000, 0, .3); }
   else if (sp === 'petal') { [1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => bell(f, .008, 1.4, 'fx', .9, i * .08)); hush(2400, 1.2, .8, .025, 900, 0, .3); }
   else if (sp === 'dark') { beep(110, 1.2, 'sine', .06, -40); [1760, 2217.5, 2637].forEach((f, i) => bell(f, .009, 2, 'fx', 1, .45 + i * .06)); }
+  else if (sp === 'puff') { hush(1700, .8, .5, .05, 520, 0, .35); bell(1567.98, .012, 1.1, 'fx', .8, .06); bell(2093, .009, 1.3, 'fx', .8, .12); } // a soft whoomph and a light chime
+  else if (sp === 'lava') { beep(130, .55, 'sine', .06, -50); hush(700, 1.1, .5, .05, 260, 0, .25); hush(3400, 1.4, .9, .028, 1600, .2, .2); } // a heavy splash, then the hiss of it cooling
   haptic('error'); }
 const star4 = (x, y, s, a) => { if (a <= .01) return; ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); };
 function drawSpDeath(i, c, r, P) { // each weather takes the ball in its own short, choreographed way
   const k = fx.dead - c.d, x = c.x0, y = c.y0, sp = c.sp, side = i ? 1 : -1; if (k < 0) { drawBall(x, y, r, P, side); return; }
   const R = Math.random;
-  if (!c.ps) { c.ps = []; const n = { ice: 22, ember: 70, fly: 34, petal: 26, dark: 0 }[sp];
+  if (!c.ps) { c.ps = []; const n = { ice: 22, ember: 70, fly: 34, petal: 26, dark: 0 }[sp] || 0;
     for (let j = 0; j < n; j++) { const an = (j / Math.max(1, n)) * 6.283 + R() * .5, v = sp === 'ice' ? 110 + R() * 150 : sp === 'ember' ? 14 + R() * 30 : sp === 'fly' ? 40 + R() * 70 : 70 + R() * 110, rr = sp === 'ember' ? r * (.6 + R() * .45) : R() * r * .6;
       c.ps.push({ x: x + Math.cos(an) * rr, y: y + Math.sin(an) * rr, an, vx: Math.cos(an) * v, vy: Math.sin(an) * v - (sp === 'ember' ? 20 + R() * 40 : sp === 'petal' ? 50 : 0), rot: R() * 6, vr: (R() - .5) * 9, s: .5 + R() * .7, ph: R() * 7, per: .35 + R() * .5, dl: sp === 'ember' ? R() * .55 : 0 }); }
     if (sp === 'ice') { c.fr = []; for (let j = 0; j < 7; j++) { const a0 = j / 7 * 6.283 + R() * .4, pts = [[0, 0]]; let px = 0, py = 0, an = a0; for (let q = 0; q < 5; q++) { an += (R() - .5) * .7; px += Math.cos(an) * r * .26; py += Math.sin(an) * r * .26; pts.push([px, py]); } c.fr.push(pts); } } } // the frost's own branching cracks
@@ -1831,6 +1847,30 @@ function drawSpDeath(i, c, r, P) { // each weather takes the ball in its own sho
       if (tt < .35) { const d = Math.sin(clamp01(tt / .35) * Math.PI), bx = x + r * .72, by = y - r * .72; ctx.globalAlpha = d; ctx.drawImage(softBlob('255,255,255'), bx - 16, by - 16, 32, 32); star4(bx, by, 26 * d, d); } // the diamond ring
       const rr = r * (1.1 + 2.4 * ease(qq)); ctx.globalAlpha = (1 - qq) * .85; const g = ctx.createRadialGradient(x, y, rr * .7, x, y, rr * 1.5); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.3, 'rgba(240,244,255,.9)'); g.addColorStop(1, 'rgba(190,205,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr * 1.5, 0, 7); ctx.fill();
       ctx.globalCompositeOperation = 'source-over'; } }
+  else if (sp === 'puff') { // 1.2 Skybound: struck by a cloud, the ball swells and washes out to white, then pops into a puff of cloud that billows out and thins away
+    if (!c.pf) { c.pf = []; for (let j = 0; j < 15; j++) c.pf.push({ an: j / 15 * 6.283 + R() * .4, v: 60 + R() * 95, s: .5 + R() * .6, ph: R() * 7, lil: R() < .4 }); }
+    const q = clamp01(k / .22);
+    if (k < .3) { const fo = 1 - smooth(clamp01((k - .18) / .12)), e = ease(q); drawBall(x, y, r * (1 + .25 * e), P, side, 1 + .08 * q, 1 - .05 * q, .6, .7 * q, fo + .001); ctx.globalAlpha = q * fo; ctx.drawImage(softBlob('246,242,255'), x - r * 1.7, y - r * 1.7, r * 3.4, r * 3.4); ctx.globalAlpha = 1; } // swelling, its colour washing out
+    if (k > .18) { const tt = k - .18, dmp = (1 - Math.exp(-tt * 3.2)) / 3.2, life = 1 - smooth(clamp01((tt - .4) / .65)), gr = .7 + 1.3 * ease(clamp01(tt / .8));
+      if (tt < .25) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - tt / .25) * .65; ctx.drawImage(softBlob('255,255,255'), x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); ctx.globalCompositeOperation = 'source-over'; } // the pop
+      { const rq = clamp01(tt / .55), rr = r * (1.1 + 2.6 * ease(rq)); ctx.strokeStyle = `rgba(232,226,255,${.7 * (1 - rq)})`; ctx.lineWidth = 2.5 * (1 - rq) + .5; ctx.beginPath(); ctx.ellipse(x, y, rr, rr * .8, 0, 0, 7); ctx.stroke(); } // a ring of air rushing out
+      for (const p of c.pf) { const d = p.v * dmp, px = x + Math.cos(p.an) * d + Math.sin(tt * 1.5 + p.ph) * 4, py = y + Math.sin(p.an) * d * .75 - 16 * tt, R2 = r * p.s * gr;
+        ctx.globalAlpha = life * .8; ctx.drawImage(softBlob(p.lil ? '196,182,240' : '226,220,250'), px - R2, py - R2 * .8, R2 * 2, R2 * 2); ctx.globalAlpha = life * .9; ctx.drawImage(softBlob('255,255,255'), px - R2 * .7, py - R2 * .95, R2 * 1.4, R2 * 1.4); } // each puff billows out, lit on top, lilac underneath
+      for (let j = 0; j < 6; j++) { const an = j * 1.05 + .3, d = (40 + j * 9) * dmp * 1.6; star4(x + Math.cos(an) * d, y + Math.sin(an) * d * .8, 2.5 + 2 * Math.max(0, Math.sin(tt * 14 + j)), life * .8 * Math.max(0, Math.sin(tt * 7 + j * 2))); } // a few glints of sunlight in the spray
+      ctx.globalAlpha = 1; } }
+  else if (sp === 'lava') { // 1.2 Inferno: caught in the molten rock, the ball glows through, sags, and bursts in a splash of lava that arcs out, cools to dark rock and smokes
+    if (!c.lp) { c.lp = []; for (let j = 0; j < 24; j++) { const an = -Math.PI * (.06 + .88 * R()), v = 110 + R() * 230; c.lp.push({ x: x + Math.cos(an) * r * .5, y: y + Math.sin(an) * r * .4, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 40, s: .5 + R() * .8 }); } }
+    const q = clamp01(k / .3), sq = q * q;
+    if (k < .36) { const fo = 1 - smooth(clamp01((k - .28) / .08)), yy = y + r * .15 * sq, rr = r * (1 + .08 * sq); drawBall(x, yy, rr, P, side, 1 + .2 * sq, 1 - .26 * sq, .6, 0, (1 - q) * fo + .001); drawBall(x, yy, rr, LAVAP, side, 1 + .2 * sq, 1 - .26 * sq, .9, .5 * q, q * fo);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55 * q * fo; ctx.drawImage(softBlob('255,120,30'), x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } // heating through, sagging as it softens
+    if (k > .28) { const tt = k - .28;
+      if (tt < .3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.sin(clamp01(tt / .3) * Math.PI) * .8; ctx.drawImage(softBlob('255,200,110'), x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4); ctx.globalCompositeOperation = 'source-over'; } // the flash of the burst
+      { const pq = clamp01(tt / .22), cool = clamp01((tt - .15) / .45), pw = r * (.8 + .9 * ease(pq)), pa = 1 - smooth(clamp01((tt - .55) / .4)); if (pa > 0) { ctx.save(); ctx.globalAlpha = pa; ctx.translate(x, y + r * .75); ctx.scale(1, .32); const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, pw); pg.addColorStop(0, `rgba(${255 - 130 * cool | 0},${200 - 160 * cool | 0},${90 - 70 * cool | 0},.9)`); pg.addColorStop(.55, `rgba(${220 - 160 * cool | 0},${70 - 50 * cool | 0},20,.6)`); pg.addColorStop(1, 'rgba(60,15,5,0)'); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, pw, 0, 7); ctx.fill(); ctx.restore(); } } // a molten pool spreads where it fell, then cools
+      for (const p of c.lp) { const vy = p.vy + 1040 * tt, px = p.x + p.vx * tt, py = p.y + p.vy * tt + 520 * tt * tt, cool = clamp01(tt / .6), life = 1 - smooth(clamp01((tt - .75) / .35)); if (life <= 0) continue; const sz = r * .2 * p.s * (1 - .3 * cool);
+        if (cool < .8) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = life * (1 - cool) * .7; ctx.drawImage(softBlob('255,120,30'), px - sz * 3, py - sz * 3, sz * 6, sz * 6); ctx.globalCompositeOperation = 'source-over'; } // glowing while hot
+        ctx.globalAlpha = life; ctx.fillStyle = `rgb(${255 - 175 * cool | 0},${236 - 206 * cool | 0},${170 - 155 * cool | 0})`; const st = Math.min(2.2, 1 + Math.hypot(p.vx, vy) / 500); ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(vy, p.vx)); ctx.beginPath(); ctx.ellipse(0, 0, sz * st, sz, 0, 0, 7); ctx.fill(); ctx.restore(); } // each drop stretches along its arc and darkens as it cools
+      for (let j = 0; j < 5; j++) { const s2 = tt - .15 - j * .06; if (s2 < 0) continue; const q2 = clamp01(s2), sr = r * (.7 + 1.6 * q2); ctx.globalAlpha = .38 * Math.sin(q2 * Math.PI); ctx.drawImage(softBlob('46,40,40'), x + (j - 2) * r * .45 + Math.sin(s2 * 2 + j) * 6 - sr, y - s2 * 70 - j * 4 - sr, sr * 2, sr * 2); } // and smoke curls up off it
+      ctx.globalAlpha = 1; } }
   ctx.restore(); ctx.globalAlpha = 1; }
 function drawAlienDeath(i, c, r, P) { // hit by an alien ship: the ball flickers like a hologram losing its signal, then comes apart, top first, into little tiles of tinted glass that drift up, turning through the iridescence, and fade
   const k = (fx.dead - c.d), x = c.x0, y = c.y0; if (k < 0) { drawBall(x, y, r, P, i ? 1 : -1); return; }
@@ -1860,6 +1900,10 @@ function updateAliens(dt) {
     if (o.tw > 0 && !o.warped && o.at >= o.tw) { o.warped = true; o.wf = 0; o.lFrom = o.l; o.l = N - 1 - o.l; if (state === 'play') { beep(1180, .22, 'sine', .035, -700); bell(1567.98, .012, .9, 'fx', .6, .04); haptic('light'); burst(LX[o.lFrom], o.y, 6, '#b9a8ff', 140, .35, 0, .8); burst(LX[o.l], o.y, 8, '#c4fff0', 160, .4, 0, .9); } }
     if (o.warped) o.wf += dt; }
 }
+function updateTurb(dt) { // 1.2 Skybound turbulence: every 4-7 s the balls are nudged a few pixels up or down and eased back, with a faint camera tremble; they never leave their columns
+  if (state === 'play' && wxOn('skybound') && (TURB.n -= dt) <= 0) { TURB.n = 4 + Math.random() * 3; TURB.k = 0; TURB.d = .8 + Math.random() * .4; TURB.amp = (Math.random() < .5 ? -1 : 1) * (4 + Math.random() * 3) * wx.a; hush(900, .7, .5, .022, 380, 0, .3); haptic('light'); } // a soft gust of air
+  TURB.k += dt; const q = clamp01(TURB.k / TURB.d), live = TURB.k < TURB.d, sh = live && !RM ? (1 - q) * Math.min(1, TURB.k / .08) : 0;
+  TURB.y = live ? TURB.amp * Math.sin(Math.PI * smooth(q)) : 0; TURB.cx = Math.sin(TURB.k * 37) * 1.2 * sh; TURB.cy = Math.cos(TURB.k * 29) * .9 * sh; }
 function windOffset() { // a soft sideways nudge that rises and falls smoothly during the gust
   if (wx.kind !== 'wind' || wx.phase !== 'on') return 0;
   const q = clamp01(wx.t / WX.wind.dur); return windDir * 40 * Math.sin(q * Math.PI) * Math.min(1, wx.a * 1.2);
@@ -7406,6 +7450,17 @@ function drawHaze() { // fog: four big, blurred mist layers, each with its own h
     ctx.save(); ctx.translate(x, y); ctx.scale(1.7, .5); const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
     rg.addColorStop(0, `rgba(232,235,240,${.3 * e})`); rg.addColorStop(1, 'rgba(232,235,240,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.restore(); }
 }
+function drawSmoke() { // 1.2 Inferno: dark ash smoke drifting over the field, built like the fog: thickest far up, thinning toward the balls, so the next row always shows through in time
+  if (wx.kind !== 'inferno' || wx.a < .01) return;
+  const a = wx.a, e = a * a * (3 - 2 * a);
+  lowres(() => { [[-.05, .38, 7, 2.1, .36], [.15, .4, -10, 1.8, .4], [.36, .36, 12, 2.3, .24]].forEach(([y, h, sp, sc, al], i) => { // three banks of ash, each at its own height, scale, speed and direction
+    const img = sheet('smk' + i, 512, 180, '52,46,48', 22, { holes: 6, blur: 12, sc: 1.2, y0: .2, yr: .5, lit: '122,112,110' }), breath = .75 + .25 * nz(t * .15, i * 4 + 1);
+    drawSheet(img, H * y + nz(t * .08, i * 3 + 2) * 20, H * h * (1 + .08 * nz(t * .1, i + 4)), sp, al * e * breath, sc); }); });
+  const top = BY - 130, vg = ctx.createLinearGradient(0, 0, 0, top); vg.addColorStop(0, `rgba(20,16,18,${.5 * e})`); vg.addColorStop(.6, `rgba(24,20,22,${.24 * e})`); vg.addColorStop(1, 'rgba(24,20,22,0)'); ctx.fillStyle = vg; ctx.fillRect(-W, -80, W * 3, top + 80); // visibility drops far up the screen and clears well above the balls
+  for (let k = 0; k < 3; k++) { const span = W * 1.8, x = ((t * (9 + k * 5) * (k % 2 ? -1 : 1) + k * W * .6) % span + span) % span - W * .4, y = H * (.12 + k * .12) + nz(t * .05, k + 7) * 24, R = W * .4; // denser plumes roll through, so some blocks fade more than others
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.7, .5); ctx.globalAlpha = .26 * e; ctx.drawImage(softBlob('18,14,16'), -R, -R, R * 2, R * 2); ctx.restore(); }
+  ctx.fillStyle = 'rgb(84,76,76)'; for (let k = 0; k < 26; k++) { const z = .4 + hash(k * 1.7) * .6, x = ((hash(k) * W * 1.3 + t * (16 + 22 * z)) % (W + 40)) - 20, y = ((hash(k * 3.3) * H + t * (10 + 26 * z) + Math.sin(t * .8 + k) * 10) % (H * .8)); ctx.globalAlpha = e * .55 * z; ctx.fillRect(x, y, 1.2 + z * 1.4, 1.2 + z * 1.4); } // flakes of ash drifting down on the wind
+  ctx.globalAlpha = 1; }
 function drawStorm() { // a cloud deck of three blurred, parallaxing layers; lightning glows through it softly (screen blend), never a white flash
   if ((wx.kind !== 'storm' && wx.kind !== 'hail' && wx.kind !== 'rain') || wx.a < .01) return; // hail shares the storm's cloud deck
   const a = wx.a, e = a * a * (3 - 2 * a), ch = cloudH();
@@ -7540,6 +7595,56 @@ function drawBlock(x, y, w, h, motion, elec = false) {
   const ag = ctx.createLinearGradient(0, y - 4, 0, y + 4); ag.addColorStop(0, '#ffc867'); ag.addColorStop(1, '#f08f1c');
   ctx.fillStyle = ag; ctx.beginPath(); ctx.roundRect(x - w * .29, y - 3.5, w * .58, 7, 3.5); ctx.fill();
 }
+const cloudBlkTex = () => sprite('cloudblk', 264, 168, (g, w, h) => { // 1.2 Skybound: a cloud block's cumulus, rendered once at 3x: soft white billows on a flat lilac base, lit from above
+  const B = [[.27, .6, .2], [.5, .44, .26], [.73, .58, .19], [.4, .62, .2], [.62, .66, .18]], shape = () => { g.beginPath(); for (const [cx, cy, r] of B) { g.moveTo(cx * w + r * w, cy * h); g.arc(cx * w, cy * h, r * w, 0, 7); } g.roundRect(w * .08, h * .52, w * .84, h * .34, h * .17); };
+  g.save(); g.shadowColor = 'rgba(88,66,150,.45)'; g.shadowBlur = 14; g.shadowOffsetY = 7; g.fillStyle = '#e9e3fb'; shape(); g.fill(); g.restore(); // a soft violet shadow under it, so it reads on any sky
+  const fg = g.createLinearGradient(0, h * .16, 0, h * .88); fg.addColorStop(0, '#ffffff'); fg.addColorStop(.5, '#f3effe'); fg.addColorStop(1, '#c8bbef'); g.fillStyle = fg; shape(); g.fill();
+  g.save(); shape(); g.clip(); const sh = g.createLinearGradient(0, h * .55, 0, h * .9); sh.addColorStop(0, 'rgba(150,128,214,0)'); sh.addColorStop(1, 'rgba(140,116,206,.45)'); g.fillStyle = sh; g.fillRect(0, 0, w, h); // the lilac underside
+  for (const [cx, cy, r] of B) { const hg = g.createRadialGradient(cx * w - r * w * .25, cy * h - r * w * .45, 0, cx * w, cy * h, r * w); hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(.6, 'rgba(255,255,255,.2)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hg; g.fillRect(0, 0, w, h); } // each billow catches the light on top
+  for (const [cx, cy, r] of B.slice(0, 3)) { g.strokeStyle = 'rgba(160,140,220,.18)'; g.lineWidth = 2; g.beginPath(); g.arc(cx * w, cy * h + 4, r * w * .92, .35, 2.8); g.stroke(); } g.restore(); // soft creases between the billows
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2.4; for (const [cx, cy, r] of B.slice(0, 3)) { g.beginPath(); g.arc(cx * w, cy * h, r * w - 1.5, 3.6, 5.4); g.stroke(); } }); // a bright rim along the tops
+function drawCloudBlk(o, x, y, w, h) { // 1.2 Skybound: a cloud block, falling fast: the game's block shape softened into cumulus, wind streaks trailing above it
+  const ph = t * 2.3 + (o.row || 0) * 1.3 + (o.l || 0), cw = w * 1.24, ch = h * 1.3, b = 1 + .025 * Math.sin(ph);
+  if (state === 'play') { ctx.save(); ctx.lineCap = 'round'; for (let k = 0; k < 3; k++) { const sx = x + (k - 1) * w * .3, L = 34 + 16 * Math.sin(ph * 1.7 + k * 2.1), sg = ctx.createLinearGradient(0, y - h * .45 - L, 0, y - h * .45); sg.addColorStop(0, 'rgba(236,230,255,0)'); sg.addColorStop(1, 'rgba(236,230,255,.55)'); ctx.strokeStyle = sg; ctx.lineWidth = k === 1 ? 3 : 2; ctx.beginPath(); ctx.moveTo(sx, y - h * .45 - L); ctx.lineTo(sx, y - h * .4); ctx.stroke(); } ctx.restore(); } // speed lines: it is coming down fast
+  ctx.fillStyle = 'rgba(60,50,110,.14)'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 2, y - h / 2 + 8, w - 4, h, 12); ctx.fill(); // the shadow every block casts
+  ctx.drawImage(cloudBlkTex(), x - cw * b / 2, y - ch * .56 * b, cw * b, ch * b);
+  const ag = ctx.createLinearGradient(0, y - 3, 0, y + 6); ag.addColorStop(0, '#b6a6f2'); ag.addColorStop(1, '#8a76e0'); ctx.fillStyle = ag; ctx.beginPath(); ctx.roundRect(x - w * .24, y + 2, w * .48, 6, 3); ctx.fill(); } // a lilac bar where every block carries its gold
+function cloudCues() { // 1.2 Skybound: a cloud block about to drop in lights its lane at the top edge, so it never arrives unannounced
+  for (const o of things) if (o.cl && o.y < -20 && o.y > -420) { const x = bxOf(o), k = smooth((o.y + 420) / 360) * (state === 'play' ? 1 : 0); if (k < .01) continue;
+    ctx.save(); ctx.globalAlpha = .55 * k; ctx.drawImage(softBlob('214,200,255'), x - 46, -40, 92, 120); ctx.globalAlpha = .8 * k; ctx.strokeStyle = '#efeaff'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const cy = 18 + hudDY + 6 * Math.sin(t * 9); ctx.beginPath(); ctx.moveTo(x - 9, cy); ctx.lineTo(x, cy + 8); ctx.lineTo(x + 9, cy); ctx.stroke(); ctx.restore(); } }
+function drawFake(o, x, y, w, h, motion) { // 1.2 Prism: an illusion, drawn exactly like a block; its only tells are a faint glow, or three quick fades as it enters the screen
+  let al = 1; if (o.cue === 'flash' && y > -20) { if (o.ft === undefined) o.ft = t; const q = (t - o.ft) / .9; if (q < 1) al = 1 - .88 * (.5 - .5 * Math.cos(q * 6.283 * 3)); }
+  if (o.pt !== undefined) { const q = clamp01((t - o.pt) / .35); if (q >= 1) return; al *= 1 - q; ctx.save(); ctx.globalCompositeOperation = 'lighter'; [['255,90,140', -1], ['90,230,255', 1]].forEach(([c, s2]) => { ctx.globalAlpha = .5 * (1 - q); ctx.fillStyle = `rgba(${c},.55)`; ctx.beginPath(); ctx.roundRect(x - w / 2 + s2 * 9 * q, y - h / 2 - 3 * q, w, h, 12); ctx.fill(); }); ctx.restore(); } // passed through: it splits into its colours and is gone
+  const gl = o.cue === 'glow' && o.pt === undefined ? .8 + .2 * Math.sin(t * 2.2 + o.l) : 0; if (gl) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .6 * gl; ctx.drawImage(softBlob('206,222,255'), x - w * .95, y - h * 1.25, w * 1.9, h * 2.5); ctx.restore(); } // the faint glow
+  ctx.globalAlpha = al; drawBlock(x, y, w, h, motion); ctx.globalAlpha = 1;
+  if (gl) { ctx.strokeStyle = `rgba(214,230,255,${.42 * gl})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.roundRect(x - w / 2 + .6, y - h / 2 + .6, w - 1.2, h - 1.2, 12); ctx.stroke(); } } // and a slightly brighter edge
+function prismPass(o, bi) { // 1.2 Prism: slipping through an illusion: a small shimmer of spectral sparks and a rising glass chime
+  o.pass = 1; o.pt = t; const x = bx[bi], y = BY + TURB.y;
+  for (let k = 0; k < 14; k++) { const an = k / 14 * 6.283, v = 70 + Math.random() * 90; parts.push({ x: x + Math.cos(an) * 10, y: y + Math.sin(an) * 10, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 30, g: 40, life: .55, max: .55, r: 1.2 + Math.random() * 1.4, col: `hsla(${k / 14 * 360 | 0},95%,72%,.95)` }); }
+  if (t - (prismPass.t || -9) > .15) { prismPass.t = t; [1318.5, 1760, 2349.3].forEach((f, i) => bell(f, .011, 1, 'fx', .8, i * .05)); hush(5000, 2, .25, .015, 0, 0, .3); haptic('soft'); } } // the mirrored pair shimmer together, one chime
+const LAVAP = { base: '#ff7a1f', hi: '#ffd27a', lo: '#d9480f', deep: '#7a1d06', core: '255,236,190', rgb: '255,122,31' };
+const lavaTex = v => sprite('lava' + v, 210, 132, (g, w, h) => { // 1.2 Inferno: a lava block's crust, rendered once at 3x: dark cooled rock split by glowing molten seams
+  const R = mulberry(77 + v * 131), rr = (x0, y0, ww, hh, r) => { g.beginPath(); g.roundRect(x0, y0, ww, hh, r); };
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#3a1a13'); bg.addColorStop(.55, '#22100b'); bg.addColorStop(1, '#140806'); g.fillStyle = bg; rr(0, 0, w, h, 36); g.fill();
+  g.save(); rr(0, 0, w, h, 36); g.clip();
+  const hc = g.createRadialGradient(w * .5, h * .6, 4, w * .5, h * .6, w * .55); hc.addColorStop(0, 'rgba(255,110,24,.42)'); hc.addColorStop(1, 'rgba(255,70,16,0)'); g.fillStyle = hc; g.fillRect(0, 0, w, h); // heat glowing up through the rock
+  const seams = []; for (let s = 0; s < 4; s++) { const pts = [], hor = s < 2; let px = hor ? -6 : w * (.18 + .64 * R()), py = hor ? h * (.28 + .44 * R()) : -6; pts.push([px, py]);
+    for (let q = 0; q < 7; q++) { px += hor ? w / 6.2 : (R() - .5) * 26; py += hor ? (R() - .5) * 22 : h / 6.2; pts.push([px, py]); } seams.push(pts); }
+  const line = (pts, c, lw, bl) => { g.strokeStyle = c; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = 'rgba(255,110,20,.95)'; g.shadowBlur = bl; g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); g.shadowBlur = 0; };
+  for (const p of seams) line(p, '#c8380a', 9, 16); for (const p of seams) line(p, '#ff8a26', 4.5, 8); for (const p of seams) line(p, '#ffe7a0', 1.6, 0); // a molten seam: deep red edge, orange body, white-hot core
+  for (let k = 0; k < 9; k++) { const cx = R() * w, cy = R() * h, s = 10 + R() * 18; g.fillStyle = `rgba(110,60,44,${.18 + R() * .2})`; g.beginPath(); g.ellipse(cx, cy - 2, s, s * .45, 0, 3.4, 6); g.fill(); } // faint lit edges of the crust plates
+  for (let k = 0; k < 260; k++) { const v2 = R(); g.fillStyle = v2 < .5 ? `rgba(8,2,0,${.25 + R() * .3})` : `rgba(150,80,56,${.1 + R() * .16})`; g.fillRect(R() * w, R() * h, 1.5 + R() * 2.5, 1.5 + R() * 2.5); } // grain of the cooled rock
+  g.restore(); });
+function drawLava(o, x, y, w, h) { // 1.2 Inferno: a lava block in the shape of every block, a hot core showing through a dark crust, its bar molten
+  const r = 12, x0 = x - w / 2, y0 = y - h / 2, ph = t * 3.1 + (o.row || 0) * 1.7 + (o.l || 0), pu = .5 + .5 * Math.sin(ph);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .34 + .12 * pu; ctx.drawImage(softBlob('255,96,24'), x - w * 1.05, y - h * 1.25, w * 2.1, h * 2.5); ctx.restore(); // its heat lights the air round it
+  ctx.fillStyle = 'rgba(30,8,4,.3)'; ctx.beginPath(); ctx.roundRect(x0 + 2, y0 + 6, w - 4, h, r); ctx.fill();
+  ctx.drawImage(lavaTex(((o.row || 0) + (o.l || 0)) % 3), x0, y0, w, h);
+  ctx.save(); ctx.beginPath(); ctx.roundRect(x0, y0, w, h, r); ctx.clip(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .1 + .16 * pu; ctx.drawImage(softBlob('255,150,50'), x - w * .4, y - h * .3, w * .8, h * .9); ctx.restore(); // the core breathes
+  ctx.fillStyle = 'rgba(255,190,140,.16)'; ctx.beginPath(); ctx.roundRect(x0 + 6, y0 + 3, w - 12, 3, 2); ctx.fill(); // the top sheen every block has
+  ctx.strokeStyle = `rgba(255,120,40,${.45 + .25 * pu})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(x0 + .6, y0 + .6, w - 1.2, h - 1.2, r); ctx.stroke(); // a glowing rim
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5 + .25 * pu; ctx.drawImage(softBlob('255,140,40'), x - w * .42, y - 12, w * .84, 24); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.shadowColor = 'rgba(255,120,30,.95)'; ctx.shadowBlur = 9; const ag = ctx.createLinearGradient(0, y - 4, 0, y + 4); ag.addColorStop(0, '#fffbe6'); ag.addColorStop(.5, '#ffd36a'); ag.addColorStop(1, '#ff8a1e'); ctx.fillStyle = ag; ctx.beginPath(); ctx.roundRect(x - w * .29, y - 3.5, w * .58, 7, 3.5); ctx.fill(); ctx.restore(); // the bar runs molten
+  if (state === 'play' && Math.random() < .05) parts.push({ x: x + (Math.random() - .5) * w * .8, y: y0 + 2, vx: (Math.random() - .5) * 20, vy: -30 - Math.random() * 40, g: -20, life: .7, max: .7, r: .8 + Math.random() * 1.2, col: Math.random() < .5 ? 'rgba(255,190,90,.95)' : 'rgba(255,120,40,.9)' }); } // an ember lifts off now and then
 function drawGem(x, y, ph) {
   const s = 1 + Math.sin(t * 5 + ph) * .06;
   const gl = ctx.createRadialGradient(x, y, 4, x, y, 30); gl.addColorStop(0, 'rgba(255,200,103,.30)'); gl.addColorStop(1, 'rgba(255,200,103,0)');
@@ -7591,7 +7696,7 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); const NT = { aurora: [[150, 162, 222], [8, 14, 38]], bhole: [[196, 150, 118], [5, 5, 9]], alien: [[158, 128, 108], [12, 12, 18]], meteor: [[196, 168, 222], [24, 20, 60]] }[wx.kind], night = NT && NT[1], dimK = night && skyOn ? smooth(clamp01(skyE / .55)) : 0, bgA = skyOn ? (night ? 1 - smooth(clamp01((skyE - .35) / .65)) : 1 - skyE) : 1; if (skyOn) ctx.clearRect(0, 0, cv.width, cv.height);
   if (bgA > .004) { ctx.globalAlpha = bgA; if (dimK > 0) { const tone = k => { k = clamp01(k); const [a, b] = k < .5 ? [[246, 241, 234], NT[0]] : [NT[0], NT[1]], q = smooth(k < .5 ? k * 2 : (k - .5) * 2); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * q)).join(',')})`; };
     const g = ctx.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, tone(dimK * 1.25)); g.addColorStop(1, tone(dimK * .85)); ctx.fillStyle = g; } else ctx.fillStyle = '#f6f1ea'; ctx.fillRect(0, 0, cv.width, cv.height); } // twilight: the room passes through the event's own dusk colour, darkest at the top, then its sky emerges // a night event first dims the room to its own dark tone, then its sky emerges through it: never a milky grey mix ctx.globalAlpha = 1; // the 2D backdrop only where the sky has not covered it
-  const sk = RM ? 0 : shake; ctx.setTransform(scale, 0, 0, scale, offX + (Math.random() - .5) * sk * scale, offY + (Math.random() - .5) * sk * scale);
+  const sk = RM ? 0 : shake; ctx.setTransform(scale, 0, 0, scale, offX + ((Math.random() - .5) * sk + TURB.cx) * scale, offY + ((Math.random() - .5) * sk + TURB.cy) * scale); // turbulence adds a faint tremble
   ctx.save(); ctx.beginPath(); ctx.rect(-20 - offX / scale, -20, W + 40 + 2 * offX / scale, H + 40); ctx.clip();
   const playing = state !== 'menu';
   if (bgA > .004) { ctx.globalAlpha = bgA * (1 - dimK); drawBackground(fxA * fxA); } ctx.globalAlpha = 1;
@@ -7628,16 +7733,16 @@ function draw() {
     if (o.hitAt !== undefined && state === 'dead') { // the block takes the hit: a short jolt and squash
       const k = Math.max(0, fx.dead - o.hitAt), dmp = Math.max(0, 1 - k / .3), sq = Math.max(0, 1 - k / .18);
       ctx.save(); ctx.translate(x + Math.sin(k * 75) * 3.2 * dmp, o.y - 3 * sq); ctx.scale(1 + .07 * sq, 1 - .13 * sq);
-      if (o.al) drawAlien(o, 0, 0, bw(), 44); else drawBlock(0, 0, bw(), 44, 0, o.elec); ctx.restore();
+      if (o.al) drawAlien(o, 0, 0, bw(), 44); else if (o.lv) drawLava(o, 0, 0, bw(), 44); else if (o.cl) drawCloudBlk(o, 0, 0, bw(), 44); else drawBlock(0, 0, bw(), 44, 0, o.elec); ctx.restore();
     } else { { const bk = wx.kind === 'storm' ? boltK() : 0; if (bk > .08 && wx.bolt) { const sx2 = Math.sign(x - wx.bolt.pts[0][0]) || 1; ctx.fillStyle = `rgba(10,14,28,${.4 * bk})`; ctx.beginPath(); ctx.roundRect(x - bw() / 2 + sx2 * 14 * bk, o.y - 22 + 16 * bk, bw(), 44, 12); ctx.fill(); } } // lightning casts a shadow
-      if (o.al) { drawAlien(o, x, o.y, bw(), 44); continue; } const dkv = wxOn('eclipse') ? Math.max(ECL.tot, ECL.dk) * (1 - smooth(clamp01((o.y - H * .38) / (H * .2)))) : 0; if (dkv > .01) ctx.globalAlpha = 1 - .95 * dkv; /* in totality the blocks are lost in the dark until they come close */ drawBlock(x, o.y, bw(), 44, state === 'dead' ? 0 : motion, o.elec); ctx.globalAlpha = 1; if (wetA > .02) wetBlock(o, x, o.y, bw(), 44, wetA); if (snowA > .02 || o.sn) snowBlock(o, x, o.y, bw(), 44, snowA); if (wx.kind === 'bhole' && wx.a > .02) holeBlock(x, o.y, bw(), 44, wx.a); }
+      if (o.al) { drawAlien(o, x, o.y, bw(), 44); continue; } if (o.lv) { drawLava(o, x, o.y, bw(), 44); continue; } if (o.cl) { drawCloudBlk(o, x, o.y, bw(), 44); continue; } if (o.fk) { drawFake(o, x, o.y, bw(), 44, state === 'dead' ? 0 : motion); continue; } const dkv = wxOn('eclipse') ? Math.max(ECL.tot, ECL.dk) * (1 - smooth(clamp01((o.y - H * .38) / (H * .2)))) : 0; if (dkv > .01) ctx.globalAlpha = 1 - .95 * dkv; /* in totality the blocks are lost in the dark until they come close */ drawBlock(x, o.y, bw(), 44, state === 'dead' ? 0 : motion, o.elec); ctx.globalAlpha = 1; if (wetA > .02) wetBlock(o, x, o.y, bw(), 44, wetA); if (snowA > .02 || o.sn) snowBlock(o, x, o.y, bw(), 44, snowA); if (wx.kind === 'bhole' && wx.a > .02) holeBlock(x, o.y, bw(), 44, wx.a); }
   }
-  drawHaze();
+  drawHaze(); drawSmoke(); cloudCues();
 
   drawGate();
   // mirror link between the pair
   ctx.strokeStyle = uiNight() > .5 ? `rgba(235,240,255,${.3 + pulse * .1})` : `rgba(43,45,66,${.16 + pulse * .1})`; ctx.lineWidth = 3; ctx.setLineDash([1, 9]); ctx.lineCap = 'round';
-  if (state !== 'dead') { ctx.beginPath(); ctx.moveTo(bx[0], BY); ctx.lineTo(bx[1], BY); ctx.stroke(); }
+  if (state !== 'dead') { ctx.beginPath(); ctx.moveTo(bx[0], BY + TURB.y); ctx.lineTo(bx[1], BY + TURB.y); ctx.stroke(); }
   ctx.setLineDash([]);
   if (state === 'dead') { const tw = crash.ball[1 - (crash.first || 0)];
     if (tw && tw.chain && !tw.burst) { // a bright pulse races along the link to the twin
@@ -7655,11 +7760,11 @@ function draw() {
     const x = bx[i], P = PAL[i];
     if (trail[i].length && state !== 'dead') { // short motion trail
       ctx.strokeStyle = goldK > .5 ? '#f2c14e' : P.base; ctx.lineCap = 'round';
-      ctx.globalAlpha = .12; ctx.lineWidth = 28; ctx.beginPath(); ctx.moveTo(trail[i][0], BY); ctx.lineTo(x, BY); ctx.stroke();
-      ctx.globalAlpha = .2; ctx.lineWidth = 36; ctx.beginPath(); ctx.moveTo(trail[i][trail[i].length >> 1], BY); ctx.lineTo(x, BY); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.globalAlpha = .12; ctx.lineWidth = 28; ctx.beginPath(); ctx.moveTo(trail[i][0], BY + TURB.y); ctx.lineTo(x, BY + TURB.y); ctx.stroke();
+      ctx.globalAlpha = .2; ctx.lineWidth = 36; ctx.beginPath(); ctx.moveTo(trail[i][trail[i].length >> 1], BY + TURB.y); ctx.lineTo(x, BY + TURB.y); ctx.stroke(); ctx.globalAlpha = 1;
     }
     const c = state === 'dead' ? crash.ball[i] : null;
-    const ly = BY - ABD.lift + (ABD.lift > 1 ? Math.sin(t * 3.1 + i * 1.7) * 2.5 * ABD.k : 0); // the beam lifts them, swaying
+    const ly = BY + TURB.y - ABD.lift + (ABD.lift > 1 ? Math.sin(t * 3.1 + i * 1.7) * 2.5 * ABD.k : 0); // the beam lifts them, swaying
     if (c && c.abd) drawAbducted(i, c, r, goldK > .5 ? GOLDP : P);
     else if (c && c.sp === 'alien') drawAlienDeath(i, c, r, goldK > .5 ? GOLDP : P);
     else if (c && c.sp) drawSpDeath(i, c, r, goldK > .5 ? GOLDP : P); // on a Golden Run every special death is gold too
@@ -7674,7 +7779,7 @@ function draw() {
       const k = clamp01((fx.dead - (c.bt || 0)) / .06);
       if (k < 1) drawBall(x, BY + 3, r, c.elec ? ELEC : goldK > .5 ? GOLDP : P, i ? 1 : -1, 1.32 + .25 * k, .7 - .3 * k, 1, 1, 1 - k);
     }
-    if (state === 'play') { const nd = (pos + dirv > per - 1 || pos + dirv < 0) ? -dirv : dirv; drawArrow(x, BY - ABD.lift, (x < W / 2 ? 1 : -1) * nd, .32 + fx.arrow * .4, ease(fx.arrow)); }
+    if (state === 'play') { const nd = (pos + dirv > per - 1 || pos + dirv < 0) ? -dirv : dirv; drawArrow(x, BY + TURB.y - ABD.lift, (x < W / 2 ? 1 : -1) * nd, .32 + fx.arrow * .4, ease(fx.arrow)); }
   }
   if (goldOn) drawGoldBurst();
   parts.forEach(q => { ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); });
@@ -7911,13 +8016,13 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['halo', 'e-halo', 'Ice halo', 'A ring of light circles the sun. On the ice the balls slide well past each column and swing back before they settle.', 1],
   ['golden', 'e-gold', 'Golden hour', 'The sun sets over a sea of clouds. A gem in every row, each worth triple.', 1],
   ['eclipse', 'e-ecl', 'Solar eclipse', 'Rare. As the moon covers the sun the blocks fade into the dark; at totality you only see them in the last stretch before the balls.', 1],
-  ['prism', 'e-aur', 'Prism', 'Ribbons of colour flow across the sky.', 0],
+  ['prism', 'e-aur', 'Prism', 'Ribbons of colour flow across the sky and the light plays tricks: four times a row fills every column, but one pair of blocks is only an illusion you can pass through. Watch for a faint glow or a quick flicker.', 1],
   ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
-  ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds, lanterns rising in the dawn.', 0],
-  ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset: lava fountains from the crater and lightning flickers in the ash.', 0],
+  ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds. Everything moves a little faster, some blocks are clouds that drop quickly, and turbulence jolts the balls now and then.', 1],
+  ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset. Some blocks turn to molten lava, dark ash smoke drifts across the sky and the heavy air slows the blocks.', 1],
   ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam quickly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
-const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 2, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
+const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 3, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
 function testerHTML() { // tester builds only: start a run with any event, top up shards, reset the weekly VIP gifts
   const all = MD_TEST === 'all';
   return `<div class="sgrp"><h3>TESTER · ${all ? 'OWNS EVERYTHING + VIP' : 'FREE VERSION'}</h3><div class="slist" style="padding:12px;display:flex;flex-wrap:wrap;gap:6px">`
