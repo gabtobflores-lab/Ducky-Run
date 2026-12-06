@@ -136,6 +136,18 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
 
     func tellGame(_ js: String) { webView?.evaluateJavaScript(js, completionHandler: nil) }
 
+    // 1.2 Practice has no screen recording: while a practice run is on, the game hears whenever the screen starts or stops being captured
+    private var captureWatch: NSObjectProtocol?
+    private func tellCapture() { tellGame("window.onCapture && window.onCapture(\(UIScreen.main.isCaptured))") }
+    func watchCapture(_ on: Bool) {
+        if let w = captureWatch { NotificationCenter.default.removeObserver(w); captureWatch = nil }
+        guard on else { return }
+        captureWatch = NotificationCenter.default.addObserver(forName: UIScreen.capturedDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.tellCapture() }
+        }
+        tellCapture()
+    }
+
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
@@ -224,7 +236,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             guard let id = opts["leaderboardId"] as? String, let score = (opts["score"] as? NSNumber)?.intValue else { return (nil, "leaderboardId and score are required") }
             guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
             do {
-                try await GKLeaderboard.submitScore(score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [id])
+                let context = (opts["context"] as? NSNumber)?.intValue ?? 0 // 1.2: continues used in the run, so boards can mark them and break ties
+                try await GKLeaderboard.submitScore(score, context: context, player: GKLocalPlayer.local, leaderboardIDs: [id])
                 return ([String: Any](), nil)
             } catch {
                 return (nil, error.localizedDescription)
@@ -246,13 +259,13 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             if let id = opts["leaderboardId"] as? String,
                let board = try? await GKLeaderboard.loadLeaderboards(IDs: [id]).first,
                let got = try? await board.loadEntries(for: .friendsOnly, timeScope: .allTime, range: NSRange(location: 1, length: 50)) {
-                for e in got.1 { out.append(["alias": e.player.alias, "score": e.score, "rank": e.rank, "me": e.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID]) }
+                for e in got.1 { out.append(["alias": e.player.alias, "score": e.score, "rank": e.rank, "context": e.context, "me": e.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID]) }
             }
             var boards: [String: [[String: Any]]] = [:] // 1.2: every difficulty at once, for friend profiles and the activity feed
             if let ids = opts["leaderboardIds"] as? [String], !ids.isEmpty, let all = try? await GKLeaderboard.loadLeaderboards(IDs: ids) {
                 for board in all {
                     guard let got = try? await board.loadEntries(for: .friendsOnly, timeScope: .allTime, range: NSRange(location: 1, length: 50)) else { continue }
-                    boards[board.baseLeaderboardID] = got.1.map { ["alias": $0.player.alias, "score": $0.score, "rank": $0.rank, "me": $0.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID] }
+                    boards[board.baseLeaderboardID] = got.1.map { ["alias": $0.player.alias, "score": $0.score, "rank": $0.rank, "context": $0.context, "me": $0.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID] }
                 }
             }
             var names: [String] = []
@@ -273,6 +286,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             return ([String: Any](), nil)
         case ("App", "log"):
             note(String((opts["msg"] as? String ?? "").prefix(220)))
+            return ([String: Any](), nil)
+
+        case ("App", "practice"):
+            watchCapture(opts["on"] as? Bool ?? false)
             return ([String: Any](), nil)
 
         case ("App", "safeArea"):

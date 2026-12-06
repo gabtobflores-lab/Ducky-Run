@@ -115,7 +115,7 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
     @objc func submitScore(_ call: CAPPluginCall) {
         guard let id = call.getString("leaderboardId"), let score = call.getInt("score") else { call.reject("leaderboardId and score are required"); return }
         guard GKLocalPlayer.local.isAuthenticated else { call.reject("not signed in"); return }
-        GKLeaderboard.submitScore(score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [id]) { error in
+        GKLeaderboard.submitScore(score, context: call.getInt("context") ?? 0, player: GKLocalPlayer.local, leaderboardIDs: [id]) { error in
             if let error = error { call.reject(error.localizedDescription) } else { call.resolve() }
         }
     }

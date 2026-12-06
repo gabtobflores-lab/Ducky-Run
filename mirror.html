@@ -158,6 +158,8 @@
   #ocont{display:none;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#e6f6ff,#c8e9fb);color:#1d6fa5;box-shadow:0 0 0 1.5px rgba(61,160,220,.28) inset,0 4px 14px rgba(61,160,220,.18)}#ocont.on{display:flex;overflow:hidden}#ocont.on::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);animation:cshine 3.2s ease-in-out 1s infinite;pointer-events:none}@keyframes cshine{0%{left:-50%}35%,100%{left:120%}}
   @media (prefers-reduced-motion: reduce){#ocont.on::after,.cspk.got,.cspk.got .n{animation:none}}#ocont small{font-size:11px;font-weight:700;letter-spacing:.04em;color:#4b93c2;text-transform:none}
   #ocont:active{box-shadow:0 0 0 1.5px rgba(61,160,220,.4) inset}
+  .cmk{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.02em;color:#3d8fc4;background:rgba(61,160,220,.13);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+  #oext{display:none;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#fff6e3,#fbe3b4);color:#a8661b;box-shadow:0 0 0 1.5px rgba(233,162,59,.32) inset,0 4px 14px rgba(233,162,59,.18)}#oext.on{display:flex}#oext small{font-size:11px;font-weight:700;letter-spacing:.04em;color:#c08033;text-transform:none}#oext:active{box-shadow:0 0 0 1.5px rgba(233,162,59,.45) inset}
   .shd-i{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
   #oearn{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:0;margin-top:-8px}#oearn .earn{display:inline-flex;align-items:center;gap:4px;color:#c27a1c;font-size:12.5px;font-weight:700;opacity:.9}#oearn .earn .shd-i{width:13px;height:13px}
   #oearn small{font-size:11px;font-weight:600;color:var(--ink-3)}
@@ -510,6 +512,9 @@
   .sopt .tx{flex:1;min-width:0;display:flex;flex-direction:column}
   .sopt b{font-size:15px;font-weight:800}
   .sopt small{font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.35}
+  #capcov{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:rgba(246,244,239,.97);color:var(--ink)} #capcov.on{display:flex} #capcov b{font-size:22px;font-weight:900} #capcov span{font-size:14px;font-weight:600;color:var(--ink-2);max-width:280px;line-height:1.4}
+  #retry:disabled{opacity:.55;filter:saturate(.35);cursor:default}
+  .prow .av{background:linear-gradient(180deg,#5a6b8c,#3c4a66);color:#fff} .prow .av svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2} .prow[disabled]{opacity:.55} .sopt.sctl{cursor:default} .sseg{flex:none;display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:rgba(43,45,66,.07)} .sseg button{border:0;background:none;font:800 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink-2);padding:8px 13px;border-radius:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s} .sseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(43,45,66,.14)}
   .sw{position:relative;flex:none;width:51px;height:31px}
   .sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
   .sw span{position:absolute;inset:0;border-radius:999px;background:rgba(120,120,128,.18);transition:background .25s var(--ease)}
@@ -671,6 +676,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
 
 <button id="pbtn" aria-label="Pause"><i></i><i></i></button>
 <div id="banner" aria-live="polite"><b></b><small></small></div>
+<div id="capcov" role="alert"><b>Practice is paused</b><span>Screen recording is off during Practice. Stop recording to keep practising.</span></div>
 <div id="wxnote" role="status" aria-live="polite"></div>
 <div class="screen" id="pause">
   <h1 class="logo"><span class="c">PAUSED</span></h1>
@@ -688,6 +694,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
   <div class="card best" id="obest"></div>
   <div class="card diff"><div class="dl"><span class="label">DIFFICULTY</span><b class="dname">Normal</b></div><input class="drange" type="range" min="0" max="120" step="any" value="50" aria-label="Difficulty"><div class="dlocks" aria-hidden="true"></div><div class="dticks"><span>Chill</span><span>Impossible</span></div><div class="dfoot"><div><span class="dft"></span><button type="button" class="dfl">See Packs</button></div></div></div>
   <button class="btn" id="retry">TRY AGAIN</button>
+  <button class="btn alt" id="oext" type="button">KEEP GOING<small>Play on past 1,000</small></button>
   <button class="btn alt" id="ocont" type="button">CONTINUE</button>
   <button class="btn alt" id="tomenu">RETURN TO MENU</button>
 </div>
@@ -700,7 +707,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
   <div class="ubody">
     <div class="uhead"><div class="uword"><span class="p">MIRROR</span> <span class="c">DROP</span></div><h2 id="utl">Play every mode.</h2>
       <p id="usub">The free game has Easy and Normal with fog. Pay once to unlock the rest. No ads, no subscription, works offline.</p></div>
-    <ul class="ufeats" id="ufeats" aria-label="What you get"><li class="f1" data-k="1"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 14c2.5-3.5 5.5-3.5 8 0s5.5 3.5 8 0M3 9.5c2.5-3.5 5.5-3.5 8 0s5.5 3.5 8 0"/></svg></span><span class="ft"><b>Chill and Zen</b><span>Slow down, or play a calm run you can't lose.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f2" data-k="2"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1.2 2.6 2.3 3 0-3 .7-5.8.7-8.5z"/></svg></span><span class="ft"><b>Hard, storms and hail</b><span>Faster blocks, lightning, rain and hail.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f3" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 5 13.5h6L10 22l8-11.5h-6z"/></svg></span><span class="ft"><b>Insane, Impossible and Infinite</b><span>For when Hard feels easy, and a run that never ends.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f4" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 17c3-6 6-9 9-9s6 3 9 9M7 12c1.5-3 3-4.5 5-4.5"/><circle cx="17" cy="5" r="1.6"/></svg></span><span class="ft"><b>Every weather event</b><span>Aurora, snow, meteor showers, wind, sun glare and heat.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f5" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M10 15l1.5 1.5L15 13"/></svg></span><span class="ft"><b>Daily Challenge</b><span>A new run every day, the same for everyone, with its own leaderboard.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f6" data-k="4"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><span class="ft"><b>Golden Run</b><span>Beat your best and the balls turn to liquid gold. Plus a gold app icon, gold share cards and a Supporter badge.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li></ul>
+    <ul class="ufeats" id="ufeats" aria-label="What you get"><li class="f1" data-k="1"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 14c2.5-3.5 5.5-3.5 8 0s5.5 3.5 8 0M3 9.5c2.5-3.5 5.5-3.5 8 0s5.5 3.5 8 0"/></svg></span><span class="ft"><b>Chill and Zen</b><span>Slow down, or play a calm run you can't lose.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f2" data-k="2"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1.2 2.6 2.3 3 0-3 .7-5.8.7-8.5z"/></svg></span><span class="ft"><b>Storms and hail</b><span>Lightning, rain and hail.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f3" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 5 13.5h6L10 22l8-11.5h-6z"/></svg></span><span class="ft"><b>Insane, Impossible and Infinite</b><span>For when Hard feels easy, and a run that never ends.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f4" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 17c3-6 6-9 9-9s6 3 9 9M7 12c1.5-3 3-4.5 5-4.5"/><circle cx="17" cy="5" r="1.6"/></svg></span><span class="ft"><b>Every weather event</b><span>Aurora, snow, meteor showers, wind, sun glare and heat.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f5" data-k="3"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M10 15l1.5 1.5L15 13"/></svg></span><span class="ft"><b>Daily Challenge</b><span>A new run every day, the same for everyone, with its own leaderboard.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li><li class="f6" data-k="4"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><span class="ft"><b>Golden Run</b><span>Beat your best and the balls turn to liquid gold. Plus a gold app icon, gold share cards and a Supporter badge.</span></span><span class="chk"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></span></li></ul>
     <div class="uplans" id="uplans" role="radiogroup" aria-label="Choose a pack"></div>
   </div>
   <div class="udock"><button class="ucta" id="ucta" type="button">Get Max for $1.99</button>
@@ -748,7 +755,7 @@ document.documentElement.style.setProperty('--gaps', [1, 2, 3, 4, 5].map(k => `l
 // per = ball positions per side (2 or 3). Columns N = per * 2; the two balls always mirror each other.
 // saved progress lives on the device, so it needs no internet. In the App Store app it is also mirrored into iOS's own app storage,
 // which survives the low-storage clean-ups that can empty a web view's storage, and is restored from there if that ever happens.
-const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3', 'mirrorWallet', 'mirrorEnt', 'mirrorFreeHard']; // backed up by the app (Keychain), so they survive deleting the game
+const SAVE_KEYS = ['mirrorBests', 'mirrorProfile', 'mirrorBoard', 'mirrorPer', 'mirrorMode', 'mirrorSlider', 'mirrorQ3', 'mirrorWallet', 'mirrorEnt', 'mirrorFreeHard', 'mirrorCtl', 'mirrorPractice']; // backed up by the app (Keychain), so they survive deleting the game
 // native calls go straight through Capacitor's bridge (this single-file game has no JavaScript bundle, so Capacitor.Plugins is never filled in)
 const IS_NATIVE = (() => { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.nativePromise); } catch (e) { return false; } })();
 const capCall = (plugin, method, opts = {}) => { try { return Promise.resolve(window.Capacitor.nativePromise(plugin, method, opts)); } catch (e) { return Promise.reject(e); } };
@@ -770,7 +777,7 @@ if (nativePrefs) Promise.all(SAVE_KEYS.map(k => nativePrefs.get({ key: k }).then
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {} // ask the browser to keep the save, not clear it under storage pressure
 let per = 3; try { per = +localStorage.mirrorPer === 2 ? 2 : 3; } catch (e) {}
 let mode = 'normal'; try { mode = ['infinite', 'zen'].includes(localStorage.mirrorMode) ? localStorage.mirrorMode : 'normal'; } catch (e) {}
-const GOAL = 1000; let won = false, gate = null; // Normal mode ends the run at 1000 points
+const GOAL = 1000; let won = false, gate = null, runExt = false; // Normal mode ends the run at 1000 points, unless the player chooses to keep going (1.2: Extended Normal)
 let W = 520, N = 6, LX = [];
 let H = 800, BY = 640; // H grows on tall phones so the field fills the screen
 function layout() { W = per === 2 ? 480 : 520; N = per * 2; LX = Array.from({ length: N }, (_, i) => (i + .5) * W / N); resize(); }
@@ -832,7 +839,7 @@ const wxSK = () => mode === 'zen' ? 1 : wx.kind === 'snow' ? 1 - .24 * wx.a : wx
 // ---------- unlocks: what each pack opens (0 free, 1 Plus, 2 Pro, 3 Max, 4 Supporter) ----------
 const TIERS = ['free', 'plus', 'pro', 'max', 'supporter'], TIER_NAMES = ['Free', 'Plus', 'Pro', 'Max', 'Supporter'];
 let ent = 0; try { ent = Math.min(4, Math.max(0, +localStorage.mirrorEnt | 0)); } catch (e) {} if (MD_TEST) ent = MD_TEST === 'all' ? 4 : 0;
-const SECT_NEED = [1, 0, 0, 2, 3, 3], MODE_NEED = { normal: 0, infinite: 3, zen: 1, daily: 3 }, WX_NEED = { fog: 0, storm: 2, hail: 2, rain: 2 };
+const SECT_NEED = [1, 0, 0, 0, 3, 3], /* 1.2: Hard is free for everyone */ MODE_NEED = { normal: 0, infinite: 3, zen: 1, daily: 3, practice: 0 }, WX_NEED = { fog: 0, storm: 2, hail: 2, rain: 2 };
 const wxNeed = k => k in WX_NEED ? WX_NEED[k] : 3; // aurora, meteors, wind, sun and heat come with Max
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 let freeHardDay = ''; try { freeHardDay = localStorage.mirrorFreeHard || ''; } catch (e) {}
@@ -855,7 +862,7 @@ const DAY0 = new Date(2026, 0, 1), DFEAT = ['wind', 'rain', 'storm', 'snow', 'fo
 const dayNum = k => Math.round((keyDate(k) - DAY0) / 864e5) + 1;
 function dayInfo(k) { const r = mulberry(hashStr('mirrordrop-day-' + k)); r(); return { n: dayNum(k), per: r() < .45 ? 2 : 3, feat: DFEAT[r() * DFEAT.length | 0] }; }
 // ---------- Mirror Shards: the one currency, earned by catching gems, spent only on continues ----------
-const ECON = { perGem: 5, daily: 50, streakDays: 7, packs: [[1, 3000], [2, 6000], [5, 12000], [10, 20000], [20, 36000]], cash: { 1: ['mirrordrop.continues.1', '$0.29'], 2: ['mirrordrop.continues.2', '$0.49'], 5: ['mirrordrop.continues.5', '$0.99'], 10: ['mirrordrop.continues.10', '$1.79'], 20: ['mirrordrop.continues.20', '$2.99'] }, limit: 2, vipLimit: 3, vipWeekly: 2 }; // tune the economy here
+const ECON = { perGem: 5, daily: 50, streakDays: 7, packs: [[1, 7500], [2, 15000], [5, 30000], [10, 50000], [20, 90000]], /* 1.2: ×2.5 (a continue was 3,000) */ cash: { 1: ['mirrordrop.continues.1', '$0.29'], 2: ['mirrordrop.continues.2', '$0.49'], 5: ['mirrordrop.continues.5', '$0.99'], 10: ['mirrordrop.continues.10', '$1.79'], 20: ['mirrordrop.continues.20', '$2.99'] }, limit: 1, maxLimit: 2, vipLimit: 3, vipWeekly: 2, rankCap: { 4: 2, 5: 1 } }; // tune the economy here. 1.2: continues per run Free 1 / Max 2 / VIP 3; Insane ranks up to 2, Impossible up to 1
 const SHARD_SVG = '<svg class="shd-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="3.2" transform="rotate(45 12 12)" fill="url(#mdShardG)"/><rect x="7.4" y="9.6" width="4.2" height="4.2" rx="1.1" transform="rotate(45 9.5 11.7)" fill="#fff" fill-opacity=".6"/></svg>';
 let vip = false, vipUntil = 0, vipRenews = false; // VIP comes only from the App Store's own subscription status, never from saved data
 const weekKey = (d = new Date()) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); return dateKey(m); }; // weeks start on Monday
@@ -867,13 +874,17 @@ function saveWallet() { const ks = Object.keys(wal.dd).sort(); while (ks.length 
 function vipWeek() { const wk = weekKey(); if (vip && wal.vfWk !== wk) { wal.vf = ECON.vipWeekly; wal.vfWk = wk; saveWallet(); } } // two free continues each week: topped up, never piled up
 const vipFree = () => { vipWeek(); return vip && wal.vfWk === weekKey() ? wal.vf : 0; };
 const contOwned = () => wal.cont + vipFree();
-const contLimit = () => vip ? ECON.vipLimit : ECON.limit;
+const contLimit = () => vip ? ECON.vipLimit : ent >= 3 ? ECON.maxLimit : ECON.limit;
+const rankCap = () => mode === 'daily' ? 0 : bucket() in ECON.rankCap ? ECON.rankCap[bucket()] : Infinity; // continues a ranked score may use on this difficulty
+const contOf = e => Math.max(0, +(e.c != null ? e.c : e.context) | 0 || 0); // continues used by a board entry (local: c; Game Center: context)
+const ranked = (L, sc) => { const A = L.slice().sort((a, b) => sc(b) - sc(a) || contOf(a) - contOf(b)); return A.map(e => ({ e, rk: 1 + A.filter(o => sc(o) > sc(e) || (sc(o) === sc(e) && contOf(o) < contOf(e))).length })); }; // a tie goes to fewer continues; a true draw shares its place
+const contMark = e => { const n = contOf(e); return n ? `<i class="cmk" title="${n} continue${n === 1 ? '' : 's'} used" aria-label="${n} continue${n === 1 ? '' : 's'} used">↻${n}</i>` : ''; };
 const contLeftRound = () => Math.max(0, contLimit() - runCont);
 let runGems = 0, runT0 = 0, statsOpen = false, achOpen = false;
 let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runPrevBest = 0 /* the best this run set out to beat */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
 function dailyStreak() { const d = new Date(); if (!bests['daily_' + dateKey(d)]) d.setDate(d.getDate() - 1); let n = 0; while (bests['daily_' + dateKey(d)] && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
 let rowRng = null; const R = () => rowRng ? rowRng() : Math.random();
-const bkey = () => mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'infinite' ? '_inf' : mode === 'zen' ? '_zen' : ''); // infinite runs keep their own bests
+const bkey = () => mode === 'practice' ? 'practice' : mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'infinite' ? '_inf' : mode === 'zen' ? '_zen' : ''); // infinite runs keep their own bests
 const bestNow = () => bests[bkey()] || 0;
 // ---------- profile: one per phone. In the App Store app it is signed in with Game Center (Apple's player accounts, worldwide leaderboards);
 // everything is also kept on the device, so it works offline and survives without an account ----------
@@ -920,15 +931,15 @@ function bankRun() { // the shards caught this run go in the wallet; finishing t
   if (mode === 'daily' && !dailyFor && score > 0) { const st = dailyStreak(); if (st > 0 && st % ECON.streakDays === 0 && wal.sw !== today) { wal.sw = today; wal.cont++; note.push(`${st}-day streak: a free continue`); } }
   wal.sh += add; runEarned += add; runShards = 0; runNote = add > 0 || note.length ? `<span class="earn">${SHARD_SVG}+${add.toLocaleString()} Mirror Shards</span>` : ''; /* just the total, kept small */ saveWallet(); }
 function recordRun(sc) { // this phone's top ten runs for each setting, plus Game Center when signed in
-  if (mode === 'zen') return 0;
+  if (mode === 'zen' || mode === 'practice') return 0; // Practice keeps nothing: no score, no shards, no stats
   bankRun(); // Zen runs are for relaxing: nothing is ranked
-  { const st = prof.st, t = Math.max(0, (performance.now() - runT0) / 1000); if (!runCont) { st.runs++; st.diff[bucket()] = (st.diff[bucket()] | 0) + 1; if (mode === 'daily' && sc > 0) st.daily++; } else st.conts++;
+  { const st = prof.st, t = Math.max(0, (performance.now() - runT0) / 1000); if (!runCont && !runExt) { st.runs++; st.diff[bucket()] = (st.diff[bucket()] | 0) + 1; if (mode === 'daily' && sc > 0) st.daily++; } else st.conts++;
     st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); }
-  if (!runCont) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
-  if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now() };
-  if (runCont && lastEntry) { const j = L.indexOf(lastEntry); if (j >= 0) L.splice(j, 1); } lastEntry = e; // after a continue, the run's earlier entry gives way to its final score
-  L.push(e); L.sort((a, b) => b.s - a.s || a.d - b.d); L.length = Math.min(L.length, 10); saveKey('mirrorBoard', JSON.stringify(board));
-  if (IS_NATIVE && !(mode === 'daily' && dailyFor) && !runCont) { pendingGc.push({ leaderboardId: lbId(), score: sc }); pendingGc = pendingGc.slice(-50); try { localStorage.mirrorPending = JSON.stringify(pendingGc); } catch (e) {} flushGc(); }
+  if (!runCont && !runExt) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
+  if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now(), c: runCont };
+  if ((runCont || runExt) && lastEntry) { const j = L.indexOf(lastEntry); if (j >= 0) L.splice(j, 1); } lastEntry = e; // after a continue, the run's earlier entry gives way to its final score
+  L.push(e); L.sort((a, b) => b.s - a.s || contOf(a) - contOf(b) || a.d - b.d); L.length = Math.min(L.length, 10); saveKey('mirrorBoard', JSON.stringify(board));
+  if (IS_NATIVE && !(mode === 'daily' && dailyFor)) { pendingGc.push({ leaderboardId: lbId(), score: runRanked === null ? sc : runRanked, context: runRanked === null ? runCont : runRankC }); /* 1.2: continued runs are ranked too, marked with their continues (Game Center context) */ pendingGc = pendingGc.slice(-50); try { localStorage.mirrorPending = JSON.stringify(pendingGc); } catch (e) {} flushGc(); }
   return L.indexOf(e) + 1; }
 // soft slide-in whenever a label's text actually changes
 function bump(el) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
@@ -938,13 +949,13 @@ function syncDiffUI() {
   document.documentElement.style.setProperty('--sc', SECT_COL[bucket()]);
   document.querySelectorAll('.drange').forEach(r => { if (+r.value !== sliderV) r.value = sliderV; r.style.setProperty('--f', sliderV / 120); r.setAttribute('aria-valuetext', NAMES[bucket()]); });
   document.querySelectorAll('.dname').forEach(n => swapText(n, NAMES[bucket()]));
-  const what = mode === 'daily' ? 'Daily Challenge · today' : `${NAMES[bucket()]} · ${N} columns${mode === 'infinite' ? ' · infinite' : mode === 'zen' ? ' · zen' : ''}`;
+  const what = mode === 'practice' ? 'Practice · Hard' : mode === 'daily' ? 'Daily Challenge · today' : `${NAMES[bucket()]} · ${N} columns${mode === 'infinite' ? ' · infinite' : mode === 'zen' ? ' · zen' : ''}`;
   const bh = `<span>BEST</span><b>${bestNow() || '–'}</b><i>${what}</i>`;
   // before the first run, the menu's card teaches the one rule instead (no separate hint line, so the menu stays compact)
   ['#mbest', '#obest'].forEach(id => swapHTML($(id), bh));
   document.querySelectorAll('.seg:not(#mode)').forEach(s => { s.dataset.sel = per; });
   document.querySelectorAll('.seg button[data-per]').forEach(b => b.classList.toggle('on', +b.dataset.per === per));
-  $('#mode').dataset.mode = mode === 'daily' ? 'normal' : mode; document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); swapText($('#pername'), N + ' columns'); swapText($('#modename'), {normal:'Race to 1,000', infinite:'No finish line', zen:'No crashes', daily:'Daily Challenge'}[mode]);
+  const mm = mode === 'practice' ? (beforePractice ? beforePractice.mode : 'normal') : mode; $('#mode').dataset.mode = mm === 'daily' ? 'normal' : mm; document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mm)); swapText($('#pername'), N + ' columns'); swapText($('#modename'), {normal:'Race to 1,000', infinite:'No finish line', zen:'No crashes', daily:'Daily Challenge'}[mm] || 'Race to 1,000');
   syncLocks();
 }
 const LOCK_IMG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7.5' rx='2' fill='%23878a99'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 0 1 5 0v2' fill='none' stroke='%23878a99' stroke-width='1.8'/%3E%3C/svg%3E")`;
@@ -1190,12 +1201,12 @@ let state = 'menu', t = 0, shake = 0, demoT = 0;
 let fog = 0, resumeT = 0, fogT = 0; const bv = [0, 0], trail = [[], []], SPRING = 36;
 let goldOn = false, goldK = 0, goldAt = -9; // Golden Run (Supporter)
 let bestBanked = false; // this run's score was already saved when the app went to the background
-const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 2.4; // the alien beam's pull: seconds in it before it takes the balls
+const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 1.5; // the alien beam's pull: seconds in it before it takes the balls (1.2: faster, was 2.4)
 let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, level, levelT, fxA, banner, newBest;
 // visual-only feedback timers (they never affect the rules)
 const fx = { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 };
 const crash = { ball: [null, null], shards: [], waves: [], tmpl: null, hole: -1 };
-let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = ''; // the Daily's own event; continues used in this run
+let dailyT = 0, dailyFeat = false, runCont = 0, previewEv = '', runRanked = null, runRankC = 0; /* 1.2: the ranked score, frozen once a run goes over its difficulty's continue cap */ // the Daily's own event; continues used in this run
 const CMB = { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0, t: 0 }; // the combo pill's spring
 // weather: rare random FOG and super-rare STORM (visual events; lightning can electrify a block and slide it side to side)
 // per-second chances once the cooldown has passed; warn = seconds of notice before it starts (longer for events that affect play)
@@ -1231,8 +1242,8 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // elect
 function reset() {
   const p = params();
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = [];
-  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
-  bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null;
+  fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null; runExt = false;
   crash.ball = [null, null]; crash.shards = []; crash.waves = [];
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
   Object.assign(fx, { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 });
@@ -1280,6 +1291,7 @@ const show = (id, on) => {
 };
 const fresh = () => performance.now() - shownAt < 350;
 function startGame() {
+  if (mode === 'practice') return startPractice(); // Practice Again
   if (!canStart()) { openUnlock(needFor(), { what: !modeOpen(mode) ? mode[0].toUpperCase() + mode.slice(1) : NAMES[bucket()] }); return; }
   freeHardRun = mode !== 'daily' && !sectOpen(bucket()); if (freeHardRun) { freeHardDay = dayKey(); saveKey('mirrorFreeHard', freeHardDay); }
   show('#menu', false); show('#over', false); state = 'play'; reset(); beep(520, .15, 'triangle', .06, 300); haptic('medium'); }
@@ -1289,6 +1301,20 @@ function startDaily() { // Hard, 3 per side, the day's seed; the player's own se
   if (!beforeDaily) beforeDaily = { sliderV, per, mode };
   const info = dayInfo(dkey()); sliderV = 70; diff = SECT_DIFF[3]; mode = 'daily'; if (per !== info.per) { per = info.per; layout(); } startGame(); }
 function endDaily() { dailyFor = null; if (!beforeDaily) return; ({ sliderV, mode } = beforeDaily); diff = SECT_DIFF[section()]; if (per !== beforeDaily.per) { per = beforeDaily.per; layout(); things = []; } beforeDaily = null; } /* the field is cleared with the columns, as the columns toggle does */
+// ---------- 1.2 Practice: Hard, no events, no score, no sharing or screen recording; two runs a day for everyone ----------
+const PRACTICE_PER_DAY = 2;
+let prc = { d: '', n: 0 }; try { const v = JSON.parse(localStorage.mirrorPractice || 'null'); if (v && typeof v === 'object') prc = Object.assign(prc, v); } catch (e) {}
+const practiceLeft = () => Math.max(0, PRACTICE_PER_DAY - (prc.d === dayKey() ? prc.n | 0 : 0)); // the local date, like the Daily
+let beforePractice = null;
+function startPractice() {
+  if (!practiceLeft()) { if (state === 'dead') showOver(); return; }
+  if (!beforePractice) beforePractice = { sliderV, mode };
+  prc = { d: dayKey(), n: (prc.d === dayKey() ? prc.n | 0 : 0) + 1 }; saveKey('mirrorPractice', JSON.stringify(prc)); // spent when the run starts, so quitting can't hand it back
+  sliderV = 70; diff = SECT_DIFF[3]; mode = 'practice'; if (IS_NATIVE) capCall('App', 'practice', { on: true }).catch(() => {}); // the app hides the game while the screen is being recorded
+  closeSheet(); show('#menu', false); show('#over', false); state = 'play'; reset(); wx.cool = 1e9; beep(520, .15, 'triangle', .06, 300); haptic('medium'); }
+window.onCapture = on => { capOn = !!on; capCover(); if (capOn && mode === 'practice' && state === 'play') pauseGame(true); }; // the app reports screen recording during Practice
+let capOn = false; function capCover() { const c = $('#capcov'); if (c) c.classList.toggle('on', capOn && mode === 'practice'); }
+function endPractice() { if (!beforePractice) return; ({ sliderV, mode } = beforePractice); diff = SECT_DIFF[section()]; beforePractice = null; capOn = false; capCover(); if (IS_NATIVE) capCall('App', 'practice', { on: false }).catch(() => {}); }
 let freePause = false;
 function pauseGame(away) {
   if (state !== 'play' || resumeT > 0) return;
@@ -1296,35 +1322,38 @@ function pauseGame(away) {
   wxHide(); state = 'paused'; $('#pfog').textContent = away ? 'Paused while you were away. No fog this time.' : fog ? `Fog level ${fog}. Resuming brings thicker fog for 5 seconds.` : 'Careful: resuming brings in fog for 5 seconds.'; show('#pause', true);
 }
 function resumeGame() {
-  if (state !== 'paused') return;
+  if (state !== 'paused' || (capOn && mode === 'practice')) return;
   show('#pause', false); if (!freePause) { fog++; fogT = 5; } resumeT = 3; contResume = false; state = 'play'; beep(300, .3, 'sine', .06, -100); // fog lingers 5s after the countdown, thicker with every pause
 }
 $('#pbtn').onclick = () => pauseGame(); $('#resume').onclick = () => { if (!fresh()) resumeGame(); };
 $('#pmenu').onclick = () => { if (fresh()) return; show('#pause', false); goMenu(); };
-function goMenu() { wxHide(); show('#over', false); endDaily(); if (previewEv) { previewEv = ''; mode = previewBefore; $('#pvdone').classList.remove('on'); } state = 'menu'; reset(); syncDiffUI(); show('#menu', true); }
+function goMenu() { wxHide(); show('#over', false); endDaily(); endPractice(); if (previewEv) { previewEv = ''; mode = previewBefore; $('#pvdone').classList.remove('on'); } state = 'menu'; reset(); syncDiffUI(); show('#menu', true); }
 function finalizeRun() { if (!runPending) return; runPending = false; prof.comboPrev = prof.combo;
-  if (score > bestNow() || (bestBanked && score >= bestNow())) { bests[bkey()] = score; newBest = true; saveBests(); }
+  if (mode !== 'practice' && score > bestNow() || (bestBanked && score >= bestNow())) { bests[bkey()] = score; newBest = true; saveBests(); }
   lastRank = recordRun(score); }
 function showOver() {
   if (state !== 'dead') return;
   finalizeRun();
-  $('#over .logo').innerHTML = won ? '<span class="c">COMPLETE</span>' : crash.ball[0] && crash.ball[0].abd ? '<span class="p">TAKEN</span>' : '<span class="p">CRASH</span>';
+  const prx = mode === 'practice'; ['#oscore', '#obest', '#over .card.diff'].forEach(q => { $(q).style.display = prx ? 'none' : ''; }); // Practice shows no score
+  $('#over .logo').innerHTML = prx ? '<span class="c">PRACTICE</span>' : won ? '<span class="c">COMPLETE</span>' : crash.ball[0] && crash.ball[0].abd ? '<span class="p">TAKEN</span>' : '<span class="p">CRASH</span>';
   $('#onew').textContent = newBest ? 'NEW BEST' : ''; $('#ocombo').textContent = fx.maxCombo > 1 ? `best combo ×${fx.maxCombo}${fx.maxCombo > (prof.comboPrev || 0) && prof.comboPrev ? ' · new record' : ''}` : '';
-  syncDiffUI(); $('#oshare').classList.remove('hide'); /* sharing is offered after every run */ $('#oearn').innerHTML = runNote; syncCont(); show('#over', true);
-  $('#onote').textContent = freeHardRun ? 'That was today\'s free Hard run. Unlock Hard to play it any time.' : '';
+  syncDiffUI(); $('#oshare').classList.toggle('hide', prx); /* no sharing in Practice */ /* sharing is offered after every run */ $('#oearn').innerHTML = runNote; syncCont(); $('#oext').classList.toggle('on', won && mode === 'normal' && !previewEv); show('#over', true);
+  { const rb = $('#retry'), pl = practiceLeft(); rb.disabled = prx && !pl; rb.textContent = prx ? (pl ? 'PRACTICE AGAIN' : 'BACK TOMORROW') : 'TRY AGAIN'; } if (prx) $('#ocombo').textContent = '';
+  $('#onote').textContent = prx ? (practiceLeft() ? `${practiceLeft()} practice run${practiceLeft() === 1 ? '' : 's'} left today.` : 'That was your last practice run today. Two more tomorrow.') : freeHardRun ? 'That was today\'s free Hard run. Unlock Hard to play it any time.' : runRanked !== null ? `Ranked score: ${runRanked.toLocaleString()}. ${NAMES[bucket()]} ranks runs with up to ${rankCap()} continue${rankCap() === 1 ? '' : 's'}; your personal best still counts.` : '';
   if (freeHardRun) setTimeout(() => { if (state === 'dead') openUnlock(3, { title: 'Liked Hard?', sub: 'Play it any time with Pro or Max. Pay once, keep it forever. No ads, no subscription.' }); }, 1500); // the offer appears only at moments like this
-  else if (newBest && mode === 'normal' && bucket() === 2 && ent < 3) { let shown = false; try { shown = localStorage.mirrorNudged === '1'; } catch (e) {}
-    if (!shown) { saveKey('mirrorNudged', '1'); setTimeout(() => { if (state === 'dead') openUnlock(2, { title: 'You\'ve mastered Normal.', sub: 'Ready for Hard? It\'s included with Pro and Max. Pay once, keep it forever.' }); }, 1500); } }
+  else if (newBest && mode === 'normal' && bucket() === 3 && ent < 3) { let shown = false; try { shown = localStorage.mirrorNudged === '1'; } catch (e) {}
+    if (!shown) { saveKey('mirrorNudged', '1'); setTimeout(() => { if (state === 'dead') openUnlock(3, { title: 'You\'ve mastered Hard.', sub: 'Ready for Insane? It\'s included with Max. Pay once, keep it forever.' }); }, 1500); } }
   const ob = $('#obest'); ob.classList.remove('celebrate'); if (newBest) { void ob.offsetWidth; ob.classList.add('celebrate'); }
   // quick count-up of the final score
   const el = $('#oscore'), target = score, t0 = performance.now();
   (function tick(now) { const p = clamp01((now - t0) / 450), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(target * e); if (p < 1 && state === 'dead') requestAnimationFrame(tick); else el.textContent = target; })(t0);
 }
 // ---------- continues: pick the run back up where it ended ----------
-function canContinue() { return state === 'dead' && !won && !previewEv && mode !== 'zen' && mode !== 'daily' && contOwned() > 0 && contLeftRound() > 0; } // never in the Daily: its board stays fair
+function canContinue() { return state === 'dead' && !won && !previewEv && mode !== 'zen' && mode !== 'daily' && mode !== 'practice' && contOwned() > 0 && contLeftRound() > 0; } // never in the Daily: its board stays fair
 function syncCont() { const b = $('#ocont'), on = canContinue(); b.classList.toggle('on', on); b.disabled = false; if (on) { const n = contOwned(); b.innerHTML = `CONTINUE<small>${n} continue${n === 1 ? '' : 's'} saved</small>`; } }
 function doContinue() {
   if (contBusy || !canContinue()) return; contBusy = true; $('#ocont').disabled = true;
+  if (runRanked === null && runCont + 1 > rankCap()) { runRanked = score; runRankC = runCont; banner = 'PLAYING ON'; bannerSub = [banner, 'RANKED SCORE KEPT AT ' + score.toLocaleString()]; fxA = 1; } // over the difficulty's cap: the ranked score stays where it was; the run plays on for fun and the personal best
   if (vipFree() > 0) wal.vf--; else wal.cont--; runCont++; saveWallet(); // spent and saved before anything else, so a restart can't hand it back
   show('#over', false); haptic('success'); [523, 784, 1047].forEach((f, i) => bell(f, .012, 1.2, 'fx', .9, i * .07));
   crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.tmpl = null; crash.hole = -1; crash.shown = false; fx.dead = 0; fx.freeze = 0; shake = 0;
@@ -1332,6 +1361,13 @@ function doContinue() {
   bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = [];
   runPending = false; won = false; newBest = false; state = 'play'; resumeT = 3; contResume = true; setTimeout(() => { contBusy = false; }, 400); } // the same 3-2-1 as after a pause, without the fog
 $('#ocont').onclick = () => { if (!fresh()) doContinue(); };
+function keepGoing() { // 1.2 Extended Normal: past the finish line the run simply carries on, scoring as before; its best and its board entry become the final score
+  if (state !== 'dead' || !won || mode !== 'normal' || contBusy) return; contBusy = true; show('#over', false); haptic('success'); [659, 784, 1047].forEach((f, i) => bell(f, .012, 1.2, 'fx', .9, i * .07));
+  crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.tmpl = null; crash.hole = -1; crash.shown = false; fx.dead = 0; fx.freeze = 0; shake = 0;
+  things = things.filter(o => o.k !== 'b'); nextY = -160; gate = null; won = false; runExt = true; newBest = false; runPending = false;
+  bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; banner = 'BEYOND 1,000'; fxA = 1;
+  state = 'play'; resumeT = 3; contResume = true; setTimeout(() => { contBusy = false; }, 400); }
+$('#oext').onclick = () => { if (!fresh()) keepGoing(); };
 document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { mode = b.dataset.mode; saveKey('mirrorMode', mode); syncDiffUI(); });
 $('#daily').onclick = () => { if (fresh()) return; if (ent < 3) startDaily(); else openDaily(); };
 $('#oshare').onclick = e => shareScore(score, e.currentTarget);
@@ -1351,8 +1387,14 @@ function setPos(np, lane) {
 }
 const move = d => setPos(pos + d);
 function cycle() { if (pos + dirv > per - 1 || pos + dirv < 0) dirv = -dirv; move(dirv); }
-// tap anywhere: the balls step one column; at the edge they turn around
-cv.addEventListener('pointerdown', e => { e.preventDefault(); cycle(); });
+// 1.2 controls: Tap (tap anywhere: the balls step one column; at the edge they turn around) or Slide (a ball follows the finger to the column under it, its twin mirroring it)
+let ctl = 'tap'; try { ctl = localStorage.mirrorCtl === 'slide' ? 'slide' : 'tap'; } catch (e) {} let slideId = null;
+function slideTo(cx, settle) { const cw = W / N, gx = (cx * dpr - offX) / scale / cw, c = Math.max(0, Math.min(N - 1, Math.floor(gx))), np = c < per ? c : N - 1 - c; // the column under the finger, in either half
+  if (np === pos) return; if (settle) { const f = gx - Math.floor(gx); if (f < .16 || f > .84) return; } // a small dead zone at each column's edge, so a resting finger never flickers between two
+  setPos(np); }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (ctl !== 'slide') return cycle(); slideId = e.pointerId; slideTo(e.clientX, false); });
+addEventListener('pointermove', e => { if (ctl === 'slide' && slideId === e.pointerId && state === 'play') slideTo(e.clientX, true); }, { passive: true });
+['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => { if (slideId === e.pointerId) slideId = null; }, { passive: true }));
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
   if (e.repeat && state !== 'play') return;
@@ -1399,7 +1441,7 @@ function die(x, y, bi = 0, blk = null) {
 
 // ---------- Golden Run (Supporter): pass your best and both balls turn to liquid gold ----------
 const GOLDP = { base: '#f0bd45', hi: '#fff3c4', lo: '#c98c1c', deep: '#7d520a', core: '255,250,228', rgb: '242,190,72' };
-const goldAllowed = () => ent >= 4 && prof && prof.sup && prof.sup.run !== false && mode !== 'zen';
+const goldAllowed = () => ent >= 4 && prof && prof.sup && prof.sup.run !== false && mode !== 'zen' && mode !== 'practice';
 function updateGold(dt) {
   if (state === 'play' && !goldOn && goldAllowed() && bestNow() > 0 && score > bestNow()) { // the moment the old best falls
     goldOn = true; goldAt = t; banner = 'GOLDEN RUN'; fxA = 1; haptic('success');
@@ -1498,7 +1540,7 @@ function update(dt) {
   const sk = wxSK();
   for (const o of things) {
     o.y += speed * sk * dt; if (o.ff) { const lo = o.l < per ? LX[0] : LX[per], hi = o.l < per ? LX[per - 1] : LX[N - 1]; o.ex = clamp(LX[o.l] + Math.sin(t * 1.3 + o.ph) * lane * 1.05, lo, hi); } // a firefly gem roams between columns on its own side
-    if (o.k === 'b' && o.y > BY + 40 && !scored.has(o.row)) { scored.add(o.row); if (!(mode === 'normal' && score >= GOAL) && ++score % 10 === 0) { float(W / 2, 300, score + '!', '#e9a23b'); beep(760, .2, 'triangle', .07, 300); } }
+    if (o.k === 'b' && o.y > BY + 40 && !scored.has(o.row)) { scored.add(o.row); if (!(mode === 'normal' && score >= GOAL && !runExt) && ++score % 10 === 0) { float(W / 2, 300, score + '!', '#e9a23b'); beep(760, .2, 'triangle', .07, 300); } }
     const x = bxOf(o);
     // near miss (visual only): a block slides past right beside a ball that just dodged
     if (o.k === 'b' && !o.nm && o.y > BY) {
@@ -1520,7 +1562,7 @@ function update(dt) {
     if (o.k === 'g' && !o.got && !o.miss && o.y > BY + 70) { o.miss = true; /* a missed gem keeps falling and leaves the screen on its own, never vanishing in place */ if (!wxOn('blossom')) { if (combo > 2) { beep(440, .3, 'sine', .028, -120); } combo = 1; } } // during cherry blossom a missed gem keeps the combo // a gentle falling note when a combo is lost
   }
   things = things.filter(o => o.y < H + 80 && !(o.got && o.k === 'g'));
-  if (mode === 'normal' && !gate && score >= GOAL) { gate = { y: Math.min(nextY + 40, -80), t: 0 }; banner = 'FINAL STRETCH'; fxA = 1; beep(520, .5, 'sine', .06, 260); haptic('medium'); } // no new rows: the finish line comes down behind the last one
+  if (mode === 'normal' && !gate && !runExt && score >= GOAL) { gate = { y: Math.min(nextY + 40, -80), t: 0 }; banner = 'FINAL STRETCH'; fxA = 1; beep(520, .5, 'sine', .06, 260); haptic('medium'); } // no new rows: the finish line comes down behind the last one
   if (gate) { gate.y += speed * sk * dt; gate.t += dt; if (gate.y >= BY) return finish(); }
   nextY += speed * sk * dt;
   if (!gate) while (nextY > -300) addRow();
@@ -1670,6 +1712,7 @@ function wxNote(kind) {
 setInterval(() => { const n = $('#wxnote'); if (!wxNote.dk || !n.classList.contains('show')) return; n.classList.toggle('dark', skyE > .45 || (wx.a > .45 && wx.phase !== 'warn')); }, 120); // switches to dark glass as the night sky arrives
 function wxHide() { $('#wxnote').classList.remove('show'); clearTimeout(wxNote.h); }
 function updateWeather(dt) {
+  if (mode === 'practice') return; // Practice: no events
   if (previewEv && !pvEnding && (!wx.kind || wx.phase === 'out') && state === 'play') { endPreview(); } // the preview ends with its event
   if (mode === 'daily' && state === 'play') { dailyT += dt; if (!dailyFeat && !wx.kind && dailyT > 16) { const k = dayInfo(dkey()).feat; dailyFeat = true; wx.kind = k; wx.phase = 'warn'; wx.t = 0; if (k === 'wind') windDir = Math.random() < .5 ? -1 : 1; if (k === 'rain') wx.rv = Math.random() < .5 ? 'fast' : 'dense'; wxNote(k); } } // the day's own event, once in every run
   if (!wx.kind) {
@@ -1681,7 +1724,7 @@ function updateWeather(dt) {
     }
   } else {
     wx.t += dt;
-    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 2 + Math.random() * 2.5; wx.nextGlow = .6; wx.hits = 0; } // warning always comes first
+    if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; wx.nextBolt = 1.4 + Math.random() * 1.6; wx.nextGlow = .6; wx.hits = 0; } // warning always comes first
     else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur) { wx.phase = 'out'; wx.t = 0; }
     else if (wx.phase === 'out' && wx.p <= 0) { wx.kind = ''; wx.phase = ''; wx.cool = 30 + Math.random() * 30; } // long quiet spell before the next one
   }
@@ -1694,7 +1737,7 @@ function updateWeather(dt) {
   if (wx.bolt) { wx.bolt.t += dt; if (wx.bolt.t > wx.bolt.dur) wx.bolt = null; }
   for (const g of wx.glows) g.t += dt; wx.glows = wx.glows.filter(g => g.t < g.dur);
   if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextGlow -= dt) <= 0) { wx.nextGlow = .7 + Math.random() * 1.8; cloudGlow(); } // rain has no lightning of any kind
-  if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextBolt -= dt) <= 0) { wx.nextBolt = 2.4 + Math.random() * 3.2; lightning(); }
+  if (wx.kind === 'storm' && wx.phase === 'on' && (wx.nextBolt -= dt) <= 0) { wx.nextBolt = 1.4 + Math.random() * 1.8; lightning(); } // 1.2: lightning about 1.75x as often (one every 2.3 s on average, was 4)
   // electrified blocks: two readable side switches (to the mirror column and back), finished long before they reach the balls
   for (const o of things) if (o.elec) {
     o.et += dt; const A = LX[o.l0], B = LX[N - 1 - o.l0], sm = q => q * q * (3 - 2 * q), te = o.et * (o.ts || 1), sw = o.sw === undefined ? 2 : o.sw;
@@ -1703,12 +1746,12 @@ function updateWeather(dt) {
     o.ex = A + (B - A) * (p1 - p2); o.l = Math.abs(o.ex - A) <= Math.abs(o.ex - B) ? o.l0 : N - 1 - o.l0;
   }
 }
-// ---------- the ship's beam: it slowly lifts the balls while they stay in the middle columns beneath it; held too long, they are taken ----------
+// ---------- the ship's beam: it lifts the balls while they stay in the middle columns beneath it; held too long, they are taken ----------
 const apPos = () => [W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * .23 + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2 + W * .055]; // where the beam leaves the ship
 function updateBeam(dt) {
   const on = wx.kind === 'alien' && wx.phase === 'on' && wx.a > .6 && state === 'play' && mode !== 'zen', inb = on && pos === per - 1;
   ABD.k = inb ? Math.min(1, ABD.k + dt / ABD_T) : 0; // stepping out of the middle frees them at once
-  ABD.lift += ((inb ? 5 + 36 * ABD.k ** 1.4 : 0) - ABD.lift) * Math.min(1, dt * (inb ? 2.5 : 9));
+  ABD.lift += ((inb ? 5 + 36 * ABD.k ** 1.4 : 0) - ABD.lift) * Math.min(1, dt * (inb ? 4 : 9));
   if (inb) { ABD.tick -= dt; if (ABD.tick <= 0) { ABD.tick = .75 - .55 * ABD.k; beep(160 + 260 * ABD.k, .25, 'sine', .018 + .03 * ABD.k, 40); haptic(ABD.k > .6 ? 'medium' : 'light'); } } else ABD.tick = 0; // a low pulse that quickens as it pulls
   if (inb && ABD.k >= 1) abduct();
 }
@@ -7241,7 +7284,7 @@ function lightning() { // a strike from the cloud base: threads between the bloc
   const react = .7, landOK = o => { const yl = o.y + speed * aZ; return yl > 24 && (BY - yl) / speed > react; }; // it lands on screen, and the charged block is still a fair distance from the balls
   const cand = things.filter(o => o.k === 'b' && !o.elec && !o.zap && landOK(o));
   let bolt = null, pre2 = pre;
-  const need = 2 - (wx.hits || 0), left = (WX.storm.dur - wx.t) / 4; // every storm charges at least two blocks: once the bolts left are only just enough, each one goes for a block
+  const need = 2 - (wx.hits || 0), left = (WX.storm.dur - wx.t) / 2.3; // every storm charges at least two blocks: once the bolts left are only just enough, each one goes for a block
   const must = need > 0 && left <= need + 1.5;
   if (must && !cand.length) { cloudGlow(); wx.nextBolt = .5; return; } // no block in a fair spot this instant: it rumbles in the cloud and tries again moments later
   if (cand.length && (must || Math.random() < .33)) {
@@ -7532,10 +7575,10 @@ function drawDivider(k) {
 let shownScore = 0;
 let heatC = null;
 const themeMeta = document.querySelector('meta[name=theme-color]');
-const bannerEl = document.getElementById('banner'); let bannerTxt = '', bannerOn = false, nightOn = false;
+const bannerEl = document.getElementById('banner'); let bannerTxt = '', bannerOn = false, nightOn = false, bannerSub = ['', '']; // bannerSub: [the banner it belongs to, its small line] (otherwise the level)
 function bannerUI(al, y, k) { // the speed-up banner as a real liquid-glass card over the scene
   if (al <= .01) { if (bannerOn) { bannerEl.style.opacity = 0; bannerOn = false; } return; }
-  const tx = banner + '|' + level; if (tx !== bannerTxt) { bannerTxt = tx; bannerEl.firstChild.textContent = banner; bannerEl.lastChild.textContent = 'LEVEL ' + (level + 1); }
+  const tx = banner + '|' + level; if (tx !== bannerTxt) { bannerTxt = tx; bannerEl.firstChild.textContent = banner; bannerEl.lastChild.textContent = bannerSub[0] === banner && bannerSub[1] ? bannerSub[1] : 'LEVEL ' + (level + 1); }
   const cy = (offY + y * scale) / dpr, sc2 = scale / dpr; bannerEl.style.opacity = al; bannerEl.style.transform = `translate(-50%,${cy - 46 * sc2}px) scale(${sc2 * (.94 + .06 * k)})`; bannerOn = true; }
 function draw() {
   { const n = state !== 'menu' && uiNight() > .5; if (n !== nightOn) { nightOn = n; document.body.classList.toggle('night', n); themeMeta && themeMeta.setAttribute('content', n ? '#0b1020' : '#f6f1ea'); } } // glass and Safari's bars tint to the sky
@@ -7713,10 +7756,10 @@ function draw() {
     if (score !== shownScore) { if (score > shownScore) fx.score = 1; shownScore = score; }
     const k = 1 + .14 * ease(fx.score);
     ctx.save(); ctx.translate(W / 2, 94); ctx.scale(k, k);
-    if (goldK < .99) { ctx.globalAlpha = 1 - goldK; txt(score + '', 0, 3, 70, 'rgba(43,45,66,.08)', 'center', 900); txt(score + '', 0, 0, 70, hudInk(1), 'center', 900); ctx.globalAlpha = 1; } goldTxt(score + '', 0, 0, 70, 'center', 900, goldK); ctx.restore(); // on a Golden Run the score turns to liquid gold
-    txt('LEVEL ' + (level + 1) + '  ·  ' + (mode === 'daily' ? 'DAILY CHALLENGE' : mode === 'zen' ? 'ZEN' : NAMES[bucket()].toUpperCase()), W / 2, 124, 14, hudInk(.45), 'center', 800);
+    if (mode === 'practice') txt('PRACTICE', 0, 0, 40, hudInk(.85), 'center', 900); /* no score in Practice */ else if (goldK < .99) { ctx.globalAlpha = 1 - goldK; txt(score + '', 0, 3, 70, 'rgba(43,45,66,.08)', 'center', 900); txt(score + '', 0, 0, 70, hudInk(1), 'center', 900); ctx.globalAlpha = 1; } if (mode !== 'practice') goldTxt(score + '', 0, 0, 70, 'center', 900, goldK); ctx.restore(); // on a Golden Run the score turns to liquid gold
+    txt('LEVEL ' + (level + 1) + '  ·  ' + (mode === 'daily' ? 'DAILY CHALLENGE' : mode === 'zen' ? 'ZEN' : mode === 'practice' ? 'HARD  ·  PRACTICE' : NAMES[bucket()].toUpperCase()), W / 2, 124, 14, hudInk(.45), 'center', 800);
     const nb = score > bestNow() && bestNow() > 0; // live high score in the top-right corner
-    if (mode !== 'zen') { if (goldOn) { goldTxt('GOLDEN RUN', W - 18, 32, 11, 'right', 900); goldTxt(Math.max(score, bestNow()) + '', W - 18, 56, 22, 'right', 900); } else { txt(nb ? 'NEW BEST' : 'BEST', W - 18, 32, 11, nb ? '#ff6b81' : '#e9a23b', 'right', 900); txt(Math.max(score, bestNow()) + '', W - 18, 56, 22, hudInk(.7), 'right', 900); } }
+    if (mode !== 'zen' && mode !== 'practice') { if (goldOn) { goldTxt('GOLDEN RUN', W - 18, 32, 11, 'right', 900); goldTxt(Math.max(score, bestNow()) + '', W - 18, 56, 22, 'right', 900); } else { txt(nb ? 'NEW BEST' : 'BEST', W - 18, 32, 11, nb ? '#ff6b81' : '#e9a23b', 'right', 900); txt(Math.max(score, bestNow()) + '', W - 18, 56, 22, hudInk(.7), 'right', 900); } }
     { const now = performance.now(), dt = Math.min(.05, Math.max(0, (now - CMB.t) / 1000)); CMB.t = now; // the combo pill moves on a soft spring: a gentle pop with each gem, settling smoothly, fading in and out
       if (combo !== CMB.last) { if (combo > CMB.last && combo > 1) CMB.v += 2.6 + Math.min(1.6, combo * .12); CMB.last = combo; if (combo > 1) CMB.n = combo; }
       const sub = 4; for (let k = 0; k < sub; k++) { const h = dt / sub, acc = -210 * (CMB.s - 1) - 17 * CMB.v; CMB.v += acc * h; CMB.s += CMB.v * h; }
@@ -7787,7 +7830,7 @@ const GUIDE = [
 const GUIDE_MORE = [
   ['g8c', '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', 'Combo', 'Catch gems one after another to build a combo: each gem is worth as many points as your combo (×2, ×3… up to ×8). Miss a gem and it starts again at ×1. Your best combo in a run earns bonus Mirror Shards.'],
   ['gsh', SHARD_SVG.replace('class="shd-i" ', ''), 'Mirror Shards', 'The gems you catch are Mirror Shards, kept between runs: 5 for each gem, more in golden hour and among the fireflies. Finishing the Daily adds 50. Spend them on continues in Purchase Continues.'],
-  ['gcont', '<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/>', 'Continues', 'When a run ends you can use a continue to pick it up right where you crashed, with the same score. Up to 2 per round (3 with VIP). Not in the Daily, and continued runs don\'t go to the world leaderboard. A 7-day Daily streak earns one free.']];
+  ['gcont', '<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/>', 'Continues', 'When a run ends you can use a continue to pick it up right where you crashed, with the same score. Up to 1 per run, 2 with Max and 3 with VIP. Not in the Daily. Continued runs are ranked with a ↻ mark, and on a tie fewer continues ranks higher. Insane ranks runs with up to 2 continues and Impossible up to 1: past that you can play on, but your ranked score stays where it was. A 7-day Daily streak earns one free.']];
 const GUIDE_VIP = [ // advanced tips: everything basic stays free; these are extra strategy for VIP members
   ['Read two rows ahead', 'Every row is safe for exactly one position: outer, middle or inner. Spot the next safe gap early and count the taps before the row arrives.'],
   ['Use the turn at the edge', 'From the outer column the balls turn around. Sometimes the quickest way to the inner gap is through the edge: count both ways.'],
@@ -7809,13 +7852,13 @@ function loadFriends() { if (!IS_NATIVE || !gc.ok || frBusy) return; frBusy = tr
 function friendsHTML() {
   const demo = !IS_NATIVE && !!MD_TEST; // the tester shows the section with sample friends, so it can be seen outside the app
   if (!IS_NATIVE && !demo) return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><div class="frsum" style="padding:12px 14px">Friends, friend leaderboards and challenges use Game Center in the Mirror Drop app on iPhone and iPad.</div></div></div>`;
-  if (demo && !fr) { const bd = {}; NAMES.forEach((n, i) => { bd[lbId(i, 'normal')] = [{ alias: 'sam_drops', score: 320 + i * 60, rank: 1 }, { alias: shownName(), score: 260 + i * 45, rank: 2, me: true }, { alias: 'lee.plays', score: 140 + i * 30, rank: 3 }]; });
+  if (demo && !fr) { const bd = {}; NAMES.forEach((n, i) => { bd[lbId(i, 'normal')] = [{ alias: 'sam_drops', score: 320 + i * 60, rank: 1 }, { alias: shownName(), score: 260 + i * 45, rank: 2, me: true }, { alias: 'lee.plays', score: 140 + i * 30, rank: 3, context: 1 }]; });
     fr = { id: lbId(), at: Date.now(), entries: bd[lbId(bucket(), 'normal')], friends: ['sam_drops', 'lee.plays'], boards: bd, feed: [{ a: 'sam_drops', s: 440, d: 2, at: Date.now() - 36e5 }, { a: 'lee.plays', s: 230, d: 3, at: Date.now() - 864e5 }], demo: 1 }; }
   if (!gc.ok && !demo) return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><button type="button" class="row" data-act="signin"><span class="nm">Add friends, compare and challenge<small>Sign in with Game Center</small></span><span class="chev">›</span></button></div></div>`;
   const E = fr && fr.id === lbId() ? fr.entries : [], me = Math.max(bestNow() || 0, ...E.filter(e => e.me).map(e => +e.score || 0)), others = E.filter(e => !e.me), stale = fr && Date.now() - fr.at > 6e5;
   const prof2 = n => { const B = fr && fr.boards || {}; return NAMES.map((nm, i) => { const L = B[lbId(i, 'normal')] || [], th = L.find(e => e.alias === n), mine = Math.max(bests[per + '_' + i] || 0, +(L.find(e => e.me) || {}).score || 0);
       return `<div class="cmp"><span>${nm}</span><b class="${mine >= (th ? +th.score : 0) ? 'w' : ''}">${mine ? mine.toLocaleString() : '–'}</b><b class="${th && +th.score > mine ? 'w' : ''}">${th ? (+th.score).toLocaleString() : '–'}</b></div>`; }).join(''); }; // a friend's profile: your best and theirs on every difficulty
-  const rows = E.length ? E.map(e => `<div class="frrow${e.me ? ' me' : ''}"><span class="rk">${e.rank}</span><span class="nm"${e.me ? '' : ` data-act="frpro" data-n="${esc(e.alias)}" role="button"`}>${esc(e.alias)}${e.me ? ' (you)' : ' ›'}</span><b>${(+e.score || 0).toLocaleString()}</b>${e.me ? '' : `<button class="mini alt" data-act="frchal" data-s="${+e.score || 0}" data-n="${esc(e.alias)}">${me > e.score ? 'Brag' : 'Challenge'}</button>`}</div>`).join('')
+  const rows = E.length ? ranked(E, e => +e.score || 0).map(({ e, rk }) => `<div class="frrow${e.me ? ' me' : ''}"><span class="rk">${rk}</span><span class="nm"${e.me ? '' : ` data-act="frpro" data-n="${esc(e.alias)}" role="button"`}>${esc(e.alias)}${e.me ? ' (you)' : ' ›'}${contMark(e)}</span><b>${(+e.score || 0).toLocaleString()}</b>${e.me ? '' : `<button class="mini alt" data-act="frchal" data-s="${+e.score || 0}" data-n="${esc(e.alias)}">${me > e.score ? 'Brag' : 'Challenge'}</button>`}</div>`).join('')
     : `<div class="empty">${frBusy ? 'Loading friends…' : fr ? 'No friend scores on ' + NAMES[bucket()] + ' yet.' : 'Add friends in Game Center to see their scores here.'}</div>`;
   if (!demo && !frBusy && (!fr || Date.now() - fr.at > 6e4)) setTimeout(loadFriends, 0); // fresh scores whenever the profile opens (cached copy shown meanwhile, and offline)
   return `<div class="sgrp frsec"><h3>FRIENDS</h3><div class="slist"><div class="frsum">${fr ? (fr.friends.length + ' friend' + (fr.friends.length === 1 ? '' : 's')) : 'Game Center friends'} · ${others.length ? others.filter(e => e.score > me).length + ' ahead of you on ' + NAMES[bucket()] : NAMES[bucket()]}</div>
@@ -7841,6 +7884,8 @@ function achHTML() { // Achievement Center
   const b = Math.max(0, ...Object.values(bests).map(v => +v || 0)), got = ACH.filter(a => a[3](prof.st, b));
   const rows = ACH.map(a => { const on = a[3](prof.st, b); return `<div class="achr${on ? ' on' : ''}"><span class="ai">${on ? '★' : '☆'}</span><span class="tx"><b>${a[1]}</b><small>${a[2]}</small></span></div>`; }).join('');
   return `<div class="sgrp stat${achOpen ? ' open' : ''}"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="nm">Achievements<small>${got.length} of ${ACH.length} unlocked</small></span><span class="chev">›</span></button><div class="gbody"><div class="achbar"><i style="--w:${Math.round(100 * got.length / ACH.length)}%"></i></div>${rows}</div></div></div>`; }
+function playHTML() { // 1.2: how the balls are moved
+  return `<div class="sgrp"><h3>PLAY</h3><div class="slist"><div class="sopt sctl"><span class="tx"><b>Controls</b><small>${ctl === 'slide' ? 'Slide toward a column: the ball follows your finger.' : 'Tap anywhere: the balls step one column.'}</small></span><span class="sseg" role="group" aria-label="Controls"><button type="button" data-act="ctl" data-v="tap" class="${ctl === 'tap' ? 'on' : ''}" aria-pressed="${ctl === 'tap'}">Tap</button><button type="button" data-act="ctl" data-v="slide" class="${ctl === 'slide' ? 'on' : ''}" aria-pressed="${ctl === 'slide'}">Slide</button></span></div>${(() => { const pl = practiceLeft(); return `<button type="button" class="row prow" data-act="practice"${pl ? '' : ' disabled'}><span class="av"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span><span class="nm">Practice<small>Hard, no events, no score. ${pl ? `${pl} of ${PRACTICE_PER_DAY} left today` : 'None left today, two more tomorrow'}</small></span><span class="chev">›</span></button>`; })()}</div></div>`; }
 function guideHTML() {
   const vipTips = vip ? GUIDE_VIP.map(([t, x]) => ['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), `${t}<span class="vtag">VIP</span>`, x]) : [['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), 'Advanced tips<span class="vtag">VIP</span>', `${GUIDE_VIP.length} more strategies for every event, with Mirror Drop VIP. <button type="button" class="evpv lk" data-act="vip">See VIP</button>`]];
   const items = GUIDE.concat(GUIDE_MORE).concat(ent >= 4 ? [['g8', '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', 'Golden Run', 'Pass your best and the balls turn to liquid gold.']] : []);
@@ -7866,7 +7911,7 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
   ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds, lanterns rising in the dawn.', 0],
   ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset: lava fountains from the crater and lightning flickers in the ash.', 0],
-  ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam slowly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
+  ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam quickly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
 const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 2, skybound: 3, inferno: 3 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
 function testerHTML() { // tester builds only: start a run with any event, top up shards, reset the weekly VIP gifts
@@ -7925,6 +7970,7 @@ function renderSheet() {
     h += friendsHTML(); h += statsHTML(); h += achHTML(); // 1.2: below Continues, so the profile's first screen stays as it was
     if (MD_TEST) h += testerHTML();
     h += guideHTML();
+    h += playHTML();
     h += eventsHTML();
     { const ss = (k, b, sm) => `<label class="sopt"><span class="tx"><b>${b}</b><small>${sm}</small></span><span class="sw g"><input type="checkbox" data-snd="${k}"${prof.snd[k] ? ' checked' : ''}><span></span></span></label>`;
       h += `<div class="sgrp"><h3>SOUND</h3><div class="slist">${ss('fx', 'Sound effects', 'Game sounds and calm weather ambience.')}${ss('music', 'Music', 'Quiet music in the menu.')}</div></div>`; }
@@ -7942,9 +7988,9 @@ function renderSheet() {
     if (IS_NATIVE) h += gc.ok ? `<button class="row world" data-act="world"><span class="av">🌍</span><span class="nm">World leaderboard<small>Game Center · everyone on ${NAMES[sc]}</small></span><span class="chev">›</span></button>`
       : `<button class="row world" data-act="signin"><span class="av">🌍</span><span class="nm">World leaderboard<small>Sign in with Game Center to compete</small></span><span class="chev">›</span></button>`;
     if (IS_NATIVE && gc.ok && fr && fr.boards) { const FL = fr.boards[lbId(sc, 'normal')] || []; // friends only, on this difficulty
-      h += `<div class="lbt">Friends · ${NAMES[sc]}</div>` + (FL.length ? FL.map(e => `<div class="row${e.me ? ' me' : ''}"><span class="rk r${e.rank - 1}">${e.rank}</span><span class="nm">${esc(e.alias)}${e.me ? ' (you)' : ''}</span><span class="sc">${(+e.score || 0).toLocaleString()}</span></div>`).join('') : `<div class="empty">No friend scores on ${NAMES[sc]} yet.</div>`); }
+      h += `<div class="lbt">Friends · ${NAMES[sc]}</div>` + (FL.length ? ranked(FL, e => +e.score || 0).map(({ e, rk }) => `<div class="row${e.me ? ' me' : ''}"><span class="rk r${rk - 1}">${rk}</span><span class="nm">${esc(e.alias)}${e.me ? ' (you)' : ''}${contMark(e)}</span><span class="sc">${(+e.score || 0).toLocaleString()}</span></div>`).join('') : `<div class="empty">No friend scores on ${NAMES[sc]} yet.</div>`); }
     h += `<div class="lbt">Your best runs · ${N} columns</div>`;
-    h += L.length ? L.map((e, i) => `<div class="row"><span class="rk r${i}">${i + 1}</span><span class="nm">${new Date(e.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span><span class="sc">${e.s}</span></div>`).join('')
+    h += L.length ? ranked(L, e => e.s).map(({ e, rk }) => `<div class="row"><span class="rk r${rk - 1}">${rk}</span><span class="nm">${new Date(e.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}${contMark(e)}</span><span class="sc">${e.s}</span></div>`).join('')
       : `<div class="empty">No runs on ${NAMES[sc]} yet.<br>Every finished run is ranked here.</div>`;
     if (!IS_NATIVE) h += `<div class="foot">World leaderboards are in the App Store app.</div>`;
   }
@@ -8151,6 +8197,8 @@ srows.addEventListener('click', e => {
   else if (a === 'share') shareScore(null, b);
   else if (a === 'unlock') { closeSheet(); setTimeout(() => openUnlock(), 300); }
   else if (a === 'icon') setIcon(b.dataset.v);
+  else if (a === 'practice') { if (practiceLeft()) { haptic('selection'); startPractice(); } }
+  else if (a === 'ctl') { ctl = b.dataset.v === 'slide' ? 'slide' : 'tap'; saveKey('mirrorCtl', ctl); haptic('selection'); renderSheet(); }
   else if (a === 'world') capCall('GameCenter', 'showLeaderboard', { leaderboardId: lbId(lbSect === null ? bucket() : lbSect) }).catch(() => {});
   else if (a === 'prev' || a === 'next') { const sc = lbSect === null ? bucket() : lbSect; lbSect = Math.max(0, Math.min(5, sc + (a === 'next' ? 1 : -1))); renderSheet(); }
 });
@@ -8198,7 +8246,7 @@ syncPfp();
 // ---------- the purchase sheet ----------
 const PLANS = [
   { t: 1, name: 'Plus', sub: 'Chill and Zen', price: '$0.99', cls: 'plus' },
-  { t: 2, name: 'Pro', sub: 'Hard, storms and hail', price: '$1.79', cls: '' },
+  { t: 2, name: 'Pro', sub: 'Storms and hail', price: '$1.79', cls: '' },
   { t: 3, name: 'Max', sub: 'Every mode and every event', price: '$1.99', cls: '', best: true },
   { t: 4, name: 'Supporter', sub: 'Every mode, plus the Golden Run', price: '$4.99', cls: 'sup' },
 ];
@@ -8447,8 +8495,8 @@ function setEnt(n, celebrate) { n = Math.min(4, Math.max(0, n | 0)); if (MD_TEST
 // ---------- thank you: a calm, premium moment after buying, with confetti ----------
 const THX = {
   1: ['PLUS UNLOCKED', 'Chill and Zen are yours. Take it slow whenever you like.', ['Chill', 'Zen mode']],
-  2: ['PRO UNLOCKED', 'Hard is yours, with storms and hail.', ['Chill', 'Zen mode', 'Hard', 'Storms', 'Hail']],
-  3: ['MAX UNLOCKED', 'Every difficulty, every mode and every event is yours.', ['Hard', 'Insane', 'Impossible', 'Infinite', 'Zen', 'Every event', 'Daily Challenge']],
+  2: ['PRO UNLOCKED', 'Storms and hail are yours.', ['Chill', 'Zen mode', 'Storms', 'Hail']],
+  3: ['MAX UNLOCKED', 'Every difficulty, every mode and every event is yours.', ['Insane', 'Impossible', 'Infinite', 'Zen', 'Every event', 'Daily Challenge']],
   4: ['SUPPORTER', 'Everything in Max is yours, and you\'re helping Mirror Drop grow. Your Golden Run and gold icon are waiting in your profile.', ['Every mode', 'Daily Challenge', 'Golden Run', 'Gold app icon', 'Gold share cards', 'Supporter badge']],
 };
 const thx = $('#thx'), thxc = $('#thxc'), thxb = $('#thxb'); let conf = [], thxRaf = 0, thxT0 = 0;
