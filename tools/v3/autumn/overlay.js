@@ -18,13 +18,19 @@
       ctx.globalAlpha = g * (gh ? (L.near ? .8 : .95) : (L.near ? .28 : .2)); ctx.drawImage(img, -56, -54, 112, 112);
       if (gh && face) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g * (.08 + .3 * toward) * fx; ctx.drawImage(img, -56, -54, 112, 112); ctx.globalCompositeOperation = 'source-over'; } // the sun shining through the leaf
       ctx.restore(); } });
-  [['monarch', .28, .3, 0], ['lady', .72, .56, 2.7]].forEach(([sp, fx0, fy, ph]) => { const tt = t + ph * 9, glide = Math.pow(Math.max(0, Math.sin(tt * .41 + ph)), 8), // a butterfly: an erratic, bobbing flight, now and then a glide on open wings
+  const bfC = V3FX.bfC || (V3FX.bfC = Object.assign(document.createElement('canvas'), { width: 96, height: 96 })), bx = bfC.getContext('2d'); // each butterfly is painted small, then folded into the valley air before it reaches the screen
+  [['monarch', .28, .34, 0], ['lady', .72, .58, 2.7]].forEach(([sp, fx0, fy, ph]) => { const tt = t + ph * 9, glide = Math.pow(Math.max(0, Math.sin(tt * .41 + ph)), 8), // an erratic, bobbing flight, now and then a glide on open wings
       beat = Math.sin(tt * 40), open = glide > .5 ? .92 + .06 * Math.sin(tt * 3) : .5 + .5 * beat, sx = .1 + .9 * open,
       x = -ex + ((((fx0 + tt * .009 + .07 * Math.sin(tt * .23 + ph) + .03 * Math.sin(tt * .79 + 1)) % 1.2) + 1.2) % 1.2 - .1) * span,
-      y = H * fy + 34 * Math.sin(tt * .5 + ph) + 13 * Math.sin(tt * 1.6 + 2) + 5 * Math.sin(tt * 3.3) - (1 - glide) * 1.6 * beat, k = sp === 'monarch' ? .3 : .27, toward = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * 1.15));
-    ctx.save(); ctx.translate(x, y); ctx.rotate(.22 * Math.sin(tt * .6 + ph) + .12 * Math.sin(tt * 1.9)); ctx.globalAlpha = g;
-    for (const sd of [-1, 1]) { ctx.save(); ctx.scale(sd * sx * k, (.94 + .06 * open) * k); ctx.drawImage(SP.W[sp], -3, -45, 90, 90);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g * (.05 + .22 * toward) * open; ctx.drawImage(SP.W[sp], -3, -45, 90, 90); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = g; ctx.restore(); }
-    const bg = ctx.createLinearGradient(-1.2, 0, 1.2, 0); bg.addColorStop(0, '#1a0f09'); bg.addColorStop(.5, '#4a3324'); bg.addColorStop(1, '#1a0f09'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(0, .6, 1, 5.6, 0, 0, 7); ctx.fill(); // the furry body
-    ctx.fillStyle = '#22140c'; ctx.beginPath(); ctx.arc(0, -5.2, 1.1, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(30,18,10,.7)'; ctx.lineWidth = .45; ctx.beginPath(); ctx.moveTo(-.4, -5.9); ctx.quadraticCurveTo(-1.9, -8.8, -2.9, -10.1); ctx.moveTo(.4, -5.9); ctx.quadraticCurveTo(1.9, -8.8, 2.9, -10.1); ctx.stroke(); ctx.restore(); });
+      y = H * fy + 34 * Math.sin(tt * .5 + ph) + 13 * Math.sin(tt * 1.6 + 2) + 5 * Math.sin(tt * 3.3) - (1 - glide) * 1.6 * beat, toward = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * 1.15));
+    bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, 96, 96); bx.globalCompositeOperation = 'source-over'; bx.globalAlpha = 1; bx.translate(48, 50); bx.rotate(.22 * Math.sin(tt * .6 + ph) + .12 * Math.sin(tt * 1.9));
+    for (const sd of [-1, 1]) { bx.save(); bx.scale(sd * sx * .5, (.94 + .06 * open) * .5); bx.drawImage(SP.W[sp], -3, -45, 90, 90); bx.restore(); }
+    bx.fillStyle = '#3a2a22'; bx.beginPath(); bx.ellipse(0, 1, 1.5, 8.5, 0, 0, 7); bx.fill(); bx.beginPath(); bx.arc(0, -8, 1.6, 0, 7); bx.fill(); // the body, already softened toward the haze
+    bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalCompositeOperation = 'source-atop'; // the air of the valley laid over the whole butterfly: rose-lavender away from the sun, warm gold where the sun is behind it
+    bx.fillStyle = toward > .35 ? `rgba(250,212,168,${.3 + .2 * toward})` : 'rgba(222,200,214,.4)'; bx.fillRect(0, 0, 96, 96); bx.globalCompositeOperation = 'source-over';
+    const S = 42 * (sp === 'monarch' ? 1 : .9) * z, X = zx(x), Y = zy(y); // drawn small, as something a little way off in the valley, never a sticker on the glass
+    ctx.save(); ctx.globalAlpha = g * .09; ctx.drawImage(bfC, X - S * .53, Y - S * .53, S * 1.06, S * 1.06); // a soft halo: the edges melt into the light instead of cutting out of it
+    ctx.globalAlpha = g * .8; ctx.drawImage(bfC, X - S / 2, Y - S / 2, S, S);
+    if (toward > .2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g * .25 * toward * open; ctx.drawImage(bfC, X - S / 2, Y - S / 2, S, S); } // the low sun glowing through the open wings
+    ctx.restore(); });
   ctx.restore(); ctx.globalAlpha = 1; }
