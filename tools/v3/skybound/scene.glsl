@@ -28,7 +28,7 @@ vec4 sea(vec2 uv,vec2 P,float lo,float hi){
     float A=mix(.012,.16,pow(dep,1.15)),s1=mix(.03,.21,pow(dep,1.1)),soft=A*mix(.14,.07,dep);
     if(uv.y<base-A*1.69-soft*1.25)continue; /* this row's billows cannot reach up to here */
     float x=P.x+fi*.37;bool nr=dep>.4;A*=.7+.6*smoothstep(.25,.8,vn(vec2(x/(s1*2.6),fi*3.1))); /* here and there a bank towers up */
-    float hh=bankH(x,fi,s1);vec2 fq=vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.);float fl=(nr?fbm(fq):fbm3(fq))-.5;
+    float hh=bankH(x,fi,s1);vec2 fq=vec2(x,uv.y)/(s1*.1)+fi*7.;float fl=(nr?fbm(fq):fbm3(fq))-.5;
     float top=base-A*hh;float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)continue;float dd=uv.y-top; /* a fluffy, broken top edge */
     float e=s1*.3,bsl=(bankH(x+e,fi,s1)-bankH(x-e,fi,s1))/(2.*e)*s1;float facing=clamp(.5+.65*bsl,0.,1.); /* the side of each swell turned toward the moon */
     facing=mix(facing,.5,smoothstep(.0,A*1.4,dd)); /* the moonlit side shows on the crowns; lower down the light is soft, so no streaks run down the banks */
