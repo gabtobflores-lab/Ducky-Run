@@ -10,7 +10,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   c=mix(c,vec3(.90,.66,.68),smoothstep(.50,.61,y));
   c=mix(c,vec3(1.,.80,.66),smoothstep(.59,HZ,y));
   vec2 d=P-M;float r=length(d);
-  float Rm=.1*asp,sb=clamp(r/(6.*Rm),0.,1.);c+=.55*(1.-sb*sb*(3.-2.*sb))*vec3(.745,.667,.941)*(1.-c); /* the moon's soft outer glow, as the meteor night draws it
+  float Rm=.1*asp,sb=clamp(r/(6.*Rm),0.,1.);c+=.45*(1.-sb*sb*(3.-2.*sb))*vec3(.745,.667,.941)*(1.-c); /* the moon's soft outer glow, as the meteor night draws it
      (a screen of the same soft blob, six moon radii wide); it is painted here so it stays behind the scenery. The moon itself is the overlay's */
   vec2 gg=uv*vec2(230.,500.);vec2 g=floor(gg);vec2 o=fract(gg)-.5-(vec2(h12(g+7.),h12(g+9.))-.5)*.6; /* stars, higher up, gently twinkling */
   float st=step(.990,h12(g))*smoothstep(.34,.05,y)*(.25+.75*pow(h12(g+3.),2.))*smoothstep(.32,.0,length(o))*smoothstep(.07,.17,r);

@@ -5,8 +5,9 @@
   const Wc = cv.width, Hc = cv.height, asp = Wc / Hc, z = 1 + .04 * camZ(), HZ = .655, MA = a * clamp01(skyE * 1.15);
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
   if (MA > .004) { const R = Wc * .1, mx = Wc * .25, my = Hc * .285; ctx.globalCompositeOperation = 'screen'; // the moon, wrapped in its soft inner glow; nothing in the scenery reaches it
-    ctx.globalAlpha = .6 * MA; ctx.drawImage(softBlob('240,232,255'), mx - R * 2.2 + R * .3, my - R * 2.2, R * 4.4, R * 4.4);
+    ctx.globalAlpha = .42 * MA; ctx.drawImage(softBlob('240,232,255'), mx - R * 2.2 + R * .3, my - R * 2.2, R * 4.4, R * 4.4);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064);
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .6 * MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064); // on a blue-hour sky (not the meteor night's black) the photo is lifted once over itself, so it stays the brightest thing up there
     ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); } // its bright side blooms
   const L = SCENE.get('skybound2'); const A = L ? a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15) : 0;
   if (A <= .004) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return; }

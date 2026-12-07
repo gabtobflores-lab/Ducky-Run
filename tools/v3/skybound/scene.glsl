@@ -11,7 +11,7 @@ float aa(float d){return clamp(.5-d/px,0.,1.);}
 float tri(float u,float c,float w){return max(0.,1.-abs(u-c)/w);}
 
 // ---------------------------------------------------------------- the sea of cloud: Golden Hour's banks, under the moon
-float bump(float u){float v=max(0.,1.-u*u);return v*(1.5-.5*v);} /* a rounded billow whose sides meet the base smoothly */
+float bump(float u){float v=max(0.,1.-u*u);return v*(1.5-.5*v)*smoothstep(0.,.3,v);} /* a rounded billow whose sides meet the base smoothly (eased at its foot: no kink, so its light has no seams) */
 float bankH(float x,float fi,float s1){float s2=s1*.38;float big=0.,sm=0.; /* one bank's skyline: round swells, smaller billows riding on them, fine cauliflower on those */
   for(int k=-2;k<=2;k++){float id=floor(x/s1)+float(k);float cx=(id+.5+(hs(vec2(id,fi))-.5)*.5)*s1,r=s1*(.75+.5*hs(vec2(id,fi+3.)));big+=exp(14.*bump((x-cx)/r)*(.6+.4*hs(vec2(id,fi+5.))));}
   for(int k=-2;k<=2;k++){float id=floor(x/s2)+float(k);float cx=(id+.5+(hs(vec2(id,fi+7.))-.5)*.6)*s2,r=s2*(.7+.5*hs(vec2(id,fi+9.)));sm+=exp(16.*bump((x-cx)/r)*(.5+.5*hs(vec2(id,fi+2.))));}
@@ -32,24 +32,25 @@ vec4 sea(vec2 uv,vec2 P,float lo,float hi){
     for(int k=0;k<4;k++){ /* the bank's skyline, its slope, and the lines of billows folded inside it: one loop, so bankH is compiled once.
        Each is worked out only where it can show: the slope on the crowns, the folds below where they can reach (all continuous, so no seams) */
       if(k==1){top=base-A*hh;float fl=uv.y<top+soft*1.85?fbm3(vec2(x,uv.y)/(s1*.1)+fi*7.)-.5:0.;m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.){skip=true;break;} /* a fluffy, broken top edge */
-        if(uv.y-top>A*1.4){h1=hh;continue;}}
+        if(uv.y-top>A*.9){h1=hh;continue;}}
       if(k==2&&uv.y<base-A*.91)continue;
-      if(k==3&&(dep<=.6||uv.y<base-A*.37))break;
+      if(k==3&&(dep<=.6||uv.y<base-A*.57))break;
       float b=bankH(k==0?x:k==1?x+e:k==2?x*1.07+.37:x*1.19+.71,k==2?fi+.5:k==3?fi+.25:fi,k==3?s1*.7:s1);
       if(k==0)hh=b;else if(k==1)h1=b;else if(k==2)h2=b;else h3=b;}
     if(skip)continue;float dd=uv.y-top;
     float bsl=(h1-hh)/e*s1;float facing=clamp(.5+.65*bsl,0.,1.); /* the side of each swell turned toward the moon */
-    facing=mix(facing,.5,smoothstep(.0,A*1.4,dd)); /* the moonlit side shows on the crowns; lower down the light is soft, so no streaks run down the banks */
-    float ll=exp(-dd/(A*.55+.003))*(.3+.7*facing);float tw=exp(-dd/(A*1.8+.01))*smoothstep(A*6.,A*4.,dd);float tex=tw>0.?fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.):.5;
-    ll=clamp(ll+(tex-.5)*.55*tw,0.,1.);
-    float t2=base-A*.2-A*.55*h2,d2=uv.y-t2;if(d2>0.&&uv.y>=base-A*.91){float f2=exp(-d2/(A*.6+.003));ll=mix(ll*.7,max(ll,.32+.52*facing),f2*.72);} /* a second line of billows folded inside */
-    if(dep>.6&&uv.y>=base-A*.37){float t3=base+A*.18-A*.42*h3,d3=uv.y-t3;if(d3>0.){float f3=exp(-d3/(A*.45+.003));ll=mix(ll*.75,max(ll,.3+.48*facing),f3*.66);}} /* and a third in the big near banks */
+    facing=mix(facing,.5,smoothstep(.0,A*.9,dd)); /* the moonlit side shows on the crowns; lower down the light is soft, so no streaks run down the banks */
+    float dds=max(dd,(uv.y-(base-A*.8))*.9); /* deep in a notch between heads it is shadowed, never a lit column */
+    float ll=exp(-dds/(A*.55+.003))*(.3+.7*facing);float tw=exp(-dd/(A*1.8+.01))*smoothstep(A*6.,A*4.,dd);float tex=tw>0.?fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.):.5;
+    ll=clamp(ll+(tex-.5)*.55*tw+.16*(vn(vec2(x/(s1*.9),uv.y/(A*1.3))+fi*5.)-.5),0.,1.); /* soft patches of moonlight across the banks */
+    float t2=base-A*.2-A*.55*h2,d2=uv.y-t2;if(d2>0.&&uv.y>=base-A*.91){float f2=exp(-max(d2,(uv.y-(base-A*.53))*.9)/(A*.6+.003));ll=mix(ll*.7,max(ll,.4+.3*facing),f2*.72);} /* a second line of billows folded inside */
+    if(dep>.6&&uv.y>=base-A*.57){float t3=base-A*.02-A*.42*h3,d3=uv.y-t3;if(d3>0.){float f3=exp(-max(d3,(uv.y-(base-A*.27))*.9)/(A*.45+.003));ll=mix(ll*.75,max(ll,.36+.28*facing),f3*.66);}} /* and a third in the big near banks */
     ll=mix(ll,.42+.32*ll,calm*.6);
     vec3 lit=vec3(.95,.93,1.),shade=mix(vec3(.62,.53,.70),vec3(.26,.23,.54),smoothstep(.0,.85,dep)),haze=vec3(.98,.78,.71);
     vec3 rimC=mix(vec3(1.,.83,.74),vec3(.93,.94,1.),smoothstep(.15,.6,dep)); /* far tops catch the afterglow, near ones the moon */
     vec3 col=mix(shade,lit,ll);
     col+=rimC*exp(-max(dd,0.)/(A*.12+.002))*(.12+.34*facing)*(1.-calm*.45);
-    col=mix(col,vec3(.16,.16,.41),smoothstep(A*.45,A*1.8,dd)*.7*smoothstep(.15,.8,dep)*(1.-calm*.55)); /* the deep blue-violet underside of each bank */
+    col=mix(col,vec3(.16,.16,.41),smoothstep(A*.45,A*1.8,dds)*.7*smoothstep(.15,.8,dep)*(1.-calm*.55)); /* the deep blue-violet underside of each bank */
     col=mix(col,haze,mix(.58,.0,pow(dep,.5))*(.45+.55*exp(-dd*40.))); /* receding into the afterglow */
     acc+=rem*m*col;rem*=1.-m;if(rem<.004)break;}
   float a=1.-rem;return a>1e-4?vec4(acc/a,a):vec4(0.);}
