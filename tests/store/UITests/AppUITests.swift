@@ -57,7 +57,13 @@ final class AppUITests: XCTestCase {
         UIPasteboard.general.items = []
         button(web, "Copy Image").tap()
         XCTAssertTrue(web.staticTexts["Picture copied ✓"].waitForExistence(timeout: 10), "Copy Image didn't confirm")
-        XCTAssertTrue(UIPasteboard.general.hasImages, "no picture on the clipboard")
+        // the app writes the clipboard in its own process; the test runner reads it through iOS's pasteboard service, which
+        // can take a moment to show the new picture on a slow simulator, so the test checks for a few seconds (as a player
+        // pasting a second later would) instead of the very instant the confirmation appears
+        var copied = UIPasteboard.general.hasImages
+        let pasteDeadline = Date().addingTimeInterval(8)
+        while !copied && Date() < pasteDeadline { usleep(250_000); copied = UIPasteboard.general.hasImages }
+        XCTAssertTrue(copied, "no picture on the clipboard")
 
         // Save Image: into Photos (iOS asks once for add-only access)
         let allow = addUIInterruptionMonitor(withDescription: "Photos") { alert in
