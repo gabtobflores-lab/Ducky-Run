@@ -4002,14 +4002,14 @@ vec4 cable4(vec2 P,vec2 a,vec2 b,float sag,float n,float haze){
   return o;}
 // a waterfall: a moonlit ribbon breaking into strands, glinting, dissolving into a plume of mist
 vec4 fall4(vec2 P,float x,float y0,float len,float wd,float haze){
-  float k=(P.y-y0)/len;if(k<-.02||k>1.6)return vec4(0.);
-  float w=wd*(1.+k*2.6);float dx=P.x-x+.002*k*k;
-  float str=.55+.45*vn(vec2(dx/w*2.2,P.y*28.));float glint=pow(vn(vec2(dx/w*3.,P.y*180.)),5.)*1.6; /* strands, and glints running down them */
-  float thread=smoothstep(1.,.15,abs(dx)/w)*(1.-smoothstep(.35,1.,k))*str*step(0.,k);
-  float mist=exp(-pow(dx/(wd*8.+.012*k),2.)-pow((k-1.)/.38,2.))*(.6+.4*fbm3(vec2(dx*300.,P.y*120.))); /* the mist where it falls into the cloud */
-  float spray=exp(-pow(dx/(wd*3.+.004*k),2.))*smoothstep(.3,.9,k)*(1.-smoothstep(.9,1.3,k))*.35;
-  vec3 wc=mix(vec3(.82,.88,1.),vec3(.56,.60,.82),haze);
-  return vec4(wc+vec3(.18)*glint*thread,clamp(thread*(.7+glint*.3)+mist*.42+spray,0.,1.)*smoothstep(HZ+.012,HZ-.006,P.y));}
+  float k=(P.y-y0)/len;if(k<-.02||k>1.5)return vec4(0.);
+  float w=wd*(1.+k*3.);float dx=P.x-x+.002*k*k;
+  float str=smoothstep(.25,.75,vn(vec2(dx/w*2.4,P.y*22.)));float glint=pow(vn(vec2(dx/w*3.,P.y*150.)),6.)*2.; /* broken strands, glints running down them */
+  float thread=smoothstep(1.,.1,abs(dx)/w)*(1.-smoothstep(.2,.85,k))*(.35+.65*str)*smoothstep(-.02,.04,k);
+  float mist=exp(-pow(dx/(wd*6.+.016*k),2.)-pow((k-.95)/.28,2.))*(.5+.5*fbm3(vec2(dx*260.,P.y*90.))); /* the spray dissolving into a soft plume of mist */
+  float spray=exp(-pow(dx/(wd*2.5+.006*k),2.))*smoothstep(.2,.7,k)*(1.-smoothstep(.7,1.2,k))*.22;
+  vec3 wc=mix(vec3(.80,.86,1.),vec3(.56,.60,.82),haze);
+  return vec4(wc+vec3(.2)*glint*thread,clamp(thread*(.42+glint*.4)+mist*.3+spray,0.,1.)*smoothstep(HZ+.012,HZ-.006,P.y));}
 
 vec4 scene(vec2 uv,vec2 P){
   GX=asp-.0313;SX=GX-.50*GW;
