@@ -91,34 +91,32 @@ vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,v
   float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
   float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
   vec3 col=mix(shade,lit,ll);col=mix(col,rimc,facing*ll*.35);col+=lit*.5*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
-const float Y0=.43,HS=.2;                                      /* the summit and the cone's height on screen; the crater's middle at the centre */
+const float Y0=.445,HS=.16;                                      /* the summit and the cone's height on screen; the crater's middle at the centre */
 float coneSky(float x){float v=(x-.5)*asp/HS;float h=tungH(v);return h<0.?2.:Y0+(1.-h)*HS;}
-float lavaHeat(float v,float h,out float glow){                 // fine strands of incandescent lava on the upper cone, as the photograph shows them
+float lavaHeat(float v,float h,out float glow){                 // lava as the photograph shows it: bold, broken flows down the gullies, patchy near the crater
   float s=max(tungH(v)-h,0.);
   float th0=v/(.36+s*1.9);
-  float th=th0*(1.+.5*s*s)+(vn(vec2(th0*2.4,s*4.))-.5)*.07*s+(vn(vec2(th0*6.,s*9.))-.5)*.025;   // gullies curving out with the slope, wandering
+  float th=th0*(1.+.5*s*s)+(vn(vec2(th0*2.4,s*4.))-.5)*.09*s+(vn(vec2(th0*6.,s*9.))-.5)*.03;   // gullies curving out with the slope, wandering
   float lf=exp(-pow((th+.42)/.32,2.))+.85*exp(-pow((th-.45)/.27,2.))+.4*exp(-pow((th-.02)/.15,2.));
   float fan=smoothstep(-1.1,-.82,th)*smoothstep(1.05,.8,th);
   float df=fbm(vec2(th*8.,s*4.-1.3));
-  glow=sat(lf)*fan*exp(-s*3.)*(.35+.65*df);                     // the rock warmed faintly round the strands
-  float heat=smoothstep(.5,.85,df)*exp(-s*3.)*sat(lf)*.45;     // scattered glowing debris
-  if(fan*sat(lf+.15)<=.001||s>.7){glow=0.;return 0.;}
-  for(int k=0;k<3;k++){float fk=float(k);
-    float fq=k==0?17.:k==1?38.:9.;float f=(th+(vn(vec2(th*3.+fk*5.,s*6.))-.5)*(.012+.008*fk))*fq;float id=floor(f),fr=fract(f)-.5;id+=fk*100.;
-    float len=k==0?(.07+.22*hs(vec2(id,1.))):k==1?(.04+.16*pow(hs(vec2(id,1.)),1.5)):(.25+.3*hs(vec2(id,1.)));
-    float pick=k==0?.75*pow(sat(lf),1.5):k==1?.6*pow(sat(lf),1.5):.4*sat(lf);
-    len*=fan*(.4+.6*sat(lf));
-    float wob=(vn(vec2(id*1.7,s*7.))-.5)*.45;
-    float wd=(k==0?.075+.06*hs(vec2(id,2.)):k==1?.06+.05*hs(vec2(id,2.)):.045)*(1.-s*.8);   // thin: a filigree, not ribbons
-    float str=smoothstep(wd,wd*.2,abs(fr-wob))*step(hs(vec2(id,3.)),pick);
-    float brk=smoothstep(.32,.62,vn(vec2(id*3.1,s*(26.+fk*14.))));          // breaking into rolling blocks
-    str*=mix(1.,brk,smoothstep(k==0?.06:.03,k==0?.2:.14,s));
-    float s0=.06*hs(vec2(id,6.))*(1.-sat(lf));float fall=sat(1.-s/max(len,.001))*smoothstep(s0,s0+.02,s);   // not every runner starts at the lip
-    float sp=k==2?smoothstep(.9,.98,vn(vec2(id*7.,s*70.)))*step(len*.6,s)*step(s,len*1.25)*smoothstep(.1,.02,abs(fr-wob)):0.;   // sparks beyond the runners' ends
-    heat=max(heat,max(str*pow(fall,.8)*(.5+.5*hs(vec2(id,4.)))*(k==0?1.:.85),sp*.8));}
-  float dense=sat(lf)*fan*exp(-s*3.2)*smoothstep(.38,.72,fbm(vec2(th*5.,s*3.)+.7));       // patchy fans of lace, as in the photograph
-  float lace=smoothstep(.6,.9,vn(vec2(th*150.+vn(vec2(th*20.,s*8.))*4.,s*9.)))*(.6+.4*hs(vec2(floor(th*150.),5.)));
-  heat=max(heat,lace*dense*.85);
+  glow=sat(lf)*fan*exp(-s*3.5)*(.3+.7*df)*.8;                   // the rock warmed faintly round the flows
+  if(fan*sat(lf+.15)<=.001||s>.6){glow=0.;return 0.;}
+  float heat=smoothstep(.58,.86,df)*exp(-s*4.)*sat(lf)*.35;    // scattered glowing debris
+  for(int k=0;k<2;k++){float fk=float(k);                        // the flows: one in a gully here and there, each starting a little below the rim and breaking up as it runs
+    float fq=k==0?13.:24.;float f=(th+(vn(vec2(th*3.+fk*5.,s*5.))-.5)*.02)*fq;float id=floor(f)+fk*100.,fr=fract(f)-.5;
+    float pick=k==0?.62*pow(sat(lf),1.2):.32*pow(sat(lf),1.5);if(hs(vec2(id,3.))>pick)continue;
+    float s0=(.012+.09*hs(vec2(id,6.)))*(1.+fk*.6);
+    float len=(k==0?.1+.26*hs(vec2(id,1.)):.05+.14*hs(vec2(id,1.)))*(.55+.45*sat(lf));
+    float u=(s-s0)/len;if(u<0.||u>1.15)continue;
+    float wob=(vn(vec2(id*1.7,s*6.))-.5)*.4+.12*sin(s*20.+id);
+    float wd=(k==0?.22+.16*hs(vec2(id,2.)):.12+.08*hs(vec2(id,2.)))*mix(1.1,.4,sat(u))*(1.-s*.5);
+    float core=smoothstep(wd,wd*.2,abs(fr-wob));
+    float seg=smoothstep(.3,.55,vn(vec2(id*3.1,s*18.)));          // broken into blocks and gaps
+    float along=smoothstep(0.,.07,u)*(1.-smoothstep(.85,1.15,u))*(1.+.45*exp(-pow((u-.78)/.14,2.)));   // brightest at the hot front
+    heat=max(heat,core*(.5+.5*hs(vec2(id,4.)))*mix(.45,1.,seg)*along*(k==0?1.:.75));}
+  float dense=sat(lf)*fan*exp(-s*5.)*smoothstep(.45,.75,fbm(vec2(th*5.,s*3.)+.7));   // irregular patches of glowing rock just under the crater
+  heat=max(heat,dense*(.35+.5*smoothstep(.4,.8,vn(vec2(th*40.,s*14.)))));
   float rim=smoothstep(.022,.0,s)*smoothstep(-.4,-.26,v)*smoothstep(.4,.26,v);
   heat=max(heat,rim*(.12+.2*sat(lf))*(.6+.4*vn(vec2(v*50.,3.))));                // the crater lip lit from within, gently
   return heat;}
