@@ -120,16 +120,32 @@ float lavaHeat(float v,float h,out float glow){                 // lava as the p
   float rim=smoothstep(.022,.0,s)*smoothstep(-.4,-.26,v)*smoothstep(.4,.26,v);
   heat=max(heat,rim*(.12+.2*sat(lf))*(.6+.4*vn(vec2(v*50.,3.))));                // the crater lip lit from within, gently
   return heat;}
+float rfb(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,-.6,.6,.8);for(int k=0;k<5;k++){v+=a*vn(p);p=m*p*2.1+vec2(1.7,9.2);a*=.5;}return v/.97;}   /* rotated octaves: no boxy shapes */
 vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
+  /* painted the way the Ice Halo's Matterhorn is: two big faces, the left turned to the aurora and lit cold teal-grey, the right in deep navy shade,
+     crisp-edged ribs of ash and rock running down the fall lines with dark gullies between them, a lit skyline, haze swallowing the foot;
+     the lava lies in the gullies, its glow the one warm accent */
   float sk=coneSky(x);
-  if(y>sk-.002){float v=(x-.5)*asp/HS,h=1.-(y-Y0)/HS;float dep=(y-sk)/HS;
-    float gul=ridge(vec2(v*9./(1.25-h),h*3.),3);
-    vec3 cn=mix(vec3(.03,.04,.08),vec3(.065,.08,.14),gul*.6+.2*fbm3(vec2(v*30.,h*20.)));   // dark navy rock, as at blue hour
-    cn+=vec3(.12,.3,.36)*exp(-dep*140.)*.45+vec3(.07,.15,.26)*exp(-dep*10.)*.2;   // the skyline caught by the blue hour
+  if(y>sk-.002){float v=(x-.5)*asp/HS,h=1.-(y-Y0)/HS;float dep=(y-sk)/HS;float s=max(tungH(v)-h,0.);
+    float th=v/(.36+s*1.9);                                        // across the fall lines, which fan out from the crater as on a cone
+    float aa=.025;
+    vec2 w=vec2(th*9.,s*2.6);w+=vec2(rfb(w*.5+1.),0.)*.8;            /* gently wandering fall lines */
+    float r1=1.-abs(rfb(w)*2.-1.),r2=1.-abs(rfb(w*vec2(1.9,1.3)+5.)*2.-1.);
+    float rib=max(smoothstep(.8-aa,.8+aa,r1),smoothstep(.86-aa,.86+aa,r2)*.8);   // the ribs standing proud
+    float gul=smoothstep(.3+aa,.3-aa,r1)*.8;                         // the gullies between them
+    float side=smoothstep(.5,-.9,th+.15*(rfb(vec2(s*6.,3.))-.5));    /* the left face turned to the light, the right face away */
+    float pl=smoothstep(.42,.6,rfb(vec2(th*3.,s*2.)+11.));          // broad planes, some turned a little more to the light
+    vec3 shd=mix(vec3(.028,.034,.07),vec3(.05,.06,.11),pl*.6);
+    vec3 lit=mix(vec3(.09,.15,.2),vec3(.15,.24,.29),pl*.6+.4*smoothstep(.0,.5,s));
+    vec3 cn=mix(shd,lit,side*.85+.15*pl);
+    cn=mix(cn,mix(cn*1.5+vec3(.02,.05,.05),cn*1.25,1.-side),rib*(.55+.45*side));   // ribs catching the light, crisply
+    cn=mix(cn,cn*.55,gul);                                          // gullies in shadow
+    cn+=vec3(.25,.55,.55)*exp(-dep/.012)*(.25+.5*side)*.5;           // the skyline lit by the aurora
     float glow;float heat=lavaHeat(v,h,glow);
-    cn+=vec3(.36,.07,.025)*glow*.6+vec3(.55,.13,.03)*sat(heat*3.)*.16;
+    cn+=vec3(.36,.07,.025)*glow*.55;
     cn=mix(cn,lavaC(.28+.64*heat),smoothstep(.05,.3,heat));
     float cd=length(vec2(v/.34,(dep-.02)/.05));cn+=vec3(1.,.4,.12)*exp(-cd*cd*.9)*.2;   // the crater glowing from within
+    cn=mix(cn,vec3(.2,.31,.48),smoothstep(.45,.0,h)*.55);             // haze swallowing the foot, bluer with distance
     float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
     cn=mix(cn,vec3(.28,.4,.6),veil*.8);                           // the cone dissolving into the cloud
     o=vec4(cn,smoothstep(sk,sk+.0013,y));}
