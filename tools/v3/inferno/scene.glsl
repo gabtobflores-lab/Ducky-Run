@@ -135,17 +135,17 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float gul=smoothstep(.3+aa,.3-aa,r1)*.8;                         // the gullies between them
     float side=smoothstep(.5,-.9,th+.15*(rfb(vec2(s*6.,3.))-.5));    /* the left face turned to the light, the right face away */
     float pl=smoothstep(.42,.6,rfb(vec2(th*3.,s*2.)+11.));          // broad planes, some turned a little more to the light
-    vec3 shd=mix(vec3(.028,.034,.07),vec3(.05,.06,.11),pl*.6);
-    vec3 lit=mix(vec3(.09,.15,.2),vec3(.15,.24,.29),pl*.6+.4*smoothstep(.0,.5,s));
-    vec3 cn=mix(shd,lit,side*.85+.15*pl);
-    cn=mix(cn,mix(cn*1.5+vec3(.02,.05,.05),cn*1.25,1.-side),rib*(.55+.45*side));   // ribs catching the light, crisply
+    vec3 shd=mix(vec3(.026,.033,.068),vec3(.04,.05,.095),pl*.6);
+    vec3 lit=mix(vec3(.045,.058,.11),vec3(.07,.088,.15),pl*.6);
+    vec3 cn=mix(shd,lit,side*.8+.2*pl);   // dark navy rock, as at blue hour: the faces told apart by value, not colour
+    cn=mix(cn,cn*1.4+vec3(.004,.008,.016),rib*(.5+.5*side));   // ribs catching the light, crisply
     cn=mix(cn,cn*.55,gul);                                          // gullies in shadow
-    cn+=vec3(.25,.55,.55)*exp(-dep/.012)*(.25+.5*side)*.5;           // the skyline lit by the aurora
+    cn+=vec3(.12,.3,.36)*exp(-dep*140.)*.45+vec3(.07,.15,.26)*exp(-dep*10.)*.2;   // the skyline caught by the blue hour           // the skyline lit by the aurora
     float glow;float heat=lavaHeat(v,h,glow);
     cn+=vec3(.36,.07,.025)*glow*.55;
     cn=mix(cn,lavaC(.28+.64*heat),smoothstep(.05,.3,heat));
     float cd=length(vec2(v/.34,(dep-.02)/.05));cn+=vec3(1.,.4,.12)*exp(-cd*cd*.9)*.2;   // the crater glowing from within
-    cn=mix(cn,vec3(.2,.31,.48),smoothstep(.45,.0,h)*.55);             // haze swallowing the foot, bluer with distance
+    cn=mix(cn,vec3(.16,.24,.38),smoothstep(.35,.0,h)*.3);             // haze swallowing the foot, bluer with distance
     float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
     cn=mix(cn,vec3(.28,.4,.6),veil*.8);                           // the cone dissolving into the cloud
     o=vec4(cn,smoothstep(sk,sk+.0013,y));}
