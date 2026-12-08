@@ -151,7 +151,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "160eec8"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "a989599"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -316,8 +316,14 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             return await sendMessage(opts)
         case ("App", "copyImage"):
             guard let data = await cardData(opts["image"] as? String ?? ""), let image = UIImage(data: data) else { return (nil, "no picture") }
-            UIPasteboard.general.image = image
-            return (["copied": true], nil)
+            // the confirmation is shown only once the picture is really on the clipboard: read back here, in the app the player is
+            // looking at, and written a second time if the first write didn't take (a slow phone or simulator can drop it)
+            for _ in 0..<2 {
+                UIPasteboard.general.image = image
+                for _ in 0..<10 where !UIPasteboard.general.hasImages { try? await Task.sleep(nanoseconds: 100_000_000) }
+                if UIPasteboard.general.hasImages { return (["copied": true], nil) }
+            }
+            return (["copied": false], nil)
         case ("App", "saveImage"):
             return await saveImage(opts)
         // The App Store page for the share card, when the game doesn't carry it yet (see Store.lookUpLink)
