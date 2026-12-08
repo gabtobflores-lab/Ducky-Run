@@ -3062,6 +3062,10 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   float w1=smoothstep(.52,.78,n0)*smoothstep(.20,.30,y)*smoothstep(.58,.44,y)*smoothstep(.3,.6,fbm3(vec2(P.x*2.+t*.002,P.y*5.)+4.));
   vec3 wc=mix(vec3(.62,.70,.90),vec3(.98,.72,.70),smoothstep(.40,.56,y));wc+=vec3(.20,.22,.25)*clamp((n1-n0)*4.,0.,1.)*smoothstep(.5,.3,y);
   wc+=vec3(.25,.27,.30)*exp(-r*6.);c=mix(c,wc,w1*.45);
+  for(int i=0;i<2;i++){float fi=float(i);vec4 k=skyCloud(P,1.5+fi*.9,.35+fi*.3,fi*4.3+6.,.3+fi*.07,.17);   /* the game's own soft clouds (as in the storm, meteor and spring skies) drifting behind the islands, moonlit, so the sky matches the sea of cloud below */
+    float band=smoothstep(.2,.36,y)*(1.-smoothstep(.5+fi*.04,.62+fi*.03,y))*smoothstep(.05,.2,r);
+    vec3 cl=mix(mix(vec3(.30,.36,.62),vec3(.56,.5,.68),smoothstep(.35,.58,y)),mix(vec3(.86,.88,1.),vec3(1.,.84,.8),smoothstep(.4,.6,y)),k.x)+vec3(.2,.2,.24)*exp(-r*5.)*k.x;
+    c=mix(c,cl,k.y*band*(fi<.5?.45:.6));}
   if(bk<.5){float k=clamp((y-HZ)/(1.-HZ),0.,1.); /* a plain moonlit sea of cloud until the scenery is ready */
     vec3 s=mix(vec3(.88,.70,.72),vec3(.50,.52,.76),smoothstep(.0,.3,k));s=mix(s,vec3(.42,.46,.71),smoothstep(.4,1.,k));
     s*=.96+.06*fbm(vec2(P.x*8./(.2+k),y*30./(.2+k)));float yy=y+.006*sin(P.x*30.)+.01*(fbm3(vec2(P.x*12.,3.))-.5);
@@ -3821,40 +3825,23 @@ float bankH(float x,float fi,float s1){float s2=s1*.38;float big=0.,sm=0.; /* on
   float s3=s2*.42,tn=0.;for(int k=-2;k<=2;k++){float id=floor(x/s3)+float(k);float cx=(id+.5+(hs(vec2(id,fi+13.))-.5)*.6)*s3,r=s3*(.7+.5*hs(vec2(id,fi+15.)));tn+=exp(18.*bump((x-cx)/r)*(.4+.6*hs(vec2(id,fi+17.))));}
   float B=log(big)/14.,Sm=log(sm)/16.,Tn=log(tn)/18.;return B*.72+.3*Sm*(.4+.6*B)+.1*Tn*(.3+.7*B);}
 vec4 sea(vec2 uv,vec2 P,float lo,float hi){
-  /* rows of banks, nearest first: each row is opaque below its billowing top, so once one covers a point the rows behind it are hidden and never
-     worked out (an early-out that runs only along rows, never down the screen, so no seams). The moon is up to the left: the swells turned to it
-     are silvered, the creases and the bodies of the banks fall into deep blue-violet; far rows melt into the peach afterglow */
-  vec3 acc=vec3(0.);float rem=1.;
-  float calm=smoothstep(.68,.72,uv.y)*smoothstep(.87,.83,uv.y); /* where the balls play: calm and mid-light */
-  for(int jj=0;jj<8;jj++){float fi=7.-float(jj);if(fi>hi)continue;if(fi<lo)break;float dep=fi/7.;
-    float base=HZ+.009+pow(dep,1.6)*.38+.006*sin(P.x*(2.6-dep)+fi*1.7);
-    float A=mix(.012,.16,pow(dep,1.15)),s1=mix(.03,.21,pow(dep,1.1)),soft=A*mix(.14,.07,dep);
-    if(uv.y<base-A*1.69-soft*1.25)continue; /* this row's billows cannot reach up to here */
-    float x=P.x+fi*.37;A*=.7+.6*smoothstep(.25,.8,vn(vec2(x/(s1*2.6),fi*3.1))); /* here and there a bank towers up */
-    float e=s1*.3,hh=0.,h1=0.,h2=0.,h3=0.,top=0.,m=0.;bool skip=false;
-    for(int k=0;k<4;k++){ /* the bank's skyline, its slope, and the lines of billows folded inside it: one loop, so bankH is compiled once.
-       Each is worked out only where it can show: the slope on the crowns, the folds below where they can reach (all continuous, so no seams) */
-      if(k==1){top=base-A*hh;float fl=uv.y<top+soft*1.85?fbm3(vec2(x,uv.y)/(s1*.1)+fi*7.)-.5:0.;m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.){skip=true;break;} /* a fluffy, broken top edge */
-        if(uv.y-top>A*.9){h1=hh;continue;}}
-      if(k==2&&uv.y<base-A*.91)continue;
-      if(k==3&&(dep<=.6||uv.y<base-A*.57))break;
-      float b=bankH(k==0?x:k==1?x+e:k==2?x*1.07+.37:x*1.19+.71,k==2?fi+.5:k==3?fi+.25:fi,k==3?s1*.7:s1);
-      if(k==0)hh=b;else if(k==1)h1=b;else if(k==2)h2=b;else h3=b;}
-    if(skip)continue;float dd=uv.y-top;
-    float bsl=(h1-hh)/e*s1;float facing=clamp(.5+.65*bsl,0.,1.); /* the side of each swell turned toward the moon */
-    facing=mix(facing,.5,smoothstep(.0,A*.9,dd)); /* the moonlit side shows on the crowns; lower down the light is soft, so no streaks run down the banks */
-    float dds=max(dd,(uv.y-(base-A*.8))*.9); /* deep in a notch between heads it is shadowed, never a lit column */
-    float ll=exp(-dds/(A*.55+.003))*(.3+.7*facing);float tw=exp(-dd/(A*1.8+.01))*smoothstep(A*6.,A*4.,dd);float tex=tw>0.?fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.):.5;
-    ll=clamp(ll+(tex-.5)*.55*tw+.16*(vn(vec2(x/(s1*.9),uv.y/(A*1.3))+fi*5.)-.5),0.,1.); /* soft patches of moonlight across the banks */
-    float t2=base-A*.2-A*.55*h2,d2=uv.y-t2;if(d2>0.&&uv.y>=base-A*.91){float f2=exp(-max(d2,(uv.y-(base-A*.53))*.9)/(A*.6+.003));ll=mix(ll*.7,max(ll,.4+.3*facing),f2*.72);} /* a second line of billows folded inside */
-    if(dep>.6&&uv.y>=base-A*.57){float t3=base-A*.02-A*.42*h3,d3=uv.y-t3;if(d3>0.){float f3=exp(-max(d3,(uv.y-(base-A*.27))*.9)/(A*.45+.003));ll=mix(ll*.75,max(ll,.36+.28*facing),f3*.66);}} /* and a third in the big near banks */
-    ll=mix(ll,.42+.32*ll,calm*.6);
-    vec3 lit=vec3(.95,.93,1.),shade=mix(vec3(.62,.53,.70),vec3(.26,.23,.54),smoothstep(.0,.85,dep)),haze=vec3(.98,.78,.71);
-    vec3 rimC=mix(vec3(1.,.83,.74),vec3(.93,.94,1.),smoothstep(.15,.6,dep)); /* far tops catch the afterglow, near ones the moon */
+  /* the sea of cloud, painted exactly as the Ice Halo's is (the same rows of banks: round swells, smaller billows riding on them and fine
+     cauliflower on those, each lit at its crown and with a second line of billows folded inside), relit for the blue hour: the crowns silvered by
+     the moon up to the left, the bodies deep blue-violet, the far rows melting into the peach afterglow. Rows nearest first, so a covered point is done */
+  vec3 acc=vec3(0.);float rem=1.;vec2 S=vec2(.25*asp,.285);
+  for(int jj=0;jj<7;jj++){float fi=6.-float(jj);if(fi>hi)continue;if(fi<lo)break;float dep=fi/6.;float x=P.x+fi*.37;
+    float s1=mix(.05,.16,dep);float base=HZ+.016+pow(dep,1.3)*.24+.006*sin(P.x*(2.6-dep)+fi*1.7);float A=mix(.02,.1,dep);
+    if(uv.y<base-A*1.2-.01)continue;
+    float hh=bankH(x,fi,s1);float fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5;float top=base-A*hh;float soft=A*mix(.18,.1,dep);
+    float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)continue;float dd=uv.y-top;
+    float e=s1*.22,bsl=(bankH(x+e,fi,s1)-bankH(x-e,fi,s1))/(2.*e)*s1;float facing=clamp(.5-.6*bsl,0.,1.);   // the side of each swell turned toward the moon, up to the left
+    float ll=exp(-dd/(A*.7+.004))*(.5+.5*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.6*exp(-dd/(A*1.8+.01)),0.,1.);
+    float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,s1),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.6+.003));ll=mix(ll*.8,max(ll,.55+.4*facing),f2*.75);}
+    float calm=smoothstep(.69,.73,uv.y)*smoothstep(.87,.83,uv.y);ll=mix(ll,.4+.3*ll,calm*.5);   // where the balls play: calm, mid-light
+    vec3 shade=mix(vec3(.5,.46,.68),vec3(.3,.28,.58),dep),lit=vec3(.94,.93,1.),haze=vec3(.98,.79,.72);
     vec3 col=mix(shade,lit,ll);
-    col+=rimC*exp(-max(dd,0.)/(A*.12+.002))*(.12+.34*facing)*(1.-calm*.45);
-    col=mix(col,vec3(.16,.16,.41),smoothstep(A*.45,A*1.8,dds)*.7*smoothstep(.15,.8,dep)*(1.-calm*.55)); /* the deep blue-violet underside of each bank */
-    col=mix(col,haze,mix(.58,.0,pow(dep,.5))*(.45+.55*exp(-dd*40.))); /* receding into the afterglow */
+    col+=mix(vec3(1.,.84,.76),vec3(.93,.94,1.),smoothstep(.2,.7,dep))*exp(-max(dd,0.)/(A*.12+.002))*(.15+.3*facing)*(1.-calm*.4);   // the crowns' rim: afterglow far off, moonlight near
+    col=mix(col,haze,mix(.5,.0,dep)*(.6+.4*exp(-dd*30.)));          // the far rows melting into the afterglow
     acc+=rem*m*col;rem*=1.-m;if(rem<.004)break;}
   float a=1.-rem;return a>1e-4?vec4(acc/a,a):vec4(0.);}
 
@@ -3867,10 +3854,8 @@ float gProf(float u){ // an inverted mountain: several hanging masses with deep 
   m=max(m,1.00*pow(tri(u,-.45,.42),1.15)*j); // the inverted summit, under the spire
   m=max(m,.70*pow(tri(u,-.12,.30),1.3)*j);
   m=max(m,.62*pow(tri(u,.20,.30),1.3)*j);
-  m=max(m,1.20*pow(tri(u,-.48,.09),1.7)); // hanging spires
-  m=max(m,.95*pow(tri(u,-.74,.07),1.8));
-  m=max(m,.86*pow(tri(u,-.22,.07),1.8));
-  m=max(m,.70*pow(tri(u,.08,.06),1.8));
+  m=max(m,1.06*pow(tri(u,-.48,.2),1.4)); // a heavier hanging summit under the spire, solid rock (no stringy needles)
+  m=max(m,.8*pow(tri(u,-.72,.18),1.4));
   m+=.075*pow(e,.4)*(ridge(vec2(u*15.,2.),5)-.5)+.035*pow(e,.4)*(ridge(vec2(u*41.,5.),3)-.5);
   float q=m*9.;m=mix(m,(floor(q)+smoothstep(.12,.45,fract(q)))/9.,.3);
   return max(m,0.)*pow(min(e*7.,1.),.6);}
@@ -3964,7 +3949,7 @@ vec4 greatCol(vec2 P){
       mc=mix(mc,moonC,clamp(dm/px+.5,0.,1.)*.55);
       o=over(o,vec4(mc,aa(dmd)));}}
   // the lower town and the rock beneath it, roots trailing from it
-  if(P.y>GY+.005)o=over(o,vec4(.10,.10,.21,roots(P)));
+  /* (no stringy roots hanging from the rock: the underside reads as solid stone) */
   float d=1.,dfm=-1.,bot=0.;for(int s=0;s<2;s++){vec2 Q=P+vec2(-1.7*px,-.9*px)*float(s);float uq=(Q.x-GX)/GW,bq=GY+GD*gProf(uq);float q=frontD(Q,uq,base,bq);if(s==0){d=q;bot=bq;if(d>2.*px||d<-3.*px)break;}else dfm=q;}
   if(d>2.*px)return o;float cov=aa(d);
   vec3 c=vec3(.085,.09,.19);
@@ -3996,7 +3981,7 @@ vec4 greatCol(vec2 P){
 // ---------------------------------------------------------------- the archipelago
 float uProf(float u,float sd){float e=max(1.-abs(u),0.);float m=.25*pow(e,.5);
   for(int k=0;k<3;k++){float fk=float(k);float c0=-.5+.5*fk+.25*(hs(vec2(fk,sd))-.5);m=max(m,(.55+.45*hs(vec2(fk,sd+1.)))*pow(tri(u,c0,.30+.15*hs(vec2(fk,sd+2.))),1.2));}
-  float nc=.6*(hs(vec2(sd,9.))-.5);m=max(m,1.15*pow(tri(u,nc,.10),1.7));
+  float nc=.6*(hs(vec2(sd,9.))-.5);m=max(m,.9*pow(tri(u,nc,.24),1.35));   // one heavier hanging mass, not a needle
   m+=.08*pow(e,.4)*(ridge(vec2(u*12.,sd),4)-.5);return max(m,0.)*pow(min(e*6.,1.),.6);}
 float pinn(float px_,float py,float x,float base,float H,float w0){float t=(base-py)/H;if(t<0.||t>1.)return 1.;
   return abs(px_-x)-(w0*(t<.65?1.:1.-(t-.65)/.35)+.00025);}
@@ -4060,12 +4045,12 @@ vec4 scene(vec2 uv,vec2 P){
   GX=asp-.0313;SX=GX-.50*GW;
   if(variant<.5||variant>2.5){bool nr=variant>2.5; // the sea of cloud: far rows (the rows in front cover everything below .87) or near rows
     if(nr?uv.y<.68:(uv.y<HZ-.02||uv.y>.87))return vec4(0.);
-    return sea(uv,P,nr?4.:0.,nr?7.:3.);}
+    return sea(uv,P,nr?4.:0.,nr?6.:3.);}
   vec4 o=vec4(0.),L,F;float fh;
   if(variant<1.5){ // the archipelago, far to near, strung with cables of lights
     if(uv.y<.52||uv.y>.72)return o;
     for(int i=0;i<4;i++){int ty=3-i;vec4 q=i==0?vec4(.568*asp,.624,.055,.035):i==1?vec4(.47*asp,.628,.016,.026):i==2?vec4(.35*asp,.612,.019,.032):vec4(.15*asp,.585,.042,.07);
-      vec3 k=i==0?vec3(21.,.86,.5):i==1?vec3(7.,.66,.6):i==2?vec3(3.,.48,.8):vec3(5.,.14,1.);
+      vec3 k=i==0?vec3(21.,.9,.5):i==1?vec3(7.,.76,.6):i==2?vec3(3.,.62,.8):vec3(5.,.4,1.);   // further off, further into the haze
       L=chainCol(P,ty,q.x,q.y,q.z,q.w,k.x,k.y,k.z);o=over(o,vec4(L.rgb,L.a*(i==0?.8:1.)));}
     for(int i=0;i<3;i++){vec4 q=i==0?vec4(.35*asp+.012,.605,.47*asp-.01,.623):i==1?vec4(.15*asp+.035,.578,.35*asp-.008,.603):vec4(.15*asp+.04,.57,GX-.95*GW,GY-.004);
       vec3 k=i==0?vec3(.008,7.,.55):i==1?vec3(.012,9.,.35):vec3(.016,12.,0.);o=over(o,cable4(P,q.xy,q.zw,k.x,k.y,k.z));}
