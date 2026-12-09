@@ -3188,14 +3188,14 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
    slow ripples, deepening to blue-green toward us as the water stops reflecting, long soft streaks of light and shade, and a glitter path under the
    sun. The far shore is the scenery layer (bk); the ducks are the overlay's */
 uniform vec2 sp,ev;uniform float bk;
-const float HZ=.705;
+const float HZ=.6;
 vec3 skyC(vec2 uv,vec2 P,float asp){
-  vec3 c=mix(vec3(.22,.41,.74),vec3(.34,.55,.86),smoothstep(0.,.35,uv.y));
-  c=mix(c,vec3(.64,.79,.95),smoothstep(.33,HZ,uv.y));
+  vec3 c=mix(vec3(.16,.38,.78),vec3(.3,.56,.9),smoothstep(0.,.35,uv.y));
+  c=mix(c,vec3(.66,.82,.97),smoothstep(.3,HZ,uv.y));
   vec2 S=vec2(sp.x*asp,sp.y);float r=length(P-S);
   c+=vec3(1.,.97,.88)*(exp(-r*4.5)*.28+exp(-r*16.)*.45)+vec3(1.)*exp(-r*80.)*.6;   // the sun's glow
-  for(int i=0;i<2;i++){float fi=float(i);vec4 k=skyCloud(P,1.25+fi*.8,.45+fi*.4,fi*3.7+2.,.34+fi*.06,.15);   /* clouds as in the wind, the storm and the spring skies */
-    float band=smoothstep(.0,.1,uv.y)*(1.-smoothstep(.5+fi*.03,.67,uv.y));
+  for(int i=0;i<2;i++){float fi=float(i);vec4 k=skyCloud(P,1.1+fi*.8,.45+fi*.4,fi*3.7+2.,.3+fi*.05,.13);   /* clouds as in the wind, the storm and the spring skies */
+    float band=smoothstep(.0,.1,uv.y)*(1.-smoothstep(.42+fi*.03,.58,uv.y));
     vec3 cc=mix(vec3(.7,.79,.93),vec3(1.,.995,.98),k.x)+vec3(1.,.95,.85)*exp(-r*3.)*.2*k.x;
     c=mix(c,cc,k.y*band*(.55+fi*.2));}
   return c;}
@@ -3205,7 +3205,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     float rip=sin(P.x*38.+t*1.2+sin(uv.y*95.+t*.4)*1.6)*.0014*(.25+k*2.2)+(vn(vec2(P.x*11.,uv.y*130.-t*.7))-.5)*.0045*(.15+k);   // slow ripples break the mirror
     vec2 mu=vec2(uv.x+rip,HZ-d-.002+rip*.4);
     vec3 rf=skyC(mu,vec2(mu.x*asp,mu.y),asp)*vec3(.86,.93,1.);
-    vec3 deep=mix(vec3(.25,.52,.66),vec3(.11,.33,.48),smoothstep(0.,1.,k));
+    vec3 deep=mix(vec3(.26,.56,.7),vec3(.1,.36,.5),smoothstep(0.,1.,k));
     c=mix(deep,rf,mix(.88,.32,smoothstep(0.,.22,d)));             // a mirror at the far shore, clear deep water toward us
     float sc=220./(.2+k);
     c+=vec3(1.)*smoothstep(.72,.96,vn(vec2(P.x*3.+t*.05,uv.y*sc)))*.07*(1.-k*.5);   // long soft streaks of light
@@ -4367,7 +4367,7 @@ vec4 scene(vec2 uv,vec2 P){
   v3duck: `/* 1.2 Ducks' scenery, rendered once: the far shore of the lake. Low hills soft and blue with distance, a long wooded shore with rounded crowns,
    lit on the sun's side (the right), a pale strip of shore at the water, and the whole shore mirrored, softened and darker, in the still water.
    variant 0. Straight colour + alpha. */
-const float HZ=.705;
+const float HZ=.6;
 vec4 shore(vec2 uv,vec2 P){vec4 o=vec4(0.);
   float hz=HZ-.042-.02*sin(P.x*2.1+1.3)-.012*sin(P.x*5.3)+.012*smoothstep(.3,.9,P.x/asp);       // the hills behind, far off
   float hm=smoothstep(hz-px,hz+px,uv.y)*step(uv.y,HZ);
@@ -4390,7 +4390,7 @@ vec4 shore(vec2 uv,vec2 P){vec4 o=vec4(0.);
     o=over(o,vec4(mix(vec3(.5,.64,.8),vec3(.36,.5,.62),.5),hr*.35));
     o=over(o,vec4(vec3(.2,.34,.36),rm*.55*(.85+.15*sin(uv.y*900.))));}
   return o;}
-vec4 scene(vec2 uv,vec2 P){if(uv.y<.6||uv.y>.8)return vec4(0.);return shore(uv,P);}
+vec4 scene(vec2 uv,vec2 P){if(uv.y<.5||uv.y>.7)return vec4(0.);return shore(uv,P);}
 `,
   /*END V3SFS*/ /* 1.2: the new events' scenery, rendered once on the phone like the ice halo's (tools/v3/<event>/scene.glsl) */
 };
@@ -4463,7 +4463,7 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
     busy: () => !!job,
   };
 })();
-const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.64,"ov":2.0,"par":0.5,"drift":[0.01,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]},"duck":{"sun":[0.78,0.17],"layers":[{"v":0,"top":0.6,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
+const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.64,"ov":2.0,"par":0.5,"drift":[0.01,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
 const SCENES = { // which events have scenery rendered once, in which layers
   halo: [{ name: 'halo', v: 0, top: .44 }, { name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* the peaks; the far and near rows of the sea of cloud, baked wide so they can drift */ /* the valley and the mist (no trees); the banner cloud on its own layer so it can move */
   blossom: [{ name: 'sakura', v: 0, top: .48 }, { name: 'sakura', v: 1, top: .6 }, { name: 'sakura', v: 2, top: .8 }],
@@ -7263,7 +7263,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
    wake opening behind it and rings spreading round it. The duck itself is drawn once, in detail (glossy yellow vinyl, an orange bill, a bright eye) */
   if (a <= .004) return;
   const A = a * clamp01(skyE * 1.15); if (A <= .004) return;
-  const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .705;
+  const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .6;
   const DK = sprite('duck1', 240, 200, g => { const WL = 162;
     g.save(); g.beginPath(); g.rect(0, 0, 240, WL); g.clip(); /* only what is above the water */
     const bodyP = () => { g.beginPath(); g.ellipse(122, 130, 84, 44, 0, 0, 7); g.moveTo(80, 110); g.ellipse(60, 108, 32, 20, -.62, 0, 7); };
@@ -7286,9 +7286,23 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     g.restore(); });
   const DS = (px, py, w, dir, al, refl) => { const h = w * 200 / 240, wl = h * 162 / 200; ctx.save(); ctx.translate(px, py); ctx.scale(dir, refl ? -.82 : 1); ctx.globalAlpha = al;
     ctx.drawImage(DK, -w / 2, -wl, w, h); ctx.restore(); };
-  const D = [[.84, .026, 1, .1, 1], [.84, .026, 1, .1 - .085, .55], [.84, .026, 1, .1 - .15, .5], [.84, .026, 1, .1 - .205, .52], [.738, .011, -1, .55, .62], [.748, .011, -1, .64, .6], [.93, .008, 1, .9, 1.1], [.76, .016, 1, .3, .7]]; // [where on the water, speed, direction, start, size]: a mother and three ducklings, a pair far off, one close by, one on its own
+  const D = [[.78, .022, 1, .1, 1], [.78, .022, 1, .1 - .085, .55], [.78, .022, 1, .1 - .15, .5], [.78, .022, 1, .1 - .205, .52], [.64, .009, -1, .55, .62], [.652, .009, -1, .64, .6], [.92, .007, 1, .9, 1.15], [.7, .014, 1, .3, .72], [.86, .011, -1, .45, .9]]; // [where on the water, speed, direction, start, size]: a mother and three ducklings, a far pair, one close by, two on their own
   const L = D.map((d, i) => { const [y, sp, dir, x0, s] = d, f = (y - HZ) / (1 - HZ); let u = ((x0 + t * sp * dir) % 1.5 + 1.5) % 1.5 - .25; return { i, y, dir, s, u, f }; }).sort((p, q) => p.y - q.y);
+  const LP = sprite('lily2', 200, 120, g => { /* a lily pad, seen low across the water: a glossy green disc with its notch, veins, a lighter rim */
+    g.save(); g.translate(100, 60); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 92, .25, Math.PI * 2 - .05); g.closePath(); g.restore();
+    const pg = g.createRadialGradient(80, 42, 6, 100, 60, 96); pg.addColorStop(0, '#9fd67a'); pg.addColorStop(.6, '#5fae4a'); pg.addColorStop(1, '#3f8a3a'); g.fillStyle = pg; g.fill();
+    g.strokeStyle = 'rgba(210,240,170,.5)'; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = 'rgba(40,100,40,.16)'; g.lineWidth = 1.6; for (let k = 0; k < 9; k++) { const an = .45 + k * .63; g.beginPath(); g.moveTo(100, 60); g.lineTo(100 + Math.cos(an) * 84, 60 + Math.sin(an) * 84); g.stroke(); } });
+  const FL = sprite('lilyfl', 80, 70, g => { /* a water lily: pink pointed petals round a gold heart */
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 7; k++) { const an = -Math.PI / 2 + (k - 3) * .38 * (r ? 1.3 : 1); g.save(); g.translate(40, 52); g.rotate(an + Math.PI / 2); const pg = g.createLinearGradient(0, 0, 0, -38); pg.addColorStop(0, r ? '#f3a6c4' : '#e985ad'); pg.addColorStop(1, '#fff2f7'); g.fillStyle = pg; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(10, -18, 0, -38 + r * 8); g.quadraticCurveTo(-10, -18, 0, 0); g.fill(); g.restore(); }
+    g.fillStyle = '#ffd34a'; g.beginPath(); g.ellipse(40, 46, 7, 4, 0, 0, 7); g.fill(); });
+  const PADS = [[.1, .7, .9, 1], [.2, .74, .6, 0], [.84, .67, .7, 0], [.9, .82, 1.1, 1], [.72, .97, 1.3, 0], [.05, .9, 1.2, 0], [.35, .64, .45, 0]];
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
+  const pads = near => { for (const [px0, py0, sc, fl] of PADS) { if ((py0 > .9) !== near) continue; const f = (py0 - HZ) / (1 - HZ), w = Wc * (.05 + .2 * f) * sc, px = px0 * Wc - scPar * Wc * .03 * (.4 + .8 * f), py = py0 * Hc + Math.sin(t * 1.3 + px0 * 9) * w * .015; /* lily pads, rocking gently */
+    ctx.globalAlpha = A * .2; ctx.drawImage(softBlob('10,40,50'), px - w * .55, py - w * .05, w * 1.1, w * .22);
+    ctx.globalAlpha = A; ctx.drawImage(LP, px - w / 2, py - w * .15, w, w * .3);
+    if (fl) { const fw = w * .42; ctx.drawImage(FL, px - fw * .1 - fw / 2, py - fw * .82, fw, fw * .875); } } };
+  pads(false); /* the far pads behind the ducks; the nearest ones are drawn over them */
   for (const d of L) { const w = Wc * (.05 + .2 * d.f) * d.s, px = d.u * Wc - scPar * Wc * .03 * (.4 + .8 * d.f), bob = Math.sin(t * 1.7 + d.i * 1.3) * w * .025, py = d.y * Hc + bob, rk = Math.sin(t * 1.25 + d.i * 2.1) * .045;
     ctx.globalAlpha = A * .16; ctx.drawImage(softBlob('20,50,70'), px - w * .55, py - w * .05, w * 1.1, w * .2); /* its shadow on the water */
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.lineCap = 'round'; /* the wake opening behind it, and rings spreading round it */
@@ -7297,8 +7311,13 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     for (let j = 0; j < 2; j++) { const q = (t * .45 + d.i * .37 + j * .5) % 1, rx = w * (.45 + .9 * q); ctx.globalAlpha = A * .16 * (1 - q) * (1 - q); ctx.lineWidth = Math.max(.8, w * .01); ctx.beginPath(); ctx.ellipse(px, py + w * .015, rx, rx * .16, 0, 0, 7); ctx.stroke(); }
     ctx.restore();
     for (let k = 0; k < 4; k++) { const wb = Math.sin(t * 2.3 + k * 1.7 + d.i) * w * .02; ctx.save(); ctx.beginPath(); ctx.rect(px - w, py + k * w * .1, w * 2, w * .1); ctx.clip(); DS(px + wb, py + w * .01, w, d.dir, A * .28 * (1 - k * .2), true); ctx.restore(); } /* its reflection, wobbling */
-    ctx.save(); ctx.translate(px, py); ctx.rotate(rk); DS(0, 0, w, d.dir, A, false); ctx.restore();
+    const dp = ((t + d.i * 2.9) % (9 + d.i % 4)) / 1.1, dip = dp < 1 ? Math.sin(dp * Math.PI) : 0; /* now and then a duck tips forward for a moment and bobs back up */
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; for (let k = 0; k < 3; k++) { const q = (t * 1.6 + k / 3 + d.i * .3) % 1; ctx.globalAlpha = A * .3 * (1 - q); ctx.drawImage(softBlob('240,250,255'), px - d.dir * (w * .4 + q * w * .35) - w * .05, py - w * .02 + q * w * .01, w * (.1 + q * .1), w * .05); } /* little splashes from its paddling feet, left behind it */
+    if (dp > .8 && dp < 1.6) { const q = (dp - .8) / .8; ctx.globalAlpha = A * .45 * (1 - q); ctx.strokeStyle = 'rgba(240,250,255,.9)'; ctx.lineWidth = Math.max(1, w * .015); ctx.beginPath(); ctx.ellipse(px + d.dir * w * .3, py, w * (.15 + .5 * q), w * (.03 + .08 * q), 0, 0, 7); ctx.stroke(); } ctx.restore(); /* and the ring its dip leaves */
+    ctx.save(); ctx.translate(px, py - dip * w * .02); ctx.rotate(rk + dip * .45 * d.dir); DS(0, 0, w, d.dir, A, false); ctx.restore();
+    { const gl = Math.pow(Math.max(0, Math.sin(t * .8 + d.i * 1.7)), 24); if (gl > .05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A * gl; star4(px + d.dir * w * .25, py - w * .6, 3 + w * .05, .8); ctx.restore(); } } /* the sun glinting off its head */
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = A * .4; ctx.strokeStyle = 'rgba(240,250,255,.9)'; ctx.lineWidth = Math.max(1, w * .015); ctx.beginPath(); ctx.ellipse(px + d.dir * w * .02, py + w * .005, w * .4, w * .045, 0, .1, Math.PI - .1); ctx.stroke(); ctx.restore(); } /* the meniscus of light at the waterline */
+  ctx.globalCompositeOperation = 'source-over'; pads(true);
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };/*END V3FX*/ /* 1.2: each new event's live details, drawn over its scenery (tools/v3/<event>/overlay.js) */
 function v3Draw(k, a) { V3[k].layers.forEach((L, i) => { if (L.drift) drawCloudSea(k + i, a, scPar * (L.par || 0), L.drift[0], L.drift[1]); else drawScene(k + i, a, scPar * (L.par || 0)); }); if (V3FX[k]) V3FX[k](a); }
 function drawBackWeather() { // events that live behind the blocks and balls

@@ -1,7 +1,7 @@
 /* 1.2 Ducks' scenery, rendered once: the far shore of the lake. Low hills soft and blue with distance, a long wooded shore with rounded crowns,
    lit on the sun's side (the right), a pale strip of shore at the water, and the whole shore mirrored, softened and darker, in the still water.
    variant 0. Straight colour + alpha. */
-const float HZ=.705;
+const float HZ=.6;
 vec4 shore(vec2 uv,vec2 P){vec4 o=vec4(0.);
   float hz=HZ-.042-.02*sin(P.x*2.1+1.3)-.012*sin(P.x*5.3)+.012*smoothstep(.3,.9,P.x/asp);       // the hills behind, far off
   float hm=smoothstep(hz-px,hz+px,uv.y)*step(uv.y,HZ);
@@ -24,4 +24,4 @@ vec4 shore(vec2 uv,vec2 P){vec4 o=vec4(0.);
     o=over(o,vec4(mix(vec3(.5,.64,.8),vec3(.36,.5,.62),.5),hr*.35));
     o=over(o,vec4(vec3(.2,.34,.36),rm*.55*(.85+.15*sin(uv.y*900.))));}
   return o;}
-vec4 scene(vec2 uv,vec2 P){if(uv.y<.6||uv.y>.8)return vec4(0.);return shore(uv,P);}
+vec4 scene(vec2 uv,vec2 P){if(uv.y<.5||uv.y>.7)return vec4(0.);return shore(uv,P);}
