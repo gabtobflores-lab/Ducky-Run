@@ -187,7 +187,7 @@ float chainD(vec2 P,int ty,float cx,float cy,float w,float dep,float sd){
   float u=(P.x-cx)/w;if(abs(u)>1.6||P.y<cy-w*3.6||P.y>cy+dep*1.3+.01)return 1.;float top,d;
   float pr=uProf(ty==2?(u<0.?(u+.45)/.55:(u-.45)/.55):u,ty==2&&u>=0.?sd+3.:sd)*(ty==1?.8:ty==2?(u<0.?.55:.75):1.); /* the underside's profile */
   if(ty==0){ // a wooded table with a slim watchtower and a domed hall
-    top=cy-w*.03*(1.-u*u)-w*.15*canopy(P.x/w+sd,2.4,sd)*smoothstep(1.,.75,abs(u))*step(.1,u);
+    top=cy-w*.03*(1.-u*u)-w*.16*canopy(P.x/w+sd,3.2,sd)*smoothstep(.95,.6,abs(u))*smoothstep(-.6,-.2,u);   // woods across the table, the watchtower and hall standing out of them
     d=max(max(top-P.y,P.y-(cy+dep*pr)),(abs(u)-1.)*w);
     d=min(d,pinn(P.x,P.y,cx-.35*w,cy,w*1.0,w*.035));d=min(d,dome(P,cx-.12*w,cy-w*.04,w*.12));d=min(d,max(max(cy-w*.10-P.y,P.y-cy),abs(P.x-cx+.18*w)-w*.22));
   } else if(ty==1){ // a tall tooth of rock with a shrine on its tip
@@ -195,7 +195,7 @@ float chainD(vec2 P,int ty,float cx,float cy,float w,float dep,float sd){
     float nh=w*2.8,t=(cy-P.y)/nh;if(t>0.&&t<1.){float nw=w*(.26*pow(1.-t,.5)+.07)*(1.+.3*(vn(vec2(P.y*260.,sd))-.5));d=min(d,abs(P.x-cx+w*.22*t*t)-nw);}
     d=min(d,pinn(P.x,P.y,cx-w*.22,cy-nh+w*.02,w*.45,w*.035));
   } else if(ty==2){ // twin lobes under one roofline, a bridge between
-    float a=pow(tri(u,-.45,.55),.7),b=pow(tri(u,.45,.55),.7);top=cy-w*.06*max(a,b)-w*.12*step(abs(u+.45),.3);
+    float a=pow(tri(u,-.45,.55),.7),b=pow(tri(u,.45,.55),.7);top=cy-w*.06*max(a,b)-w*.12*step(abs(u+.45),.3)-w*.1*canopy(P.x/w+sd*2.,4.,sd+1.)*smoothstep(.15,.3,u)*smoothstep(.95,.7,u);   // a grove on the right lobe
     d=max(max(top-P.y,P.y-(cy+dep*pr)),(abs(u)-1.)*w);d=max(d,-max(abs(u)-.1,P.y-top-w*.05)*w);
     d=min(d,pinn(P.x,P.y,cx+.45*w,cy-w*.06,w*.6,w*.04));
   } else { // a giant, far off: a whole city island, its towers tiny with distance, its underside an inverted range
@@ -210,8 +210,13 @@ vec4 chainCol(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float h
   float d=1.,dm=-1.;for(int s=0;s<2;s++){float q=chainD(P+vec2(-1.5*px,-.8*px)*float(s),ty,cx,cy,w,dep,sd);if(s==0){d=q;if(d>.5*px||d<-3.*px)break;}else dm=q;}
   float cov=aa(d);if(cov<=0.)return vec4(0.);float u=(P.x-cx)/w;
   vec3 c=vec3(.10,.11,.23);
-  if(P.y>cy+.001){float ua=0.,ub=0.;for(int s=0;s<2;s++){float q=uProf(u+.06*(2.*float(s)-1.),sd);if(s==0)ua=q;else ub=q;}float sl=(ub-ua)/.12;float und=smoothstep(cy,cy+dep*.9,P.y); /* moonlit facets on the left, a warm touch from below */
-    c=mix(c,vec3(.24,.27,.46),smoothstep(.0,.9,sl)*.5);c*=1.-.2*smoothstep(.0,-.9,sl);c=mix(c,vec3(.36,.24,.26),und*und*.35);}
+  if(P.y>cy+.001){float dn=(P.y-cy)/dep;   /* the underside: craggy rock as on the great island, moonlit from the left, warmed from below by the lit cloud */
+    vec2 rq=vec2(u*4.5,dn*3.2)+sd*1.7;float r0=ridge(rq,3),rx=ridge(rq+vec2(.07,0.),3),ry=ridge(rq+vec2(0.,.07),3);vec2 g=vec2(rx-r0,ry-r0)/.07;
+    float lam=clamp(.45+.22*(g.x+.5*g.y)+.25*smoothstep(.5,-.9,u),0.,1.);
+    c=mix(vec3(.08,.085,.18),vec3(.25,.28,.48),smoothstep(.35,.95,lam));
+    c=mix(c,c*.7,smoothstep(.0,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*smoothstep(.2,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*.5);   // shadowed seams under its ledges
+    c=mix(c,vec3(.5,.3,.3),smoothstep(.45,1.,dn)*clamp(.5-.3*g.y,0.,1.)*.45);}
+  else{float tl=smoothstep(cy-w*.02,cy,P.y)*step(P.y,cy+.001);c=mix(c,vec3(.34,.38,.62),tl*.6);}   /* its top lit by the moon, a pale band of stone along the edge */
   c=mix(c,vec3(.64,.72,.95),cov*clamp(dm/px+.5,0.,1.)*.6);
   float band=step(cy-w*.13,P.y)*step(P.y,cy+.0015)*step(d,-.0006);vec2 wq=P/vec2(.0021,.0026);vec2 wc=floor(wq),wf=fract(wq);
   float cl=smoothstep(.45,.7,vn(vec2(P.x*110.,sd)));float win=band*step(1.-lights*.8*cl,hs(wc+sd))*smoothstep(.34,.18,length(wf-.5));

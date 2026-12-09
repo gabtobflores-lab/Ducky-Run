@@ -16,16 +16,19 @@ vec3 skyC(vec2 uv,vec2 P,float asp){
   return c;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);vec3 c;
   if(uv.y<HZ)c=skyC(uv,P,asp);
-  else{float d=uv.y-HZ,k=d/(1.-HZ);
-    float rip=sin(P.x*38.+t*1.2+sin(uv.y*95.+t*.4)*1.6)*.0014*(.25+k*2.2)+(vn(vec2(P.x*11.,uv.y*130.-t*.7))-.5)*.0045*(.15+k);   // slow ripples break the mirror
-    vec2 mu=vec2(uv.x+rip,HZ-d-.002+rip*.4);
-    vec3 rf=skyC(mu,vec2(mu.x*asp,mu.y),asp)*vec3(.86,.93,1.);
-    vec3 deep=mix(vec3(.26,.56,.7),vec3(.1,.36,.5),smoothstep(0.,1.,k));
-    c=mix(deep,rf,mix(.88,.32,smoothstep(0.,.22,d)));             // a mirror at the far shore, clear deep water toward us
-    float sc=220./(.2+k);
-    c+=vec3(1.)*smoothstep(.72,.96,vn(vec2(P.x*3.+t*.05,uv.y*sc)))*.07*(1.-k*.5);   // long soft streaks of light
-    c*=1.-smoothstep(.74,.98,vn(vec2(P.x*2.5-t*.04,uv.y*sc*.75)+7.))*.08;            // and of shade
+  else{float d=uv.y-HZ,k=d/(1.-HZ);float pz=.04/(d+.04);            /* the lake: perspective, so the swells are fine far off and broad close by */
+    float w1=sin(P.x*7.*pz+uv.y*0.+t*.9+sin(uv.y*40.)*1.)*.5,w2=vn(vec2(P.x*16.*pz,(1./(d+.02))*.9-t*.35));   /* gentle swells travelling toward us, broken by small ripples */
+    float sl=(w2-.5)*(.012+.05*k)+w1*.004*(.3+k);
+    vec2 mu=vec2(uv.x+sl*.35,HZ-d-.002+sl);
+    vec3 rf=skyC(mu,vec2(mu.x*asp,mu.y),asp);                       // the live sky mirrored, clouds drifting in it too
+    float fres=mix(.92,.3,smoothstep(0.,.3,d));                     // a bright mirror toward the far shore, clear water toward us
+    vec3 deep=mix(vec3(.2,.56,.66),vec3(.07,.36,.47),smoothstep(0.,1.,k));
+    c=mix(deep,rf*vec3(.9,.96,1.),fres);
+    c+=vec3(.9,1.,1.)*smoothstep(.62,.95,w2)*.06*(.4+k);             // the lit faces of the ripples
+    c*=1.-smoothstep(.55,.05,w2)*.06*(.4+k);                        // and their shaded backs
+    { vec2 cq=vec2(P.x*9.,uv.y*30./(.3+k))+vec2(t*.15,-t*.1);float cs=0.;for(int i=0;i<2;i++){vec2 wq=vec2(vn(cq+float(i)*5.3+t*.2),vn(cq*1.3-float(i)*2.1-t*.17));cs+=pow(1.-abs(vn(cq+wq*2.)*2.-1.),8.);cq*=1.8;}   /* soft dappled light playing through the shallows near us */
+      c+=vec3(.75,.95,.95)*cs*.05*smoothstep(.2,.9,k); }
     float sx=sp.x*asp,gl=pow(vn(vec2(P.x*95.,uv.y*620./(.3+k))+vec2(t*.9,0.)),16.)*exp(-pow((P.x-sx)/(.025+.12*d),2.))*exp(-d*5.);
-    c+=vec3(1.,.97,.86)*gl*1.6;                                       // the glitter path under the sun
-    c=mix(c,vec3(.82,.91,.99),exp(-d/.004)*.45);}                     // the bright seam where the water meets the far shore
+    c+=vec3(1.,.97,.86)*gl*1.6;                                      // the glitter path under the sun
+    c=mix(c,vec3(.84,.92,.99),exp(-d/.004)*.45);}                     // the bright seam where the water meets the far shore
   gl_FragColor=vec4(c+dith(),1.);}

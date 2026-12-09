@@ -3133,28 +3133,43 @@ vec3 sheetsA(vec2 q,float hd,float sd){vec3 ro=vec3(sd*1.7+t*.028,0.,-6.7+t*.012
   return acc;}
 const float Y0=.445,HS=.16;                                       /* the cone's summit and height on screen, as the scenery has them */
 float sat1(float x){return clamp(x,0.,1.);}
-vec4 plume(vec2 P,float asp){                                     // the eruption column, made of the game's own clouds: as broad as the crater, billowing up, then spreading and drifting away to the right
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+vec3 colPath(float f){                                             /* the column's path by f (0 at the crater, 1 at the far end of the head): x, height, billow radius */
+  float s=.3*f;float x=.04*s+.95*s*s;float r=.03+.13*s+.25*s*s;
+  if(f>.74){float g=(f-.74)/.26;x+=.17*g;s+=.012*sin(g*3.14);r*=1.-.3*g*g;}   // the head spreading away downwind in rounded heaps
+  return vec3(x,s,r);}
+vec3 bil(float k,out float r){float f=fract(k/26.+t*.006);vec3 c=colPath(f);float h1=hs(vec2(k,1.)),h2=hs(vec2(k,2.));   /* billow k: its centre (xy) and how far along the column it is (z), and its radius */
+  r=c.z*(.55+.5*h1)*smoothstep(0.,.06,f)*(1.-smoothstep(.9,1.,f)*.6);return vec3(c.x+(h2-.5)*1.2*c.z,-c.y-(hs(vec2(k,3.))-.5)*.6*c.z,f);}
+float plumeD(vec2 D){float d=1.;                                  /* the column: billows joined in one soft surface (a smooth union), so it is one mass with no seams inside */
+  for(int i=0;i<26;i++){float r;vec3 b=bil(float(i),r);   // the billows rise slowly along the column
+    d=smin(d,length(D-b.xy)-r,.012+.025*.3*b.z);}   // joined, but each billow keeps its round shoulder
+  float a=atan(D.y,D.x);
+  vec2 cq=D*vec2(52.,52.)+vec2(0.,t*.12);float cb=1.-abs(vn(cq)*2.-1.),cb2=1.-abs(vn(cq*2.3+5.)*2.-1.);   /* cauliflower: small round billows all along its outline */
+  return d-.007*(cb-.5)-.0035*(cb2-.5)-.006*(vn(D*20.-vec2(0.,t*.05))-.5);}   // small billows breaking its outline
+vec4 plume(vec2 P,float asp){                                     /* the eruption column, painted as the sea of cloud is: a soft mass whose light falls in from its edges, the undersides lit deep red
+                                                                     by the fire in the crater, the tops catching the cold aurora, the body deep ash; dense, and bending away downwind */
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.008);
-  vec2 D=P-C;if(D.y>.03||D.y<-.36||D.x<-.16||D.x>.42)return vec4(0.);
+  vec2 D=P-C;if(D.y>.03||D.y<-.37||D.x<-.14||D.x>.46)return vec4(0.);
+  float d=plumeD(D);if(d>.006)return vec4(0.);
   float s=max(-D.y,0.);
-  float lean=.06*s+1.1*s*s;                                        // straight up out of the crater, bending downwind as it climbs
-  float hw=.045+.32*s+.6*s*s;                                      // broad from the start, widening as it climbs
-  float u=(D.x-lean)/hw;
-  float edge=fbm3(vec2(D.x*9.,D.y*7.-t*.05)+3.)-.5;                // a billowing, broken outline
-  float mk=smoothstep(1.,.7,abs(u)+edge*.5)*smoothstep(-.02,.006,-D.y+.012)*smoothstep(.36,.24,s);
-  vec2 e=(D-vec2(.24,-.27))/vec2(.2,.05);e.y+=.25*sin(e.x*2.)+edge*.6;  // the head spreading out downwind
-  mk=max(mk,smoothstep(1.,.6,length(e))*smoothstep(.05,.14,D.x));
-  if(mk<=.002)return vec4(0.);
-  vec2 cp=vec2(D.x*1.1,-D.y)+vec2(-t*.01,-t*.022);                /* the clouds turned upside down, so they are lit from below, by the fire, and rising */
-  vec4 k=skyCloud(cp,4.,.4,4.2,.55+.4*mk,.12);
-  float fl=.86+.09*sin(t*2.3)+.06*sin(t*5.3+1.);
-  float fire=exp(-s/.05),fs=.2+.9*exp(-s/.12);
-  vec3 dark=mix(vec3(.05,.025,.025),vec3(.07,.07,.085),smoothstep(.06,.24,s));   // the shadowed ash: warm low down, slate high up
-  vec3 lit=mix(vec3(.24,.22,.25),vec3(.9,.2,.07)*(.65+.35*fl),fs);               // the lit billows: deep red from the fire, grey where it can't reach
-  vec3 col=mix(dark,lit,smoothstep(.15,.95,k.x));
-  col=mix(col,vec3(1.,.5,.15)*fl,fire*(.45+.45*k.x));               // the foot glowing orange off the crater
-  col+=vec3(.06,.1,.12)*(1.-k.x)*smoothstep(.1,.28,s)*.5;          // the tops faintly in the aurora's light
-  return vec4(col,mk*mix(.82,1.,k.y)*smoothstep(.03,.0,D.y));}
+  float e=.004,dx=plumeD(D+vec2(e,0.))-d,dy=plumeD(D+vec2(0.,e))-d;vec2 n=normalize(vec2(dx,dy)+1e-6);   // which way the surface faces here
+  float m=smoothstep(.003+.004*s,-.003,d)*smoothstep(-.012,.006,-D.y+.012);
+  vec3 N=vec3(n*.9,.45);float hb=-1.;   /* inside, each billow shaded as a rounded heap: the surface of the frontmost one here */
+  vec3 Ns=vec3(0.);float Ws=0.;
+  for(int i=0;i<26;i++){float r;vec3 b=bil(float(i),r);vec2 q=D-b.xy;float h2=r*r-dot(q,q);if(h2<=0.)continue;float hh=sqrt(h2);float h=hh+.25*r*(1.-b.z);float w=exp(h*90.);Ns+=w*normalize(vec3(q,hh));Ws+=w;}   /* blended softly where billows meet: soft creases, never hard lines */
+  if(Ws>0.)N=Ns/Ws;
+  N=normalize(mix(normalize(N),vec3(n,.35),smoothstep(-.02,0.,d)));
+  N.xy+=(vec2(vn(D*70.+3.),vn(D*70.+9.))-.5)*.25;N=normalize(N);   // fine lumps on every billow
+  float rim=.35+.65*exp(min(d,0.)/(.02+.05*s));                    // the light reaches into it from the edges
+  float down=clamp(dot(N,normalize(vec3(.1,1.,.45)))*.9+.1,0.,1.),up=clamp(dot(N,normalize(vec3(-.45,-1.,.5))),0.,1.);   // facing the fire below / the sky above
+  float fl=.86+.09*sin(t*2.3)+.06*sin(t*5.3+1.),fire=exp(-s/.12),foot=exp(-s/.035);
+  float tex=fbm3(D*22.+vec2(0.,t*.05))-.5;
+  vec3 col=mix(vec3(.045,.02,.02),vec3(.07,.066,.08),smoothstep(.05,.25,s))*(1.+tex*.25);   // deep ash: warm low down, slate higher
+  col=mix(col,vec3(.95,.2,.06)*(.7+.3*fl),clamp(rim*down*down*(.3+1.1*fire)+tex*.12*fire+.25*fire*exp(-s/.06),0.,1.));   // undersides lit red by the fire
+  col+=vec3(.2,.3,.33)*rim*up*(.35+.65*smoothstep(.04,.2,s));     // tops catching the cold aurora
+  col+=mix(vec3(.35,.5,.52),vec3(1.,.45,.12),fire*down)*exp(d/.0018)*smoothstep(.006,-.001,d)*(.15+.25*max(down*fire,up))*.8;   // a crisp rim of light along the outline
+  col=mix(col,vec3(1.,.5,.15)*fl,foot*(.5+.4*rim));               // the foot glowing orange off the crater
+  return vec4(col,m);}
 vec3 aurEv(vec2 uv,float asp){   /* the Aurora event's own sky, exactly: its two displays, rays, ribbons, glow, stars, meteors and low cloud */
   vec2 q=vec2((uv.x-.5)*asp,(1.-uv.y)-.42);
   float hw=.045*sin(q.x*13.+t*.22)+.022*sin(q.x*29.-t*.17+1.3)+.01*sin(q.x*61.+t*.3); /* the hem of the main curtains undulates in slow, travelling folds (two or three across the screen), never one fixed straight line */
@@ -3201,18 +3216,21 @@ vec3 skyC(vec2 uv,vec2 P,float asp){
   return c;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);vec3 c;
   if(uv.y<HZ)c=skyC(uv,P,asp);
-  else{float d=uv.y-HZ,k=d/(1.-HZ);
-    float rip=sin(P.x*38.+t*1.2+sin(uv.y*95.+t*.4)*1.6)*.0014*(.25+k*2.2)+(vn(vec2(P.x*11.,uv.y*130.-t*.7))-.5)*.0045*(.15+k);   // slow ripples break the mirror
-    vec2 mu=vec2(uv.x+rip,HZ-d-.002+rip*.4);
-    vec3 rf=skyC(mu,vec2(mu.x*asp,mu.y),asp)*vec3(.86,.93,1.);
-    vec3 deep=mix(vec3(.26,.56,.7),vec3(.1,.36,.5),smoothstep(0.,1.,k));
-    c=mix(deep,rf,mix(.88,.32,smoothstep(0.,.22,d)));             // a mirror at the far shore, clear deep water toward us
-    float sc=220./(.2+k);
-    c+=vec3(1.)*smoothstep(.72,.96,vn(vec2(P.x*3.+t*.05,uv.y*sc)))*.07*(1.-k*.5);   // long soft streaks of light
-    c*=1.-smoothstep(.74,.98,vn(vec2(P.x*2.5-t*.04,uv.y*sc*.75)+7.))*.08;            // and of shade
+  else{float d=uv.y-HZ,k=d/(1.-HZ);float pz=.04/(d+.04);            /* the lake: perspective, so the swells are fine far off and broad close by */
+    float w1=sin(P.x*7.*pz+uv.y*0.+t*.9+sin(uv.y*40.)*1.)*.5,w2=vn(vec2(P.x*16.*pz,(1./(d+.02))*.9-t*.35));   /* gentle swells travelling toward us, broken by small ripples */
+    float sl=(w2-.5)*(.012+.05*k)+w1*.004*(.3+k);
+    vec2 mu=vec2(uv.x+sl*.35,HZ-d-.002+sl);
+    vec3 rf=skyC(mu,vec2(mu.x*asp,mu.y),asp);                       // the live sky mirrored, clouds drifting in it too
+    float fres=mix(.92,.3,smoothstep(0.,.3,d));                     // a bright mirror toward the far shore, clear water toward us
+    vec3 deep=mix(vec3(.2,.56,.66),vec3(.07,.36,.47),smoothstep(0.,1.,k));
+    c=mix(deep,rf*vec3(.9,.96,1.),fres);
+    c+=vec3(.9,1.,1.)*smoothstep(.62,.95,w2)*.06*(.4+k);             // the lit faces of the ripples
+    c*=1.-smoothstep(.55,.05,w2)*.06*(.4+k);                        // and their shaded backs
+    { vec2 cq=vec2(P.x*9.,uv.y*30./(.3+k))+vec2(t*.15,-t*.1);float cs=0.;for(int i=0;i<2;i++){vec2 wq=vec2(vn(cq+float(i)*5.3+t*.2),vn(cq*1.3-float(i)*2.1-t*.17));cs+=pow(1.-abs(vn(cq+wq*2.)*2.-1.),8.);cq*=1.8;}   /* soft dappled light playing through the shallows near us */
+      c+=vec3(.75,.95,.95)*cs*.05*smoothstep(.2,.9,k); }
     float sx=sp.x*asp,gl=pow(vn(vec2(P.x*95.,uv.y*620./(.3+k))+vec2(t*.9,0.)),16.)*exp(-pow((P.x-sx)/(.025+.12*d),2.))*exp(-d*5.);
-    c+=vec3(1.,.97,.86)*gl*1.6;                                       // the glitter path under the sun
-    c=mix(c,vec3(.82,.91,.99),exp(-d/.004)*.45);}                     // the bright seam where the water meets the far shore
+    c+=vec3(1.,.97,.86)*gl*1.6;                                      // the glitter path under the sun
+    c=mix(c,vec3(.84,.92,.99),exp(-d/.004)*.45);}                     // the bright seam where the water meets the far shore
   gl_FragColor=vec4(c+dith(),1.);}
 `,
     /*END V3SKY*/ /* 1.2: the new events' skies, built like the ice halo's (tools/v3/<event>/sky.glsl, embedded by tools/v3/embed.py) */
@@ -4040,7 +4058,7 @@ float chainD(vec2 P,int ty,float cx,float cy,float w,float dep,float sd){
   float u=(P.x-cx)/w;if(abs(u)>1.6||P.y<cy-w*3.6||P.y>cy+dep*1.3+.01)return 1.;float top,d;
   float pr=uProf(ty==2?(u<0.?(u+.45)/.55:(u-.45)/.55):u,ty==2&&u>=0.?sd+3.:sd)*(ty==1?.8:ty==2?(u<0.?.55:.75):1.); /* the underside's profile */
   if(ty==0){ // a wooded table with a slim watchtower and a domed hall
-    top=cy-w*.03*(1.-u*u)-w*.15*canopy(P.x/w+sd,2.4,sd)*smoothstep(1.,.75,abs(u))*step(.1,u);
+    top=cy-w*.03*(1.-u*u)-w*.16*canopy(P.x/w+sd,3.2,sd)*smoothstep(.95,.6,abs(u))*smoothstep(-.6,-.2,u);   // woods across the table, the watchtower and hall standing out of them
     d=max(max(top-P.y,P.y-(cy+dep*pr)),(abs(u)-1.)*w);
     d=min(d,pinn(P.x,P.y,cx-.35*w,cy,w*1.0,w*.035));d=min(d,dome(P,cx-.12*w,cy-w*.04,w*.12));d=min(d,max(max(cy-w*.10-P.y,P.y-cy),abs(P.x-cx+.18*w)-w*.22));
   } else if(ty==1){ // a tall tooth of rock with a shrine on its tip
@@ -4048,7 +4066,7 @@ float chainD(vec2 P,int ty,float cx,float cy,float w,float dep,float sd){
     float nh=w*2.8,t=(cy-P.y)/nh;if(t>0.&&t<1.){float nw=w*(.26*pow(1.-t,.5)+.07)*(1.+.3*(vn(vec2(P.y*260.,sd))-.5));d=min(d,abs(P.x-cx+w*.22*t*t)-nw);}
     d=min(d,pinn(P.x,P.y,cx-w*.22,cy-nh+w*.02,w*.45,w*.035));
   } else if(ty==2){ // twin lobes under one roofline, a bridge between
-    float a=pow(tri(u,-.45,.55),.7),b=pow(tri(u,.45,.55),.7);top=cy-w*.06*max(a,b)-w*.12*step(abs(u+.45),.3);
+    float a=pow(tri(u,-.45,.55),.7),b=pow(tri(u,.45,.55),.7);top=cy-w*.06*max(a,b)-w*.12*step(abs(u+.45),.3)-w*.1*canopy(P.x/w+sd*2.,4.,sd+1.)*smoothstep(.15,.3,u)*smoothstep(.95,.7,u);   // a grove on the right lobe
     d=max(max(top-P.y,P.y-(cy+dep*pr)),(abs(u)-1.)*w);d=max(d,-max(abs(u)-.1,P.y-top-w*.05)*w);
     d=min(d,pinn(P.x,P.y,cx+.45*w,cy-w*.06,w*.6,w*.04));
   } else { // a giant, far off: a whole city island, its towers tiny with distance, its underside an inverted range
@@ -4063,8 +4081,13 @@ vec4 chainCol(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float h
   float d=1.,dm=-1.;for(int s=0;s<2;s++){float q=chainD(P+vec2(-1.5*px,-.8*px)*float(s),ty,cx,cy,w,dep,sd);if(s==0){d=q;if(d>.5*px||d<-3.*px)break;}else dm=q;}
   float cov=aa(d);if(cov<=0.)return vec4(0.);float u=(P.x-cx)/w;
   vec3 c=vec3(.10,.11,.23);
-  if(P.y>cy+.001){float ua=0.,ub=0.;for(int s=0;s<2;s++){float q=uProf(u+.06*(2.*float(s)-1.),sd);if(s==0)ua=q;else ub=q;}float sl=(ub-ua)/.12;float und=smoothstep(cy,cy+dep*.9,P.y); /* moonlit facets on the left, a warm touch from below */
-    c=mix(c,vec3(.24,.27,.46),smoothstep(.0,.9,sl)*.5);c*=1.-.2*smoothstep(.0,-.9,sl);c=mix(c,vec3(.36,.24,.26),und*und*.35);}
+  if(P.y>cy+.001){float dn=(P.y-cy)/dep;   /* the underside: craggy rock as on the great island, moonlit from the left, warmed from below by the lit cloud */
+    vec2 rq=vec2(u*4.5,dn*3.2)+sd*1.7;float r0=ridge(rq,3),rx=ridge(rq+vec2(.07,0.),3),ry=ridge(rq+vec2(0.,.07),3);vec2 g=vec2(rx-r0,ry-r0)/.07;
+    float lam=clamp(.45+.22*(g.x+.5*g.y)+.25*smoothstep(.5,-.9,u),0.,1.);
+    c=mix(vec3(.08,.085,.18),vec3(.25,.28,.48),smoothstep(.35,.95,lam));
+    c=mix(c,c*.7,smoothstep(.0,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*smoothstep(.2,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*.5);   // shadowed seams under its ledges
+    c=mix(c,vec3(.5,.3,.3),smoothstep(.45,1.,dn)*clamp(.5-.3*g.y,0.,1.)*.45);}
+  else{float tl=smoothstep(cy-w*.02,cy,P.y)*step(P.y,cy+.001);c=mix(c,vec3(.34,.38,.62),tl*.6);}   /* its top lit by the moon, a pale band of stone along the edge */
   c=mix(c,vec3(.64,.72,.95),cov*clamp(dm/px+.5,0.,1.)*.6);
   float band=step(cy-w*.13,P.y)*step(P.y,cy+.0015)*step(d,-.0006);vec2 wq=P/vec2(.0021,.0026);vec2 wc=floor(wq),wf=fract(wq);
   float cl=smoothstep(.45,.7,vn(vec2(P.x*110.,sd)));float win=band*step(1.-lights*.8*cl,hs(wc+sd))*smoothstep(.34,.18,length(wf-.5));
@@ -7264,60 +7287,46 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   if (a <= .004) return;
   const A = a * clamp01(skyE * 1.15); if (A <= .004) return;
   const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .6;
-  const DK = sprite('duck1', 240, 200, g => { const WL = 162;
+  const DK = sprite('duck4', 480, 400, g => { g.scale(2, 2); const WL = 162; /* drawn at 2x, so even the nearest duck stays crisp */
     g.save(); g.beginPath(); g.rect(0, 0, 240, WL); g.clip(); /* only what is above the water */
-    const bodyP = () => { g.beginPath(); g.ellipse(122, 130, 84, 44, 0, 0, 7); g.moveTo(80, 110); g.ellipse(60, 108, 32, 20, -.62, 0, 7); };
-    let gr = g.createRadialGradient(98, 96, 6, 112, 124, 112); gr.addColorStop(0, '#fff3a6'); gr.addColorStop(.32, '#ffdb4c'); gr.addColorStop(.78, '#f7b41d'); gr.addColorStop(1, '#e3940f');
+    const bodyP = () => { g.beginPath(); g.moveTo(44, 150); g.bezierCurveTo(30, 132, 26, 104, 34, 86); g.bezierCurveTo(40, 96, 50, 104, 62, 106); /* the perky tail */
+      g.bezierCurveTo(86, 96, 150, 94, 186, 108); g.bezierCurveTo(212, 118, 214, 150, 200, 168); g.lineTo(44, 168); g.closePath(); }; /* a round, full chest at the front */
+    let gr = g.createRadialGradient(108, 100, 6, 118, 128, 118); gr.addColorStop(0, '#fff4ad'); gr.addColorStop(.3, '#ffdc4e'); gr.addColorStop(.72, '#f8b51e'); gr.addColorStop(1, '#e08f10');
     g.fillStyle = gr; bodyP(); g.fill();
-    g.save(); bodyP(); g.clip(); /* the wing, embossed in the vinyl */
-    g.beginPath(); g.moveTo(70, 118); g.bezierCurveTo(92, 96, 140, 98, 160, 120); g.bezierCurveTo(140, 136, 100, 140, 70, 118); const wg = g.createLinearGradient(0, 100, 0, 140); wg.addColorStop(0, 'rgba(255,248,190,.55)'); wg.addColorStop(1, 'rgba(214,138,10,.35)'); g.fillStyle = wg; g.fill();
-    g.strokeStyle = 'rgba(200,128,10,.35)'; g.lineWidth = 2; g.stroke();
-    const sh = g.createLinearGradient(0, 128, 0, WL); sh.addColorStop(0, 'rgba(190,110,0,0)'); sh.addColorStop(1, 'rgba(170,96,0,.42)'); g.fillStyle = sh; g.fillRect(0, 0, 240, WL); g.restore(); /* deeper toward the water */
-    g.save(); g.shadowColor = 'rgba(190,112,0,.5)'; g.shadowBlur = 16; g.shadowOffsetY = 7; g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(158, 72, 38, 0, 7); g.fill(); g.restore(); /* the soft crease where the head sits on the body */
-    gr = g.createRadialGradient(144, 56, 4, 156, 72, 46); gr.addColorStop(0, '#fff6b8'); gr.addColorStop(.42, '#ffd94a'); gr.addColorStop(1, '#f1a816'); g.fillStyle = gr; g.beginPath(); g.arc(158, 72, 38, 0, 7); g.fill();
-    const bg = g.createLinearGradient(0, 74, 0, 100); bg.addColorStop(0, '#ffad42'); bg.addColorStop(1, '#ec6a14'); g.fillStyle = bg; /* the bill */
-    g.beginPath(); g.ellipse(198, 84, 25, 10.5, -.06, 0, 7); g.fill(); g.beginPath(); g.ellipse(193, 93, 18, 6, -.04, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(170,60,0,.45)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(178, 89); g.quadraticCurveTo(198, 92, 220, 87); g.stroke();
-    g.fillStyle = 'rgba(255,230,180,.6)'; g.beginPath(); g.ellipse(198, 79, 13, 3, -.06, 0, 7); g.fill();
-    g.fillStyle = '#1c1717'; g.beginPath(); g.ellipse(171, 62, 6.5, 9, .05, 0, 7); g.fill(); /* the eye */
-    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(169, 58, 2.6, 0, 7); g.fill(); g.globalAlpha = .6; g.beginPath(); g.arc(173, 66, 1.2, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.save(); bodyP(); g.clip();
+    g.beginPath(); g.moveTo(74, 122); g.bezierCurveTo(96, 100, 146, 102, 166, 124); g.bezierCurveTo(146, 140, 104, 144, 74, 122); /* the wing, embossed in the vinyl */
+    const wg = g.createLinearGradient(0, 104, 0, 142); wg.addColorStop(0, 'rgba(255,250,200,.6)'); wg.addColorStop(1, 'rgba(214,138,10,.32)'); g.fillStyle = wg; g.fill(); g.strokeStyle = 'rgba(196,124,8,.32)'; g.lineWidth = 1.8; g.stroke();
+    const bl = g.createLinearGradient(0, 126, 0, WL); bl.addColorStop(0, 'rgba(120,200,240,0)'); bl.addColorStop(1, 'rgba(90,170,220,.26)'); g.fillStyle = bl; g.fillRect(0, 0, 240, WL); /* the lake's blue light bouncing up onto its underside */
+    g.globalCompositeOperation = 'screen'; const rl = g.createLinearGradient(0, 92, 0, 118); rl.addColorStop(0, 'rgba(200,230,255,.18)'); rl.addColorStop(1, 'rgba(200,230,255,0)'); g.fillStyle = rl; g.fillRect(0, 0, 240, WL); g.restore(); /* the sky's cool light along its back */
+    g.save(); g.shadowColor = 'rgba(180,104,0,.5)'; g.shadowBlur = 14; g.shadowOffsetY = 7; g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(160, 72, 38, 0, 7); g.fill(); g.restore(); /* the soft crease where the head sits on the body */
+    gr = g.createRadialGradient(146, 56, 4, 158, 72, 46); gr.addColorStop(0, '#ffef8a'); gr.addColorStop(.45, '#ffd43e'); gr.addColorStop(1, '#eda012'); g.fillStyle = gr; g.beginPath(); g.arc(160, 72, 38, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(160, 72, 38, 0, 7); g.clip(); g.globalCompositeOperation = 'screen'; const hr = g.createRadialGradient(140, 44, 30, 160, 72, 40); hr.addColorStop(0, 'rgba(200,230,255,0)'); hr.addColorStop(1, 'rgba(200,230,255,.16)'); g.fillStyle = hr; g.fillRect(100, 20, 120, 100); g.restore(); /* the sky's rim light round its head */
+    const bg = g.createLinearGradient(0, 74, 0, 100); bg.addColorStop(0, '#ffb04a'); bg.addColorStop(1, '#e96512'); g.fillStyle = bg; /* the bill: a rounded upper bill over a smaller lower one */
+    g.beginPath(); g.moveTo(186, 76); g.bezierCurveTo(204, 70, 226, 74, 228, 84); g.bezierCurveTo(226, 92, 204, 94, 188, 90); g.closePath(); g.fill();
+    g.fillStyle = '#e2600f'; g.beginPath(); g.moveTo(188, 90); g.bezierCurveTo(204, 94, 218, 92, 220, 95); g.bezierCurveTo(214, 101, 198, 101, 189, 97); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,236,190,.65)'; g.beginPath(); g.ellipse(206, 78, 12, 2.6, -.08, 0, 7); g.fill(); g.fillStyle = 'rgba(150,50,0,.5)'; g.beginPath(); g.ellipse(214, 80, 1.6, 1, 0, 0, 7); g.fill(); /* a sheen and a nostril */
+    g.fillStyle = '#1b1616'; g.beginPath(); g.ellipse(172, 61, 6.4, 8.6, .05, 0, 7); g.fill(); /* the eye, with its two catchlights */
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(170, 57, 2.7, 0, 7); g.fill(); g.globalAlpha = .65; g.beginPath(); g.arc(174, 65, 1.2, 0, 7); g.fill(); g.globalAlpha = 1;
     const hl = (x, y, rx, ry, r, al) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(1, ry / rx); const q = g.createRadialGradient(0, 0, 0, 0, 0, rx); q.addColorStop(0, 'rgba(255,255,255,' + al + ')'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, rx, 0, 7); g.fill(); g.restore(); };
-    hl(144, 50, 16, 7, -.55, .75); hl(96, 98, 36, 7, -.12, .45); hl(48, 92, 10, 4, -.9, .5); /* the gloss of the vinyl */
-    g.restore(); });
+    hl(146, 50, 15, 6.5, -.55, .8); hl(104, 100, 38, 6.5, -.1, .5); hl(40, 92, 8, 3.5, -1., .5); hl(196, 118, 10, 4, .6, .35); /* the gloss of the vinyl */
+    g.restore();
+    g.fillStyle = 'rgba(30,70,90,.35)'; g.fillRect(40, WL - 3, 170, 3); }); /* a fine dark line where it meets the water */
   const DS = (px, py, w, dir, al, refl) => { const h = w * 200 / 240, wl = h * 162 / 200; ctx.save(); ctx.translate(px, py); ctx.scale(dir, refl ? -.82 : 1); ctx.globalAlpha = al;
     ctx.drawImage(DK, -w / 2, -wl, w, h); ctx.restore(); };
-  const D = [[.78, .022, 1, .1, 1], [.78, .022, 1, .1 - .085, .55], [.78, .022, 1, .1 - .15, .5], [.78, .022, 1, .1 - .205, .52], [.64, .009, -1, .55, .62], [.652, .009, -1, .64, .6], [.92, .007, 1, .9, 1.15], [.7, .014, 1, .3, .72], [.86, .011, -1, .45, .9]]; // [where on the water, speed, direction, start, size]: a mother and three ducklings, a far pair, one close by, two on their own
+  const D = [[.78, .022, 1, .1, 1], [.78, .022, 1, .1 - .085, .55], [.78, .022, 1, .1 - .15, .5], [.78, .022, 1, .1 - .205, .52], [.665, .009, -1, .55, .66], [.675, .009, -1, .64, .62], [.92, .007, 1, .9, 1.15]]; // [where on the water, speed, direction, start, size]: a mother and three ducklings, a far pair, one close by
   const L = D.map((d, i) => { const [y, sp, dir, x0, s] = d, f = (y - HZ) / (1 - HZ); let u = ((x0 + t * sp * dir) % 1.5 + 1.5) % 1.5 - .25; return { i, y, dir, s, u, f }; }).sort((p, q) => p.y - q.y);
-  const LP = sprite('lily2', 200, 120, g => { /* a lily pad, seen low across the water: a glossy green disc with its notch, veins, a lighter rim */
-    g.save(); g.translate(100, 60); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 92, .25, Math.PI * 2 - .05); g.closePath(); g.restore();
-    const pg = g.createRadialGradient(80, 42, 6, 100, 60, 96); pg.addColorStop(0, '#9fd67a'); pg.addColorStop(.6, '#5fae4a'); pg.addColorStop(1, '#3f8a3a'); g.fillStyle = pg; g.fill();
-    g.strokeStyle = 'rgba(210,240,170,.5)'; g.lineWidth = 3; g.stroke();
-    g.strokeStyle = 'rgba(40,100,40,.16)'; g.lineWidth = 1.6; for (let k = 0; k < 9; k++) { const an = .45 + k * .63; g.beginPath(); g.moveTo(100, 60); g.lineTo(100 + Math.cos(an) * 84, 60 + Math.sin(an) * 84); g.stroke(); } });
-  const FL = sprite('lilyfl', 80, 70, g => { /* a water lily: pink pointed petals round a gold heart */
-    for (let r = 0; r < 2; r++) for (let k = 0; k < 7; k++) { const an = -Math.PI / 2 + (k - 3) * .38 * (r ? 1.3 : 1); g.save(); g.translate(40, 52); g.rotate(an + Math.PI / 2); const pg = g.createLinearGradient(0, 0, 0, -38); pg.addColorStop(0, r ? '#f3a6c4' : '#e985ad'); pg.addColorStop(1, '#fff2f7'); g.fillStyle = pg; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(10, -18, 0, -38 + r * 8); g.quadraticCurveTo(-10, -18, 0, 0); g.fill(); g.restore(); }
-    g.fillStyle = '#ffd34a'; g.beginPath(); g.ellipse(40, 46, 7, 4, 0, 0, 7); g.fill(); });
-  const PADS = [[.1, .7, .9, 1], [.2, .74, .6, 0], [.84, .67, .7, 0], [.9, .82, 1.1, 1], [.72, .97, 1.3, 0], [.05, .9, 1.2, 0], [.35, .64, .45, 0]];
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
-  const pads = near => { for (const [px0, py0, sc, fl] of PADS) { if ((py0 > .9) !== near) continue; const f = (py0 - HZ) / (1 - HZ), w = Wc * (.05 + .2 * f) * sc, px = px0 * Wc - scPar * Wc * .03 * (.4 + .8 * f), py = py0 * Hc + Math.sin(t * 1.3 + px0 * 9) * w * .015; /* lily pads, rocking gently */
-    ctx.globalAlpha = A * .2; ctx.drawImage(softBlob('10,40,50'), px - w * .55, py - w * .05, w * 1.1, w * .22);
-    ctx.globalAlpha = A; ctx.drawImage(LP, px - w / 2, py - w * .15, w, w * .3);
-    if (fl) { const fw = w * .42; ctx.drawImage(FL, px - fw * .1 - fw / 2, py - fw * .82, fw, fw * .875); } } };
-  pads(false); /* the far pads behind the ducks; the nearest ones are drawn over them */
   for (const d of L) { const w = Wc * (.05 + .2 * d.f) * d.s, px = d.u * Wc - scPar * Wc * .03 * (.4 + .8 * d.f), bob = Math.sin(t * 1.7 + d.i * 1.3) * w * .025, py = d.y * Hc + bob, rk = Math.sin(t * 1.25 + d.i * 2.1) * .045;
     ctx.globalAlpha = A * .16; ctx.drawImage(softBlob('20,50,70'), px - w * .55, py - w * .05, w * 1.1, w * .2); /* its shadow on the water */
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.lineCap = 'round'; /* the wake opening behind it, and rings spreading round it */
-    for (let j = 0; j < 2; j++) { const s2 = j ? 1 : -1, L2 = w * (1.3 + .3 * Math.sin(t + d.i)); ctx.globalAlpha = A * .12; ctx.strokeStyle = 'rgba(235,248,255,.9)'; ctx.lineWidth = Math.max(1, w * .014);
-      ctx.beginPath(); ctx.moveTo(px - d.dir * w * .38, py + w * .01); ctx.quadraticCurveTo(px - d.dir * (w * .38 + L2 * .5), py + w * .02 + s2 * w * .05, px - d.dir * (w * .38 + L2), py + w * .03 + s2 * w * .12); ctx.stroke(); }
     for (let j = 0; j < 2; j++) { const q = (t * .45 + d.i * .37 + j * .5) % 1, rx = w * (.45 + .9 * q); ctx.globalAlpha = A * .16 * (1 - q) * (1 - q); ctx.lineWidth = Math.max(.8, w * .01); ctx.beginPath(); ctx.ellipse(px, py + w * .015, rx, rx * .16, 0, 0, 7); ctx.stroke(); }
     ctx.restore();
     for (let k = 0; k < 4; k++) { const wb = Math.sin(t * 2.3 + k * 1.7 + d.i) * w * .02; ctx.save(); ctx.beginPath(); ctx.rect(px - w, py + k * w * .1, w * 2, w * .1); ctx.clip(); DS(px + wb, py + w * .01, w, d.dir, A * .28 * (1 - k * .2), true); ctx.restore(); } /* its reflection, wobbling */
-    const dp = ((t + d.i * 2.9) % (9 + d.i % 4)) / 1.1, dip = dp < 1 ? Math.sin(dp * Math.PI) : 0; /* now and then a duck tips forward for a moment and bobs back up */
     ctx.save(); ctx.globalCompositeOperation = 'screen'; for (let k = 0; k < 3; k++) { const q = (t * 1.6 + k / 3 + d.i * .3) % 1; ctx.globalAlpha = A * .3 * (1 - q); ctx.drawImage(softBlob('240,250,255'), px - d.dir * (w * .4 + q * w * .35) - w * .05, py - w * .02 + q * w * .01, w * (.1 + q * .1), w * .05); } /* little splashes from its paddling feet, left behind it */
-    if (dp > .8 && dp < 1.6) { const q = (dp - .8) / .8; ctx.globalAlpha = A * .45 * (1 - q); ctx.strokeStyle = 'rgba(240,250,255,.9)'; ctx.lineWidth = Math.max(1, w * .015); ctx.beginPath(); ctx.ellipse(px + d.dir * w * .3, py, w * (.15 + .5 * q), w * (.03 + .08 * q), 0, 0, 7); ctx.stroke(); } ctx.restore(); /* and the ring its dip leaves */
-    ctx.save(); ctx.translate(px, py - dip * w * .02); ctx.rotate(rk + dip * .45 * d.dir); DS(0, 0, w, d.dir, A, false); ctx.restore();
-    { const gl = Math.pow(Math.max(0, Math.sin(t * .8 + d.i * 1.7)), 24); if (gl > .05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A * gl; star4(px + d.dir * w * .25, py - w * .6, 3 + w * .05, .8); ctx.restore(); } } /* the sun glinting off its head */
+    ctx.restore();
+    ctx.save(); ctx.translate(px, py); ctx.rotate(rk); DS(0, 0, w, d.dir, A, false); ctx.restore();
+
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = A * .4; ctx.strokeStyle = 'rgba(240,250,255,.9)'; ctx.lineWidth = Math.max(1, w * .015); ctx.beginPath(); ctx.ellipse(px + d.dir * w * .02, py + w * .005, w * .4, w * .045, 0, .1, Math.PI - .1); ctx.stroke(); ctx.restore(); } /* the meniscus of light at the waterline */
-  ctx.globalCompositeOperation = 'source-over'; pads(true);
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };/*END V3FX*/ /* 1.2: each new event's live details, drawn over its scenery (tools/v3/<event>/overlay.js) */
 function v3Draw(k, a) { V3[k].layers.forEach((L, i) => { if (L.drift) drawCloudSea(k + i, a, scPar * (L.par || 0), L.drift[0], L.drift[1]); else drawScene(k + i, a, scPar * (L.par || 0)); }); if (V3FX[k]) V3FX[k](a); }
 function drawBackWeather() { // events that live behind the blocks and balls
