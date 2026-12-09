@@ -3119,31 +3119,28 @@ vec3 sheetsA(vec2 q,float hd,float sd){vec3 ro=vec3(sd*1.7+t*.028,0.,-6.7+t*.012
   return acc;}
 const float Y0=.445,HS=.16;                                       /* the cone's summit and height on screen, as the scenery has them */
 float sat1(float x){return clamp(x,0.,1.);}
-vec3 pathS(float s){                                              /* the column as drawn, by height: centre x, half width (glowing off the crater, a twisting neck, a head swelling and bending right) */
-  vec3 k0=vec3(0.,0.,.05),k1=vec3(-.004,.05,.028),k2=vec3(.008,.12,.036),k3=vec3(.028,.18,.06),k4=vec3(.07,.23,.085),k5=vec3(.12,.27,.07),k6=vec3(.15,.3,.04);
-  s=clamp(s,0.,.3);
-  vec3 a=s<.05?k0:s<.12?k1:s<.18?k2:s<.23?k3:s<.27?k4:k5,b=s<.05?k1:s<.12?k2:s<.18?k3:s<.23?k4:s<.27?k5:k6;
-  float f=smoothstep(0.,1.,(s-a.y)/(b.y-a.y));return vec3(mix(a.x,b.x,f),s,mix(a.z,b.z,f));}
-vec4 plume(vec2 P,float asp){                                     // the eruption column: the game's own clouds (as in the storm, the meteor night and the alien sky), shaped and coloured
+vec4 plume(vec2 P,float asp){                                     // the eruption column, made of the game's own clouds: as broad as the crater, billowing up, then spreading and drifting away to the right
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.008);
-  vec2 D=P-C;if(D.y>.03||D.y<-.34||D.x<-.11||D.x>.34)return vec4(0.);
-  float s=-D.y;vec3 ps=pathS(s);
-  float tw=.012*sin(s*22.-t*.5)*smoothstep(.03,.15,s);            // the column twisting as it rises
-  float u=(D.x-ps.x-tw)/ps.z;
-  float mk=smoothstep(1.05,.3,abs(u))*smoothstep(-.02,.004,s)*smoothstep(.32,.25,s);   // the column's shape
-  vec2 e=D-vec2(.18,-.266);e=mat2(.96,.28,-.28,.96)*e;               // and its head trailing away downwind
-  mk=max(mk,smoothstep(1.,.35,length(e/vec2(.12,.032)))*smoothstep(.06,.1,D.x));
+  vec2 D=P-C;if(D.y>.03||D.y<-.36||D.x<-.16||D.x>.42)return vec4(0.);
+  float s=max(-D.y,0.);
+  float lean=.06*s+1.1*s*s;                                        // straight up out of the crater, bending downwind as it climbs
+  float hw=.045+.32*s+.6*s*s;                                      // broad from the start, widening as it climbs
+  float u=(D.x-lean)/hw;
+  float edge=fbm3(vec2(D.x*9.,D.y*7.-t*.05)+3.)-.5;                // a billowing, broken outline
+  float mk=smoothstep(1.,.7,abs(u)+edge*.5)*smoothstep(-.02,.006,-D.y+.012)*smoothstep(.36,.24,s);
+  vec2 e=(D-vec2(.24,-.27))/vec2(.2,.05);e.y+=.25*sin(e.x*2.)+edge*.6;  // the head spreading out downwind
+  mk=max(mk,smoothstep(1.,.6,length(e))*smoothstep(.05,.14,D.x));
   if(mk<=.002)return vec4(0.);
-  vec2 cp=vec2(D.x,-D.y)+vec2(0.,-t*.028);                         /* the clouds turned upside down, so they are lit from below, by the fire, and streaming upward */
-  vec4 k=skyCloud(cp,7.,.4,4.2,.42+.4*mk,.16);
+  vec2 cp=vec2(D.x*1.1,-D.y)+vec2(-t*.01,-t*.022);                /* the clouds turned upside down, so they are lit from below, by the fire, and rising */
+  vec4 k=skyCloud(cp,4.,.4,4.2,.55+.4*mk,.12);
   float fl=.86+.09*sin(t*2.3)+.06*sin(t*5.3+1.);
-  float fire=exp(-max(s,0.)/.06),fs=.25+.85*exp(-max(s,0.)/.13);
-  vec3 dark=mix(vec3(.04,.016,.018),vec3(.05,.05,.065),smoothstep(.08,.26,s));   // the shadowed ash: warm low down, slate high up
-  vec3 lit=mix(vec3(.18,.17,.2),vec3(.95,.16,.05)*(.65+.35*fl),fs);              // the lit billows: deep red from the fire, slate grey where it can't reach
-  vec3 col=mix(dark,lit,k.x*k.x);
-  col=mix(col,vec3(1.,.48,.14)*fl,fire*(.4+.5*k.x));                // the foot glowing orange off the crater
-  col+=vec3(.05,.1,.11)*(1.-k.x)*smoothstep(.1,.25,s)*.6;          // the tops faintly in the aurora's light
-  return vec4(col,k.y*mk*smoothstep(.03,.0,D.y));}
+  float fire=exp(-s/.05),fs=.2+.9*exp(-s/.12);
+  vec3 dark=mix(vec3(.05,.025,.025),vec3(.07,.07,.085),smoothstep(.06,.24,s));   // the shadowed ash: warm low down, slate high up
+  vec3 lit=mix(vec3(.24,.22,.25),vec3(.9,.2,.07)*(.65+.35*fl),fs);               // the lit billows: deep red from the fire, grey where it can't reach
+  vec3 col=mix(dark,lit,smoothstep(.15,.95,k.x));
+  col=mix(col,vec3(1.,.5,.15)*fl,fire*(.45+.45*k.x));               // the foot glowing orange off the crater
+  col+=vec3(.06,.1,.12)*(1.-k.x)*smoothstep(.1,.28,s)*.5;          // the tops faintly in the aurora's light
+  return vec4(col,mk*mix(.82,1.,k.y)*smoothstep(.03,.0,D.y));}
 vec3 aurEv(vec2 uv,float asp){   /* the Aurora event's own sky, exactly: its two displays, rays, ribbons, glow, stars, meteors and low cloud */
   vec2 q=vec2((uv.x-.5)*asp,(1.-uv.y)-.42);
   float hw=.045*sin(q.x*13.+t*.22)+.022*sin(q.x*29.-t*.17+1.3)+.01*sin(q.x*61.+t*.3); /* the hem of the main curtains undulates in slow, travelling folds (two or three across the screen), never one fixed straight line */
@@ -3165,6 +3162,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   float v=(x-.5)*asp/HS;float hc=v<-.36?.99-(-.36-v)*.47:v>.4?.98-(v-.4)*.66:.96;float skc=Y0+(1.-hc)*HS;   /* the cone's skyline, coarsely */
   vec3 col=vec3(.02,.026,.055);
   if(bk<.5||(y<.66&&y<skc+.012))col=aurEv(uv,asp);              /* the aurora, masked by the volcano and the clouds: not traced where they cover it */
+  col+=vec3(.06,.13,.26)*smoothstep(.3,.62,y)+vec3(.05,.1,.17)*smoothstep(.5,.66,y);   /* blue hour low in the sky, so the cone's skyline reads against light and no black gap opens behind it */
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.01);
   col+=vec3(.55,.12,.05)*exp(-length((P-C)*vec2(1.,1.5))/.07)*.22; /* the fire's glow in the air round the crater */
   if(bk<.5&&y>skc){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.56,.64,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.008)/.006,2.))*.4;}   /* a plain cone and cloud until the painted ones are ready */
