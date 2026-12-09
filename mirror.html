@@ -339,7 +339,7 @@
   .g0{background:linear-gradient(160deg,#5b5f7e,#2b2d42)}
   .e-sky{background:linear-gradient(160deg,#7fb0ef,#3d78d6)} .e-grey{background:linear-gradient(160deg,#a8b1c2,#6c778c)} .e-storm{background:linear-gradient(160deg,#6f7c96,#3c465c)}
   .e-warm{background:linear-gradient(160deg,#ffc36b,#f08a3c)} .e-night{background:linear-gradient(160deg,#6d63c9,#2f2a73)} .e-aur{background:linear-gradient(160deg,#4fd8d6,#2a6fd0)}
-  .e-snow{background:linear-gradient(160deg,#b8cff0,#7c9cd6)} .e-hole{background:linear-gradient(160deg,#4a3f2a,#120f0a)}.e-crown{background:linear-gradient(160deg,#c3c8d1,#3a3e47)}.e-gold{background:linear-gradient(160deg,#ffd27a,#e0607e)}.e-ecl{background:linear-gradient(160deg,#e0a35a,#1d1a3a)}.e-halo{background:linear-gradient(160deg,#cfe6ff,#6fa6e8)}.e-fly{background:linear-gradient(160deg,#e79a8c,#3a2f74)}.e-bloom{background:linear-gradient(160deg,#ffc7d9,#f08cb0)} .e-alien{background:linear-gradient(160deg,#9b8cff,#3fc9b0)}
+  .e-snow{background:linear-gradient(160deg,#b8cff0,#7c9cd6)} .e-hole{background:linear-gradient(160deg,#4a3f2a,#120f0a)}.e-crown{background:linear-gradient(160deg,#c3c8d1,#3a3e47)}.e-gold{background:linear-gradient(160deg,#ffd27a,#e0607e)}.e-ecl{background:linear-gradient(160deg,#e0a35a,#1d1a3a)}.e-halo{background:linear-gradient(160deg,#cfe6ff,#6fa6e8)}.e-fly{background:linear-gradient(160deg,#e79a8c,#3a2f74)}.e-bloom{background:linear-gradient(160deg,#ffc7d9,#f08cb0)}.e-duck{background:linear-gradient(160deg,#ffe066,#5aa9e6)} .e-alien{background:linear-gradient(160deg,#9b8cff,#3fc9b0)}
   .etag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.04em;vertical-align:1px}
   .etag.v{background:rgba(43,45,66,.07);color:var(--ink-3)} .etag.p{background:rgba(232,67,95,.12);color:#c8304c}
   .gtx small.erar{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)} .gtx small.erar.r2{color:#3d78d6} .gtx small.erar.r3{color:#7a4fd0} .gtx small.erar.r4{color:#c98a1a}
@@ -1229,6 +1229,7 @@ const WX = {
   golden: { dur: 36, p: 1 / 850, warn: 1.2, note: ['Golden hour', 'Every gem is worth triple'] }, // the sky passes from golden light through sunset to blue hour
   alien: { dur: 22, p: 1 / 3600, warn: 2.8, note: ['Alien invasion', 'Stay out of the beam'] },
   autumn: { dur: 22, p: 1 / 300, warn: 1.2, note: ['Autumn', 'Leaves on the wind'] }, // 1.2: golden light and falling leaves
+  duck: { dur: 22, p: 1 / 420, warn: 1.2, note: ['Rubber ducks', 'Ducks out on the lake'] }, // 1.2: just for fun: rubber ducks paddling across a calm lake under a clear spring sky
   prism: { dur: 22, p: 1 / 1040, warn: 1.2, note: ['Prism', 'Some blocks are illusions'] }, // 1.2: flowing ribbons of colour; four rows of illusions per event; rarish: half the chance of a typical sky event (aurora 1/520)
   skybound: { dur: 24, p: 1 / 700, warn: 1.2, note: ['Skybound', 'Fast clouds, turbulence'] }, // 1.2: floating islands among towering clouds
   inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'Lava blocks, thick smoke'] },
@@ -1740,6 +1741,7 @@ function shatter(i, x, y, el = false) {
 }
 const CLOUD = '<path d="M7 15.5h10a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 7.8 8 3.8 3.8 0 0 0 7 15.5z"/>';
 const WXICON = { // small line symbols in the same weight as the pause glyph
+  duck: '<path d="M4 14.5c0 3 3 4.5 7.5 4.5 4.8 0 8.5-1.6 8.5-5 0-1.7-1.2-2.6-2.6-2.6-.9 0-1.5.3-2.1.8.4-.7.6-1.4.6-2.2a3.4 3.4 0 0 0-6.8 0c0 1 .4 1.9 1 2.6-2.7-.3-4.7-.5-6.1 1.9z"/><path d="M14.1 8.6h2.6"/>',
   fog: CLOUD.replace('15.5h10', '12.5h10').replace('15.5z', '12.5z') + '<path d="M5 16h14M7 19.5h10"/>',
   storm: CLOUD + '<path d="M12.5 15.5l-2 3.2h3l-2 3.3"/>', hail: CLOUD + '<path d="M8.5 19h.01M12 20.5h.01M15.5 19h.01"/>',
   wind: '<path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 14h15a2.5 2.5 0 1 1-2.5 2.5M3 11.5h7"/>',
@@ -3169,6 +3171,38 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   vec4 pc=plume(P,asp);col=mix(col,pc.rgb,pc.a);
   gl_FragColor=vec4(col+dith(),1.);}
 `,
+    v3duck: `/* 1.2 Ducks: a clear spring day on a calm lake. Wind's rich, clear blue overhead paling toward the horizon, the sun high on the right, the game's
+   own soft white clouds drifting across; below the far shore the lake mirrors that same live sky (so its clouds drift in the water too), broken by
+   slow ripples, deepening to blue-green toward us as the water stops reflecting, long soft streaks of light and shade, and a glitter path under the
+   sun. The far shore is the scenery layer (bk); the ducks are the overlay's */
+uniform vec2 sp,ev;uniform float bk;
+const float HZ=.705;
+vec3 skyC(vec2 uv,vec2 P,float asp){
+  vec3 c=mix(vec3(.22,.41,.74),vec3(.34,.55,.86),smoothstep(0.,.35,uv.y));
+  c=mix(c,vec3(.64,.79,.95),smoothstep(.33,HZ,uv.y));
+  vec2 S=vec2(sp.x*asp,sp.y);float r=length(P-S);
+  c+=vec3(1.,.97,.88)*(exp(-r*4.5)*.28+exp(-r*16.)*.45)+vec3(1.)*exp(-r*80.)*.6;   // the sun's glow
+  for(int i=0;i<2;i++){float fi=float(i);vec4 k=skyCloud(P,1.25+fi*.8,.45+fi*.4,fi*3.7+2.,.34+fi*.06,.15);   /* clouds as in the wind, the storm and the spring skies */
+    float band=smoothstep(.0,.1,uv.y)*(1.-smoothstep(.5+fi*.03,.67,uv.y));
+    vec3 cc=mix(vec3(.7,.79,.93),vec3(1.,.995,.98),k.x)+vec3(1.,.95,.85)*exp(-r*3.)*.2*k.x;
+    c=mix(c,cc,k.y*band*(.55+fi*.2));}
+  return c;}
+void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);vec3 c;
+  if(uv.y<HZ)c=skyC(uv,P,asp);
+  else{float d=uv.y-HZ,k=d/(1.-HZ);
+    float rip=sin(P.x*38.+t*1.2+sin(uv.y*95.+t*.4)*1.6)*.0014*(.25+k*2.2)+(vn(vec2(P.x*11.,uv.y*130.-t*.7))-.5)*.0045*(.15+k);   // slow ripples break the mirror
+    vec2 mu=vec2(uv.x+rip,HZ-d-.002+rip*.4);
+    vec3 rf=skyC(mu,vec2(mu.x*asp,mu.y),asp)*vec3(.86,.93,1.);
+    vec3 deep=mix(vec3(.25,.52,.66),vec3(.11,.33,.48),smoothstep(0.,1.,k));
+    c=mix(deep,rf,mix(.88,.32,smoothstep(0.,.22,d)));             // a mirror at the far shore, clear deep water toward us
+    float sc=220./(.2+k);
+    c+=vec3(1.)*smoothstep(.72,.96,vn(vec2(P.x*3.+t*.05,uv.y*sc)))*.07*(1.-k*.5);   // long soft streaks of light
+    c*=1.-smoothstep(.74,.98,vn(vec2(P.x*2.5-t*.04,uv.y*sc*.75)+7.))*.08;            // and of shade
+    float sx=sp.x*asp,gl=pow(vn(vec2(P.x*95.,uv.y*620./(.3+k))+vec2(t*.9,0.)),16.)*exp(-pow((P.x-sx)/(.025+.12*d),2.))*exp(-d*5.);
+    c+=vec3(1.,.97,.86)*gl*1.6;                                       // the glitter path under the sun
+    c=mix(c,vec3(.82,.91,.99),exp(-d/.004)*.45);}                     // the bright seam where the water meets the far shore
+  gl_FragColor=vec4(c+dith(),1.);}
+`,
     /*END V3SKY*/ /* 1.2: the new events' skies, built like the ice halo's (tools/v3/<event>/sky.glsl, embedded by tools/v3/embed.py) */
   };
   cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; failed = true; }); // iOS can drop GPU contexts under memory pressure: fall back cleanly
@@ -4314,6 +4348,34 @@ vec4 scene(vec2 uv,vec2 P){
   if(variant<1.5)return wrapL(uv,P);
   return floorL(uv,P);}
 `,
+  v3duck: `/* 1.2 Ducks' scenery, rendered once: the far shore of the lake. Low hills soft and blue with distance, a long wooded shore with rounded crowns,
+   lit on the sun's side (the right), a pale strip of shore at the water, and the whole shore mirrored, softened and darker, in the still water.
+   variant 0. Straight colour + alpha. */
+const float HZ=.705;
+vec4 shore(vec2 uv,vec2 P){vec4 o=vec4(0.);
+  float hz=HZ-.042-.02*sin(P.x*2.1+1.3)-.012*sin(P.x*5.3)+.012*smoothstep(.3,.9,P.x/asp);       // the hills behind, far off
+  float hm=smoothstep(hz-px,hz+px,uv.y)*step(uv.y,HZ);
+  vec3 hc=mix(vec3(.55,.68,.84),vec3(.62,.74,.88),smoothstep(hz,HZ,uv.y));
+  o=over(o,vec4(hc,hm));
+  float tt=HZ-.006-.018*canopy(P.x,46.,3.)-.008*canopy(P.x*1.7+2.,90.,7.)-.006*(.5+.5*sin(P.x*3.1));   // the wooded shore
+  float tm=smoothstep(tt-px,tt+px,uv.y)*step(uv.y,HZ+.001);
+  float h=clamp((uv.y-tt)/(HZ-tt+1e-4),0.,1.);
+  float lit=.5+.5*sin(P.x*46.*6.283/6.+1.)*0.;
+  float cr=fbm3(vec2(P.x*60.,uv.y*90.));
+  vec3 tc=mix(vec3(.3,.48,.42),vec3(.22,.38,.38),h);
+  tc=mix(tc,vec3(.42,.6,.48),smoothstep(.55,.8,cr)*(1.-h)*.6);       // crowns catching the sun
+  tc=mix(tc,vec3(.6,.72,.84),.35);                                  // haze: it is far
+  o=over(o,vec4(tc,tm));
+  float sb=smoothstep(HZ-.0045,HZ-.003,uv.y)*step(uv.y,HZ+.0005);o=over(o,vec4(.86,.88,.8,sb*.9));   // a pale strip of shore
+  if(uv.y>HZ){float d=uv.y-HZ;float my=HZ-d*1.;                        // the shore mirrored in the water, softened and darker
+    float wob=.0018*sin(P.x*90.+uv.y*400.)*smoothstep(0.,.03,d);float ttr=HZ-.006-.018*canopy(P.x+wob,46.,3.)-.008*canopy((P.x+wob)*1.7+2.,90.,7.)-.006*(.5+.5*sin(P.x*3.1));
+    float rm=smoothstep(ttr-px*3.,ttr+px*3.,my)*(1.-smoothstep(.0,.05,d));float hzr=HZ-.042-.02*sin(P.x*2.1+1.3)-.012*sin(P.x*5.3)+.012*smoothstep(.3,.9,P.x/asp);
+    float hr=smoothstep(hzr-px*3.,hzr+px*3.,my)*(1.-smoothstep(.0,.07,d));
+    o=over(o,vec4(mix(vec3(.5,.64,.8),vec3(.36,.5,.62),.5),hr*.35));
+    o=over(o,vec4(vec3(.2,.34,.36),rm*.55*(.85+.15*sin(uv.y*900.))));}
+  return o;}
+vec4 scene(vec2 uv,vec2 P){if(uv.y<.6||uv.y>.8)return vec4(0.);return shore(uv,P);}
+`,
   /*END V3SFS*/ /* 1.2: the new events' scenery, rendered once on the phone like the ice halo's (tools/v3/<event>/scene.glsl) */
 };
 // ---------- event scenery, rendered once on the phone ----------
@@ -4385,7 +4447,7 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
     busy: () => !!job,
   };
 })();
-const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.64,"ov":2.0,"par":0.5,"drift":[0.01,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
+const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.64,"ov":2.0,"par":0.5,"drift":[0.01,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]},"duck":{"sun":[0.78,0.17],"layers":[{"v":0,"top":0.6,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
 const SCENES = { // which events have scenery rendered once, in which layers
   halo: [{ name: 'halo', v: 0, top: .44 }, { name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* the peaks; the far and near rows of the sea of cloud, baked wide so they can drift */ /* the valley and the mist (no trees); the banner cloud on its own layer so it can move */
   blossom: [{ name: 'sakura', v: 0, top: .48 }, { name: 'sakura', v: 1, top: .6 }, { name: 'sakura', v: 2, top: .8 }],
@@ -4648,7 +4710,7 @@ function springBank(a, par) { const g = clamp01(skyE * 1.15) * a; if (g < .01) r
     if (x > W + ex + 40 || x < -ex - 200) continue; const w = 150 * sc, h = 110 * sc; ctx.setTransform(scale, 0, 0, scale, offX, offY); ctx.transform(1, 0, sw, 1, x + w / 2 - sw * yb, 0); ctx.drawImage(G[v], -w / 2, yb - h, w, h); }
   ctx.restore(); ctx.globalAlpha = 1; }
 // ---------- 1.2 events: each scene is painted once at the screen's resolution, then only light, particles and gentle motion animate ----------
-const NEWEV = { autumn: 1, prism: 1, skybound: 1, inferno: 1 };
+const NEWEV = { autumn: 1, prism: 1, skybound: 1, inferno: 1, duck: 1 };
 const evRand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const EVBG = {}; function evBack(k) { const ex = offX / scale, w = W + 2 * ex, key = k + Math.round(w) + 'x' + Math.round(H) + '@' + scale.toFixed(2);
   if (EVBG[k] && EVBG[k].key === key) return EVBG[k]; const c = document.createElement('canvas'); c.width = Math.ceil(w * scale); c.height = Math.ceil(H * scale);
@@ -7180,7 +7242,48 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
       const sz = (.7 + 1. * e.k) * dpr * (1 - s * .5); ctx.globalAlpha = al * .8; ctx.drawImage(warm, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
-})();/*END V3FX*/ /* 1.2: each new event's live details, drawn over its scenery (tools/v3/<event>/overlay.js) */
+})(); V3FX.duck = (a) => { /* the ducks: rubber ducks swimming on the lake, clean and simple: a mother leading three ducklings across, a pair far off going the other
+   way, one close by. Each bobs and rocks on the swell, with a soft reflection wobbling beneath it, a meniscus of light at the waterline, a faint
+   wake opening behind it and rings spreading round it. The duck itself is drawn once, in detail (glossy yellow vinyl, an orange bill, a bright eye) */
+  if (a <= .004) return;
+  const A = a * clamp01(skyE * 1.15); if (A <= .004) return;
+  const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .705;
+  const DK = sprite('duck1', 240, 200, g => { const WL = 162;
+    g.save(); g.beginPath(); g.rect(0, 0, 240, WL); g.clip(); /* only what is above the water */
+    const bodyP = () => { g.beginPath(); g.ellipse(122, 130, 84, 44, 0, 0, 7); g.moveTo(80, 110); g.ellipse(60, 108, 32, 20, -.62, 0, 7); };
+    let gr = g.createRadialGradient(98, 96, 6, 112, 124, 112); gr.addColorStop(0, '#fff3a6'); gr.addColorStop(.32, '#ffdb4c'); gr.addColorStop(.78, '#f7b41d'); gr.addColorStop(1, '#e3940f');
+    g.fillStyle = gr; bodyP(); g.fill();
+    g.save(); bodyP(); g.clip(); /* the wing, embossed in the vinyl */
+    g.beginPath(); g.moveTo(70, 118); g.bezierCurveTo(92, 96, 140, 98, 160, 120); g.bezierCurveTo(140, 136, 100, 140, 70, 118); const wg = g.createLinearGradient(0, 100, 0, 140); wg.addColorStop(0, 'rgba(255,248,190,.55)'); wg.addColorStop(1, 'rgba(214,138,10,.35)'); g.fillStyle = wg; g.fill();
+    g.strokeStyle = 'rgba(200,128,10,.35)'; g.lineWidth = 2; g.stroke();
+    const sh = g.createLinearGradient(0, 128, 0, WL); sh.addColorStop(0, 'rgba(190,110,0,0)'); sh.addColorStop(1, 'rgba(170,96,0,.42)'); g.fillStyle = sh; g.fillRect(0, 0, 240, WL); g.restore(); /* deeper toward the water */
+    g.save(); g.shadowColor = 'rgba(190,112,0,.5)'; g.shadowBlur = 16; g.shadowOffsetY = 7; g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(158, 72, 38, 0, 7); g.fill(); g.restore(); /* the soft crease where the head sits on the body */
+    gr = g.createRadialGradient(144, 56, 4, 156, 72, 46); gr.addColorStop(0, '#fff6b8'); gr.addColorStop(.42, '#ffd94a'); gr.addColorStop(1, '#f1a816'); g.fillStyle = gr; g.beginPath(); g.arc(158, 72, 38, 0, 7); g.fill();
+    const bg = g.createLinearGradient(0, 74, 0, 100); bg.addColorStop(0, '#ffad42'); bg.addColorStop(1, '#ec6a14'); g.fillStyle = bg; /* the bill */
+    g.beginPath(); g.ellipse(198, 84, 25, 10.5, -.06, 0, 7); g.fill(); g.beginPath(); g.ellipse(193, 93, 18, 6, -.04, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(170,60,0,.45)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(178, 89); g.quadraticCurveTo(198, 92, 220, 87); g.stroke();
+    g.fillStyle = 'rgba(255,230,180,.6)'; g.beginPath(); g.ellipse(198, 79, 13, 3, -.06, 0, 7); g.fill();
+    g.fillStyle = '#1c1717'; g.beginPath(); g.ellipse(171, 62, 6.5, 9, .05, 0, 7); g.fill(); /* the eye */
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(169, 58, 2.6, 0, 7); g.fill(); g.globalAlpha = .6; g.beginPath(); g.arc(173, 66, 1.2, 0, 7); g.fill(); g.globalAlpha = 1;
+    const hl = (x, y, rx, ry, r, al) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(1, ry / rx); const q = g.createRadialGradient(0, 0, 0, 0, 0, rx); q.addColorStop(0, 'rgba(255,255,255,' + al + ')'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, rx, 0, 7); g.fill(); g.restore(); };
+    hl(144, 50, 16, 7, -.55, .75); hl(96, 98, 36, 7, -.12, .45); hl(48, 92, 10, 4, -.9, .5); /* the gloss of the vinyl */
+    g.restore(); });
+  const DS = (px, py, w, dir, al, refl) => { const h = w * 200 / 240, wl = h * 162 / 200; ctx.save(); ctx.translate(px, py); ctx.scale(dir, refl ? -.82 : 1); ctx.globalAlpha = al;
+    ctx.drawImage(DK, -w / 2, -wl, w, h); ctx.restore(); };
+  const D = [[.84, .026, 1, .1, 1], [.84, .026, 1, .1 - .085, .55], [.84, .026, 1, .1 - .15, .5], [.84, .026, 1, .1 - .205, .52], [.738, .011, -1, .55, .62], [.748, .011, -1, .64, .6], [.93, .008, 1, .9, 1.1], [.76, .016, 1, .3, .7]]; // [where on the water, speed, direction, start, size]: a mother and three ducklings, a pair far off, one close by, one on its own
+  const L = D.map((d, i) => { const [y, sp, dir, x0, s] = d, f = (y - HZ) / (1 - HZ); let u = ((x0 + t * sp * dir) % 1.5 + 1.5) % 1.5 - .25; return { i, y, dir, s, u, f }; }).sort((p, q) => p.y - q.y);
+  ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
+  for (const d of L) { const w = Wc * (.05 + .2 * d.f) * d.s, px = d.u * Wc - scPar * Wc * .03 * (.4 + .8 * d.f), bob = Math.sin(t * 1.7 + d.i * 1.3) * w * .025, py = d.y * Hc + bob, rk = Math.sin(t * 1.25 + d.i * 2.1) * .045;
+    ctx.globalAlpha = A * .16; ctx.drawImage(softBlob('20,50,70'), px - w * .55, py - w * .05, w * 1.1, w * .2); /* its shadow on the water */
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.lineCap = 'round'; /* the wake opening behind it, and rings spreading round it */
+    for (let j = 0; j < 2; j++) { const s2 = j ? 1 : -1, L2 = w * (1.3 + .3 * Math.sin(t + d.i)); ctx.globalAlpha = A * .12; ctx.strokeStyle = 'rgba(235,248,255,.9)'; ctx.lineWidth = Math.max(1, w * .014);
+      ctx.beginPath(); ctx.moveTo(px - d.dir * w * .38, py + w * .01); ctx.quadraticCurveTo(px - d.dir * (w * .38 + L2 * .5), py + w * .02 + s2 * w * .05, px - d.dir * (w * .38 + L2), py + w * .03 + s2 * w * .12); ctx.stroke(); }
+    for (let j = 0; j < 2; j++) { const q = (t * .45 + d.i * .37 + j * .5) % 1, rx = w * (.45 + .9 * q); ctx.globalAlpha = A * .16 * (1 - q) * (1 - q); ctx.lineWidth = Math.max(.8, w * .01); ctx.beginPath(); ctx.ellipse(px, py + w * .015, rx, rx * .16, 0, 0, 7); ctx.stroke(); }
+    ctx.restore();
+    for (let k = 0; k < 4; k++) { const wb = Math.sin(t * 2.3 + k * 1.7 + d.i) * w * .02; ctx.save(); ctx.beginPath(); ctx.rect(px - w, py + k * w * .1, w * 2, w * .1); ctx.clip(); DS(px + wb, py + w * .01, w, d.dir, A * .28 * (1 - k * .2), true); ctx.restore(); } /* its reflection, wobbling */
+    ctx.save(); ctx.translate(px, py); ctx.rotate(rk); DS(0, 0, w, d.dir, A, false); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = A * .4; ctx.strokeStyle = 'rgba(240,250,255,.9)'; ctx.lineWidth = Math.max(1, w * .015); ctx.beginPath(); ctx.ellipse(px + d.dir * w * .02, py + w * .005, w * .4, w * .045, 0, .1, Math.PI - .1); ctx.stroke(); ctx.restore(); } /* the meniscus of light at the waterline */
+  ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };/*END V3FX*/ /* 1.2: each new event's live details, drawn over its scenery (tools/v3/<event>/overlay.js) */
 function v3Draw(k, a) { V3[k].layers.forEach((L, i) => { if (L.drift) drawCloudSea(k + i, a, scPar * (L.par || 0), L.drift[0], L.drift[1]); else drawScene(k + i, a, scPar * (L.par || 0)); }); if (V3FX[k]) V3FX[k](a); }
 function drawBackWeather() { // events that live behind the blocks and balls
   const a = wx.a; if (!wx.kind || a < .01) return;
@@ -8228,13 +8331,14 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['eclipse', 'e-ecl', 'Solar eclipse', 'Rare. As the moon covers the sun the blocks fade into the dark; at totality you only see them in the last stretch before the balls.', 1],
   ['prism', 'e-aur', 'Prism', 'Ribbons of colour flow across the sky and the light plays tricks: four times a row fills every column, but one pair of blocks is only an illusion you can pass through. Watch for a faint glow or a quick flicker.', 1],
   ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
+  ['duck', 'e-duck', 'Rubber ducks', 'Rubber ducks paddle across a calm lake under a clear spring sky. Just for fun: nothing changes in play.', 0],
   ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds. Everything moves a little faster, some blocks are clouds that drop quickly, and turbulence jolts the balls now and then.', 1],
   ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset. Some blocks turn to molten lava, dark ash smoke drifts across the sky and the heavy air slows the blocks.', 1],
   ['crown', 'e-crown', 'Crown', 'A ring of brushed-titanium asteroids turns slowly round the field, a rare few burning with red, green or blue cores. Asteroids sweep in on curving paths and settle into their columns, and the belt grows denser the longer it lasts.', 1],
   ['bhole', 'e-hole', 'Black hole', 'You drift toward a black hole: it grows, its light bends round it, and everything speeds up, to half again as fast. When ESCAPE appears, tap it as the ring closes (with Slide, swipe up) and the speed slingshots you away. Miss, and it pulls you in.', 1],
   ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam quickly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
-const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 3, skybound: 3, inferno: 3, bhole: 4, crown: 4 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
+const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 3, skybound: 3, inferno: 3, bhole: 4, crown: 4, duck: 2 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
 function testerHTML() { // tester builds only: start a run with any event, top up shards, reset the weekly VIP gifts
   const all = MD_TEST === 'all';
   return `<div class="sgrp"><h3>TESTER · ${all ? 'OWNS EVERYTHING + VIP' : 'FREE VERSION'}</h3><div class="slist" style="padding:12px;display:flex;flex-wrap:wrap;gap:6px">`

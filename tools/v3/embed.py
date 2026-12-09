@@ -15,7 +15,7 @@ import fcntl, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HTML = os.path.join(ROOT, 'mirror.html')
-EVENTS = ['skybound', 'autumn', 'inferno']
+EVENTS = ['skybound', 'autumn', 'inferno', 'duck']
 
 
 def body(path):
