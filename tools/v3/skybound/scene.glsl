@@ -126,6 +126,7 @@ vec4 greatCol(vec2 P){
       float w=step(.9-.25*cl,hs(wc+4.))*smoothstep(.36,.2,abs(wf.x-.5))*smoothstep(.36,.2,abs(wf.y-.5))*step(db,-.0012);
       bc=mix(bc,winC(hs(wc+1.))*.8,w*.7);
       bc=mix(bc,moonC,clamp(dm/px+.5,0.,1.)*.45);
+      bc=mix(bc,vec3(.5,.52,.76),.18+.22*smoothstep(base-.08,base,P.y));   /* the back towers stand in haze */
       o=vec4(bc,aa(db));}
     // the citadel: darker, nearer; lancet windows in its towers, clustered and warm
     vec4 bt=vec4(1.),b4;float dmd=1.;dm=-1.;
@@ -140,6 +141,9 @@ vec4 greatCol(vec2 P){
       float sw=step(abs(P.x-SX),.0012)*step(.9,hs(floor(vec2(0.,y/.006))+3.))*step(.03,y)*step(y,.2)*step(dmd,-.0005); /* a few lit slits up the spire */
       mc=mix(mc,wcol,max(win,sw));
       mc=mix(mc,moonC,clamp(dm/px+.5,0.,1.)*.55);
+      { float lx=abs(P.x-SX)<.009&&bt.x>-.0004?(P.x-SX)/.0055:(P.x-bt.y)/max(bt.z,.001);float n=clamp(lx,-1.,1.);float ml=clamp(.62-.75*n,0.,1.);ml*=ml;   /* each tower and dome shaded as a round body, lit by the moon from the left */
+        mc=mc*(.78+.1*ml)+mix(vec3(.12,.14,.26),vec3(.26,.3,.5),smoothstep(base-.04,base-.25,P.y))*ml*.75; }
+      mc=mix(mc,mc*.72,smoothstep(base-.05,base,P.y)*.5);   /* deepening toward the town */
       o=over(o,vec4(mc,aa(dmd)));}}
   // the lower town and the rock beneath it, roots trailing from it
   /* (no stringy roots hanging from the rock: the underside reads as solid stone) */
@@ -253,5 +257,5 @@ vec4 scene(vec2 uv,vec2 P){
     L=greatCol(P);
     float glow=.12*exp(-pow((P.x-X(-.45))/.10,2.)-pow((P.y-(GY-.025))/.035,2.)); // the city's warm light in the air around its core
     o=vec4(1.,.62,.32,glow*(1.-L.a));o=over(o,L);
-    F=vec4(X(-.985),GY-.004,.15,.0014);fh=0.;}
+    return o;}   /* (no waterfall from the great island: it read as a line) */
   return over(o,fall4(P,F.x,F.y,F.z,F.w,fh));}
