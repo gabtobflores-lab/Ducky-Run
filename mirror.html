@@ -4110,7 +4110,12 @@ vec4 greatCol(vec2 P){
     float tq=yy*5.+.6*fbm3(vec2(u*2.5,7.));float tf=fract(tq);c=mix(c,c*.82,smoothstep(.0,.04,tf)*smoothstep(.16,.04,tf)*.4*lt);   // ledges: a thin shadowed seam under each
     float warm=exp(-pow((u+.38)/.7,2.)),low=smoothstep(.5,1.,fr);   // the afterglow from the cloud below reaches the lowest faces, most under the city's heart
     c=mix(c,mix(vec3(.46,.25,.24),vec3(.62,.36,.30),lt),low*warm*.6);
-    c=mix(c,vec3(.36,.36,.58),smoothstep(GY+.03,GY+.17,P.y)*(1.-warm)*.25+.1);   // and the whole mass a little into the air: it sits back in the twilight   // the far crags softened by the air
+    c=mix(c,vec3(.36,.36,.58),smoothstep(GY+.03,GY+.17,P.y)*(1.-warm)*.25+.1);   // and the whole mass a little into the air: it sits back in the twilight
+    { float gy=P.y-base,fringe=.009+.006*vn(vec2(P.x*160.,2.))+.004*vn(vec2(P.x*420.,5.));   /* gardens along the rim: a fringe of foliage spilling over the edge, lit on top, and vines trailing down the rock */
+      float vine=0.;{float vx=P.x*230.;float vi=floor(vx),vf=fract(vx);float h=hs(vec2(vi,11.));if(h>.72){float L=.012+.04*hs(vec2(vi,12.));vine=smoothstep(.12,.0,abs(vf-.5-.08*sin(gy*300.+vi)))*smoothstep(L,L*.6,gy)*step(fringe*.6,gy);}}
+      float fol=smoothstep(fringe,fringe-.002,gy)*step(-.001,gy)*(1.-smoothstep(-1.,-.93,u)*0.)*step(u,.9);
+      vec3 gc=mix(vec3(.10,.2,.2),vec3(.26,.42,.34),smoothstep(fringe,.0,gy)*(.6+.4*vn(vec2(P.x*600.,P.y*900.))));gc=mix(gc,vec3(.36,.36,.58),.18);
+      c=mix(c,gc,max(fol,vine*.85)); }   // the far crags softened by the air
   } else { // the town: dark houses, warm windows in clusters, an arcade along the cliff edge
     float f,id;float th=townH(P.x,u,f,id);float y=base-P.y;
     c=mix(c,vec3(.12,.12,.24),smoothstep(.0,.03,y)*.5);
@@ -4213,6 +4218,20 @@ vec4 scene(vec2 uv,vec2 P){
     L=greatCol(P);
     float glow=.12*exp(-pow((P.x-X(-.45))/.10,2.)-pow((P.y-(GY-.025))/.035,2.)); // the city's warm light in the air around its core
     o=vec4(1.,.62,.32,glow*(1.-L.a));o=over(o,L);
+    { float u=(P.x-GX)/GW;   /* clumps of cumulus gathered round the island's crags: each a cluster of round puffs, every puff lit from above by the afterglow
+                               (bright crowns, soft lavender shade), on a flat, softening base */
+      for(int k=0;k<3;k++){float fk=float(k);vec3 C=k==0?vec3(-.8,.5,.2):k==1?vec3(-.3,.6,.26):vec3(.22,.46,.2);
+        float cx=X(C.x),by=GY+GD*C.y,wd=C.z*GW;if(abs(P.x-cx)>wd*1.3)continue;
+        float dm=9.;vec2 nb=vec2(0.);
+        for(int j=0;j<11;j++){float fj=float(j);bool up=j>6;float g=up?(fj-7.)/3.:fj/6.;   // a mound: big puffs in the middle, small at its sides, a smaller tier riding on top
+          float ox=(g-.5)*(up?1.:1.9)*wd+(hs(vec2(fj,fk))-.5)*wd*.25,env=1.-pow(abs(g-.5)*2.,1.6)*.6;
+          float r=wd*(up?.2+.12*hs(vec2(fj,fk+3.)):.24+.2*hs(vec2(fj,fk+3.)))*env;vec2 c0=vec2(cx+ox,by-r*.5-(up?wd*(.28+.12*hs(vec2(fj,fk+5.))):r*.25*hs(vec2(fj,fk+7.))));
+          vec2 q=P-c0;float d=length(q)-r*(1.+.07*(vn(vec2(atan(q.y,q.x)*3.+fj*7.,fk))-.5));if(d<dm){dm=d;nb=q/r;}}
+        float m=smoothstep(.002,-.002,dm)*(1.-smoothstep(by-.004,by+.012,P.y));if(m<=0.)continue;
+        float lit=clamp(dot(normalize(vec3(nb,sqrt(max(0.,1.-dot(nb,nb))))),normalize(vec3(-.3,-.8,.5))),0.,1.);
+        float tex=fbm(P*vec2(140.,160.)+fk*3.);float lv=smoothstep(by+.004,by-wd*.75,P.y);lit=clamp(lit*.35+lv*.7+(tex-.5)*.3+exp(min(dm,0.)/(.004))*.12,0.,1.);   // shaded as one cloud: bright crowns, lavender toward the base, a hint of each puff, a bright edge
+        vec3 cc=mix(vec3(.46,.44,.68),vec3(1.,.87,.82),smoothstep(.1,.9,lit));cc=mix(cc,vec3(1.,.72,.56),exp(-pow((u+.4)/.5,2.))*.28*lit);
+        o=over(o,vec4(cc,m*.97));} }
     return o;}   /* (no waterfall from the great island: it read as a line) */
   return over(o,fall4(P,F.x,F.y,F.z,F.w,fh));}
 `,
@@ -7384,6 +7403,15 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     for (let i = 0; i < 7; i++) { const ph = (t * (.35 + .1 * fr(i, j + 9)) + i / 7) % 1; ctx.globalAlpha = A * .35 * Math.sin(ph * Math.PI) * (1 - ph * .6);
       ctx.fillRect(X(fx + .002 * ph * ph, par) - wd * .5, Y1(fy + ph * fl), wd, Hc * fl * .12); }
     const mxx = X(fx + .003, par), my = Y1(fy + fl * 1.35), mw = Hc * (j ? .03 : .06); ctx.globalAlpha = A * (.10 + .04 * Math.sin(t * .7 + j)); ctx.drawImage(cool, mxx - mw, my - mw * .4, mw * 2, mw * .8); }); // the mist breathing where it meets the cloud
+  for (const [u, top, len, wd, k] of [[-.6, GY + .006, .085, .02, 0], [.06, GY + .004, .072, .015, 1]]) { // waterfalls pouring off the great island's rim into the clouds below, streaming and misting as they fall
+    const fx = X(GX + u * GW, .5), y0 = Y(top), y1 = Y(top + len), w = Wc * wd;
+    const gr = ctx.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(200,214,255,.55)'); gr.addColorStop(.6, 'rgba(225,225,255,.35)'); gr.addColorStop(1, 'rgba(255,240,240,0)');
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A; ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(fx - w * .5, y0); ctx.lineTo(fx + w * .5, y0); ctx.lineTo(fx + w * .85, y1); ctx.lineTo(fx - w * .85, y1); ctx.closePath(); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A * .18; ctx.drawImage(cool, fx - w * 1.6, y0, w * 3.2, y1 - y0); // the sheet of water, widening as it falls, and the moonlit spray glowing round it
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgb(220,232,255)';
+    for (let i = 0; i < 9; i++) { const ph = (t * (.55 + .2 * fr(i, k + 20)) + i / 9) % 1, sx2 = fx + (fr(i, k + 30) - .5) * w * (1 + ph * .6), sh = (y1 - y0) * .18;
+      ctx.globalAlpha = A * .45 * Math.sin(ph * Math.PI); ctx.fillRect(sx2 - Wc * .0007, y0 + ph * (y1 - y0) - sh * .5, Wc * .0014, sh); } // streaks running down it
+    for (let j = 0; j < 3; j++) { const q = (t * .25 + j / 3 + k * .2) % 1, mw = w * (2.2 + 1.6 * q); ctx.globalAlpha = A * .22 * Math.sin(q * Math.PI); ctx.drawImage(pale, fx - mw, y1 - mw * .55 - q * Hc * .01, mw * 2, mw * 1.1); } } // mist billowing where it meets the cloud
+  ctx.globalCompositeOperation = 'lighter';
   const sx = X(SX, .5), sy = Y(GY - .008 - .272), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
   ctx.globalAlpha = A * .30 * br; ctx.drawImage(warm, sx - Hc * .02, sy - Hc * .02, Hc * .04, Hc * .04);
   ctx.globalAlpha = A * .9 * br; ctx.drawImage(pale, sx - Hc * .003, sy - Hc * .003, Hc * .006, Hc * .006);

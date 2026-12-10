@@ -168,7 +168,12 @@ vec4 greatCol(vec2 P){
     float tq=yy*5.+.6*fbm3(vec2(u*2.5,7.));float tf=fract(tq);c=mix(c,c*.82,smoothstep(.0,.04,tf)*smoothstep(.16,.04,tf)*.4*lt);   // ledges: a thin shadowed seam under each
     float warm=exp(-pow((u+.38)/.7,2.)),low=smoothstep(.5,1.,fr);   // the afterglow from the cloud below reaches the lowest faces, most under the city's heart
     c=mix(c,mix(vec3(.46,.25,.24),vec3(.62,.36,.30),lt),low*warm*.6);
-    c=mix(c,vec3(.36,.36,.58),smoothstep(GY+.03,GY+.17,P.y)*(1.-warm)*.25+.1);   // and the whole mass a little into the air: it sits back in the twilight   // the far crags softened by the air
+    c=mix(c,vec3(.36,.36,.58),smoothstep(GY+.03,GY+.17,P.y)*(1.-warm)*.25+.1);   // and the whole mass a little into the air: it sits back in the twilight
+    { float gy=P.y-base,fringe=.009+.006*vn(vec2(P.x*160.,2.))+.004*vn(vec2(P.x*420.,5.));   /* gardens along the rim: a fringe of foliage spilling over the edge, lit on top, and vines trailing down the rock */
+      float vine=0.;{float vx=P.x*230.;float vi=floor(vx),vf=fract(vx);float h=hs(vec2(vi,11.));if(h>.72){float L=.012+.04*hs(vec2(vi,12.));vine=smoothstep(.12,.0,abs(vf-.5-.08*sin(gy*300.+vi)))*smoothstep(L,L*.6,gy)*step(fringe*.6,gy);}}
+      float fol=smoothstep(fringe,fringe-.002,gy)*step(-.001,gy)*(1.-smoothstep(-1.,-.93,u)*0.)*step(u,.9);
+      vec3 gc=mix(vec3(.10,.2,.2),vec3(.26,.42,.34),smoothstep(fringe,.0,gy)*(.6+.4*vn(vec2(P.x*600.,P.y*900.))));gc=mix(gc,vec3(.36,.36,.58),.18);
+      c=mix(c,gc,max(fol,vine*.85)); }   // the far crags softened by the air
   } else { // the town: dark houses, warm windows in clusters, an arcade along the cliff edge
     float f,id;float th=townH(P.x,u,f,id);float y=base-P.y;
     c=mix(c,vec3(.12,.12,.24),smoothstep(.0,.03,y)*.5);
@@ -271,5 +276,19 @@ vec4 scene(vec2 uv,vec2 P){
     L=greatCol(P);
     float glow=.12*exp(-pow((P.x-X(-.45))/.10,2.)-pow((P.y-(GY-.025))/.035,2.)); // the city's warm light in the air around its core
     o=vec4(1.,.62,.32,glow*(1.-L.a));o=over(o,L);
+    { float u=(P.x-GX)/GW;   /* clumps of cumulus gathered round the island's crags: each a cluster of round puffs, every puff lit from above by the afterglow
+                               (bright crowns, soft lavender shade), on a flat, softening base */
+      for(int k=0;k<3;k++){float fk=float(k);vec3 C=k==0?vec3(-.8,.5,.2):k==1?vec3(-.3,.6,.26):vec3(.22,.46,.2);
+        float cx=X(C.x),by=GY+GD*C.y,wd=C.z*GW;if(abs(P.x-cx)>wd*1.3)continue;
+        float dm=9.;vec2 nb=vec2(0.);
+        for(int j=0;j<11;j++){float fj=float(j);bool up=j>6;float g=up?(fj-7.)/3.:fj/6.;   // a mound: big puffs in the middle, small at its sides, a smaller tier riding on top
+          float ox=(g-.5)*(up?1.:1.9)*wd+(hs(vec2(fj,fk))-.5)*wd*.25,env=1.-pow(abs(g-.5)*2.,1.6)*.6;
+          float r=wd*(up?.2+.12*hs(vec2(fj,fk+3.)):.24+.2*hs(vec2(fj,fk+3.)))*env;vec2 c0=vec2(cx+ox,by-r*.5-(up?wd*(.28+.12*hs(vec2(fj,fk+5.))):r*.25*hs(vec2(fj,fk+7.))));
+          vec2 q=P-c0;float d=length(q)-r*(1.+.07*(vn(vec2(atan(q.y,q.x)*3.+fj*7.,fk))-.5));if(d<dm){dm=d;nb=q/r;}}
+        float m=smoothstep(.002,-.002,dm)*(1.-smoothstep(by-.004,by+.012,P.y));if(m<=0.)continue;
+        float lit=clamp(dot(normalize(vec3(nb,sqrt(max(0.,1.-dot(nb,nb))))),normalize(vec3(-.3,-.8,.5))),0.,1.);
+        float tex=fbm(P*vec2(140.,160.)+fk*3.);float lv=smoothstep(by+.004,by-wd*.75,P.y);lit=clamp(lit*.35+lv*.7+(tex-.5)*.3+exp(min(dm,0.)/(.004))*.12,0.,1.);   // shaded as one cloud: bright crowns, lavender toward the base, a hint of each puff, a bright edge
+        vec3 cc=mix(vec3(.46,.44,.68),vec3(1.,.87,.82),smoothstep(.1,.9,lit));cc=mix(cc,vec3(1.,.72,.56),exp(-pow((u+.4)/.5,2.))*.28*lit);
+        o=over(o,vec4(cc,m*.97));} }
     return o;}   /* (no waterfall from the great island: it read as a line) */
   return over(o,fall4(P,F.x,F.y,F.z,F.w,fh));}
