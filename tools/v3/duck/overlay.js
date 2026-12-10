@@ -72,6 +72,21 @@
   const D = [[.78, .022, 1, .1, 1], [.78, .022, 1, .1 - .085, .55], [.78, .022, 1, .1 - .15, .5], [.78, .022, 1, .1 - .205, .52], [.665, .009, -1, .55, .66], [.675, .009, -1, .64, .62], [.92, .007, 1, .9, 1.15]]; // [where on the water, speed, direction, start, size]: a mother and three ducklings, a far pair, one close by
   const L = D.map((d, i) => { const [y, sp, dir, x0, s] = d, f = (y - HZ) / (1 - HZ); let u = ((x0 + t * sp * dir) % 1.5 + 1.5) % 1.5 - .25; return { i, y, dir, s, u, f }; }).sort((p, q) => p.y - q.y);
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
+  const LP = window.__duckLily || (window.__duckLily = (() => { // a lily pad and a water lily, drawn once: the pad seen low across the water (flattened), its notch, lit rim and veins; the flower in layered pink petals
+    const c = document.createElement('canvas'); c.width = 320; c.height = 140; const g = c.getContext('2d'), cx = 160, cy = 70;
+    g.save(); g.translate(cx, cy); g.scale(1, .42); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 150, -1.3, 4.6); g.closePath();
+    const gr = g.createRadialGradient(-30, -40, 10, 0, 0, 155); gr.addColorStop(0, '#9fd07a'); gr.addColorStop(.55, '#5fa45a'); gr.addColorStop(1, '#3d7d4a'); g.fillStyle = gr; g.fill();
+    g.lineWidth = 7; g.strokeStyle = 'rgba(200,240,170,.55)'; g.stroke(); g.strokeStyle = 'rgba(40,90,50,.35)'; g.lineWidth = 3; for (let k = 0; k < 9; k++) { const an = -1.1 + k * .62; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(an) * 135, Math.sin(an) * 135); g.stroke(); }
+    g.restore(); return c; })());
+  const LF = window.__duckLotus || (window.__duckLotus = (() => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'), cx = 80, cy = 82;
+    const petal = (an, len, wd, c0, c1) => { g.save(); g.translate(cx, cy); g.rotate(an); const gr = g.createLinearGradient(0, 0, 0, -len); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr;
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wd, -len * .55, 0, -len); g.quadraticCurveTo(-wd, -len * .55, 0, 0); g.fill(); g.restore(); };
+    for (const an of [-1.25, 1.25, -.85, .85]) petal(an, 56, 20, '#f6c3d4', '#fff3f7'); for (const an of [-.5, .5, -.2, .2, 0]) petal(an, 62, 18, '#f3a8c2', '#fff6f9');
+    g.fillStyle = '#ffd45a'; g.beginPath(); g.ellipse(cx, cy - 10, 11, 6, 0, 0, 6.3); g.fill(); return c; })());
+  { const pads = [[.07, .905, 1, .2], [.18, .955, .8, 1.1], [.035, .975, .75, 2.3], [.25, .89, .55, .6], [.9, .935, .95, 3.1], [.965, .885, .6, 1.7], [.83, .975, .75, 4.2]]; // lily pads floating in the near water, at the edges, clear of the play
+    for (const [x, y, s, ph] of pads) { const w = Wc * .17 * s, h = w * .44, bob = Math.sin(t * 1.3 + ph) * Hc * .0015, px = x * Wc - scPar * Wc * .03 * 1.1, py = y * Hc + bob;
+      ctx.globalAlpha = A * .25; ctx.drawImage(softBlob('10,40,50'), px - w * .55, py - h * .2, w * 1.1, h * .9); ctx.globalAlpha = A; ctx.drawImage(LP, px - w / 2, py - h / 2, w, h); }
+    for (const [x, y, s, ph] of [[.085, .895, 1, .2], [.91, .925, .85, 3.1]]) { const w = Wc * .075 * s, bob = Math.sin(t * 1.3 + ph) * Hc * .0015; ctx.globalAlpha = A; ctx.drawImage(LF, x * Wc - scPar * Wc * .03 * 1.1 - w / 2, y * Hc + bob - w * .62, w, w * .75); } } // and a water lily on each side
   for (const d of L) { const w = Wc * (.05 + .2 * d.f) * d.s, px = d.u * Wc - scPar * Wc * .03 * (.4 + .8 * d.f), bob = Math.sin(t * 1.7 + d.i * 1.3) * w * .025, py = d.y * Hc + bob, rk = Math.sin(t * 1.25 + d.i * 2.1) * .045;
     ctx.globalAlpha = A * .16; ctx.drawImage(softBlob('20,50,70'), px - w * .55, py - w * .05, w * 1.1, w * .2); /* its shadow on the water */
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.lineCap = 'round'; /* the wake opening behind it, and rings spreading round it */
@@ -80,4 +95,10 @@
     ctx.save(); ctx.globalCompositeOperation = 'screen'; for (let k = 0; k < 3; k++) { const q = (t * 1.6 + k / 3 + d.i * .3) % 1; ctx.globalAlpha = A * .3 * (1 - q); ctx.drawImage(softBlob('240,250,255'), px - d.dir * (w * .4 + q * w * .35) - w * .05, py - w * .02 + q * w * .01, w * (.1 + q * .1), w * .05); } /* little splashes from its paddling feet, left behind it */
     ctx.restore();
     ctx.save(); ctx.translate(px, py); ctx.rotate(rk); DS(0, 0, w, d.dir, A, false); ctx.restore(); }
+  for (const sd of [-1, 1]) for (let j = 0; j < 9; j++) { // reeds at the water's edge in the near corners, swaying (their tops stay below the balls)
+    const h1 = (Math.sin(j * 12.9898 + sd * 7) * 43758.5453 % 1 + 1) % 1, bx = (sd < 0 ? .01 + j * .012 : .99 - j * .012) * Wc - scPar * Wc * .03 * 1.3, hh = Hc * (.07 + .07 * h1) * (1 - j * .05), by = Hc * 1.01;
+    const sw = Math.sin(t * .9 + j * .8 + sd) * Hc * .006 * (hh / (Hc * .1)), lean = -sd * Hc * .012 * (.3 + h1), tx = bx + lean + sw, ty = by - hh, wd = Wc * (.0045 + .002 * h1);
+    const gr = ctx.createLinearGradient(bx, by, tx, ty); gr.addColorStop(0, 'rgb(48,92,58)'); gr.addColorStop(1, j % 3 ? 'rgb(126,170,84)' : 'rgb(150,184,96)'); ctx.fillStyle = gr; ctx.globalAlpha = A;
+    ctx.beginPath(); ctx.moveTo(bx - wd, by); ctx.quadraticCurveTo(bx + lean * .3, by - hh * .5, tx, ty); ctx.quadraticCurveTo(bx + lean * .3 + wd * .6, by - hh * .5, bx + wd, by); ctx.fill();
+    if (j % 4 === 1) { const ky = by - hh * .82, kx = bx + (lean + sw) * .82 + lean * .0; ctx.fillStyle = 'rgb(122,78,48)'; ctx.beginPath(); ctx.ellipse(kx, ky, wd * 1.25, hh * .1, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); } } // and a cattail or two
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }

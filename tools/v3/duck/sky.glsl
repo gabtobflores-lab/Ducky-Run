@@ -13,6 +13,12 @@ vec3 skyC(vec2 uv,vec2 P,float asp){
     float band=smoothstep(.0,.1,uv.y)*(1.-smoothstep(.42+fi*.03,.58,uv.y));
     vec3 cc=mix(vec3(.7,.79,.93),vec3(1.,.995,.98),k.x)+vec3(1.,.95,.85)*exp(-r*3.)*.2*k.x;
     c=mix(c,cc,k.y*band*(.55+fi*.2));}
+  { vec2 q=vec2(P.x*3.2,(HZ-uv.y)*7.)+vec2(t*.004,0.);   /* tall spring cumulus rising behind the far hills: bright crowns lit from the sun's side, soft blue-grey bases, fading up into the blue */
+    float h=.11+.07*fbm3(vec2(P.x*2.2+1.,3.))+.05*fbm3(vec2(P.x*6.,7.));float yy=(HZ-uv.y)/h;
+    float body=fbm(q*vec2(1.,.8)+vec2(0.,t*.002))*.6+fbm(q*2.3+5.)*.4;float m=smoothstep(.42,.6,body+.55*(1.-yy)-.25)*smoothstep(1.25,.6,yy)*step(0.,yy);
+    float lit=clamp(.5+(fbm(q*2.3+5.+vec2(-.06,.08))-fbm(q*2.3+5.))*6.,0.,1.)*.5+.5*smoothstep(.1,.9,yy);
+    vec3 cu=mix(vec3(.72,.8,.92),vec3(1.,1.,.99),lit)+vec3(1.,.96,.88)*exp(-length(P-S)*2.5)*.15;
+    c=mix(c,cu,m*.92); }
   return c;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);vec3 c;
   if(uv.y<HZ)c=skyC(uv,P,asp);
