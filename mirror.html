@@ -2995,8 +2995,8 @@ vec4 frag(vec2 q,float sd,float spin){                              /* one raw t
   vec3 Ra=normalize(R-T*dot(R,T)*.75);                                // highlights drawn out along it
   float grain=.72+.28*vn(vec2(dot(q,vec2(.8,.6))*55.,dot(q,vec2(-.6,.8))*2.+sd*11.));
   vec3 L=L3;float kd=max(dot(n,L),0.);
-  float key=pow(max(dot(Ra,L),0.),3.)*.8+pow(max(dot(Ra,L),0.),36.)*2.2;   // the broad warm light and its hot core
-  float up=dot(Ra,normalize(vec3(-.45,-.6,.65)));vec3 studio=mix(vec3(.035,.04,.055),vec3(.40,.41,.44),smoothstep(-.45,.95,up));   // a broad gradient, as a studio's walls: the metal never goes black
+  float key=pow(max(dot(Ra,L),0.),3.)*1.05+pow(max(dot(Ra,L),0.),36.)*2.6;   // the broad warm light and its hot core
+  float up=dot(Ra,normalize(vec3(-.45,-.6,.65)));vec3 studio=mix(vec3(.05,.055,.07),vec3(.52,.53,.56),smoothstep(-.5,.9,up));   // a broad gradient, as a studio's walls: the metal never goes black
   float rim=pow(max(dot(Ra,normalize(vec3(.75,.35,-.35))),0.),5.)*.75;   // a cool light from behind and to the right
   float earth=smoothstep(.1,.85,R.y)*.16;   // the Earth's blue from below
   vec3 al=fin(hs(vec2(sd,2.)));vec3 F0=mix(al,vec3(1.),.08);
@@ -3047,7 +3047,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
       vec2 pe=vec2(cos(an),sin(an))*rr*vec2(ra,rb);vec2 pp=mat2(cos(tl),-sin(tl),sin(tl),cos(tl))*pe+BC;
       float z=sin(an),sz=(fl<.5?.0035+.004*h2*h2:fl<1.5?.005+.006*h2*h2*h2:fl<2.5?.006+.009*h2*h2*h2:.008+.014*h2*h2*h2)*(1.+.7*z);   // dust-fine to large chunks; the near side larger
       vec4 f=frag((P-pp)/sz,km*1.7+fl*31.,t*(.12+.3*h3)*(h1<.3?-1.:1.)+h2*6.);
-      f.rgb*=mix(.6,1.1,smoothstep(-1.,1.,z));                     // the far side lost in the dark
+      f.rgb*=mix(.7,1.2,smoothstep(-1.,1.,z));                     // the far side dimmer, the near side bright
       if(f.a>0.&&z>bz){best=f;bz=z;}}
     c=mix(c,best.rgb,best.a);}
   { float per=7.,u=t/per,cy=floor(u),ph=fract(u);if(ph<.42){float q=ph/.42,h=hs(vec2(cy,1.));   /* now and then a fragment breaks away and streaks down to the Earth, burning, and flashes in its air */
@@ -3057,6 +3057,19 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
       float heat=smoothstep(.25,.9,q);
       c+=mix(vec3(.75,.8,.9),vec3(1.,.55,.2),heat)*tr*(.35+.9*heat)+vec3(1.,.85,.6)*exp(-dot(r,r)/.00005)*(.6+heat);
       if(q>.9){float fq=(q-.9)/.1;c+=vec3(1.,.7,.45)*exp(-length((P-a1)*vec2(1.,3.))/(.03+.1*fq))*(1.-fq)*.7;} } }
+  { /* the hero, after the film: one great fragment of titanium falling to Earth across the event, burning through the top of the air: a white-hot head
+       in a glowing bow shock, a long plasma trail cooling from white through orange to deep red, sparks shed along it */
+    vec2 dir=normalize(vec2(-.42,1.)),nm=vec2(-dir.y,dir.x);vec2 hd=mix(vec2(.8*asp,.48),vec2(.62*asp,.74),.05+.9*smoothstep(0.,1.,G));
+    vec2 r=P-hd;float al=dot(r,dir),pr=dot(r,nm),bh=max(-al,0.);
+    float w=.0024+.02*sqrt(bh)+.04*bh;float turb=.65+.35*vn(vec2(bh*38.-t*7.,pr*160./(1.+bh*20.)))+.2*vn(vec2(bh*90.-t*13.,pr*300.));
+    float tr=exp(-pr*pr/(w*w))*exp(-bh*1.9)*smoothstep(.008,-.002,al)*turb;
+    vec3 tc=mix(vec3(1.,.97,.88),vec3(1.,.55,.2),smoothstep(.0,.07,bh));tc=mix(tc,vec3(.75,.2,.1),smoothstep(.07,.3,bh));
+    c+=tc*tr*(1.4-.8*smoothstep(.0,.35,bh));
+    float rr=length(r),fw=dot(r/max(rr,1e-4),dir);
+    c+=vec3(1.,.98,.94)*exp(-rr*rr/.00002)*2.5+vec3(1.,.72,.4)*exp(-rr/.022)*.6+vec3(1.,.5,.22)*exp(-rr/.08)*.16;   // the head and its glow
+    c+=vec3(1.,.68,.35)*exp(-pow((rr-.011)/.0032,2.))*smoothstep(-.1,.7,fw)*.9;   // the bow shock, a bright arc ahead of it
+    for(int i=0;i<7;i++){float fi=float(i);float ph=fract(t*.45+fi*.143),dd=ph*.26;vec2 sp=hd-dir*dd+nm*(hs(vec2(fi,3.))-.5)*.03*ph+nm*.01*sin(t*3.+fi);   // sparks shed along the trail
+      c+=vec3(1.,.7,.4)*exp(-dot(P-sp,P-sp)/.0000035)*(1.-ph)*1.4;} }
   c*=A;c=1.-exp(-c*1.4);gl_FragColor=vec4(c+dith(),1.);}`,
 
     auroravid: `uniform sampler2D vid;uniform vec2 va;void main(){vec2 p=UV();float sa=res.x/res.y;vec2 q=p;if(sa<va.x)q.x=.5+(p.x-.5)*sa/va.x;else q.y=.5+(p.y-.5)*va.x/sa;gl_FragColor=vec4(texture2D(vid,q).rgb*auroraCalm(p.y)+dith(),1.);}`,
