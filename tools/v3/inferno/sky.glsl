@@ -41,7 +41,7 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   float e=.006;vec2 n=normalize(vec2(plumeD(D+vec2(e,0.))-d,plumeD(D+vec2(0.,e))-d)+1e-6);   // which way the mass faces here
   float rim=exp(min(d,0.)/(.025+.05*s));                           // near its outline
   float down=clamp(n.y*.8+.3,0.,1.);                               // the outline facing down, to the fire
-  vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(0.,-t*.018),6.5,.35,2.7,.62,.2);   /* painted billows, turned so they are lit from below */
+  vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.006,-t*.04),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
   float fl=.86+.09*sin(t*2.3)+.06*sin(t*5.3+1.),fire=exp(-s/.14)*fl,warm=exp(-s/.3);
   float lit=k.x*k.x*(.55+.45*k.y);
   vec3 ash=mix(vec3(.06,.035,.035),vec3(.07,.068,.08),smoothstep(.05,.24,s));
@@ -89,7 +89,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   col+=vec3(.55,.12,.05)*exp(-length((P-C)*vec2(1.,1.5))/.07)*.3;  /* the fire's glow in the air round the crater */
   { vec2 g=(P-C-vec2(.06,-.12))*vec2(1.,.8);col+=vec3(.42,.1,.05)*exp(-length(g)/.22)*.45+vec3(.25,.05,.06)*exp(-length(g)/.5)*.2; }   /* and the whole sky round the eruption glowing red, as in the night photographs */
   col=1.-exp(-col*1.25);col*=auroraCalm(UV().y);
-  if(bk<.5){float v=(x-.5)*asp/HS;float h=v<-.36?.99-(-.36-v)*.47:v>.4?.98-(v-.4)*.66:.96;float sk=Y0+(1.-h)*HS;   /* a plain cone and cloud until the painted ones are ready */
+  if(bk<.5){float v=(x-.5)*asp/HS;v*=1.+.85*exp(-v*v*2.2);float h=v<-.36?.99-(-.36-v)*.47:v>.4?.98-(v-.4)*.66:.96;float sk=Y0+(1.-h)*HS;   /* a plain cone and cloud until the painted ones are ready */
     if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.56,.64,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.008)/.006,2.))*.4;}}
   vec4 pc=plume(P,asp);col=mix(col,pc.rgb,pc.a);
   gl_FragColor=vec4(col+dith(),1.);}
