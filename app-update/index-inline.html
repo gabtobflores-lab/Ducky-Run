@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="6974ae3">
+<meta name="build" content="a89aba9">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8169,15 +8169,31 @@ const astCrk = (v, rgb) => sprite('astCrk' + v + rgb, 200, 200, (g, w) => { cons
     if (R() < .7) { const b = pts[2 + (R() * 3 | 0)]; let bx2 = b[0], by2 = b[1], ba = an + (R() < .5 ? 1 : -1) * (.8 + R() * .6); const p2 = [[bx2, by2]]; for (let q = 0; q < 3; q++) { ba += (R() - .5) * .9; bx2 += Math.cos(ba) * u * .11; by2 += Math.sin(ba) * u * .11; p2.push([bx2, by2]); } paths.push(p2); } }
   const line = (pts, col, lw, bl) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowColor = `rgba(${rgb},1)`; g.shadowBlur = bl; g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); g.shadowBlur = 0; };
   for (const p of paths) line(p, `rgba(${rgb},.55)`, 9, 18); for (const p of paths) line(p, `rgba(${rgb},1)`, 3.6, 8); for (const p of paths) line(p, 'rgba(255,255,255,.9)', 1.2, 0); }); // a coloured glow, the burning seam, a white-hot thread
-function astPath(o, x, y, k = 1) { const g = o.ag, a = o.aa; ctx.beginPath(); for (let i = 0; i <= 40; i++) { const f = i / 40 * 6.283, r = o.ar * k * (.96 + g.a2 * Math.cos(2 * f + g.p2) + g.a3 * Math.cos(3 * f + g.p3) + g.a5 * Math.cos(5 * f + g.p5)); const px = x + Math.cos(f + a) * r, py = y + Math.sin(f + a) * r; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); } // a rounded, irregular outline, turning with the rock
+function astPts(o) { // 1.2 Crown: the nugget's shape, made once: an angular outline of straight cuts (well inside the hit circle) and the apex its facets run to
+  if (!o.ag.pts) { const r = mulberry(7 + o.asd * 1e6 | 0), n = 7 + (r() * 3 | 0), pts = []; for (let i = 0; i < n; i++) { const f = (i + (r() - .5) * .5) / n * 6.283; pts.push([Math.cos(f) * (.84 + .14 * r()), Math.sin(f) * (.84 + .14 * r()) * (.86 + .1 * r())]); }
+    o.ag.pts = pts; o.ag.ap = [(r() - .5) * .3, (r() - .5) * .3]; o.ag.tint = r() < .5 ? [178, 172, 162] : r() < .7 ? [96, 116, 140] : [66, 68, 76]; } return o.ag.pts; }
+function astPath(o, x, y, k = 1) { const P = astPts(o), a = o.aa, c = Math.cos(a), s2 = Math.sin(a), R = o.ar * k; ctx.beginPath(); P.forEach(([u, v], i) => { const px = x + (u * c - v * s2) * R, py = y + (u * s2 + v * c) * R; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath(); } // an angular outline, turning with the rock
+function astFacets(o, x, y) { // its facets: flat planes running up from each cut of the outline to a ridge across the top (as a cut stone), lit by which way each faces as the rock turns; brushed metal, quiet chamfers
+  const P = astPts(o), a = o.aa, c = Math.cos(a), s2 = Math.sin(a), R = o.ar, T = o.ag.tint, rot = ([u, v]) => [x + (u * c - v * s2) * R, y + (u * s2 + v * c) * R];
+  if (!o.ag.rd) { const r = mulberry(17 + o.asd * 1e6 | 0), an = r() * 6.283; o.ag.rd = [Math.cos(an), Math.sin(an)]; }
+  const ap = o.ag.ap, rd = o.ag.rd, Al = [ap[0] - rd[0] * .36, ap[1] - rd[1] * .36], Bl = [ap[0] + rd[0] * .36, ap[1] + rd[1] * .36], A = rot(Al), B = rot(Bl), C = rot(ap);
+  const L = [-.55, -.62, .56], n = P.length, side = q => (q[0] - ap[0]) * rd[0] + (q[1] - ap[1]) * rd[1] < 0 ? 0 : 1;
+  const face = (X, q0, q1, dx, dy) => { const ml = Math.hypot(dx, dy) || 1, nx = dx / ml * .74, ny = dy / ml * .74, lam = nx * L[0] + ny * L[1] + .67 * L[2], v = .3 + .78 * Math.max(0, lam), hi = Math.pow(Math.max(0, lam), 7) * .7;
+    const col = k => `rgb(${T.map(t2 => Math.min(255, t2 * v * k + 255 * hi * .5) | 0).join(',')})`, mx = (q0[0] + q1[0]) / 2, my = (q0[1] + q1[1]) / 2;
+    const gr = ctx.createLinearGradient(X[0], X[1], mx, my); gr.addColorStop(0, col(1.12)); gr.addColorStop(1, col(.86)); ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.moveTo(X[0], X[1]); ctx.lineTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.closePath(); ctx.fill(); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = .6; ctx.stroke(); return lam; };
+  for (let i = 0; i < n; i++) { const e0 = P[i], e1 = P[(i + 1) % n], m = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2], sd = side(m), X = sd ? B : A, Xl = sd ? Bl : Al, p0 = rot(e0), p1 = rot(e1), mm = rot(m);
+    face(X, p0, p1, mm[0] - (sd ? B : A)[0], mm[1] - (sd ? B : A)[1]);
+    const prev = [(P[(i + n - 1) % n][0] + e0[0]) / 2, (P[(i + n - 1) % n][1] + e0[1]) / 2]; if (side(prev) !== sd) { const pv = rot(e0); face(A, B, pv, pv[0] - C[0], pv[1] - C[1]); } } // where the faces turn from one end of the ridge to the other
+  ctx.strokeStyle = 'rgba(255,250,240,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); } // the ridge itself, catching the light
 function drawAst(o, x, y) { // 1.2 Crown: an asteroid block, one of the belt's own rocks: a rounded, irregular form in brushed titanium, lit by the same key star as the sky (a crisp highlight upper left, the cool fill of the belt on the right, a bright rim), lathe-brushed grain and crevices turning with it; a rare few burn with a red, green or blue core through their cracks, and their light falls on the rocks round them
   const R = o.ar, cr = o.core ? CORES[o.core] : '', pu = .8 + .2 * Math.sin(t * 2.1 + o.asd * 30), v = o.asd * 8 | 0;
   if (!o.ag) { const r = mulberry(1 + o.asd * 1e6 | 0); o.ag = { a2: .06 + r() * .05, a3: .03 + r() * .03, a5: .015 + r() * .012, p2: r() * 6.283, p3: r() * 6.283, p5: r() * 6.283 }; } // the shape, made once per rock (always within the hit circle's reach)
   ctx.save(); ctx.globalAlpha = .4; ctx.drawImage(softBlob('2,3,8'), x - R * 1.6, y - R * 1.4, R * 3.2, R * 3.2); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(3,4,10,.38)'; astPath(o, x + 3, y + 7); ctx.fill(); // its shadow, and a little dark round it, so it stands clear of the belt behind
   if (cr) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5 * pu; ctx.drawImage(softBlob(cr), x - R * 3.6, y - R * 3.6, R * 7.2, R * 7.2); ctx.globalAlpha = .35 * pu; ctx.drawImage(softBlob(cr), x - R * 1.7, y - R * 1.7, R * 3.4, R * 3.4); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } // the core's light spills into the dark round it
   let nb = null, nd = 1e9; if (!cr) for (const q of things) if (q.as && q.core && q !== o) { const d = Math.hypot(bxOf(q) - bxOf(o), q.y - o.y); if (d < nd) { nd = d; nb = [bxOf(q) - bxOf(o), q.y - o.y, CORES[q.core]]; } } const nk = nb ? Math.max(0, 1 - nd / 170) : 0; // the nearest burning rock, if one is close
-  ctx.save(); astPath(o, x, y); ctx.clip(); ctx.drawImage(astLit(), x - R * 1.3, y - R * 1.3, R * 2.6, R * 2.6); // the body, lit
-  ctx.save(); ctx.translate(x, y); ctx.rotate(o.aa); ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(astDet(v), -R * 1.3, -R * 1.3, R * 2.6, R * 2.6); ctx.restore(); // its brushed, creviced surface, turning
+  ctx.save(); astPath(o, x, y); ctx.clip(); astFacets(o, x, y); // the body: cut facets of brushed titanium, lit as they turn
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.aa); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = .55; ctx.drawImage(astDet(v), -R * 1.3, -R * 1.3, R * 2.6, R * 2.6); ctx.restore(); // its brushed grain, turning
   if (cr) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(8,10,16,.5)'; ctx.fillRect(x - R * 1.4, y - R * 1.4, R * 2.8, R * 2.8); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55 * pu; ctx.drawImage(softBlob(cr), x - R * .9, y - R * .9, R * 1.8, R * 1.8); ctx.globalAlpha = pu; ctx.save(); ctx.translate(x, y); ctx.rotate(o.aa); ctx.drawImage(astCrk(v, cr), -R * 1.3, -R * 1.3, R * 2.6, R * 2.6); ctx.restore(); ctx.globalAlpha = .7 * pu; ctx.drawImage(softBlob('255,255,255'), x - R * .22, y - R * .22, R * .44, R * .44); } // a darker shell, the core burning through its cracks, white-hot at the heart
   else if (nk > 0) { const dx = nb[0] / nd, dy = nb[1] / nd; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = nk * nk * .75; ctx.drawImage(softBlob(nb[2]), x + dx * R * .75 - R * 1.1, y + dy * R * .75 - R * 1.1, R * 2.2, R * 2.2); } // the burning neighbour's coloured light on the metal
   ctx.restore(); ctx.save();
