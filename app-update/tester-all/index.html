@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (all tester)</title>
-<meta name="build" content="c7a7658">
+<meta name="build" content="760ad06">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4320,7 +4320,9 @@ vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,v
   float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
   vec3 col=mix(shade,lit,ll);col=mix(col,rimc,facing*ll*.35);col+=lit*.5*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
 const float Y0=.445,HS=.16;                                      /* the summit and the cone's height on screen; the crater's middle at the centre */
-float coneSky(float x){float v=(x-.5)*asp/HS;float h=tungH(v);return h<0.?2.:Y0+(1.-h)*HS;}
+float coneSky(float x){float v=(x-.5)*asp/HS;float h=tungH(v);if(h<0.)return 2.;
+  h+=(.022*(vn(vec2(v*11.,4.))-.5)+.01*(vn(vec2(v*29.,7.))-.5)+.004*(vn(vec2(v*70.,2.))-.5))*smoothstep(1.4,.2,abs(v));   /* a rough, broken skyline: jagged near the crater, smoother down the long flanks */
+  return Y0+(1.-h)*HS;}
 float lavaHeat(float v,float h,out float glow){                 /* lava as the photographs show it: braided rivers pouring down the left flank (thinner ones on the right), white-gold
                                                                    at the core, orange, red at the edges; glowing debris streaked over the upper slopes; the crater lip blazing */
   float s=max(tungH(v)-h,0.);if(s>.75){glow=0.;return 0.;}
@@ -4362,15 +4364,24 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     cn*=.95+.08*rfb(vec2(v*1.5,h*1.5)+4.);                           // broad, quiet variation in the slopes
     float bw=rfb(vec2(th*22.,h*4.))-.5;                               // a brushed wobble along the fall lines
     float stk=0.;for(int k=-2;k<=2;k++){float fk=float(k);stk+=rfb(vec2(th*30.+bw*.6,(h+fk*.03)*2.2)+7.)*(1.-abs(fk)*.25);}stk/=3.5;   // long streaks smeared down the slope
-    float mp=smoothstep(.42,.9,h)*.9+(stk-.5)*1.5*smoothstep(.25,.7,h)+bw*.1;   // where the ash lies: all over the top, streaking down the gullies
+    float mp=smoothstep(.42,.9,h)*.9+(stk-.5)*1.5*smoothstep(.25,.7,h)*smoothstep(1.5,.7,abs(th))+bw*.1;   // the streaks only down the upper cone, not the far flanks   // where the ash lies: all over the top, streaking down the gullies
     float ashM=smoothstep(.49,.56,mp)*step(s,.6);   // a softer edge, as the cloud and smoke have
     float t1=smoothstep(.62,.66,mp+side*.18);                         // its lit tone where it faces the aurora
-    vec3 ashS=vec3(.17,.13,.21),ashL=vec3(.3,.29,.42);   // the ash in the scene's own colours: violet in shade, lavender-teal where the aurora catches it
+    vec3 ashS=vec3(.09,.06,.08),ashL=vec3(.19,.14,.17);   // the summit cap: dark scoria, the hot heart of the cone
     vec3 acol=mix(ashS,ashL,t1*(.4+.6*side));
     acol=mix(acol,acol*vec3(1.6,.8,.6)+vec3(.12,.03,.01),exp(-s*9.)*.7); // warmed by the crater's glow near the top
-    acol+=vec3(.3,.1,.04)*exp(-s*4.)*(.4+.6*(1.-side));                // and lit from above by the glowing plume
+    acol+=vec3(.42,.15,.04)*exp(-s*4.)*(.45+.55*t1);                   // lit orange from above by the glowing plume, in the fire's own colour
+    float rub=smoothstep(.7,.88,rfb(vec2(th*38.,h*11.)+2.))*exp(-s*3.2);   // glowing lava rubble strewn over the hot summit
+    acol=mix(acol,lavaC(.35+.5*rub),smoothstep(.0,.4,rub)*.85);
     cn=mix(cn,acol,ashM);
     cn=mix(cn,cn*.7,(1.-ashM)*smoothstep(.45,.5,mp)*.8);               // a soft shadow just below the ash's edge
+    /* rough rock: lumpy relief at several scales, lit from the upper left, strongest round the summit and dying away down the slopes */
+    float rk=.35+.65*exp(-s*3.5);
+    vec2 rq=vec2(P.x*58.,y*70.)+vec2(rfb(vec2(P.x*14.,y*17.))*1.2,0.);float e=.12;   // even lumps, the same size in every direction
+    float r0=rfb(rq)*.6+rfb(rq*2.7+5.)*.3+vn(rq*7.+9.)*.1,rx=rfb(rq+vec2(e,0.))*.6+rfb((rq+vec2(e,0.))*2.7+5.)*.3+vn((rq+vec2(e,0.))*7.+9.)*.1,ry=rfb(rq+vec2(0.,e))*.6+rfb((rq+vec2(0.,e))*2.7+5.)*.3+vn((rq+vec2(0.,e))*7.+9.)*.1;
+    float bump=clamp(.5+((r0-rx)*.9+(r0-ry)*.6)*5.,0.,1.);           // which way each lump faces: toward the light, up and left, or away
+    cn*=mix(1.,.62+.75*bump,rk);                                       // lumps catching the light, hollows in shadow
+    cn*=mix(1.,.82+.36*smoothstep(.35,.75,rfb(rq*1.6+2.)),rk*.6);     // and patches of rougher, darker scoria
     float lit=side;
     float rs=smoothstep(-.2,.6,v);                                    // which side of the summit: the right turns toward the red glow behind
     cn+=mix(vec3(.2,.42,.46),vec3(.62,.22,.12),rs)*exp(-dep*150.)*.6+mix(vec3(.08,.18,.26),vec3(.3,.08,.05),rs)*exp(-dep*14.)*.25;   // the skyline: cool where the aurora catches it, warm red toward the glow
@@ -4381,8 +4392,10 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float cd=length(vec2(v/.36,(dep-.015)/.04));cn+=vec3(1.,.42,.12)*exp(-cd*cd)*.35;   // the crater blazing
     cn=mix(cn,vec3(.16,.22,.36),smoothstep(.35,.0,h)*.3);
     float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
-    cn=mix(cn,vec3(.2,.15,.29),.16+.2*smoothstep(.75,.1,h));            /* it stands far off in the same violet air as the clouds and the sky: its darks lifted into that haze, most toward the foot */
-    cn+=vec3(.16,.05,.03)*exp(-s*3.)*(.5+.5*smoothstep(-.4,.4,v));      // the plume's glow on the upper cone
+    cn*=.9+.22*fbm(vec2(P.x*16.,y*44.)+3.);                              // a quiet painterly grain, as the clouds and smoke have
+    cn=mix(cn,vec3(.2,.15,.29),.14);                                     /* it stands far off in the same violet air as the clouds and the sky */
+    cn=mix(cn,vec3(.5,.33,.38),smoothstep(.535,.63,y)*.62);              /* and its foot fades into the glowing haze over the sea of cloud, as Fuji's base melts into the mist */
+    cn+=vec3(.11,.035,.02)*exp(-s*3.4)*(.5+.5*smoothstep(-.4,.4,v));      // the plume's glow on the upper cone
     cn=mix(cn,mix(vec3(.24,.24,.4),vec3(.5,.2,.12),exp(-abs(P.x-.5*asp)*3.)),veil*.8);   // the cone dissolving into the sea of cloud, its haze reddened round the fire
     o=vec4(cn,smoothstep(sk,sk+.0013,y));}
   return o;}
