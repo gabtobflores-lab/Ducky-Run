@@ -51,14 +51,17 @@ JSON
     cp "$pbx0" "$bk/project.pbxproj.photos"
     PHOTO="$photo" perl -pi -e 's/^(\s*)GENERATE_INFOPLIST_FILE = YES;/$1GENERATE_INFOPLIST_FILE = YES;\n$1INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "$ENV{PHOTO}";/' "$pbx0"
   fi
-  # Supporter's gold app icon: the icon set, plus the project setting that lets iOS switch to it
+  # the alternate app icons (Supporter's Gold; 1.2's VIP, Storm and Eclipse): the icon sets, plus the project setting that lets iOS switch to them
   if [ -d "$1/Assets.xcassets" ]; then
-    mkdir -p "$1/Assets.xcassets/AppIcon-Gold.appiconset"
-    for f in Contents.json icon-1024.png; do get "app-update/AppIcon-Gold.appiconset/$f" "$1/Assets.xcassets/AppIcon-Gold.appiconset/$f"; done
+    for ic in Gold VIP Storm Eclipse; do
+      mkdir -p "$1/Assets.xcassets/AppIcon-$ic.appiconset"
+      for f in Contents.json icon-1024.png; do get "app-update/AppIcon-$ic.appiconset/$f" "$1/Assets.xcassets/AppIcon-$ic.appiconset/$f"; done
+    done
     local pbx; pbx=$(ls "$1"/../*.xcodeproj/project.pbxproj 2>/dev/null | head -1)
-    if [ -f "$pbx" ] && ! grep -q ALTERNATE_APPICON_NAMES "$pbx"; then
+    if [ -f "$pbx" ] && ! grep -q 'ALTERNATE_APPICON_NAMES = "AppIcon-Gold AppIcon-VIP AppIcon-Storm AppIcon-Eclipse"' "$pbx"; then
       cp "$pbx" "$bk/project.pbxproj"
-      perl -pi -e 's/^(\s*)ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;/$1ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;\n$1ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Gold";/' "$pbx"
+      if grep -q ALTERNATE_APPICON_NAMES "$pbx"; then perl -pi -e 's/ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "[^"]*";/ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Gold AppIcon-VIP AppIcon-Storm AppIcon-Eclipse";/' "$pbx"
+      else perl -pi -e 's/^(\s*)ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;/$1ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;\n$1ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Gold AppIcon-VIP AppIcon-Storm AppIcon-Eclipse";/' "$pbx"; fi
     fi
   fi
   # purchases in the simulator: a local test store with every pack, and a shared scheme that turns it on when you press ▶

@@ -271,6 +271,19 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             var names: [String] = []
             if let friends = try? await GKLocalPlayer.local.loadFriends() { names = friends.map { $0.alias } } // asks once (NSGKFriendListUsageDescription)
             return (["entries": out, "friends": names, "boards": boards], nil)
+        // 1.2 world placings: your rank on each board (with how many players it has) and its top five, for achievements and the Top 5 card
+        case ("GameCenter", "ranks"):
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            var boards: [String: [String: Any]] = [:]
+            if let ids = opts["leaderboardIds"] as? [String], !ids.isEmpty, let all = try? await GKLeaderboard.loadLeaderboards(IDs: ids) {
+                for board in all {
+                    guard let got = try? await board.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: 5)) else { continue }
+                    var b: [String: Any] = ["total": got.2, "top": got.1.map { ["alias": $0.player.alias, "score": $0.score, "rank": $0.rank, "context": $0.context, "me": $0.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID] }]
+                    if let me = got.0 { b["rank"] = me.rank; b["score"] = me.score }
+                    boards[board.baseLeaderboardID] = b
+                }
+            }
+            return (["boards": boards], nil)
         case ("GameCenter", "addFriend"):
             guard GKLocalPlayer.local.isAuthenticated, let vc = topViewController() else { return (nil, "not signed in") }
             do { try GKLocalPlayer.local.presentFriendRequestCreator(from: vc); return ([String: Any](), nil) } catch { return (nil, error.localizedDescription) }

@@ -33,7 +33,7 @@ jobs:
           mkdir -p build && cp -R xcode build/proj
           cp app-update/MirrorDropApp.swift app-update/index.html build/proj/MirrorDrop/; for v in aurora blackhole; do if [ -f app-update/$v.mp4 ]; then cp app-update/$v.mp4 build/proj/MirrorDrop/; fi; done
           cp -R app-update/LaunchBalls.imageset build/proj/MirrorDrop/Assets.xcassets/
-          [ -d app-update/AppIcon-Gold.appiconset ] && cp -R app-update/AppIcon-Gold.appiconset build/proj/MirrorDrop/Assets.xcassets/
+          for ic in Gold VIP Storm Eclipse; do [ -d app-update/AppIcon-$ic.appiconset ] && cp -R app-update/AppIcon-$ic.appiconset build/proj/MirrorDrop/Assets.xcassets/; done
           cd build/proj && xcodebuild -list -project MirrorDrop.xcodeproj
       - name: Archive
         run: |
