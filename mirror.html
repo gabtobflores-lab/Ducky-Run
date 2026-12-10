@@ -3023,14 +3023,17 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
     c+=vec3(.5,.7,1.)*exp(-length(P-(SUN+(vec2(.5*asp,.5)-SUN)*1.55))*60.)*.12+vec3(1.,.7,.5)*exp(-length(P-(SUN+(vec2(.5*asp,.5)-SUN)*1.9))*90.)*.08; }   // two faint ghosts of the lens, across from it   // and its lens streak
   /* the Earth: a great arc across the bottom, its day side to the sun, the night side glittering with cities */
   float ER=1.7;vec2 EC=vec2(.6*asp,.875+ER);vec2 eq=(P-EC)/ER;float ed=length(P-EC)-ER;
-  if(ed<0.){vec3 n=vec3(eq,sqrt(max(0.,1.-dot(eq,eq))));n.y=-n.y;n=normalize(vec3(n.x,n.y*.35-.65,n.z));
-    float day=smoothstep(-.12,.25,dot(n,vec3(-L3.x,-L3.y*0.+.15,L3.z)));day=smoothstep(.05,.9,clamp(.62-eq.x*1.5,0.,1.));   // a crescent of day toward the sun; the rest in night
-    vec2 gq=vec2(eq.x/(.2+.8*abs(eq.y+1.)),eq.y)*vec2(3.,9.)+vec2(t*.003,0.);
-    float land=smoothstep(.52,.6,fbm(gq*1.2+3.)),cl=smoothstep(.45,.75,fbm(gq*2.3+vec2(t*.006,1.)));
-    vec3 dc=mix(vec3(.03,.1,.26),vec3(.13,.16,.12),land);dc=mix(dc,vec3(.86,.9,.95),cl*.8);   // ocean, land and cloud by day
-    vec3 nc=vec3(.004,.006,.014)+vec3(1.,.7,.38)*smoothstep(.9,1.,vn(P*240.))*land*.45*(1.-cl);   // and the night side's cities
-    c=mix(nc,dc*(.35+.95*day),day);
-    c=mix(c,vec3(.3,.55,1.)*day,smoothstep(-.05,0.,ed)*.6);}            // the air thickening toward the limb
+  if(ed<0.){vec3 n=vec3(eq.x,-eq.y,sqrt(max(0.,1.-dot(eq,eq))));   /* the globe itself: land, sea and cloud sampled on the sphere, so they foreshorten into thin bands toward the limb as from orbit */
+    float lon=atan(n.x,n.z)+t*.004,lat=asin(clamp(n.y,-1.,1.));vec2 gq=vec2(lon*5.,lat*9.);
+    float land=smoothstep(.5,.58,fbm(gq*.9+vec2(3.,1.))+.08*fbm(gq*3.));
+    vec2 w=vec2(fbm(gq*1.4+vec2(t*.01,2.)),fbm(gq*1.4+vec2(5.,-t*.008)));float cl=smoothstep(.46,.78,fbm(gq*2.2+w*1.6+vec2(t*.006,0.))*.75+fbm(gq*7.+w*2.)*.25);   // swirling cloud
+    vec3 Ls=normalize(vec3(-.75,.35,.55));float mu=dot(n,Ls),day=smoothstep(-.08,.22,mu);   // lit by the sun up to the left: a soft line between day and night
+    vec3 sea=mix(vec3(.02,.08,.22),vec3(.03,.16,.36),smoothstep(.0,.8,mu));vec3 dc=mix(sea,mix(vec3(.12,.16,.09),vec3(.3,.26,.16),fbm(gq*4.)),land);
+    dc+=vec3(1.,.9,.75)*pow(max(dot(reflect(-Ls,n),vec3(0.,0.,1.)),0.),40.)*(1.-land)*(1.-cl)*.6;   // the sun glinting off the sea
+    dc=mix(dc,vec3(.92,.94,.97),cl*.9);
+    vec3 nc=vec3(.004,.006,.014)+vec3(1.,.72,.4)*smoothstep(.84,.98,vn(vec2(lon*260.,lat*420.)))*smoothstep(.55,.62,fbm(gq*.9+vec2(3.,1.)))*(1.-cl*.8)*.5;   // and the night side's cities
+    c=mix(nc,dc*(.25+.95*max(mu,0.)),day);
+    c=mix(c,vec3(.32,.56,1.)*(.3+.7*day),smoothstep(-.05,0.,ed)*.6);}            // the air thickening toward the limb
   float sideL=smoothstep(1.,.0,P.x/asp+.15);
   c+=(vec3(.42,.7,1.)*exp(-abs(ed)/.004)*1.1+vec3(.18,.42,.95)*exp(-max(ed,0.)/.022)*.6+vec3(.06,.14,.4)*exp(-max(ed,0.)/.09)*.35)*(.3+1.3*sideL)*step(-.006,ed);   // the thin blue line of atmosphere, brightest toward the sun
   /* the crown: a wide, tilted ring of raw titanium fragments round the field, the near arc in front, the far arc behind, a dust band glowing through it */
@@ -8308,7 +8311,7 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
       if (++B.f >= N) { B.f = 0; if (++B.s >= seeds + 3) B.done = true; } } };
   return B; }
 let rocksC, rocksT = 0; const ROCKS = () => { if (rocksC === undefined) { try { rocksC = buildRocks(180, 24, 4); } catch (e) { rocksC = null; } } if (!rocksC) return null; // made once, when the Crown is announced: a few frames each animation frame, so nothing ever pauses
-  if (!rocksC.done) { const n = performance.now(); if (n - rocksT > 12) { rocksT = n; try { rocksC.step(3); } catch (e) { rocksC = null; return null; } } return null; } return rocksC; };
+  if (!rocksC.done) { const n = performance.now(); if (n - rocksT > 12) { rocksT = n; try { rocksC.step(1); } catch (e) { rocksC = null; return null; } } return null; } return rocksC; };
 function rockSprite(R, s, ang, x, y, d, al) { // a rock from the atlases, turned to the given angle: the two nearest frames cross-faded, so the tumble is smooth
   const f = ((ang / 6.2832) % 1 + 1) % 1 * R.N, f0 = Math.floor(f) % R.N, f1 = (f0 + 1) % R.N, k = f - Math.floor(f), A = R.atlas[s], T = R.T, cx = q => (q % R.cols) * T, cy = q => Math.floor(q / R.cols) * T;
   ctx.globalAlpha = al; ctx.drawImage(A, cx(f0), cy(f0), T, T, x - d / 2, y - d / 2, d, d); if (k > .02) { ctx.globalAlpha = al * k; ctx.drawImage(A, cx(f1), cy(f1), T, T, x - d / 2, y - d / 2, d, d); } }
