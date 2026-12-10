@@ -157,7 +157,6 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float lit=side;
     float rs=smoothstep(-.2,.6,v);                                    // which side of the summit: the right turns toward the red glow behind
     cn+=mix(vec3(.2,.42,.46),vec3(.62,.22,.12),rs)*exp(-dep*150.)*.6+mix(vec3(.08,.18,.26),vec3(.3,.08,.05),rs)*exp(-dep*14.)*.25;   // the skyline: cool where the aurora catches it, warm red toward the glow
-    cn+=vec3(.3,.09,.06)*smoothstep(.5,.63,y)*exp(-abs(P.x-.5*asp)*2.)*.32;   // the lower slopes warmed by the red-lit clouds below
     float glow;float heat=lavaHeat(v,h,glow);
     cn+=vec3(.5,.11,.03)*glow*(.35+.65*lit)*.75+vec3(.25,.05,.015)*glow;   // the lava's light on the rock round it, strongest on the ribs facing it
     cn=mix(cn,lavaC(.3+.8*heat),smoothstep(.04,.25,heat));
@@ -165,9 +164,9 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     cn=mix(cn,vec3(.16,.22,.36),smoothstep(.35,.0,h)*.3);
     float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
     cn*=.9+.22*fbm(vec2(P.x*16.,y*44.)+3.);                              // a quiet painterly grain, as the clouds and smoke have
-    cn=mix(cn,vec3(.2,.15,.29),.14);                                     /* it stands far off in the same violet air as the clouds and the sky */
-    cn=mix(cn,vec3(.5,.33,.38),smoothstep(.535,.63,y)*.62);              /* and its foot fades into the glowing haze over the sea of cloud, as Fuji's base melts into the mist */
-    cn+=vec3(.11,.035,.02)*exp(-s*3.4)*(.5+.5*smoothstep(-.4,.4,v));      // the plume's glow on the upper cone
+    cn=mix(cn,vec3(.07,.06,.12),.25);                                    /* the body kept cool and clean: a dark violet silhouette, no warm haze muddying it */
+    cn=mix(cn,vec3(.36,.27,.4),smoothstep(.56,.635,y)*.55);              /* its foot melting into the violet mist over the sea of cloud, as Fuji's base does */
+    cn+=vec3(.11,.035,.02)*exp(-s*6.)*(.5+.5*smoothstep(-.4,.4,v));       // the plume's glow, only on the summit it hangs over
     cn=mix(cn,mix(vec3(.24,.24,.4),vec3(.5,.2,.12),exp(-abs(P.x-.5*asp)*3.)),veil*.8);   // the cone dissolving into the sea of cloud, its haze reddened round the fire
     o=vec4(cn,smoothstep(sk,sk+.0013,y));}
   return o;}
