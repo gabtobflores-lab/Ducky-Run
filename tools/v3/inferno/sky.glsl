@@ -22,27 +22,32 @@ vec3 sheetsA(vec2 q,float hd,float sd){vec3 ro=vec3(sd*1.7+t*.028,0.,-6.7+t*.012
 const float Y0=.445,HS=.16;                                       /* the cone's summit and height on screen, as the scenery has them */
 float sat1(float x){return clamp(x,0.,1.);}
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float footCore(vec2 D){                                          /* the column's foot boiling up out of the crater and over its near rim: the part seen in front of the cone (scene.glsl opens the cone to it) */
+  float d=length((D-vec2(-.012,-.014))*vec2(.7,1.))-.011;d=smin(d,length(D-vec2(.016,-.015))-.011,.007);
+  d=smin(d,length(D-vec2(-.036,-.019))-.007,.006);d=smin(d,length(D-vec2(.038,-.021))-.007,.006);return d;}
 vec3 colPath(float f){                                             /* the column's path by f (0 at the crater, 1 at the far end of the head): x, height, billow radius */
   float s=.3*f;float x=.04*s+.95*s*s;float r=.03+.13*s+.25*s*s;
   if(f>.74){float g=(f-.74)/.26;x+=.17*g;s+=.012*sin(g*3.14);r*=1.-.3*g*g;}   // the head spreading away downwind in rounded heaps
   return vec3(x,s,r);}
-vec3 bil(float k,out float r){float f=fract(k/26.+t*.006);vec3 c=colPath(f);float h1=hs(vec2(k,1.)),h2=hs(vec2(k,2.));
+vec3 bil(float k,out float r){float f=fract(k/26.+t*.0028);vec3 c=colPath(f);float h1=hs(vec2(k,1.)),h2=hs(vec2(k,2.));
   r=c.z*(.55+.5*h1)*smoothstep(0.,.06,f)*(1.-smoothstep(.9,1.,f)*.6);return vec3(c.x+(h2-.5)*1.2*c.z,-c.y-(hs(vec2(k,3.))-.5)*.6*c.z,f);}
 float plumeD(vec2 D){float d=1.;                                  /* the column's outline: billows joined in one soft mass, a cauliflower edge */
   for(int i=0;i<26;i++){float r;vec3 b=bil(float(i),r);d=smin(d,length(D-b.xy)-r,.012+.0075*b.z);}
-  vec2 cq=D*52.+vec2(0.,t*.12);float cb=1.-abs(vn(cq)*2.-1.),cb2=1.-abs(vn(cq*2.3+5.)*2.-1.);
-  return d-.007*(cb-.5)-.0035*(cb2-.5)-.006*(vn(D*20.-vec2(0.,t*.05))-.5);}
+  d=smin(d,footCore(D)-.008,.008);                                 // a broad boiling heap at its foot, over the crater
+  vec2 cq=D*52.+vec2(0.,t*.05);float cb=1.-abs(vn(cq)*2.-1.),cb2=1.-abs(vn(cq*2.3+5.)*2.-1.);
+  float ns=smoothstep(.02,.06,-D.y);                               // (the foot's edge set by the heap itself, so it always covers the opening in the cone)
+  return d-(.007*(cb-.5)+.0035*(cb2-.5)+.006*(vn(D*20.-vec2(0.,t*.02))-.5))*ns;}
 vec4 plume(vec2 P,float asp){                                     /* the eruption column: the game's own painted clouds (as the firefly dusk and golden hour skies draw them) filling a cauliflower
                                                                      outline that rises from the crater and bends away downwind; lit from below by the fire, orange-red at the foot and on every underside, cooling into dark ash */
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.024);   /* its foot set down inside the crater, hidden behind the rim, so the column rises out of the volcano itself */
-  vec2 D=P-C;if(D.y>.03||D.y<-.37||D.x<-.14||D.x>.46)return vec4(0.);
+  vec2 D=P-C;if(D.y>.035||D.y<-.37||D.x<-.14||D.x>.46)return vec4(0.);
   float d=plumeD(D);if(d>.01)return vec4(0.);
   float s=max(-D.y,0.);
   float e=.006;vec2 n=normalize(vec2(plumeD(D+vec2(e,0.))-d,plumeD(D+vec2(0.,e))-d)+1e-6);   // which way the mass faces here
   float rim=exp(min(d,0.)/(.025+.05*s));                           // near its outline
   float down=clamp(n.y*.8+.3,0.,1.);                               // the outline facing down, to the fire
-  vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.006,-t*.04),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
-  float fl=.86+.09*sin(t*2.3)+.06*sin(t*5.3+1.),fire=exp(-s/.14)*fl,warm=exp(-s/.3);
+  vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.003,-t*.016),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
+  float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.14)*fl,warm=exp(-s/.3);
   float lit=k.x*k.x*(.55+.45*k.y);
   vec3 ash=mix(vec3(.06,.035,.035),vec3(.07,.068,.08),smoothstep(.05,.24,s));
   vec3 col=ash*(.45+.9*lit);                                        // billows told apart: dark creases, lighter heads
@@ -50,8 +55,8 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   col+=vec3(1.,.62,.26)*lit*lit*fire*fire*.55;                      // white-hot right over the vent
   col+=vec3(.15,.21,.26)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.6)*smoothstep(.06,.26,s)*.55;   // the upper billows' tops in the aurora's cool light, so the head keeps its form
   col=mix(col,vec3(1.,.42,.12)*(.55+.45*lit)*fl,exp(-s/.06)*.45);     // the lower column always aglow, whatever the billows do
-  col=mix(col,vec3(1.,.5,.15)*fl,exp(-s/.022)*.6);                  // the foot glowing off the crater
-  { float per=5.3,u=t/per,cy=floor(u),ph=fract(u)*per;             /* volcanic lightning: now and then a branching bolt cracks inside the column and lights it from within */
+  col=mix(col,vec3(1.,.5,.15)*fl,exp(-s/.022)*.35);                  // the foot glowing off the crater
+  { float per=9.5,u=t/per,cy=floor(u),ph=fract(u)*per;             /* volcanic lightning: now and then a branching bolt cracks inside the column and lights it from within */
     if(ph<.42&&hs(vec2(cy,7.))>.25){float fls=(ph<.07?1.:ph<.12?.25:ph<.2?.8:exp(-(ph-.2)*14.));
       vec2 b0=vec2(.04+.1*hs(vec2(cy,1.)),-.12-.08*hs(vec2(cy,2.)));vec2 q=D-b0;float yy=-q.y;   // the bolt runs up and across from a point in the column
       float L=.06+.06*hs(vec2(cy,3.));float tt=clamp(yy/L,0.,1.);
@@ -62,7 +67,7 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
       float halo=exp(-dl*dl/.00006)*fade*.4;
       col+=vec3(.85,.88,1.)*bolt*fls*1.5+vec3(.6,.6,1.)*halo*fls;
       col+=vec3(.6,.55,.9)*exp(-length(q-vec2(0.,-L*.5))/.09)*fls*.9*(.35+.65*lit);} }   // the column lit violet-white round it
-  float a=smoothstep(.006+.01*s,-.004,d)*smoothstep(-.012,.006,-D.y+.012)*(1.-.3*smoothstep(.22,.32,s));
+  float a=smoothstep(.006+.01*s,-.004,d)*smoothstep(-.012,.006,-D.y+.022)*(1.-.3*smoothstep(.22,.32,s));
   return vec4(col,a);}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P=vec2(x*asp,y);
   float cut=1.-smoothstep(.46,.64,y);                              /* the aurora fades out toward the horizon, behind the cone and the cloud */

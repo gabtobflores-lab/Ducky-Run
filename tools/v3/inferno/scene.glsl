@@ -94,7 +94,7 @@ vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,v
 const float Y0=.445,HS=.16;                                      /* the summit and the cone's height on screen; the crater's middle at the centre */
 float tungW(float v){return tungH(v*(1.+.85*exp(-v*v*2.2)));}   /* the traced skyline with its summit drawn in to a proper crater: the upper slopes rise steeply into it, as Tungurahua's do */
 float coneSky(float x){float v=(x-.5)*asp/HS;float h=tungW(v);if(h<0.)return 2.;
-  h+=(.022*(vn(vec2(v*11.,4.))-.5)+.01*(vn(vec2(v*29.,7.))-.5)+.004*(vn(vec2(v*70.,2.))-.5))*smoothstep(1.4,.2,abs(v));   /* a rough, broken skyline: jagged near the crater, smoother down the long flanks */
+  h+=(.008*(vn(vec2(v*11.,4.))-.5)+.003*(vn(vec2(v*29.,7.))-.5))*smoothstep(1.,.2,abs(v));   /* a rough, broken skyline: jagged near the crater, smoother down the long flanks */
   return Y0+(1.-h)*HS;}
 float lavaHeat(float v,float h,out float glow){                 /* lava as the photographs show it: braided rivers pouring down the left flank (thinner ones on the right), white-gold
                                                                    at the core, orange, red at the edges; glowing debris streaked over the upper slopes; the crater lip blazing */
@@ -122,6 +122,10 @@ float lavaHeat(float v,float h,out float glow){                 /* lava as the p
   return heat;}
 float rf3(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,-.6,.6,.8);for(int k=0;k<3;k++){v+=a*vn(p);p=m*p*2.1+vec2(1.7,9.2);a*=.5;}return v/.875;}   /* three octaves: big clean shapes */
 float rfb(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,-.6,.6,.8);for(int k=0;k<5;k++){v+=a*vn(p);p=m*p*2.1+vec2(1.7,9.2);a*=.5;}return v/.97;}   /* rotated octaves: no boxy shapes */
+float sminS(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float footCore(vec2 D){                                          /* the ash column's foot heaped over the crater's near rim, exactly as the sky shader draws it: the cone opens here so the live smoke is seen in front of it */
+  float d=length((D-vec2(-.012,-.014))*vec2(.7,1.))-.011;d=sminS(d,length(D-vec2(.016,-.015))-.011,.007);
+  d=sminS(d,length(D-vec2(-.036,-.019))-.007,.006);d=sminS(d,length(D-vec2(.038,-.021))-.007,.006);return d;}
 vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
   /* painted the way the Ice Halo's Matterhorn is, at night: big planes clearly told apart (the faces turned up and left catch the aurora's cool light,
      the rest in deep shadow), crisp ribs of rock down the fall lines with dark gullies between, pale ash streaked down the slopes, a lit skyline,
@@ -132,27 +136,33 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     /* painted as Cherry Blossom's Fuji is: a smooth cone graded softly from its lit face (up and left, toward the aurora) to its shaded face, no lines;
        and a cap of pale ash over the upper cone, painted in a few crisp tones, its lower edge breaking into long streaks down the gullies */
     float tl=v-.42*(1.-h)-.02;float side=1.-smoothstep(-.09,.09,tl);   // the soft turn from light to shade, running down and a little right from the crater
-    vec3 bodyL=mix(vec3(.12,.15,.24),vec3(.055,.06,.11),smoothstep(.85,.2,h)),bodyS=mix(vec3(.055,.048,.095),vec3(.03,.026,.058),smoothstep(.85,.2,h));
     float sideC=1.-smoothstep(-.025,.025,tl+.02*(rfb(vec2(h*9.,3.))-.5));   /* as the Matterhorn: the ridge between its two faces a crisp line, not a blur */
-    vec3 cn=mix(bodyS,bodyL,mix(side,sideC,.7)*.85);
-    { float aa=.022;vec2 w=vec2(th*7.,h*2.3);w+=vec2(rfb(w*.5+1.),0.)*.7;   /* crisp shapes of pale ash and dark rock down the fall lines, as the Matterhorn's snow and rock: a few clean graphic tones, no streaks */
-      float r1=1.-abs(rfb(w)*2.-1.),r2=1.-abs(rfb(w*vec2(1.9,1.3)+5.)*2.-1.);
-      float pale=max(smoothstep(.8-aa,.8+aa,r1),smoothstep(.86-aa,.86+aa,r2)*.8)*smoothstep(.15,.4,h);   // ash lying on the ribs
-      float low=smoothstep(.62-aa,.62+aa,rfb(vec2(th*5.,h*3.)+7.)*.6+.5*smoothstep(.45,.15,h))*.6;   // and drifted over the lower slopes
-      float pm=max(pale,low)*smoothstep(.9,.6,h);
-      vec3 pL=mix(vec3(.25,.25,.36),vec3(.36,.37,.5),smoothstep(.3,.8,h)),pS=vec3(.12,.1,.18);   // lit by the aurora on the near face; dim violet on the far one
-      cn=mix(cn,mix(pS,pL,mix(side,sideC,.7)),pm*.9); }
-    cn*=.95+.08*rfb(vec2(v*1.5,h*1.5)+4.);                           // broad, quiet variation in the slopes
+    float LS=mix(side,sideC,.7);                                       // the cone's two big faces: up-left toward the aurora, the rest in shade
+    /* depth as the foothills have it: the cone built of a few great faces fanning down from the summit, each a flat plane split from the next by
+       a crisp, wandering ridge, lit by how far it turns toward the aurora (up and left), so the volcano reads as solid rock with form */
+    float wob=.13*(rfb(vec2(h*2.6,th*.8)+3.)-.5)+.015*(rfb(vec2(h*9.,th*2.)+8.)-.5);
+    float q=(th+wob)/.27+.5,qn=floor(q),qf=fract(q);
+    float aa=1.6/(res.y*HS*(.36+1.9*s)*.27);
+    #define FTONE(N) clamp(.5-.55*sin(clamp((N)*.27*1.1,-1.45,1.45))+.16*(hs(vec2((N),17.))-.5),0.,1.)
+    float lt=mix(FTONE(qn-1.),FTONE(qn),smoothstep(0.,aa,qf));
+    float R0=lt,face=lt;
+    float ribA=smoothstep(.1,.35,h)*smoothstep(.97,.78,h)*smoothstep(1.9,1.1,abs(th));
+    lt=mix(lt,lt*LS,.3);
+    vec3 bodyL=mix(vec3(.22,.24,.38),vec3(.12,.12,.21),smoothstep(.85,.1,h)),bodyS=mix(vec3(.045,.04,.085),vec3(.03,.026,.058),smoothstep(.85,.2,h));
+    vec3 cn=mix(bodyS,bodyL,lt);
+    { float ash=smoothstep(.5,.56,R0*.75+.3*smoothstep(.3,.85,h)+.25*(rfb(vec2(th*4.,h*5.)+9.)-.5))*smoothstep(.2,.8,face)*ribA;   // pale ash lying on the lit faces, more of it higher up
+      cn=mix(cn,mix(vec3(.11,.09,.17),mix(vec3(.24,.24,.36),vec3(.36,.37,.5),smoothstep(.3,.8,h)),LS),ash*.85); }
+    cn*=.97+.05*rfb(vec2(v*1.5,h*1.5)+4.);                           // broad, quiet variation in the slopes
     float bw=rfb(vec2(th*22.,h*4.))-.5;                               // a brushed wobble along the fall lines
     float stk=0.;for(int k=-2;k<=2;k++){float fk=float(k);stk+=rfb(vec2(th*30.+bw*.6,(h+fk*.03)*2.2)+7.)*(1.-abs(fk)*.25);}stk/=3.5;   // long streaks smeared down the slope
-    float mp=smoothstep(.42,.9,h)*.9+(stk-.5)*1.5*smoothstep(.25,.7,h)*smoothstep(1.5,.7,abs(th))+bw*.1;   // the streaks only down the upper cone, not the far flanks   // where the ash lies: all over the top, streaking down the gullies
+    float mp=smoothstep(.55,.95,h)*.9+(stk-.5)*.6*smoothstep(.25,.7,h)*smoothstep(1.5,.7,abs(th))+bw*.04;   // the streaks only down the upper cone, not the far flanks   // where the ash lies: all over the top, streaking down the gullies
     float ashM=smoothstep(.49,.56,mp)*step(s,.6);   // a softer edge, as the cloud and smoke have
     float t1=smoothstep(.62,.66,mp+side*.18);                         // its lit tone where it faces the aurora
     vec3 ashS=vec3(.09,.06,.08),ashL=vec3(.19,.14,.17);   // the summit cap: dark scoria, the hot heart of the cone
     vec3 acol=mix(ashS,ashL,t1*(.4+.6*side));
     acol=mix(acol,acol*vec3(1.6,.8,.6)+vec3(.12,.03,.01),exp(-s*9.)*.7); // warmed by the crater's glow near the top
     acol+=vec3(.42,.15,.04)*exp(-s*4.)*(.45+.55*t1);                   // lit orange from above by the glowing plume, in the fire's own colour
-    float rub=smoothstep(.7,.88,rfb(vec2(th*38.,h*11.)+2.))*exp(-s*3.2);   // glowing lava rubble strewn over the hot summit
+    float rub=smoothstep(.7,.88,rfb(vec2(th*38.,h*11.)+2.))*exp(-s*7.);   // glowing lava rubble strewn over the hot summit
     acol=mix(acol,lavaC(.35+.5*rub),smoothstep(.0,.4,rub)*.85);
     cn=mix(cn,acol,ashM);
     cn=mix(cn,cn*.7,(1.-ashM)*smoothstep(.45,.5,mp)*.8);               // a soft shadow just below the ash's edge
@@ -161,9 +171,9 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     vec2 rq=vec2(P.x*58.,y*70.)+vec2(rfb(vec2(P.x*14.,y*17.))*1.2,0.);float e=.12;   // even lumps, the same size in every direction
     float r0=rfb(rq)*.6+rfb(rq*2.7+5.)*.3+vn(rq*7.+9.)*.1,rx=rfb(rq+vec2(e,0.))*.6+rfb((rq+vec2(e,0.))*2.7+5.)*.3+vn((rq+vec2(e,0.))*7.+9.)*.1,ry=rfb(rq+vec2(0.,e))*.6+rfb((rq+vec2(0.,e))*2.7+5.)*.3+vn((rq+vec2(0.,e))*7.+9.)*.1;
     float bump=clamp(.5+((r0-rx)*.9+(r0-ry)*.6)*5.,0.,1.);           // which way each lump faces: toward the light, up and left, or away
-    cn*=mix(1.,.62+.75*bump,rk);                                       // lumps catching the light, hollows in shadow
-    cn*=mix(1.,.82+.36*smoothstep(.35,.75,rfb(rq*1.6+2.)),rk*.6);     // and patches of rougher, darker scoria
-    float lit=side;
+    cn*=mix(1.,.9+.2*bump,rk*.5);                                       // lumps catching the light, hollows in shadow
+         // and patches of rougher, darker scoria
+    float lit=lt;
     float rs=smoothstep(-.2,.6,v);                                    // which side of the summit: the right turns toward the red glow behind
     cn+=mix(vec3(.2,.42,.46),vec3(.62,.22,.12),rs)*exp(-dep*150.)*.6+mix(vec3(.08,.18,.26),vec3(.3,.08,.05),rs)*exp(-dep*14.)*.25;   // the skyline: cool where the aurora catches it, warm red toward the glow
     float glow;float heat=lavaHeat(v,h,glow);
@@ -172,12 +182,13 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float cd=length(vec2(v/.36,(dep-.015)/.04));cn+=vec3(1.,.42,.12)*exp(-cd*cd)*.35;   // the crater blazing
     cn=mix(cn,vec3(.16,.22,.36),smoothstep(.35,.0,h)*.3);
     float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
-    cn*=.9+.22*fbm(vec2(P.x*16.,y*44.)+3.);                              // a quiet painterly grain, as the clouds and smoke have
+    cn*=.97+.06*fbm(vec2(P.x*16.,y*44.)+3.);                              // a quiet painterly grain, as the clouds and smoke have
     cn=mix(cn,vec3(.07,.06,.12),.25);                                    /* the body kept cool and clean: a dark violet silhouette, no warm haze muddying it */
     cn=mix(cn,vec3(.36,.27,.4),smoothstep(.56,.635,y)*.55);              /* its foot melting into the violet mist over the sea of cloud, as Fuji's base does */
     cn+=vec3(.11,.035,.02)*exp(-s*6.)*(.5+.5*smoothstep(-.4,.4,v));       // the plume's glow, only on the summit it hangs over
     cn=mix(cn,mix(vec3(.24,.24,.4),vec3(.5,.2,.12),exp(-abs(P.x-.5*asp)*3.)),veil*.8);   // the cone dissolving into the sea of cloud, its haze reddened round the fire
-    o=vec4(cn,smoothstep(sk,sk+.0013,y));}
+    vec2 FD=vec2((x-.5)*asp,y-Y0-.024);float fc=footCore(FD)+.004*(vn(FD*70.)-.5)+.002*(vn(FD*160.+3.)-.5);   // the smoke's foot, a billowing edge
+    o=vec4(cn,smoothstep(sk,sk+.0013,y)*smoothstep(-.006,.0,fc));}
   /* depth, as the Ice Halo has it: a far range behind, pale in the violet haze, and dark foothills standing in front of the volcano's foot,
      rimmed by the fire on the sides that face it and by the aurora on the others, settling into the sea of cloud */
   { float fx=P.x;float rH=.6-.045*(.6+.4*sin(fx*2.3+1.))*(.55+.45*vn(vec2(fx*5.,2.)))-.012*ridge(vec2(fx*9.,4.),4);   // the far range
@@ -185,20 +196,31 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     vec3 rc=mix(vec3(.3,.23,.38),vec3(.36,.27,.42),smoothstep(rH,.64,y));rc+=vec3(.3,.12,.08)*exp(-abs(P.x-.5*asp)*2.)*.25;
     rc+=vec3(.5,.42,.6)*exp(-(y-rH)/.003)*.25;                        // its skyline catching the light
     o=over(vec4(rc,rm),o); }
-  for(int i=0;i<2;i++){float fi=float(i);float sd=fi<.5?-1.:1.;   /* the foothills: angular ridges of older volcanic rock, one each side, as the Ice Halo's lesser peaks stand before the Matterhorn */
-    float pkx=.5*asp+sd*(.33+.05*fi)*asp,top=.548+.012*fi,hw=.3*asp;
-    float u=(P.x-pkx)/hw;if(abs(u)>1.6)continue;
-    #define FPROF(X) (pow(max(0.,1.-pow(((X)-pkx)/hw,2.)),1.6)*(.35+.65*ridge(vec2((X)*13.,fi*3.+.5),5))+.16*ridge(vec2((X)*38.,fi*7.+2.),4)*pow(max(0.,1.-pow(((X)-pkx)/hw,2.)),.9))   /* a rugged crest: broken summits and notches, as the Ice Halo's lesser peaks */
-    float prof=FPROF(P.x);
-    float fy=.65-(.65-top)*prof;float fm=smoothstep(fy-px,fy+px,y)*step(.001,prof)*step(y,.67);if(fm<=0.)continue;
-    float dd=y-fy;
-    float dd0=y-fy,xs=P.x+dd0*1.2*(ridge(vec2(P.x*9.,y*14.+fi),3)-.5);float e=.008,sl=FPROF(xs+e)-FPROF(xs-e);   // the slope of the crest above, carried down each face
-    float faceC=smoothstep(-.012,.012,sl*sd);                          // the faces turned toward the volcano lit by it, crisp-edged, the others in shadow
-    vec3 fc=mix(vec3(.045,.038,.075),vec3(.13,.085,.1),faceC);         // the face toward the volcano lit warm by it, the far face in deep violet shadow
-    float g2=1.-abs(rfb(vec2(P.x*28.+y*8.*sd,y*10.)+fi*9.)*2.-1.);fc=mix(fc,fc*1.5+vec3(.02,.01,.02),smoothstep(.8,.84,g2)*.7*smoothstep(.1,.4,prof));   // crisp ribs
-    fc+=mix(vec3(.25,.38,.46),vec3(1.,.4,.14),faceC)*exp(-dd/.0022)*.6;   // the rim: fire-lit toward the volcano, aurora-lit away from it
-    fc+=vec3(.55,.15,.04)*exp(-dd/.03)*faceC*.3;                        // the volcano's glow on its near face
-    fc=mix(fc,vec3(.36,.27,.4),smoothstep(.6,.648,y)*.55);              // its foot in the cloud's mist
+  /* the foothills: a broken range of older volcanic rock spread across the foot, two rows deep, irregular summits, saddles and spurs; each peak's
+     faces split crisply, the face toward the volcano lit by its fire, the far face in violet shadow, rimmed by the aurora. Back row first */
+  for(int r=0;r<2;r++){float fr=float(r);float base=.652+.006*fr,cx=.5*asp;
+    float best=0.,bc=0.,ba=0.,bs=0.;
+    for(int i=0;i<6;i++){float fi=float(i)+fr*11.;
+      float c=(-.08+(float(i)+.1+.8*hs(vec2(fi,3.)))/6.*1.16)*asp;   // spread across the whole foot
+      float off=abs(c-cx)/asp;float env=fr<.5?smoothstep(.1,.3,off):smoothstep(.17,.36,off);   // low before the volcano's middle, rising to the sides
+      float a=(fr<.5?.1:.115)*(.55+.45*hs(vec2(fi,5.)))*env;if(a<.03)continue;
+      float w=(.13+.1*hs(vec2(fi,7.)))*asp,sk=(hs(vec2(fi,9.))-.5)*.9;   // broad, overlapping, lopsided: a massif, not a row of teeth
+      float d=P.x-c;d*=d<0.?1.+sk:1.-sk;float hp=a*pow(max(0.,1.-abs(d)/w),1.2);
+      if(hp>best){best=hp;bc=c;ba=a;bs=sk;}}
+    if(best<=.0005)continue;
+    float jag=(.16*ridge(vec2(P.x*44.,fr*5.+1.),3)+.06*ridge(vec2(P.x*130.,fr*3.),2)-.12)*ba*smoothstep(0.,.4*ba,best);   // a broken, jagged crest
+    float top=base-best-jag;float fm=smoothstep(top-px,top+px,y)*step(y,.672);if(fm<=0.)continue;
+    float dd=y-top,pt=base-ba;float sd=sign(bc-cx+1e-4);
+    float xs=bc+bs*.08*(y-pt)/max(ba,.01)+.5*(y-pt)*(ridge(vec2(y*30.,bc*9.),3)-.45);   // the ridge line running down from the summit, wandering
+    float faceT=smoothstep(-.002,.002,(xs-P.x)*sd);                   // the face toward the volcano
+    float g2=1.-abs(rfb(vec2(P.x*30.+y*18.*sd,y*12.)+bc*17.+fr*5.)*2.-1.);float spur=smoothstep(.8,.84,g2)*smoothstep(.006,.025,dd);   // crisp spurs and gullies across each face
+    float lt=clamp(faceT+spur*(faceT>.5?-.55:.55),0.,1.);
+    vec3 fc=mix(vec3(.045,.038,.075),vec3(.14,.085,.1),lt);
+    fc=mix(fc,fc*.7,smoothstep(.55,.62,rfb(vec2(P.x*60.,y*80.)+fr))*.6);   // rough, broken rock
+    fc+=mix(vec3(.25,.38,.46),vec3(1.,.4,.14),faceT)*exp(-dd/.0022)*.55;   // the rim: fire-lit toward the volcano, aurora-lit away from it
+    fc+=vec3(.55,.15,.04)*exp(-dd/.03)*faceT*.28*exp(-abs(P.x-cx)/asp*2.);   // the volcano's glow on its near faces
+    fc=mix(fc,vec3(.3,.23,.38),(1.-fr)*.38);                          // the back row paler in the violet haze
+    fc=mix(fc,vec3(.36,.27,.4),smoothstep(.6,.65,y)*.55);              // its foot in the cloud's mist
     o=over(o,vec4(fc,fm));}
   return o;}
 vec4 wrapL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);  // layered stratus wrapping the cone: luminous blue-grey, wisps crossing it, the top billowing higher on the left
