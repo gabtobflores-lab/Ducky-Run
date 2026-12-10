@@ -12,18 +12,19 @@
   const L = SCENE.get('skybound2'); const A = L ? a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15) : 0;
   if (A <= .004) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return; }
   const GX = asp - .0313, GW = .22, GY = .505, SX = GX - .5 * GW;
-  const X = (px, par) => px / asp * Wc - scPar * par * Wc * .03, Y = py => py * Hc; // scenery coordinates to the screen, with that layer's parallax
+  const B2 = Math.sin(t * .42 + 1.7) * .0035, B1 = Math.sin(t * .55) * .0025; // the islands floating: the great island and the archipelago rise and settle (as the scenery layers bob)
+  const X = (px, par) => px / asp * Wc - scPar * par * Wc * .03, Y = py => (py + B2) * Hc, Y1 = py => (py + B1) * Hc, Ys = py => py * Hc; // scenery coordinates to the screen, with that layer's parallax and float
   const warm = softBlob('255,168,88'), cool = softBlob('186,202,255'), pale = softBlob('255,246,228');
   const fr = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
   ctx.globalCompositeOperation = 'lighter';
   const mx = .25 * Wc; // the moon's path widens as it comes toward us
-  for (let i = 0; i < 6; i++) { const y0 = HZ + .004 + i * .055, w = Wc * (.10 + .09 * i); ctx.globalAlpha = A * (.07 - .009 * i); ctx.drawImage(cool, mx - w / 2, Y(y0), w, Hc * .10); } // soft and broad: a sheen, never a column
+  for (let i = 0; i < 6; i++) { const y0 = HZ + .004 + i * .055, w = Wc * (.10 + .09 * i); ctx.globalAlpha = A * (.07 - .009 * i); ctx.drawImage(cool, mx - w / 2, Ys(y0), w, Hc * .10); } // soft and broad: a sheen, never a column
   const cx = X(GX - .45 * GW, .5); // the city's amber light pooled on the cloud beneath it, strongest right under its heart
-  ctx.globalAlpha = A * .22; ctx.drawImage(warm, cx - Wc * .42, Y(.638), Wc * .84, Hc * .12);
-  ctx.globalAlpha = A * .16; ctx.drawImage(warm, cx - Wc * .2, Y(.655), Wc * .4, Hc * .06);
+  ctx.globalAlpha = A * .22; ctx.drawImage(warm, cx - Wc * .42, Ys(.638), Wc * .84, Hc * .12);
+  ctx.globalAlpha = A * .16; ctx.drawImage(warm, cx - Wc * .2, Ys(.655), Wc * .4, Hc * .06);
   for (let i = 0; i < 16; i++) { const k = fr(i, 1), d = fr(i, 2), y = HZ + .02 + .3 * d * d, spread = .02 + .16 * d; // moon glints on the crests
     const tw = Math.max(0, Math.sin(t * (.6 + .5 * fr(i, 3)) + i * 2.1)); const s = Hc * (.0016 + .002 * d);
-    ctx.globalAlpha = A * .5 * tw * tw; ctx.drawImage(pale, mx + (k - .5) * spread * Wc * 2 - s, Y(y) - s * .6, s * 2, s * 1.2); }
+    ctx.globalAlpha = A * .5 * tw * tw; ctx.drawImage(pale, mx + (k - .5) * spread * Wc * 2 - s, Ys(y) - s * .6, s * 2, s * 1.2); }
   for (let i = 0; i < 12; i++) { const u = -.85 + .8 * fr(i, 4), y = GY - .006 - .008 * fr(i, 5); // windows in the lower town lighting up and going dark, slowly
     const on = .5 + .5 * Math.sin(t * (.15 + .2 * fr(i, 6)) + i * 1.7); const s = Hc * .0022;
     ctx.globalAlpha = A * .6 * Math.pow(on, 3); ctx.drawImage(warm, X(GX + u * GW, .5) - s, Y(y) - s, s * 2, s * 2); }
@@ -33,8 +34,8 @@
   ctx.fillStyle = 'rgb(210,224,255)'; // the waterfalls glinting in the moonlight as they fall
   [[.15 * asp + .03, .588, .035, .3, 1]].forEach(([fx, fy, fl, par, wd], j) => { j = 1; // (only the small island's waterfall: the great island no longer has one)
     for (let i = 0; i < 7; i++) { const ph = (t * (.35 + .1 * fr(i, j + 9)) + i / 7) % 1; ctx.globalAlpha = A * .35 * Math.sin(ph * Math.PI) * (1 - ph * .6);
-      ctx.fillRect(X(fx + .002 * ph * ph, par) - wd * .5, Y(fy + ph * fl), wd, Hc * fl * .12); }
-    const mxx = X(fx + .003, par), my = Y(fy + fl * 1.35), mw = Hc * (j ? .03 : .06); ctx.globalAlpha = A * (.10 + .04 * Math.sin(t * .7 + j)); ctx.drawImage(cool, mxx - mw, my - mw * .4, mw * 2, mw * .8); }); // the mist breathing where it meets the cloud
+      ctx.fillRect(X(fx + .002 * ph * ph, par) - wd * .5, Y1(fy + ph * fl), wd, Hc * fl * .12); }
+    const mxx = X(fx + .003, par), my = Y1(fy + fl * 1.35), mw = Hc * (j ? .03 : .06); ctx.globalAlpha = A * (.10 + .04 * Math.sin(t * .7 + j)); ctx.drawImage(cool, mxx - mw, my - mw * .4, mw * 2, mw * .8); }); // the mist breathing where it meets the cloud
   const sx = X(SX, .5), sy = Y(GY - .008 - .272), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
   ctx.globalAlpha = A * .30 * br; ctx.drawImage(warm, sx - Hc * .02, sy - Hc * .02, Hc * .04, Hc * .04);
   ctx.globalAlpha = A * .9 * br; ctx.drawImage(pale, sx - Hc * .003, sy - Hc * .003, Hc * .006, Hc * .006);

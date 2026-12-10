@@ -52,6 +52,9 @@ float gProf(float u){ // an inverted mountain: several hanging masses with deep 
   m+=.075*pow(e,.4)*(ridge(vec2(u*15.,2.),5)-.5)+.035*pow(e,.4)*(ridge(vec2(u*41.,5.),3)-.5);
   float q=m*9.;m=mix(m,(floor(q)+smoothstep(.12,.45,fract(q)))/9.,.3);
   return max(m,0.)*pow(min(e*7.,1.),.6);}
+float gProfS(float u){float e=max(1.-abs(u),0.);float m=.24*pow(e,.5); /* the outline's big shapes only, for its faces' light */
+  m=max(m,.78*pow(tri(u,-.82,.30),1.25));m=max(m,1.00*pow(tri(u,-.45,.42),1.15));m=max(m,.70*pow(tri(u,-.12,.30),1.3));m=max(m,.62*pow(tri(u,.20,.30),1.3));m=max(m,1.06*pow(tri(u,-.48,.2),1.4));m=max(m,.8*pow(tri(u,-.72,.18),1.4));
+  return max(m,0.)*pow(min(e*7.,1.),.6);}
 float gTop(float u){return -.008*pow(max(1.-u*u,0.),1.2)-.003*fbm3(vec2(u*9.,4.))+.010*smoothstep(-.80,-1.,u)+.006*floor(smoothstep(-.82,-1.,u)*3.)/3.;}
 float mass(float u){return pow(max(0.,1.-abs(u+.46)/.6),1.1)*smoothstep(-1.,-.9,u);}
 float spire(float px_,float py,float x,float base,float H,float w0){ // the slender spire: three setbacks with galleries, then a long needle
@@ -114,6 +117,7 @@ float frontD(vec2 P,float u,float base,float bot){float f,id;float th=townH(P.x,
   if(th>0.)d=min(d,max(base-th-P.y,P.y-base-.002));return d;}
 float glowF(vec2 P,float u){return smoothstep(.40,.72,vn(vec2(P.x*75.,P.y*55.)+1.7))*(.3+.7*mass(u));} /* where the windows cluster */
 vec3 winC(float h){return mix(vec3(1.,.58,.25),vec3(1.,.86,.56),h);}
+float rfbS(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,-.6,.6,.8);for(int k=0;k<4;k++){v+=a*vn(p);p=m*p*2.1+vec2(1.7,9.2);a*=.5;}return v/.94;}
 vec4 greatCol(vec2 P){
   float u=(P.x-GX)/GW;float base=GY+gTop(u);vec4 o=vec4(0.);vec3 moonC=vec3(.62,.70,.95);
   float cl=glowF(P,u);
@@ -141,8 +145,8 @@ vec4 greatCol(vec2 P){
       float sw=step(abs(P.x-SX),.0012)*step(.9,hs(floor(vec2(0.,y/.006))+3.))*step(.03,y)*step(y,.2)*step(dmd,-.0005); /* a few lit slits up the spire */
       mc=mix(mc,wcol,max(win,sw));
       mc=mix(mc,moonC,clamp(dm/px+.5,0.,1.)*.55);
-      { float lx=abs(P.x-SX)<.009&&bt.x>-.0004?(P.x-SX)/.0055:(P.x-bt.y)/max(bt.z,.001);float n=clamp(lx,-1.,1.);float ml=clamp(.62-.75*n,0.,1.);ml*=ml;   /* each tower and dome shaded as a round body, lit by the moon from the left */
-        mc=mc*(.78+.1*ml)+mix(vec3(.12,.14,.26),vec3(.26,.3,.5),smoothstep(base-.04,base-.25,P.y))*ml*.75; }
+      { float lx=abs(P.x-SX)<.009&&bt.x>-.0004?(P.x-SX)/.0055:(P.x-bt.y)/max(bt.z,.001);float n=clamp(lx,-1.,1.);float ml=smoothstep(.22,-.02,n);float rim=smoothstep(.62,.95,n);   /* each tower and dome a round body: a crisp lit side toward the moon, a shadow side, a faint warm rim from the afterglow */
+        mc=mix(mc*.82,mix(vec3(.24,.27,.48),vec3(.36,.40,.66),smoothstep(base-.04,base-.25,P.y)),ml*.62)+vec3(.22,.12,.14)*rim*smoothstep(base-.2,base-.02,P.y)*.5; }
       mc=mix(mc,mc*.72,smoothstep(base-.05,base,P.y)*.5);   /* deepening toward the town */
       o=over(o,vec4(mc,aa(dmd)));}}
   // the lower town and the rock beneath it, roots trailing from it
@@ -150,18 +154,21 @@ vec4 greatCol(vec2 P){
   float d=1.,dfm=-1.,bot=0.;for(int s=0;s<2;s++){vec2 Q=P+vec2(-1.7*px,-.9*px)*float(s);float uq=(Q.x-GX)/GW,bq=GY+GD*gProf(uq);float q=frontD(Q,uq,base,bq);if(s==0){d=q;bot=bq;if(d>2.*px||d<-3.*px)break;}else dfm=q;}
   if(d>2.*px)return o;float cov=aa(d);
   vec3 c=vec3(.085,.09,.19);
-  if(P.y>base){ // the rock: a craggy inverted mountain, still the darkest thing in the frame
-    float dn=max(bot-P.y,0.)/GD;
-    float xs=u+dn*.4*(vn(vec2(u*7.,P.y*9.))-.5);float e=.012+dn*.35,ga=0.,gb=0.;for(int s=0;s<2;s++){float q=gProf(xs+e*(2.*float(s)-1.));if(s==0)ga=q;else gb=q;}float sl=(gb-ga)/(2.*e); /* the big faces of each hanging crag */
-    vec2 rq=vec2(u*5.5+.3*sl,(P.y-GY)/GD*4.2);float r0=0.,rx=0.,ry=0.;for(int s=0;s<3;s++){float q=ridge(rq+(s==1?vec2(.06,0.):s==2?vec2(0.,.06):vec2(0.)),3);if(s==0)r0=q;else if(s==1)rx=q;else ry=q;}vec2 g=vec2(rx-r0,ry-r0)/.06; /* and its crags: a ridged relief */
-    float lam=clamp(.42+.16*(g.x+.6*g.y)+.4*sl*(.6+.4*smoothstep(.0,-.8,u)),0.,1.); /* lit from the moon, up to the left */
-    float tq=(P.y-GY)/GD*4.6+.9*fbm3(vec2(u*3.,7.));float tf=fract(tq);float tier=floor(tq);
-    c=vec3(.065,.07,.155)*(.92+.16*hs(vec2(tier,3.)));
-    c=mix(c,vec3(.22,.25,.43),smoothstep(.5,1.,lam)*.55);c*=.72+.4*smoothstep(.0,.55,lam);
-    c=mix(c,c*.65,smoothstep(.0,.08,tf)*smoothstep(.25,.08,tf)*.6); /* a shadowed seam under each ledge */
-    float warm=exp(-pow((u+.38)/.6,2.)),low=exp(-dn*5.)*smoothstep(GY+.02,GY+.09,P.y); /* the warm light of the lit cloud below reaches the lowest crags */
-    c=mix(c,vec3(.48,.26,.20),low*warm*clamp(.55-.25*g.y,0.,1.)*.85); /* most on the crags facing down */
-    c=mix(c,vec3(.17,.17,.33),smoothstep(GY+.02,GY+.16,P.y)*(1.-warm)*.35);
+  if(P.y>base){ /* the rock, painted as the Ice Halo paints its mountain: each hanging mass an inverted peak split by one crisp ridge, the face
+                   turned to the moon (up and left) in cool lavender light, the far face in deep shadow; broad ledges crossing them; the lowest
+                   faces warmed by the afterglow on the cloud below. Clean planes, no smeared texture */
+    float dn=max(bot-P.y,0.)/GD,yy=(P.y-GY)/GD;
+    float zz=abs(fract(yy*2.6+hs(vec2(floor(u*5.),3.)))-.5)-.25;float xs=u+(bot-P.y)/GD*.22*(vn(vec2(u*3.,1.))-.5)+.05*zz;   // the outline's slope carried up each face: straight-ish, with an angular zigzag, as rock breaks   // the outline's slope carried up each face along a wandering line
+    float e=.02,sl=(gProfS(xs+e)-gProfS(xs-e))/(2.*e);
+    float faceL=smoothstep(-.12,.12,sl);   // a flank whose tip lies to its right turns left, to the moon: lit; the other in shadow; a crisp split
+    float fr=clamp(yy/max(gProfS(u),.08),0.,1.);   // how far down its mass
+    float lt=faceL*(.4+.6*smoothstep(.05,.7,abs(sl)));   // turned fully to the light, part-way (a mid-tone), or away
+    vec3 litC=mix(vec3(.25,.27,.47),vec3(.18,.19,.36),fr),shC=mix(vec3(.11,.115,.24),vec3(.085,.085,.19),fr);
+    c=mix(shC,litC,lt);
+    float tq=yy*5.+.6*fbm3(vec2(u*2.5,7.));float tf=fract(tq);c=mix(c,c*.82,smoothstep(.0,.04,tf)*smoothstep(.16,.04,tf)*.4*lt);   // ledges: a thin shadowed seam under each
+    float warm=exp(-pow((u+.38)/.7,2.)),low=smoothstep(.5,1.,fr);   // the afterglow from the cloud below reaches the lowest faces, most under the city's heart
+    c=mix(c,mix(vec3(.46,.25,.24),vec3(.62,.36,.30),lt),low*warm*.6);
+    c=mix(c,vec3(.36,.36,.58),smoothstep(GY+.03,GY+.17,P.y)*(1.-warm)*.25+.1);   // and the whole mass a little into the air: it sits back in the twilight   // the far crags softened by the air
   } else { // the town: dark houses, warm windows in clusters, an arcade along the cliff edge
     float f,id;float th=townH(P.x,u,f,id);float y=base-P.y;
     c=mix(c,vec3(.12,.12,.24),smoothstep(.0,.03,y)*.5);
@@ -176,10 +183,12 @@ vec4 greatCol(vec2 P){
   return over(o,vec4(c,cov));}
 
 // ---------------------------------------------------------------- the archipelago
-float uProf(float u,float sd){float e=max(1.-abs(u),0.);float m=.25*pow(e,.5);
-  for(int k=0;k<3;k++){float fk=float(k);float c0=-.5+.5*fk+.25*(hs(vec2(fk,sd))-.5);m=max(m,(.55+.45*hs(vec2(fk,sd+1.)))*pow(tri(u,c0,.30+.15*hs(vec2(fk,sd+2.))),1.2));}
-  float nc=.6*(hs(vec2(sd,9.))-.5);m=max(m,.9*pow(tri(u,nc,.24),1.35));   // one heavier hanging mass, not a needle
-  m+=.08*pow(e,.4)*(ridge(vec2(u*12.,sd),4)-.5);return max(m,0.)*pow(min(e*6.,1.),.6);}
+
+float uProfS(float u,float sd){float e=max(1.-abs(u),0.);float m=.3*pow(e,.6); /* a small island's underside: one heavy hanging mass and two broad shoulders, as real floating rock is drawn (no cluster of needles) */
+  float nc=.4*(hs(vec2(sd,9.))-.5);m=max(m,.95*pow(tri(u,nc,.55),1.3));
+  for(int k=0;k<2;k++){float fk=float(k);float c0=(fk<.5?-.5:.45)+.15*(hs(vec2(fk,sd))-.5);m=max(m,(.45+.2*hs(vec2(fk,sd+1.)))*pow(tri(u,c0,.42),1.2));}
+  return max(m,0.)*pow(min(e*6.,1.),.6);}
+float uProf(float u,float sd){return max(uProfS(u,sd)+.035*pow(max(1.-abs(u),0.),.4)*(ridge(vec2(u*12.,sd),4)-.5),0.);}   /* a broken edge on the big shapes (below) */
 float pinn(float px_,float py,float x,float base,float H,float w0){float t=(base-py)/H;if(t<0.||t>1.)return 1.;
   return abs(px_-x)-(w0*(t<.65?1.:1.-(t-.65)/.35)+.00025);}
 float dome(vec2 P,float x,float base,float r){vec2 d=vec2(P.x-x,(P.y-base)*1.15);if(P.y>base)return 1.;return length(d)-r;}
@@ -211,11 +220,11 @@ vec4 chainCol(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float h
   float cov=aa(d);if(cov<=0.)return vec4(0.);float u=(P.x-cx)/w;
   vec3 c=vec3(.10,.11,.23);
   if(P.y>cy+.001){float dn=(P.y-cy)/dep;   /* the underside: craggy rock as on the great island, moonlit from the left, warmed from below by the lit cloud */
-    vec2 rq=vec2(u*4.5,dn*3.2)+sd*1.7;float r0=ridge(rq,3),rx=ridge(rq+vec2(.07,0.),3),ry=ridge(rq+vec2(0.,.07),3);vec2 g=vec2(rx-r0,ry-r0)/.07;
-    float lam=clamp(.45+.22*(g.x+.5*g.y)+.25*smoothstep(.5,-.9,u),0.,1.);
-    c=mix(vec3(.08,.085,.18),vec3(.25,.28,.48),smoothstep(.35,.95,lam));
+    float zz=abs(fract(dn*2.4+hs(vec2(floor(u*4.),sd)))-.5)-.25;float xs=u+dn*.22*(vn(vec2(u*3.,sd))-.5)+.05*zz;   /* faces as on the great island: the outline's slope carried up, lit toward the moon, crisp */
+    float e=.03,sl=(uProfS(xs+e,sd)-uProfS(xs-e,sd))/(2.*e);float lit=smoothstep(-.12,.12,sl)*(.55+.45*smoothstep(.05,.6,abs(sl)));vec2 g=vec2(0.,sl);
+    c=mix(vec3(.085,.09,.19),vec3(.27,.30,.50),lit);
     c=mix(c,c*.7,smoothstep(.0,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*smoothstep(.2,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*.5);   // shadowed seams under its ledges
-    c=mix(c,vec3(.5,.3,.3),smoothstep(.45,1.,dn)*clamp(.5-.3*g.y,0.,1.)*.45);}
+    c=mix(c,vec3(.5,.3,.3),smoothstep(.45,1.,dn)*.4);}
   else{float tl=smoothstep(cy-w*.02,cy,P.y)*step(P.y,cy+.001);c=mix(c,vec3(.34,.38,.62),tl*.6);}   /* its top lit by the moon, a pale band of stone along the edge */
   c=mix(c,vec3(.64,.72,.95),cov*clamp(dm/px+.5,0.,1.)*.6);
   float band=step(cy-w*.13,P.y)*step(P.y,cy+.0015)*step(d,-.0006);vec2 wq=P/vec2(.0021,.0026);vec2 wc=floor(wq),wf=fract(wq);
