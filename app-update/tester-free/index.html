@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="c3c4aed">
+<meta name="build" content="e826c57">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3959,6 +3959,9 @@ float gProf(float u){ // an inverted mountain: several hanging masses with deep 
   m+=.075*pow(e,.4)*(ridge(vec2(u*15.,2.),5)-.5)+.035*pow(e,.4)*(ridge(vec2(u*41.,5.),3)-.5);
   float q=m*9.;m=mix(m,(floor(q)+smoothstep(.12,.45,fract(q)))/9.,.3);
   return max(m,0.)*pow(min(e*7.,1.),.6);}
+float gProfS(float u){float e=max(1.-abs(u),0.);float m=.24*pow(e,.5); /* the outline's big shapes only, for its faces' light */
+  m=max(m,.78*pow(tri(u,-.82,.30),1.25));m=max(m,1.00*pow(tri(u,-.45,.42),1.15));m=max(m,.70*pow(tri(u,-.12,.30),1.3));m=max(m,.62*pow(tri(u,.20,.30),1.3));m=max(m,1.06*pow(tri(u,-.48,.2),1.4));m=max(m,.8*pow(tri(u,-.72,.18),1.4));
+  return max(m,0.)*pow(min(e*7.,1.),.6);}
 float gTop(float u){return -.008*pow(max(1.-u*u,0.),1.2)-.003*fbm3(vec2(u*9.,4.))+.010*smoothstep(-.80,-1.,u)+.006*floor(smoothstep(-.82,-1.,u)*3.)/3.;}
 float mass(float u){return pow(max(0.,1.-abs(u+.46)/.6),1.1)*smoothstep(-1.,-.9,u);}
 float spire(float px_,float py,float x,float base,float H,float w0){ // the slender spire: three setbacks with galleries, then a long needle
@@ -4021,6 +4024,7 @@ float frontD(vec2 P,float u,float base,float bot){float f,id;float th=townH(P.x,
   if(th>0.)d=min(d,max(base-th-P.y,P.y-base-.002));return d;}
 float glowF(vec2 P,float u){return smoothstep(.40,.72,vn(vec2(P.x*75.,P.y*55.)+1.7))*(.3+.7*mass(u));} /* where the windows cluster */
 vec3 winC(float h){return mix(vec3(1.,.58,.25),vec3(1.,.86,.56),h);}
+float rfbS(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,-.6,.6,.8);for(int k=0;k<4;k++){v+=a*vn(p);p=m*p*2.1+vec2(1.7,9.2);a*=.5;}return v/.94;}
 vec4 greatCol(vec2 P){
   float u=(P.x-GX)/GW;float base=GY+gTop(u);vec4 o=vec4(0.);vec3 moonC=vec3(.62,.70,.95);
   float cl=glowF(P,u);
@@ -4048,8 +4052,8 @@ vec4 greatCol(vec2 P){
       float sw=step(abs(P.x-SX),.0012)*step(.9,hs(floor(vec2(0.,y/.006))+3.))*step(.03,y)*step(y,.2)*step(dmd,-.0005); /* a few lit slits up the spire */
       mc=mix(mc,wcol,max(win,sw));
       mc=mix(mc,moonC,clamp(dm/px+.5,0.,1.)*.55);
-      { float lx=abs(P.x-SX)<.009&&bt.x>-.0004?(P.x-SX)/.0055:(P.x-bt.y)/max(bt.z,.001);float n=clamp(lx,-1.,1.);float ml=clamp(.62-.75*n,0.,1.);ml*=ml;   /* each tower and dome shaded as a round body, lit by the moon from the left */
-        mc=mc*(.78+.1*ml)+mix(vec3(.12,.14,.26),vec3(.26,.3,.5),smoothstep(base-.04,base-.25,P.y))*ml*.75; }
+      { float lx=abs(P.x-SX)<.009&&bt.x>-.0004?(P.x-SX)/.0055:(P.x-bt.y)/max(bt.z,.001);float n=clamp(lx,-1.,1.);float ml=smoothstep(.22,-.02,n);float rim=smoothstep(.62,.95,n);   /* each tower and dome a round body: a crisp lit side toward the moon, a shadow side, a faint warm rim from the afterglow */
+        mc=mix(mc*.82,mix(vec3(.24,.27,.48),vec3(.36,.40,.66),smoothstep(base-.04,base-.25,P.y)),ml*.62)+vec3(.22,.12,.14)*rim*smoothstep(base-.2,base-.02,P.y)*.5; }
       mc=mix(mc,mc*.72,smoothstep(base-.05,base,P.y)*.5);   /* deepening toward the town */
       o=over(o,vec4(mc,aa(dmd)));}}
   // the lower town and the rock beneath it, roots trailing from it
@@ -4057,18 +4061,21 @@ vec4 greatCol(vec2 P){
   float d=1.,dfm=-1.,bot=0.;for(int s=0;s<2;s++){vec2 Q=P+vec2(-1.7*px,-.9*px)*float(s);float uq=(Q.x-GX)/GW,bq=GY+GD*gProf(uq);float q=frontD(Q,uq,base,bq);if(s==0){d=q;bot=bq;if(d>2.*px||d<-3.*px)break;}else dfm=q;}
   if(d>2.*px)return o;float cov=aa(d);
   vec3 c=vec3(.085,.09,.19);
-  if(P.y>base){ // the rock: a craggy inverted mountain, still the darkest thing in the frame
-    float dn=max(bot-P.y,0.)/GD;
-    float xs=u+dn*.4*(vn(vec2(u*7.,P.y*9.))-.5);float e=.012+dn*.35,ga=0.,gb=0.;for(int s=0;s<2;s++){float q=gProf(xs+e*(2.*float(s)-1.));if(s==0)ga=q;else gb=q;}float sl=(gb-ga)/(2.*e); /* the big faces of each hanging crag */
-    vec2 rq=vec2(u*5.5+.3*sl,(P.y-GY)/GD*4.2);float r0=0.,rx=0.,ry=0.;for(int s=0;s<3;s++){float q=ridge(rq+(s==1?vec2(.06,0.):s==2?vec2(0.,.06):vec2(0.)),3);if(s==0)r0=q;else if(s==1)rx=q;else ry=q;}vec2 g=vec2(rx-r0,ry-r0)/.06; /* and its crags: a ridged relief */
-    float lam=clamp(.42+.16*(g.x+.6*g.y)+.4*sl*(.6+.4*smoothstep(.0,-.8,u)),0.,1.); /* lit from the moon, up to the left */
-    float tq=(P.y-GY)/GD*4.6+.9*fbm3(vec2(u*3.,7.));float tf=fract(tq);float tier=floor(tq);
-    c=vec3(.065,.07,.155)*(.92+.16*hs(vec2(tier,3.)));
-    c=mix(c,vec3(.22,.25,.43),smoothstep(.5,1.,lam)*.55);c*=.72+.4*smoothstep(.0,.55,lam);
-    c=mix(c,c*.65,smoothstep(.0,.08,tf)*smoothstep(.25,.08,tf)*.6); /* a shadowed seam under each ledge */
-    float warm=exp(-pow((u+.38)/.6,2.)),low=exp(-dn*5.)*smoothstep(GY+.02,GY+.09,P.y); /* the warm light of the lit cloud below reaches the lowest crags */
-    c=mix(c,vec3(.48,.26,.20),low*warm*clamp(.55-.25*g.y,0.,1.)*.85); /* most on the crags facing down */
-    c=mix(c,vec3(.17,.17,.33),smoothstep(GY+.02,GY+.16,P.y)*(1.-warm)*.35);
+  if(P.y>base){ /* the rock, painted as the Ice Halo paints its mountain: each hanging mass an inverted peak split by one crisp ridge, the face
+                   turned to the moon (up and left) in cool lavender light, the far face in deep shadow; broad ledges crossing them; the lowest
+                   faces warmed by the afterglow on the cloud below. Clean planes, no smeared texture */
+    float dn=max(bot-P.y,0.)/GD,yy=(P.y-GY)/GD;
+    float zz=abs(fract(yy*2.6+hs(vec2(floor(u*5.),3.)))-.5)-.25;float xs=u+(bot-P.y)/GD*.22*(vn(vec2(u*3.,1.))-.5)+.05*zz;   // the outline's slope carried up each face: straight-ish, with an angular zigzag, as rock breaks   // the outline's slope carried up each face along a wandering line
+    float e=.02,sl=(gProfS(xs+e)-gProfS(xs-e))/(2.*e);
+    float faceL=smoothstep(-.12,.12,sl);   // a flank whose tip lies to its right turns left, to the moon: lit; the other in shadow; a crisp split
+    float fr=clamp(yy/max(gProfS(u),.08),0.,1.);   // how far down its mass
+    float lt=faceL*(.4+.6*smoothstep(.05,.7,abs(sl)));   // turned fully to the light, part-way (a mid-tone), or away
+    vec3 litC=mix(vec3(.25,.27,.47),vec3(.18,.19,.36),fr),shC=mix(vec3(.11,.115,.24),vec3(.085,.085,.19),fr);
+    c=mix(shC,litC,lt);
+    float tq=yy*5.+.6*fbm3(vec2(u*2.5,7.));float tf=fract(tq);c=mix(c,c*.82,smoothstep(.0,.04,tf)*smoothstep(.16,.04,tf)*.4*lt);   // ledges: a thin shadowed seam under each
+    float warm=exp(-pow((u+.38)/.7,2.)),low=smoothstep(.5,1.,fr);   // the afterglow from the cloud below reaches the lowest faces, most under the city's heart
+    c=mix(c,mix(vec3(.46,.25,.24),vec3(.62,.36,.30),lt),low*warm*.6);
+    c=mix(c,vec3(.36,.36,.58),smoothstep(GY+.03,GY+.17,P.y)*(1.-warm)*.25+.1);   // and the whole mass a little into the air: it sits back in the twilight   // the far crags softened by the air
   } else { // the town: dark houses, warm windows in clusters, an arcade along the cliff edge
     float f,id;float th=townH(P.x,u,f,id);float y=base-P.y;
     c=mix(c,vec3(.12,.12,.24),smoothstep(.0,.03,y)*.5);
@@ -4083,10 +4090,12 @@ vec4 greatCol(vec2 P){
   return over(o,vec4(c,cov));}
 
 // ---------------------------------------------------------------- the archipelago
-float uProf(float u,float sd){float e=max(1.-abs(u),0.);float m=.25*pow(e,.5);
-  for(int k=0;k<3;k++){float fk=float(k);float c0=-.5+.5*fk+.25*(hs(vec2(fk,sd))-.5);m=max(m,(.55+.45*hs(vec2(fk,sd+1.)))*pow(tri(u,c0,.30+.15*hs(vec2(fk,sd+2.))),1.2));}
-  float nc=.6*(hs(vec2(sd,9.))-.5);m=max(m,.9*pow(tri(u,nc,.24),1.35));   // one heavier hanging mass, not a needle
-  m+=.08*pow(e,.4)*(ridge(vec2(u*12.,sd),4)-.5);return max(m,0.)*pow(min(e*6.,1.),.6);}
+
+float uProfS(float u,float sd){float e=max(1.-abs(u),0.);float m=.3*pow(e,.6); /* a small island's underside: one heavy hanging mass and two broad shoulders, as real floating rock is drawn (no cluster of needles) */
+  float nc=.4*(hs(vec2(sd,9.))-.5);m=max(m,.95*pow(tri(u,nc,.55),1.3));
+  for(int k=0;k<2;k++){float fk=float(k);float c0=(fk<.5?-.5:.45)+.15*(hs(vec2(fk,sd))-.5);m=max(m,(.45+.2*hs(vec2(fk,sd+1.)))*pow(tri(u,c0,.42),1.2));}
+  return max(m,0.)*pow(min(e*6.,1.),.6);}
+float uProf(float u,float sd){return max(uProfS(u,sd)+.035*pow(max(1.-abs(u),0.),.4)*(ridge(vec2(u*12.,sd),4)-.5),0.);}   /* a broken edge on the big shapes (below) */
 float pinn(float px_,float py,float x,float base,float H,float w0){float t=(base-py)/H;if(t<0.||t>1.)return 1.;
   return abs(px_-x)-(w0*(t<.65?1.:1.-(t-.65)/.35)+.00025);}
 float dome(vec2 P,float x,float base,float r){vec2 d=vec2(P.x-x,(P.y-base)*1.15);if(P.y>base)return 1.;return length(d)-r;}
@@ -4118,11 +4127,11 @@ vec4 chainCol(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float h
   float cov=aa(d);if(cov<=0.)return vec4(0.);float u=(P.x-cx)/w;
   vec3 c=vec3(.10,.11,.23);
   if(P.y>cy+.001){float dn=(P.y-cy)/dep;   /* the underside: craggy rock as on the great island, moonlit from the left, warmed from below by the lit cloud */
-    vec2 rq=vec2(u*4.5,dn*3.2)+sd*1.7;float r0=ridge(rq,3),rx=ridge(rq+vec2(.07,0.),3),ry=ridge(rq+vec2(0.,.07),3);vec2 g=vec2(rx-r0,ry-r0)/.07;
-    float lam=clamp(.45+.22*(g.x+.5*g.y)+.25*smoothstep(.5,-.9,u),0.,1.);
-    c=mix(vec3(.08,.085,.18),vec3(.25,.28,.48),smoothstep(.35,.95,lam));
+    float zz=abs(fract(dn*2.4+hs(vec2(floor(u*4.),sd)))-.5)-.25;float xs=u+dn*.22*(vn(vec2(u*3.,sd))-.5)+.05*zz;   /* faces as on the great island: the outline's slope carried up, lit toward the moon, crisp */
+    float e=.03,sl=(uProfS(xs+e,sd)-uProfS(xs-e,sd))/(2.*e);float lit=smoothstep(-.12,.12,sl)*(.55+.45*smoothstep(.05,.6,abs(sl)));vec2 g=vec2(0.,sl);
+    c=mix(vec3(.085,.09,.19),vec3(.27,.30,.50),lit);
     c=mix(c,c*.7,smoothstep(.0,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*smoothstep(.2,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*.5);   // shadowed seams under its ledges
-    c=mix(c,vec3(.5,.3,.3),smoothstep(.45,1.,dn)*clamp(.5-.3*g.y,0.,1.)*.45);}
+    c=mix(c,vec3(.5,.3,.3),smoothstep(.45,1.,dn)*.4);}
   else{float tl=smoothstep(cy-w*.02,cy,P.y)*step(P.y,cy+.001);c=mix(c,vec3(.34,.38,.62),tl*.6);}   /* its top lit by the moon, a pale band of stone along the edge */
   c=mix(c,vec3(.64,.72,.95),cov*clamp(dm/px+.5,0.,1.)*.6);
   float band=step(cy-w*.13,P.y)*step(P.y,cy+.0015)*step(d,-.0006);vec2 wq=P/vec2(.0021,.0026);vec2 wc=floor(wq),wf=fract(wq);
@@ -4603,7 +4612,7 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
     busy: () => !!job,
   };
 })();
-const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.58,"ov":2.0,"par":0.5,"drift":[0.011,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
+const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0,"bob":[0.55,0.0,0.0025]},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0,"bob":[0.42,1.7,0.0035]},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.58,"ov":2.0,"par":0.5,"drift":[0.011,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
 const SCENES = { // which events have scenery rendered once, in which layers
   halo: [{ name: 'halo', v: 0, top: .44 }, { name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* the peaks; the far and near rows of the sea of cloud, baked wide so they can drift */ /* the valley and the mist (no trees); the banner cloud on its own layer so it can move */
   blossom: [{ name: 'sakura', v: 0, top: .48 }, { name: 'sakura', v: 1, top: .6 }, { name: 'sakura', v: 2, top: .8 }],
@@ -4615,11 +4624,11 @@ const sceneSun = k => V3[k] ? [V3[k].sun[0], V3[k].sun[1], 0, 0] : k === 'skybou
 function sceneTick() { const k = wx.kind; if (!k || state === 'menu' || !SCENES[k]) { if (!k) SCENE.keepOnly('~'); return; } SCENE.keepOnly(k);
   SCENES[k].forEach((L, i) => SCENE.want(k + i, L.name, L.v, L.top, sceneSun(k), L.ov)); SCENE.tick(); }
 const sceneOn = k => SCENES[k] && SCENE.ok(); // the live shader leaves its own landscape out while the rendered one is used
-function drawScene(key, a, par) { // a finished scenery layer across the screen, shifted for depth, following the sky's slow push-in
+function drawScene(key, a, par, dy = 0) { // a finished scenery layer across the screen, shifted for depth, following the sky's slow push-in
   const L = SCENE.get(key); if (!L || a <= .004) return false; const fin = Math.min(1, (performance.now() - L.t0) / 450); // it fades in when it is ready, never pops
   const z = 1 + .04 * camZ(), cx = cv.width * .5, cy = cv.height * .62;
   ctx.save(); ctx.setTransform(z, 0, 0, z, cx * (1 - z), cy * (1 - z)); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.globalAlpha = a * fin * clamp01(skyE * 1.15); // the land arrives with its sky, never ahead of it
-  const w = L.c.width, x = (cv.width - w) / 2 - par * cv.width * .03; ctx.drawImage(L.c, x, cv.height * L.top, w, L.c.height); ctx.restore(); ctx.globalAlpha = 1; return true; }
+  const w = L.c.width, x = (cv.width - w) / 2 - par * cv.width * .03; ctx.drawImage(L.c, x, cv.height * (L.top + dy), w, L.c.height); ctx.restore(); ctx.globalAlpha = 1; return true; }
 const sceneReady = (...ks) => ks.every(k => SCENE.get(k));
 function drawBanner(a, par) { // the Matterhorn's banner cloud, exactly as painted, set streaming: two copies drift away from the summit and cross-fade, so it flows while staying anchored to the peak
   const L = SCENE.get('halo1'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450);
@@ -7302,18 +7311,19 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   const L = SCENE.get('skybound2'); const A = L ? a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15) : 0;
   if (A <= .004) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return; }
   const GX = asp - .0313, GW = .22, GY = .505, SX = GX - .5 * GW;
-  const X = (px, par) => px / asp * Wc - scPar * par * Wc * .03, Y = py => py * Hc; // scenery coordinates to the screen, with that layer's parallax
+  const B2 = Math.sin(t * .42 + 1.7) * .0035, B1 = Math.sin(t * .55) * .0025; // the islands floating: the great island and the archipelago rise and settle (as the scenery layers bob)
+  const X = (px, par) => px / asp * Wc - scPar * par * Wc * .03, Y = py => (py + B2) * Hc, Y1 = py => (py + B1) * Hc, Ys = py => py * Hc; // scenery coordinates to the screen, with that layer's parallax and float
   const warm = softBlob('255,168,88'), cool = softBlob('186,202,255'), pale = softBlob('255,246,228');
   const fr = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
   ctx.globalCompositeOperation = 'lighter';
   const mx = .25 * Wc; // the moon's path widens as it comes toward us
-  for (let i = 0; i < 6; i++) { const y0 = HZ + .004 + i * .055, w = Wc * (.10 + .09 * i); ctx.globalAlpha = A * (.07 - .009 * i); ctx.drawImage(cool, mx - w / 2, Y(y0), w, Hc * .10); } // soft and broad: a sheen, never a column
+  for (let i = 0; i < 6; i++) { const y0 = HZ + .004 + i * .055, w = Wc * (.10 + .09 * i); ctx.globalAlpha = A * (.07 - .009 * i); ctx.drawImage(cool, mx - w / 2, Ys(y0), w, Hc * .10); } // soft and broad: a sheen, never a column
   const cx = X(GX - .45 * GW, .5); // the city's amber light pooled on the cloud beneath it, strongest right under its heart
-  ctx.globalAlpha = A * .22; ctx.drawImage(warm, cx - Wc * .42, Y(.638), Wc * .84, Hc * .12);
-  ctx.globalAlpha = A * .16; ctx.drawImage(warm, cx - Wc * .2, Y(.655), Wc * .4, Hc * .06);
+  ctx.globalAlpha = A * .22; ctx.drawImage(warm, cx - Wc * .42, Ys(.638), Wc * .84, Hc * .12);
+  ctx.globalAlpha = A * .16; ctx.drawImage(warm, cx - Wc * .2, Ys(.655), Wc * .4, Hc * .06);
   for (let i = 0; i < 16; i++) { const k = fr(i, 1), d = fr(i, 2), y = HZ + .02 + .3 * d * d, spread = .02 + .16 * d; // moon glints on the crests
     const tw = Math.max(0, Math.sin(t * (.6 + .5 * fr(i, 3)) + i * 2.1)); const s = Hc * (.0016 + .002 * d);
-    ctx.globalAlpha = A * .5 * tw * tw; ctx.drawImage(pale, mx + (k - .5) * spread * Wc * 2 - s, Y(y) - s * .6, s * 2, s * 1.2); }
+    ctx.globalAlpha = A * .5 * tw * tw; ctx.drawImage(pale, mx + (k - .5) * spread * Wc * 2 - s, Ys(y) - s * .6, s * 2, s * 1.2); }
   for (let i = 0; i < 12; i++) { const u = -.85 + .8 * fr(i, 4), y = GY - .006 - .008 * fr(i, 5); // windows in the lower town lighting up and going dark, slowly
     const on = .5 + .5 * Math.sin(t * (.15 + .2 * fr(i, 6)) + i * 1.7); const s = Hc * .0022;
     ctx.globalAlpha = A * .6 * Math.pow(on, 3); ctx.drawImage(warm, X(GX + u * GW, .5) - s, Y(y) - s, s * 2, s * 2); }
@@ -7323,8 +7333,8 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   ctx.fillStyle = 'rgb(210,224,255)'; // the waterfalls glinting in the moonlight as they fall
   [[.15 * asp + .03, .588, .035, .3, 1]].forEach(([fx, fy, fl, par, wd], j) => { j = 1; // (only the small island's waterfall: the great island no longer has one)
     for (let i = 0; i < 7; i++) { const ph = (t * (.35 + .1 * fr(i, j + 9)) + i / 7) % 1; ctx.globalAlpha = A * .35 * Math.sin(ph * Math.PI) * (1 - ph * .6);
-      ctx.fillRect(X(fx + .002 * ph * ph, par) - wd * .5, Y(fy + ph * fl), wd, Hc * fl * .12); }
-    const mxx = X(fx + .003, par), my = Y(fy + fl * 1.35), mw = Hc * (j ? .03 : .06); ctx.globalAlpha = A * (.10 + .04 * Math.sin(t * .7 + j)); ctx.drawImage(cool, mxx - mw, my - mw * .4, mw * 2, mw * .8); }); // the mist breathing where it meets the cloud
+      ctx.fillRect(X(fx + .002 * ph * ph, par) - wd * .5, Y1(fy + ph * fl), wd, Hc * fl * .12); }
+    const mxx = X(fx + .003, par), my = Y1(fy + fl * 1.35), mw = Hc * (j ? .03 : .06); ctx.globalAlpha = A * (.10 + .04 * Math.sin(t * .7 + j)); ctx.drawImage(cool, mxx - mw, my - mw * .4, mw * 2, mw * .8); }); // the mist breathing where it meets the cloud
   const sx = X(SX, .5), sy = Y(GY - .008 - .272), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
   ctx.globalAlpha = A * .30 * br; ctx.drawImage(warm, sx - Hc * .02, sy - Hc * .02, Hc * .04, Hc * .04);
   ctx.globalAlpha = A * .9 * br; ctx.drawImage(pale, sx - Hc * .003, sy - Hc * .003, Hc * .006, Hc * .006);
@@ -7516,7 +7526,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     ctx.save(); ctx.translate(px, py); ctx.rotate(rk); DS(0, 0, w, d.dir, A, false); ctx.restore(); }
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };/*END V3FX*/ /* 1.2: each new event's live details, drawn over its scenery (tools/v3/<event>/overlay.js) */
 setTimeout(() => { try { if (V3FX.duck) V3FX.duck(-1); } catch (e) {} }, 5000); // 1.2: the rubber duck is painted once while the menu is up, so the event never stutters as it begins
-function v3Draw(k, a) { V3[k].layers.forEach((L, i) => { if (L.drift) drawCloudSea(k + i, a, scPar * (L.par || 0), L.drift[0], L.drift[1]); else drawScene(k + i, a, scPar * (L.par || 0)); }); if (V3FX[k]) V3FX[k](a); }
+function v3Draw(k, a) { V3[k].layers.forEach((L, i) => { if (L.drift) drawCloudSea(k + i, a, scPar * (L.par || 0), L.drift[0], L.drift[1]); else drawScene(k + i, a, scPar * (L.par || 0), L.bob ? Math.sin(t * L.bob[0] + L.bob[1]) * L.bob[2] : 0); }); /* bob: a floating layer rising and settling, slowly */ if (V3FX[k]) V3FX[k](a); }
 function drawBackWeather() { // events that live behind the blocks and balls
   const a = wx.a; if (!wx.kind || a < .01) return;
   if (NEWEV[wx.kind] && V3[wx.kind] && G0()) { v3Draw(wx.kind, a * a * (3 - 2 * a)); return; } /* 1.2: built like the ice halo: live sky, scenery rendered once, live details */
