@@ -3010,13 +3010,16 @@ vec4 frag(vec2 q,float sd,float spin){                              /* one raw t
   col+=vec3(1.,.97,.92)*smoothstep(.9,1.,d)*smoothstep(.35,.85,dot(normalize(qo+1e-4),normalize(L3.xy*vec2(1.,-1.))))*.3;   // a bright rim where the sun grazes its outline
   return vec4(col,m);}
 void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float A=ck.x,G=ck.y;
-  vec2 SUN=vec2(-.06*asp,.06);
+  vec2 SUN=vec2(.2*asp,.15);   /* the sun in frame, up to the left: the scene's one great light, as the halo's sun is */
   vec3 c=mix(vec3(.003,.004,.009),vec3(.008,.011,.024),uv.y);
   c+=starfield(P*1.15,.3)*.75+starfield(P*2.3+7.,.5)*.3;           // hard stars, and finer ones
   { float mw=dot(P-vec2(.5*asp,.36),normalize(vec2(.42,1.)));float band=exp(-mw*mw/.012)*(.35+.65*fbm(P*5.+3.))*smoothstep(.2,.7,fbm(P*11.+9.)+.3);   /* the Milky Way, faint, crossing the void behind the crown */
-    c+=vec3(.55,.6,.85)*band*.15+vec3(.9,.8,.7)*band*band*.1+starfield(P*4.+2.,.3)*band*.8; }
-  { vec2 sd=P-SUN;float r=length(sd);c+=vec3(1.,.95,.86)*(exp(-r*2.2)*.16+exp(-r*7.)*.3)+vec3(1.)*exp(-r*34.)*.7;   // the sun's glare, just off the top left
-    c+=vec3(.9,.9,1.)*exp(-abs(sd.y-.18*sd.x)*120.)*exp(-r*1.3)*.14+vec3(.55,.7,1.)*exp(-abs(sd.y-.18*sd.x)*40.)*exp(-r*2.5)*.05; }   // and its streak across the lens   // and its lens streak
+    c+=vec3(.2,.26,.6)*band*.08+vec3(.9,.75,.65)*band*band*.03+starfield(P*4.+2.,.3)*band*.8; }
+  { vec2 sd=P-SUN;float r=length(sd),an=atan(sd.y,sd.x);   /* the sun seen from space: a white-hot disc, a tight bloom, a six-pointed starburst from the lens, a long anamorphic streak; the black around it stays black */
+    c+=vec3(1.,.97,.92)*smoothstep(.022,.016,r)*3.+vec3(1.,.95,.86)*(exp(-r*16.)*.85+exp(-r*6.)*.3)+vec3(1.,.82,.62)*exp(-r*4.)*.05;   // a white-hot core in a warm bloom
+    float sb=pow(abs(cos(an*3.+.3)),220.)+pow(abs(cos(an*3.+1.35)),400.)*.4;c+=vec3(1.,.96,.9)*sb*(exp(-r*34.)*.9+exp(-r*12.)*.06);   // short, fine rays
+    c+=vec3(.92,.94,1.)*exp(-abs(sd.y-.06*sd.x)*320.)*exp(-r*3.)*.3+vec3(.55,.7,1.)*exp(-abs(sd.y-.06*sd.x)*60.)*exp(-r*2.2)*.08;   // the streak across the lens
+    c+=vec3(.5,.7,1.)*exp(-length(P-(SUN+(vec2(.5*asp,.5)-SUN)*1.55))*60.)*.12+vec3(1.,.7,.5)*exp(-length(P-(SUN+(vec2(.5*asp,.5)-SUN)*1.9))*90.)*.08; }   // two faint ghosts of the lens, across from it   // and its lens streak
   /* the Earth: a great arc across the bottom, its day side to the sun, the night side glittering with cities */
   float ER=1.7;vec2 EC=vec2(.6*asp,.875+ER);vec2 eq=(P-EC)/ER;float ed=length(P-EC)-ER;
   if(ed<0.){vec3 n=vec3(eq,sqrt(max(0.,1.-dot(eq,eq))));n.y=-n.y;n=normalize(vec3(n.x,n.y*.35-.65,n.z));
