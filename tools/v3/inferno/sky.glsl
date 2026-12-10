@@ -47,13 +47,13 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   float rim=exp(min(d,0.)/(.025+.05*s));                           // near its outline
   float down=clamp(n.y*.8+.3,0.,1.);                               // the outline facing down, to the fire
   vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.003,-t*.016),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
-  float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.14)*fl,warm=exp(-s/.3);
+  float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.16)*fl,warm=exp(-s/.45);
   float lit=k.x*k.x*(.55+.45*k.y);
-  vec3 ash=mix(vec3(.06,.035,.035),vec3(.07,.068,.08),smoothstep(.05,.24,s));
-  vec3 col=ash*(.45+.9*lit);                                        // billows told apart: dark creases, lighter heads
-  col+=vec3(1.,.36,.1)*(lit*(fire*1.15+warm*.15)+rim*down*(fire*.7+warm*.12));   // lit orange-red from below
+  vec3 ash=mix(vec3(.1,.06,.055),vec3(.12,.11,.14),smoothstep(.05,.24,s));   /* smoke, not soot: it catches the light round it */
+  vec3 col=ash*(.35+1.15*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
+  col+=vec3(1.,.36,.1)*(lit*(fire*1.15+warm*.32)+rim*down*(fire*.7+warm*.25));   /* lit orange-red from below, the glow reaching far up the column */   // lit orange-red from below
   col+=vec3(1.,.62,.26)*lit*lit*fire*fire*.55;                      // white-hot right over the vent
-  col+=vec3(.15,.21,.26)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.6)*smoothstep(.06,.26,s)*.55;   // the upper billows' tops in the aurora's cool light, so the head keeps its form
+  col+=vec3(.34,.26,.5)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.7)*smoothstep(.06,.26,s)*.55;   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
   col=mix(col,vec3(1.,.42,.12)*(.55+.45*lit)*fl,exp(-s/.06)*.45);     // the lower column always aglow, whatever the billows do
   col=mix(col,vec3(1.,.5,.15)*fl,exp(-s/.022)*.35);                  // the foot glowing off the crater
   { float per=9.5,u=t/per,cy=floor(u),ph=fract(u)*per;             /* volcanic lightning: now and then a branching bolt cracks inside the column and lights it from within */
@@ -76,7 +76,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
     float hw=.045*sin(q.x*13.+t*.22)+.022*sin(q.x*29.-t*.17+1.3)+.01*sin(q.x*61.+t*.3);
     acc=sheetsA(q+vec2(.02*sin(t*.11),hw),.3+.035*sin(t*.06)+.012*sin(t*.17),0.)*cut;   /* held steadily across the upper sky, behind the volcano */
     if(y<.42)acc+=sheetsA(q+vec2(-.42+.02*sin(t*.09),.05+hw*.6),.85+.03*sin(t*.05),3.)*smoothstep(.42,.2,y)*.32;}   /* and a fainter second display across the upper right, so the sky above is never empty */
-  vec3 sky=mix(vec3(.012,.012,.045),vec3(.05,.035,.11),smoothstep(0.,1.,1.-y));   /* a deep violet night, never black */
+  vec3 sky=mix(vec3(.04,.045,.125),vec3(.13,.1,.27),smoothstep(0.,1.,1.-y));   /* a luminous violet night (the scene glows, as the benchmarks do), deepest high up */   /* a deep violet night, never black */
   sky+=vec3(.09,.2,.4)*smoothstep(.28,.6,y)+vec3(.05,.1,.16)*smoothstep(.5,.66,y);   /* blue hour toward the horizon, so the cone's skyline reads */
   sky+=vec3(.26,.15,.3)*smoothstep(.36,.6,y)*(1.-smoothstep(.62,.7,y));   /* a soft rose-violet glow low behind the volcano, in the sea of cloud's own colours: the cone stands against light, a clean dark silhouette, as Fuji does */
   float L=dot(acc,vec3(.33));acc*=smoothstep(.018,.075,L)*.8+.2;
@@ -92,7 +92,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   { float dk=1.-smoothstep(.02,.3,dot(acc,vec3(.4)));col+=(starfield(P,1.)*1.3+starfield(vec2(x*asp*1.7+3.1,y*1.7),.8)*.55)*dk*(1.-smoothstep(.3,.5,y)); }
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.01);
   col+=vec3(.55,.12,.05)*exp(-length((P-C)*vec2(1.,1.5))/.07)*.3;  /* the fire's glow in the air round the crater */
-  { vec2 g=(P-C-vec2(.06,-.12))*vec2(1.,.8);col+=vec3(.42,.1,.05)*exp(-length(g)/.22)*.45+vec3(.25,.05,.06)*exp(-length(g)/.5)*.2; }   /* and the whole sky round the eruption glowing red, as in the night photographs */
+  { vec2 g=(P-C-vec2(.06,-.12))*vec2(1.,.8);col+=vec3(.48,.12,.06)*exp(-length(g)/.3)*.6+vec3(.32,.07,.1)*exp(-length(g)/.6)*.32; }   /* and the whole sky round the eruption glowing red, as in the night photographs */
   col=1.-exp(-col*1.25);col*=auroraCalm(UV().y);
   if(bk<.5){float v=(x-.5)*asp/HS;v*=1.+.85*exp(-v*v*2.2);float h=v<-.36?.99-(-.36-v)*.47:v>.4?.98-(v-.4)*.66:.96;float sk=Y0+(1.-h)*HS;   /* a plain cone and cloud until the painted ones are ready */
     if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.56,.64,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.008)/.006,2.))*.4;}}
