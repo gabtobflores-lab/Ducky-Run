@@ -2654,15 +2654,15 @@ vec3 hot(float k){return mix(vec3(1.,.96,.88),mix(vec3(1.,.72,.4),vec3(.85,.4,.1
 vec3 diskC(float r,float ph,float far){float wm=1.;
   float om=t*3.*pow(3./r,1.5);float pr=ph-om;                                               /* Keplerian: inner rings turn faster */
   vec2 pc=vec2(cos(pr),sin(pr))*(1.6+r*.15)+vec2(r*1.3,0.);vec2 wq=vec2(fbm3(pc*1.3+vec2(t*.24,0.)),fbm3(pc*1.3+vec2(4.,-t*.2)));  /* the gas churns as it orbits: its pattern is warped by a slowly changing flow, so it never looks like a turning picture */
-  float s=fbm3(pc+wq*2.)*1.45-.2+.1*sin(r*9.+3.*sin(r*1.7));
-  float silk=.5+.5*sin(r*22.+2.*fbm3(vec2(cos(pr),sin(pr))*1.5+r*.3));s+=.16*(silk-.5);   /* fine, smooth concentric silk, as in the film (not grain) */
+  float s=fbm3(pc+wq*2.)*1.45-.2;
+  float silk=fbm3(vec2(pr*3.+r*.4,r*26.))*.6+fbm3(vec2(pr*7.,r*60.))*.4;s+=.32*(silk-.5);   /* fine streaks drawn out along the orbit, as sheared gas (no banded rings) */   /* fine, smooth concentric silk, as in the film (not grain) */
   float clump=fbm3(vec2(cos(pr),sin(pr))*2.6+vec2(r*1.9,r*.7));s+=.75*(smoothstep(.35,.8,clump)-.35);   /* clouds of brighter and darker gas around the ring, carried round by the turning and sheared into arcs: the motion you see at a glance */                       /* fine concentric silk, as in the film: each ring carries its own pattern round at its own speed */
   s+=.22*pow(max(0.,cos(pr+r*.6)),6.)*exp(-pow((r-3.8)/1.1,2.));                                     /* one soft brighter swell riding the inner disk */
   float T=pow(r/2.6,-.75)*pow(max(1.-sqrt(2.4/r),0.),.25);float I=pow(T,2.6)*(.75+.55*s);
   I*=smoothstep(2.6,3.1,r)*pow(clamp((10.-r)/4.,0.,1.),1.5)*(1.+.28*sin(ph))*(1.+.5*pow(max(0.,cos(pr*1.-1.3)),10.)*exp(-pow((r-3.3)/.8,2.))*(.65+.35*sin(t*.45)));  /* soft edges; the approaching side brighter; a hot flare of gas orbiting close in */
   return hot(clamp((r-2.6)/3.4,0.,1.))*I*(far>.5?1.15:1.)*wm;}
 void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01);
-  float el=.056;vec3 cam=D*vec3(0.,sin(el),-cos(el));                         /* a little above the disk's plane, as in the film */
+  float el=.12;vec3 cam=D*vec3(0.,sin(el),-cos(el));                         /* a little above the disk's plane, as in the film */
   vec3 th=normalize(-cam),rt0=normalize(cross(vec3(0.,1.,0.),th)),up0=cross(th,rt0);
   float ty=.6249,tx=ty*sa;float u0=(vh.x*2.-1.)*tx,v0=(1.-vh.y*2.)*ty;            /* aimed so the hole stands at vh.xy on screen */
   vec3 fw=normalize(th-u0*rt0-v0*up0),rt=normalize(rt0-dot(rt0,fw)*fw),up=cross(fw,rt);
@@ -2682,10 +2682,12 @@ void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01);
     if(al>.97)break;}
   if(!esc&&!fell&&length(x)<4.)fell=true;                                       /* still circling the photon sphere: it never gets out */
   if(!fell){vec3 dv=normalize(vel);vec2 sp=vec2(atan(dv.x,dv.z),asin(clamp(dv.y,-1.,1.)));   /* the sky behind, where the bent light comes from */
-    vec3 sk=starfield(sp*1.7+vec2(t*.0025,0.)+vec2(3.,1.),.42)+vec3(.05,.045,.06)*exp(-pow((sp.y+.12*sin(sp.x*1.3))/.16,2.))*.25;
+    float gb=exp(-pow((sp.y+.12*sin(sp.x*1.3))/.16,2.));vec3 sk=starfield(sp*1.7+vec2(t*.0025,0.)+vec2(3.,1.),.42)+starfield(sp*5.+vec2(1.,7.),.6)*gb*.9;   /* the galaxy behind, which the hole lenses into arcs */
+    { float n1=fbm3(sp*vec2(5.,9.)+2.),n2=fbm3(sp*vec2(9.,14.)+7.),lane=smoothstep(.55,.75,fbm3(sp*vec2(12.,30.)+4.));
+      sk+=(mix(vec3(.2,.24,.42),vec3(.42,.34,.5),n1)*n1+vec3(.5,.36,.26)*smoothstep(.5,.8,n2)*.8)*gb*.15*(.6+.4*fbm3(sp*3.))*(1.-.6*lane); }   /* blue-violet starlight, warm knots, dark dust lanes */
     col+=(1.-al)*sk;}
   col+=glo*.022;
-  if(!fell)col+=vec3(1.,.86,.66)*(exp(-pow((rmin-1.56)/.07,2.))*.16+exp(-max(rmin-1.5,0.)*7.)*.05);               // the thin photon ring, where light circles the hole before escaping
+  { float b=sqrt(h2);col+=vec3(1.,.88,.7)*(exp(-pow((b-2.62)/.03,2.))*.35+exp(-pow((b-2.66)/.11,2.))*.08)*(fell?.6:1.); }   // the thin photon ring, by each ray's impact parameter: smooth on both sides of the shadow's edge, never jagged
   if(abs(vf.y)>.01){vec2 dd=vec2((p0.x-vh.x)*sa,p0.y-vh.y);float r=length(dd),f=atan(dd.y,dd.x)*7.639+24.,id=floor(f),h=hs(vec2(id,3.)),hh=hs(vec2(id,7.));   /* the slingshot: light streaming past as you are flung clear (or pouring in as you fall) */
     float aw=abs(fract(f)-.5-(h-.5)*.5)*r/7.639,u=fract(r*(2.2+hh*2.)-t*(vf.y>0.?2.4:-1.8)*(.7+h)+hh*9.),seg=smoothstep(0.,.12,u)*(1.-smoothstep(.25,.7,u));
     col+=vec3(1.,.88,.72)*exp(-pow(aw/(.0014+.004*r),2.))*seg*step(.45,h)*abs(vf.y)*smoothstep(.17*24./D,.26*24./D,r)*.11;}
