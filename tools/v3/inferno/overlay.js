@@ -55,6 +55,15 @@
     // the crater blazing: a white-gold heart and a broad glow that pulses with the eruption
     { const p = .78 + .14 * Math.sin(T * 2.3) + .08 * Math.sin(T * 5.7 + 1); ctx.globalAlpha = A * .55 * p; ctx.drawImage(warm, sx - ch * .07, sy - ch * .04, ch * .14, ch * .07);
       ctx.globalAlpha = A * .85 * p; ctx.drawImage(softBlob('255,236,190'), sx - ch * .028, sy - ch * .01, ch * .056, ch * .02); }
+    // the lava fountain: a jet of molten rock standing over the crater, flickering, its spray falling back round it (the great light of the scene)
+    { const jh = ch * (.032 + .008 * Math.sin(T * 3.1) + .005 * Math.sin(T * 7.3)), jw = ch * .016;
+      ctx.globalAlpha = A * .55; ctx.drawImage(warm, sx - jw * 2.6, sy - jh * 1.5, jw * 5.2, jh * 2);   // the glow of the whole fountain
+      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = A * .8; // the jet: a fan of molten rock, narrow at the vent, spreading as it rises
+      const fg = ctx.createLinearGradient(0, 0, 0, -jh * 1.1); fg.addColorStop(0, 'rgba(255,244,214,.95)'); fg.addColorStop(.45, 'rgba(255,180,90,.75)'); fg.addColorStop(1, 'rgba(255,110,40,0)'); ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.moveTo(-jw * .25, 0); ctx.quadraticCurveTo(-jw * .4, -jh * .6, -jw * 1.1, -jh * 1.1); ctx.quadraticCurveTo(0, -jh * 1.35, jw * 1.1, -jh * 1.1); ctx.quadraticCurveTo(jw * .4, -jh * .6, jw * .25, 0); ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.globalAlpha = A * .95; ctx.drawImage(softBlob('255,246,220'), sx - jw * .5, sy - jh * .55, jw, jh * .7);   // its white-hot heart
+      for (let k = 0; k < 30; k++) { const q = fr(T * (.65 + .35 * hs(k, 3)) + k / 30), vx = (hs(k, 5) - .5) * jw * 5.5, vy = jh * (1. + .6 * hs(k, 7)), x = sx + vx * q * 1.6, y = sy - vy * 4 * q * (1 - q) * 1.15;
+        const al = A * (1 - q * .8) * .85, r = (.8 + 1.1 * hs(k, 9)) * dpr; ctx.globalAlpha = al; ctx.drawImage(hot, x - r * 1.5, y - r * 1.5, r * 3, r * 3); } } // its spray arcing out and falling back
     // embers rising from the fire-lit sea of cloud, carried up and to the right, flickering, thinning out as they climb (denser near the volcano)
     for (const e of DR) { const q = (t * (.011 + .012 * e.k) + e.off) % 1, x0 = (e.x - .5) * (.5 + .9 * e.k) + .5, near = Math.exp(-Math.abs(x0 - .5) * 2.4);
       const x = X(x0) + cw * (.12 * q * q + .015 * Math.sin(t * .7 * e.sw + e.f)) , y = Y(.66 - q * (.42 + .2 * e.k));

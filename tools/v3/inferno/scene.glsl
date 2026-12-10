@@ -177,8 +177,8 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float rs=smoothstep(-.2,.6,v);                                    // which side of the summit: the right turns toward the red glow behind
     cn+=mix(vec3(.2,.42,.46),vec3(.62,.22,.12),rs)*exp(-dep*150.)*.6+mix(vec3(.08,.18,.26),vec3(.3,.08,.05),rs)*exp(-dep*14.)*.25;   // the skyline: cool where the aurora catches it, warm red toward the glow
     float glow;float heat=lavaHeat(v,h,glow);
-    cn+=vec3(.5,.11,.03)*glow*(.35+.65*lit)*.75+vec3(.25,.05,.015)*glow;   // the lava's light on the rock round it, strongest on the ribs facing it
-    cn=mix(cn,lavaC(.3+.8*heat),smoothstep(.04,.25,heat));
+    cn+=vec3(.6,.14,.04)*glow*(.35+.65*lit)*1.05+vec3(.32,.07,.02)*glow*1.3;   // the lava's light on the rock round it, strongest on the ribs facing it
+    cn=mix(cn,lavaC(.42+.78*heat),smoothstep(.04,.22,heat));   // white-gold at the hottest cores
     float cd=length(vec2(v/.36,(dep-.015)/.04));cn+=vec3(1.,.42,.12)*exp(-cd*cd)*.35;   // the crater blazing
     cn=mix(cn,vec3(.16,.22,.36),smoothstep(.35,.0,h)*.3);
     float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
@@ -246,7 +246,7 @@ vec4 floorL(vec2 uv,vec2 P){   /* the sea of cloud, painted as the Ice Halo's is
     float ll=exp(-dd/(A*.7+.004))*(.5+.5*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.6*exp(-dd/(A*1.8+.01)),0.,1.);
     float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.6+.003));ll=mix(ll*.8,max(ll,.55+.4*facing),f2*.75);}
     float calm=smoothstep(.69,.73,uv.y)*smoothstep(.87,.83,uv.y);ll=mix(ll,.38+.3*ll,calm*.5);   // where the balls play: calm, mid-light
-    vec3 shade=mix(vec3(.17,.17,.32),vec3(.1,.11,.25),dep),lit=mix(vec3(.62,.7,.86),vec3(.7,.78,.93),dep),haze=vec3(.24,.24,.4);
+    vec3 shade=mix(vec3(.25,.23,.4),vec3(.15,.15,.32),dep),lit=mix(vec3(.8,.8,.94),vec3(.84,.86,.97),dep),haze=vec3(.3,.28,.46);   /* a luminous floor, as every benchmark has: silvered crowns, violet shade */
     vec3 col=mix(shade,lit,ll);
     float ew=exp(-abs(P.x-cx)*mix(2.6,1.5,dep))*exp(-dep*1.3);       // the eruption's light: strongest on the clouds nearest the volcano
     col=mix(col,col*vec3(1.4,.72,.5)+vec3(.45,.1,.025),ew*(.4+.6*ll));
