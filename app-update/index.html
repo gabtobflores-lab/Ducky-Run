@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="779c83d">
+<meta name="build" content="c7a7658">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4362,11 +4362,12 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float bw=rfb(vec2(th*22.,h*4.))-.5;                               // a brushed wobble along the fall lines
     float stk=0.;for(int k=-2;k<=2;k++){float fk=float(k);stk+=rfb(vec2(th*30.+bw*.6,(h+fk*.03)*2.2)+7.)*(1.-abs(fk)*.25);}stk/=3.5;   // long streaks smeared down the slope
     float mp=smoothstep(.42,.9,h)*.9+(stk-.5)*1.5*smoothstep(.25,.7,h)+bw*.1;   // where the ash lies: all over the top, streaking down the gullies
-    float ashM=smoothstep(.5,.54,mp)*step(s,.6);
+    float ashM=smoothstep(.49,.56,mp)*step(s,.6);   // a softer edge, as the cloud and smoke have
     float t1=smoothstep(.62,.66,mp+side*.18);                         // its lit tone where it faces the aurora
-    vec3 ashS=vec3(.15,.14,.22),ashL=vec3(.32,.37,.47);
+    vec3 ashS=vec3(.17,.13,.21),ashL=vec3(.3,.29,.42);   // the ash in the scene's own colours: violet in shade, lavender-teal where the aurora catches it
     vec3 acol=mix(ashS,ashL,t1*(.4+.6*side));
     acol=mix(acol,acol*vec3(1.6,.8,.6)+vec3(.12,.03,.01),exp(-s*9.)*.7); // warmed by the crater's glow near the top
+    acol+=vec3(.3,.1,.04)*exp(-s*4.)*(.4+.6*(1.-side));                // and lit from above by the glowing plume
     cn=mix(cn,acol,ashM);
     cn=mix(cn,cn*.7,(1.-ashM)*smoothstep(.45,.5,mp)*.8);               // a soft shadow just below the ash's edge
     float lit=side;
@@ -4379,6 +4380,8 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float cd=length(vec2(v/.36,(dep-.015)/.04));cn+=vec3(1.,.42,.12)*exp(-cd*cd)*.35;   // the crater blazing
     cn=mix(cn,vec3(.16,.22,.36),smoothstep(.35,.0,h)*.3);
     float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
+    cn=mix(cn,vec3(.2,.15,.29),.16+.2*smoothstep(.75,.1,h));            /* it stands far off in the same violet air as the clouds and the sky: its darks lifted into that haze, most toward the foot */
+    cn+=vec3(.16,.05,.03)*exp(-s*3.)*(.5+.5*smoothstep(-.4,.4,v));      // the plume's glow on the upper cone
     cn=mix(cn,mix(vec3(.24,.24,.4),vec3(.5,.2,.12),exp(-abs(P.x-.5*asp)*3.)),veil*.8);   // the cone dissolving into the sea of cloud, its haze reddened round the fire
     o=vec4(cn,smoothstep(sk,sk+.0013,y));}
   return o;}
