@@ -7,6 +7,8 @@
   const TW = Array.from({ length: 40 }, () => ({ th: fanTh(Math.random()), s: .015 + Math.pow(Math.random(), 1.8) * .3, f: Math.random() * 7, w: 2 + Math.random() * 5 }));
   const RB = Array.from({ length: 12 }, () => ({ th: fanTh(Math.random()), off: Math.random(), per: 2.2 + Math.random() * 2.6, len: .2 + Math.random() * .25, k: Math.random() }));
   const EM = Array.from({ length: 34 }, () => ({ off: Math.random(), j: Math.random(), k: Math.random(), f: Math.random() * 7 }));
+  const DR = Array.from({ length: 46 }, () => ({ x: Math.random(), off: Math.random(), k: Math.random(), f: Math.random() * 7, sw: .5 + Math.random() })); // embers drifting up across the scene from the fire-lit clouds
+  const BK = Array.from({ length: 6 }, (_, i) => ({ x: (i + .5) / 6 + (Math.random() - .5) * .12, off: Math.random(), k: Math.random(), f: Math.random() * 7 })); // a few close to the lens, out of focus
   return (a) => {
     const L = SCENE.get('inferno0'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450), A = a * fin * clamp01(skyE * 1.15);
     const cw = cv.width, ch = cv.height, asp = cw / ch, z = 1 + .04 * camZ(), dpr = ch / H;
@@ -30,6 +32,15 @@
         r = rise / ch, x = sx + (e.j - .5) * ch * (.03 + .15 * r) + ch * .9 * r * r + Math.sin(t * 1.7 + e.f) * ch * .008 * s, y = sy - rise; // up the column's neck, as it is drawn
       const fl = .55 + .45 * Math.sin(t * 9 + e.f * 5), al = Math.min(1, s / .05) * Math.pow(1 - s, 1.6) * fl * A; if (al < .01) continue;
       const sz = (.7 + 1. * e.k) * dpr * (1 - s * .5); ctx.globalAlpha = al * .8; ctx.drawImage(warm, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
+    // embers rising from the fire-lit sea of cloud, carried up and to the right, flickering, thinning out as they climb (denser near the volcano)
+    for (const e of DR) { const q = (t * (.018 + .02 * e.k) + e.off) % 1, x0 = (e.x - .5) * (.5 + .9 * e.k) + .5, near = Math.exp(-Math.abs(x0 - .5) * 2.4);
+      const x = X(x0) + cw * (.12 * q * q + .015 * Math.sin(t * .7 * e.sw + e.f)) , y = Y(.66 - q * (.42 + .2 * e.k));
+      const fl = .5 + .5 * Math.sin(t * (5 + 4 * e.k) + e.f * 3), al = A * Math.min(1, q / .08) * Math.pow(1 - q, 1.3) * (.35 + .65 * near) * (.45 + .55 * fl); if (al < .01) continue;
+      const sz = (.9 + 1.5 * e.k) * dpr; ctx.globalAlpha = Math.min(1, al * 1.3); ctx.drawImage(hot, x - sz * 1.6, y - sz * 1.6, sz * 3.2, sz * 3.2); ctx.globalAlpha = al * .5; ctx.drawImage(warm, x - sz * 5, y - sz * 5, sz * 10, sz * 10); }
+    // and a few embers drifting right past the lens, large and out of focus
+    for (const b of BK) { const q = (t * (.012 + .008 * b.k) + b.off) % 1, x = cw * (b.x + .08 * Math.sin(t * .2 + b.f) + .1 * q), y = ch * (1.02 - q * 1.1);
+      const al = A * Math.sin(q * Math.PI) * (.32 + .14 * Math.sin(t * 1.3 + b.f)), r = ch * (.02 + .022 * b.k); if (al < .01) continue;
+      ctx.globalAlpha = al; ctx.drawImage(warm, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = al * .7; ctx.drawImage(hot, x - r * .55, y - r * .55, r * 1.1, r * 1.1); }
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
 })()

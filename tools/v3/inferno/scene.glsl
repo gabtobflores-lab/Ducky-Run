@@ -137,12 +137,14 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float pr=fx<cr?fx/cr:(1.-fx)/(1.-cr);                            // height across the rib
     float sm=smoothstep(.0,.06,s)*smoothstep(.02+.5*hs(vec2(id,7.)),.0,s-.25-.45*hs(vec2(id,9.)))*(hs(vec2(id,3.))<.18?0.:1.);   // each rib begins below the crater and dies out at its own height; a few are missing
     gul*=hs(vec2(id,5.))<.25?.3:1.;                                  // some gullies shallow
-    vec3 deep=vec3(.024,.027,.05),shd=vec3(.04,.045,.08),mid=vec3(.085,.095,.15),hi=vec3(.16,.18,.26);
+    vec3 deep=vec3(.026,.022,.048),shd=vec3(.05,.042,.085),mid=vec3(.095,.1,.16),hi=vec3(.15,.21,.26);   // violet shadow; the faces turned to the aurora a cool teal-grey
     float Lf=form*(.55+.45*lit*sm)+.12*lit*sm;
     vec3 cn=mix(deep,shd,smoothstep(.0,.35,Lf));cn=mix(cn,mid,smoothstep(.3,.7,Lf));cn=mix(cn,hi,smoothstep(.72,1.,Lf)*lit*sm*(.4+.6*pr));
     cn=mix(cn,deep*.8,gul*sm*.8);
     cn*=.94+.1*vn(vec2(th*30.,s*12.));                               // a little variation in the rock
-    cn+=vec3(.18,.36,.42)*exp(-dep*160.)*.6+vec3(.08,.18,.28)*exp(-dep*14.)*.25;   // the skyline caught by the aurora
+    float rs=smoothstep(-.2,.6,v);                                    // which side of the summit: the right turns toward the red glow behind
+    cn+=mix(vec3(.2,.42,.46),vec3(.62,.22,.12),rs)*exp(-dep*150.)*.6+mix(vec3(.08,.18,.26),vec3(.3,.08,.05),rs)*exp(-dep*14.)*.25;   // the skyline: cool where the aurora catches it, warm red toward the glow
+    cn+=vec3(.3,.09,.06)*smoothstep(.5,.63,y)*exp(-abs(P.x-.5*asp)*2.)*.32;   // the lower slopes warmed by the red-lit clouds below
     float glow;float heat=lavaHeat(v,h,glow);
     cn+=vec3(.5,.11,.03)*glow*(.35+.65*lit)*.75+vec3(.25,.05,.015)*glow;   // the lava's light on the rock round it, strongest on the ribs facing it
     cn=mix(cn,lavaC(.3+.8*heat),smoothstep(.04,.25,heat));
