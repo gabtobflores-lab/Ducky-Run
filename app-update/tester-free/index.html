@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="20a6ca9">
+<meta name="build" content="3371f94">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2657,7 +2657,7 @@ vec3 diskC(float r,float ph,float far){float wm=1.;
   float clump=fbm3(vec2(cos(pr),sin(pr))*2.6+vec2(r*1.9,r*.7));s+=.75*(smoothstep(.35,.8,clump)-.35);   /* clouds of brighter and darker gas around the ring, carried round by the turning and sheared into arcs: the motion you see at a glance */                       /* fine concentric silk, as in the film: each ring carries its own pattern round at its own speed */
   s+=.22*pow(max(0.,cos(pr+r*.6)),6.)*exp(-pow((r-3.8)/1.1,2.));                                     /* one soft brighter swell riding the inner disk */
   float T=pow(r/2.6,-.75)*pow(max(1.-sqrt(2.4/r),0.),.25);float I=pow(T,2.6)*(.75+.55*s);
-  I*=smoothstep(2.6,3.1,r)*pow(clamp((10.-r)/4.,0.,1.),1.5)*(1.+.28*sin(ph))*(1.+.5*pow(max(0.,cos(pr*1.-1.3)),10.)*exp(-pow((r-3.3)/.8,2.))*(.65+.35*sin(t*.45)));  /* soft edges; the approaching side brighter; a hot flare of gas orbiting close in */
+  I*=smoothstep(2.6,3.1,r)*pow(clamp((10.-r)/4.,0.,1.),1.5)*(1.+.5*sin(ph))*(1.+.5*pow(max(0.,cos(pr*1.-1.3)),10.)*exp(-pow((r-3.3)/.8,2.))*(.65+.35*sin(t*.45)));  /* soft edges; the approaching side brighter; a hot flare of gas orbiting close in */
   return hot(clamp((r-2.6)/3.4,0.,1.))*I*(far>.5?1.15:1.)*wm;}
 void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01);
   float el=.12;vec3 cam=D*vec3(0.,sin(el),-cos(el));                         /* a little above the disk's plane, as in the film */
@@ -2684,7 +2684,7 @@ void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01);
     { float n1=fbm3(sp*vec2(5.,9.)+2.),n2=fbm3(sp*vec2(9.,14.)+7.),lane=smoothstep(.55,.75,fbm3(sp*vec2(12.,30.)+4.));
       sk+=(mix(vec3(.2,.24,.42),vec3(.42,.34,.5),n1)*n1+vec3(.5,.36,.26)*smoothstep(.5,.8,n2)*.8)*gb*.15*(.6+.4*fbm3(sp*3.))*(1.-.6*lane); }   /* blue-violet starlight, warm knots, dark dust lanes */
     col+=(1.-al)*sk;}
-  col+=glo*.022;
+  col+=glo*.034;   // the luminous haze round the disk, as in the film
   { float b=sqrt(h2);col+=vec3(1.,.88,.7)*(exp(-pow((b-2.62)/.03,2.))*.35+exp(-pow((b-2.66)/.11,2.))*.08)*(fell?.6:1.); }   // the thin photon ring, by each ray's impact parameter: smooth on both sides of the shadow's edge, never jagged
   if(abs(vf.y)>.01){vec2 dd=vec2((p0.x-vh.x)*sa,p0.y-vh.y);float r=length(dd),f=atan(dd.y,dd.x)*7.639+24.,id=floor(f),h=hs(vec2(id,3.)),hh=hs(vec2(id,7.));   /* the slingshot: light streaming past as you are flung clear (or pouring in as you fall) */
     float aw=abs(fract(f)-.5-(h-.5)*.5)*r/7.639,u=fract(r*(2.2+hh*2.)-t*(vf.y>0.?2.4:-1.8)*(.7+h)+hh*9.),seg=smoothstep(0.,.12,u)*(1.-smoothstep(.25,.7,u));
