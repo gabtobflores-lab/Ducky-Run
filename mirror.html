@@ -4353,23 +4353,24 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
      the lava's warm light on the rock round it, haze swallowing the foot */
   float sk=coneSky(x);
   if(y>sk-.002){float v=(x-.5)*asp/HS,h=1.-(y-Y0)/HS;float dep=(y-sk)/HS;float s=max(tungH(v)-h,0.);
-    float th=v/(.36+s*1.9);
-    /* the cone's own form: its left flank faces the light, its right turns away */
-    float form=clamp(.55-.8*v/(1.+abs(v)*.5),0.,1.);
-    /* broad radial ribs (barrancos), each of its own width, wandering a little as they run down: a crisp lit side facing up-left, a shadow side, a dark gully between */
-    float thc=th/(1.+.45*abs(th));                                    // the far flanks turn away: fewer, broader ribs there
-    float tq=thc*7.5+.9*(vn(vec2(thc*2.2,s*2.))-.5)+.35*(vn(vec2(thc*6.,s*5.))-.5);float id=floor(tq),fx=fract(tq);
-    float wcell=.35+.3*hs(vec2(id,1.));float cr=wcell;                // where the crest sits in the cell
-    float lit=fx<cr?1.:0.;float edge=smoothstep(cr-.035,cr+.035,fx);lit=1.-edge;   // crisp at the crest
-    float gul=smoothstep(.07,0.,fx)+smoothstep(.93,1.,fx);           // the gully line between ribs
-    float pr=fx<cr?fx/cr:(1.-fx)/(1.-cr);                            // height across the rib
-    float sm=smoothstep(.0,.06,s)*smoothstep(.02+.5*hs(vec2(id,7.)),.0,s-.25-.45*hs(vec2(id,9.)))*(hs(vec2(id,3.))<.18?0.:1.);   // each rib begins below the crater and dies out at its own height; a few are missing
-    gul*=hs(vec2(id,5.))<.25?.3:1.;                                  // some gullies shallow
-    vec3 deep=vec3(.026,.022,.048),shd=vec3(.05,.042,.085),mid=vec3(.095,.1,.16),hi=vec3(.15,.21,.26);   // violet shadow; the faces turned to the aurora a cool teal-grey
-    float Lf=form*(.55+.45*lit*sm)+.12*lit*sm;
-    vec3 cn=mix(deep,shd,smoothstep(.0,.35,Lf));cn=mix(cn,mid,smoothstep(.3,.7,Lf));cn=mix(cn,hi,smoothstep(.72,1.,Lf)*lit*sm*(.4+.6*pr));
-    cn=mix(cn,deep*.8,gul*sm*.8);
-    cn*=.94+.1*vn(vec2(th*30.,s*12.));                               // a little variation in the rock
+    float th=v/(.36+s*1.9);                                          // across the fall lines, fanning out from the crater
+    /* painted as Cherry Blossom's Fuji is: a smooth cone graded softly from its lit face (up and left, toward the aurora) to its shaded face, no lines;
+       and a cap of pale ash over the upper cone, painted in a few crisp tones, its lower edge breaking into long streaks down the gullies */
+    float tl=v-.42*(1.-h)-.02;float side=1.-smoothstep(-.09,.09,tl);   // the soft turn from light to shade, running down and a little right from the crater
+    vec3 bodyL=mix(vec3(.12,.15,.24),vec3(.055,.06,.11),smoothstep(.85,.2,h)),bodyS=mix(vec3(.055,.048,.095),vec3(.03,.026,.058),smoothstep(.85,.2,h));
+    vec3 cn=mix(bodyS,bodyL,side*.8);
+    cn*=.95+.08*rfb(vec2(v*1.5,h*1.5)+4.);                           // broad, quiet variation in the slopes
+    float bw=rfb(vec2(th*22.,h*4.))-.5;                               // a brushed wobble along the fall lines
+    float stk=0.;for(int k=-2;k<=2;k++){float fk=float(k);stk+=rfb(vec2(th*30.+bw*.6,(h+fk*.03)*2.2)+7.)*(1.-abs(fk)*.25);}stk/=3.5;   // long streaks smeared down the slope
+    float mp=smoothstep(.42,.9,h)*.9+(stk-.5)*1.5*smoothstep(.25,.7,h)+bw*.1;   // where the ash lies: all over the top, streaking down the gullies
+    float ashM=smoothstep(.5,.54,mp)*step(s,.6);
+    float t1=smoothstep(.62,.66,mp+side*.18);                         // its lit tone where it faces the aurora
+    vec3 ashS=vec3(.15,.14,.22),ashL=vec3(.32,.37,.47);
+    vec3 acol=mix(ashS,ashL,t1*(.4+.6*side));
+    acol=mix(acol,acol*vec3(1.6,.8,.6)+vec3(.12,.03,.01),exp(-s*9.)*.7); // warmed by the crater's glow near the top
+    cn=mix(cn,acol,ashM);
+    cn=mix(cn,cn*.7,(1.-ashM)*smoothstep(.45,.5,mp)*.8);               // a soft shadow just below the ash's edge
+    float lit=side;
     float rs=smoothstep(-.2,.6,v);                                    // which side of the summit: the right turns toward the red glow behind
     cn+=mix(vec3(.2,.42,.46),vec3(.62,.22,.12),rs)*exp(-dep*150.)*.6+mix(vec3(.08,.18,.26),vec3(.3,.08,.05),rs)*exp(-dep*14.)*.25;   // the skyline: cool where the aurora catches it, warm red toward the glow
     cn+=vec3(.3,.09,.06)*smoothstep(.5,.63,y)*exp(-abs(P.x-.5*asp)*2.)*.32;   // the lower slopes warmed by the red-lit clouds below
