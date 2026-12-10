@@ -56,7 +56,15 @@ final class AppUITests: XCTestCase {
         // Copy Image: the picture itself on the iPhone's clipboard
         UIPasteboard.general.items = []
         button(web, "Copy Image").tap()
-        XCTAssertTrue(web.staticTexts["Picture copied ✓"].waitForExistence(timeout: 10), "Copy Image didn't confirm")
+        // the copy goes through the app (the card's picture decoded, written to the clipboard and read back), which a busy CI
+        // simulator can take well over ten seconds to answer; if it never confirms, the log says what the share screen said instead
+        let copied = web.staticTexts["Picture copied ✓"].waitForExistence(timeout: 25)
+        if !copied {
+            let said = web.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'touch and hold' OR label CONTAINS[c] 'copied' OR label CONTAINS[c] 'copy'")).allElementsBoundByIndex.map { $0.label }
+            print("Copy Image: the share screen said \(said.isEmpty ? "nothing" : said.joined(separator: " | "))")
+            keep(app, "after Copy Image")
+        }
+        XCTAssertTrue(copied, "Copy Image didn't confirm")
         // the app shows "Picture copied ✓" only after reading the picture back from the clipboard itself, in the foreground (see
         // App.copyImage), so the confirmation above is the check. The test runner's own view of the clipboard, from the background,
         // is only noted for the log: on the iOS 26.5 simulator it often never sees the new picture although the copy worked
