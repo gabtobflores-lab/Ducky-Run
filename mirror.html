@@ -2956,24 +2956,36 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);
 uniform vec2 ck; /* ck.x: how far the event has arrived, ck.y: how far it has gone (the belt thickens) */
 vec3 fin(float h){return h<.42?vec3(.56,.53,.49):h<.72?vec3(.2,.27,.34):h<.9?vec3(.17,.17,.17):vec3(.82,.81,.78);} /* natural, blue, black and white titanium */
 vec3 L3=normalize(vec3(-.62,-.56,.55));
-vec4 frag(vec2 q,float sd,float spin){                              /* one raw titanium fragment, q in units of its size: colour and cover */
+vec4 frag(vec2 q,float sd,float spin){                              /* one raw titanium fragment, q in units of its size: colour and cover. A chiselled nugget of metal:
+                                                                      elongated and irregular, its outline chipped into straight cuts, its surface broken into flat facets that each catch the sun on
+                                                                      their own, bright where facets meet, a crater or two, and brushed grain on the metal */
   vec2 qo=q;float c=cos(spin),s=sin(spin);q=mat2(c,s,-s,c)*q;
-  float an=atan(q.y,q.x),rb=1.+.2*(vn(vec2(an*1.6+sd*9.,sd))-.5)+.08*(vn(vec2(an*4.+sd*5.,sd+3.))-.5);   // an irregular, faceted outline
-  float d=length(q)/rb;if(d>1.04)return vec4(0.);
-  float m=smoothstep(1.02,.96,d);
-  vec3 n=vec3(q/rb,sqrt(max(0.,1.-d*d)));
-  vec2 g=vec2(vn(q*3.1+sd*7.)-vn(q*3.1+sd*7.+vec2(.15,0.)),vn(q*3.1+sd*7.)-vn(q*3.1+sd*7.+vec2(0.,.15)));
-  vec2 fc=floor(vec2(vn(q*1.9+sd*3.),vn(q*1.9+sd*3.+9.))*4.)/4.-.4;n=normalize(n+vec3(g*1.4+fc*vec2(.9,.7),0.));   // crisp broad facets cut into the raw metal   // broad facets and knocks in the raw metal
+  float h1=hs(vec2(sd,11.)),h2=hs(vec2(sd,13.));
+  q*=vec2(.78+.3*h1,1.15-.25*h1);                                     // each one its own elongated shape
+  float an=atan(q.y,q.x),rb=1.+.12*(vn(vec2(an*1.3+sd*9.,sd))-.5);
+  float cut=0.;for(int i=0;i<7;i++){float fi=float(i);float a0=fi*.8976+hs(vec2(sd,fi))*.7;vec2 nd=vec2(cos(a0),sin(a0));cut=max(cut,dot(q,nd)/(.86+.16*hs(vec2(sd,fi+20.))));}   // chipped into straight cuts
+  float d=max(length(q)/rb,cut*.98+.02*length(q));if(d>1.03)return vec4(0.);
+  float m=smoothstep(1.02,.97,d);
+  vec3 n0=normalize(vec3(q*.95,sqrt(max(0.,1.-min(dot(q,q),.98)))));
+  vec2 g=q*1.9+sd*5.;vec2 gi=floor(g),gf=fract(g);float f1=9.,f2=9.;vec2 cbest=vec2(0.);   /* flat facets: the nearest of a scatter of points decides the facet */
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j));vec2 pt=o+vec2(hs(gi+o),hs(gi+o+7.));float dd=length(gf-pt);if(dd<f1){f2=f1;f1=dd;cbest=gi+o;}else if(dd<f2)f2=dd;}
+  vec2 fq=(cbest+.5)/1.9-sd*5./1.9;vec3 nf=normalize(vec3(fq*.95,sqrt(max(0.,1.-min(dot(fq,fq),.98)))));
+  nf=normalize(nf+vec3(hs(cbest+3.)-.5,hs(cbest+5.)-.5,0.)*.55);
+  float edge=1.-smoothstep(.0,.045,f2-f1);                             // where two facets meet
+  vec3 n=normalize(mix(nf,n0,.25));
+  float cr=0.;{vec2 cc=vec2(hs(vec2(sd,31.))-.5,hs(vec2(sd,37.))-.5)*.9;float rr=.18+.12*hs(vec2(sd,41.));float dc=length(q-cc)/rr;if(dc<1.25){cr=smoothstep(1.,.75,dc);n=normalize(n-vec3((q-cc)/rr,0.)*.7*cr+vec3((q-cc)/rr,0.)*.9*smoothstep(.85,1.05,dc)*smoothstep(1.25,1.05,dc));}}   // a crater, with its rim
   vec2 nr=vec2(c,-s)*n.x+vec2(s,c)*n.y;n.xy=nr;                       // back to the screen's frame for the light
   vec3 L=L3;float dif=dot(n,L);
-  float lit=smoothstep(-.04,.2,dif);                                 // a hard terminator: there is no air to soften it
-  float br=.86+.14*vn(vec2(dot(q,vec2(.8,.6))*34.,dot(q,vec2(-.6,.8))*1.5+sd*11.));   // brushed: fine parallel grain
-  vec3 R=reflect(vec3(0.,0.,-1.),n);float sp=pow(max(dot(R,L),0.),36.)*br+pow(max(dot(R,L),0.),220.)*1.6;
+  float lit=smoothstep(-.03,.12,dif);                                // a hard terminator: there is no air to soften it
+  float br=.85+.15*vn(vec2(dot(q,vec2(.8,.6))*40.,dot(q,vec2(-.6,.8))*1.5+sd*11.));   // brushed: fine parallel grain
+  vec3 R=reflect(vec3(0.,0.,-1.),n);float rl=max(dot(R,L),0.);float sp=pow(rl,30.)*br*.9+pow(rl,160.)*1.4;
   vec3 al=fin(hs(vec2(sd,2.)));
-  float an2=pow(max(0.,1.-abs(dot(R.xy,vec2(.8,.6))-.35)*3.),6.)*lit*br;   // the brushed metal's long streak of light across the grain
-  vec3 col=al*(.03+lit*max(dif,0.)*1.05)*br+vec3(1.,.98,.95)*(sp+an2*.35)*lit*(.8+.4*al.r);
-  col+=vec3(1.,.97,.92)*smoothstep(.88,1.,d)*smoothstep(.35,.85,dot(normalize(qo+1e-4),normalize(L3.xy*vec2(1.,-1.))))*.22;   // a bright edge where the sun catches it
-  col+=vec3(.12,.24,.42)*max(dot(n,vec3(0.,.85,.3)),0.)*.16;        // the earthshine from below, faint and blue
+  vec3 col=al*(.025+lit*max(dif,0.)*1.1)*br+vec3(1.,.98,.95)*sp*lit*(.75+.45*al.r);
+  col+=vec3(1.,.98,.94)*edge*lit*smoothstep(.1,.6,dif)*.22*(1.-cr);   // the facets' edges catching the sun
+  col*=1.-cr*.35;                                                     // the crater's floor in shade
+  col*=.8+.2*smoothstep(1.,.6,d);                                     // a little darker toward the outline
+  col+=vec3(.12,.24,.42)*max(dot(n,vec3(0.,.85,.3)),0.)*.18;        // the earthshine from below, faint and blue
+  col+=vec3(1.,.97,.92)*smoothstep(.9,1.,d)*smoothstep(.35,.85,dot(normalize(qo+1e-4),normalize(L3.xy*vec2(1.,-1.))))*.25;   // a bright rim where the sun grazes its outline
   return vec4(col,m);}
 void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float A=ck.x,G=ck.y;
   vec2 SUN=vec2(-.06*asp,.06);
