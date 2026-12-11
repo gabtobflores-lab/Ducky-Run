@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (all tester)</title>
-<meta name="build" content="ed7f291">
+<meta name="build" content="0f25aad">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2684,6 +2684,9 @@ void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01);
     float gb=exp(-pow((sp.y+.12*sin(sp.x*1.3))/.16,2.));vec3 sk=starfield(sp*1.7+vec2(t*.0025,0.)+vec2(3.,1.),.42)+starfield(sp*5.+vec2(1.,7.),.6)*gb*.9;   /* the galaxy behind, which the hole lenses into arcs */
     { float n1=fbm3(sp*vec2(5.,9.)+2.),n2=fbm3(sp*vec2(9.,14.)+7.),lane=smoothstep(.55,.75,fbm3(sp*vec2(12.,30.)+4.));
       sk+=(mix(vec3(.2,.24,.42),vec3(.42,.34,.5),n1)*n1+vec3(.5,.36,.26)*smoothstep(.5,.8,n2)*.8)*gb*.15*(.6+.4*fbm3(sp*3.))*(1.-.6*lane); }   /* blue-violet starlight, warm knots, dark dust lanes */
+    { float nb=fbm3(sp*vec2(2.2,3.)+vec2(5.,1.)),nb2=fbm3(sp*vec2(4.5,6.)+vec2(1.,8.)),wisp=smoothstep(.5,.95,nb*.7+nb2*.5);   /* a nebula far behind, below the disk: soft clouds of magenta and blue gas, which the hole bends like everything else */
+      float low=smoothstep(-.1,-.6,sp.y);
+      sk+=mix(vec3(.2,.1,.32),vec3(.08,.18,.36),smoothstep(.3,.7,nb2))*wisp*low*.16+vec3(.5,.25,.45)*pow(wisp,3.)*low*.07; }
     col+=(1.-al)*sk;}
   col+=glo*.034;   // the luminous haze round the disk, as in the film
   { float b=sqrt(h2);col+=vec3(1.,.88,.7)*(exp(-pow((b-2.62)/.03,2.))*.35+exp(-pow((b-2.66)/.11,2.))*.08)*(fell?.6:1.); }   // the thin photon ring, by each ray's impact parameter: smooth on both sides of the shadow's edge, never jagged
@@ -3012,7 +3015,7 @@ vec4 frag(vec2 q,float sd,float spin){                              /* one raw t
   return vec4(col,m);}
 void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float A=ck.x,G=ck.y;
   vec2 SUN=vec2(.2*asp,.15);   /* the sun in frame, up to the left: the scene's one great light, as the halo's sun is */
-  vec3 c=mix(vec3(.003,.004,.009),vec3(.008,.011,.024),uv.y);
+  vec3 c=mix(vec3(.004,.006,.016),vec3(.01,.018,.05),uv.y);   // deep space, a navy depth toward the Earth
   c+=starfield(P*1.15,.3)*.75+starfield(P*2.3+7.,.5)*.3;           // hard stars, and finer ones
   { float mw=dot(P-vec2(.5*asp,.36),normalize(vec2(.42,1.)));float band=exp(-mw*mw/.012)*(.35+.65*fbm(P*5.+3.))*smoothstep(.2,.7,fbm(P*11.+9.)+.3);   /* the Milky Way, faint, crossing the void behind the crown */
     c+=vec3(.2,.26,.6)*band*.08+vec3(.9,.75,.65)*band*band*.03+starfield(P*4.+2.,.3)*band*.8; }
@@ -3039,7 +3042,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
   /* the crown: a wide, tilted ring of raw titanium fragments round the field, the near arc in front, the far arc behind, a dust band glowing through it */
   vec2 BC=vec2(.5*asp,.43);float ra=.78*asp,rb=.2+.02*G,tl=-.1;
   vec2 Lp=mat2(cos(tl),sin(tl),-sin(tl),cos(tl))*(P-BC);vec2 e=Lp/vec2(ra,rb);float phi=atan(e.y,e.x),rho=length(e);float zz=sin(phi);
-  float dust=exp(-pow((rho-1.)/(.07+.02*zz),2.))*(.4+.6*fbm3(vec2(phi*12.,rho*30.)+t*.01));c+=vec3(.95,.9,.85)*dust*(.07+.05*zz)*(1.+G*.5);   // the dust band in sunlight
+  float dust=exp(-pow((rho-1.)/(.07+.02*zz),2.))*(.4+.6*fbm3(vec2(phi*12.,rho*30.)+t*.01));c+=vec3(1.,.82,.55)*dust*(.07+.05*zz)*(1.+G*.5);   // the dust band glittering gold in the sunlight
   float om=t*.04;
   /* (the fragments themselves are real 3D rocks, drawn over the sky by crownBelt) */
   { float per=7.,u=t/per,cy=floor(u),ph=fract(u);if(ph<.42){float q=ph/.42,h=hs(vec2(cy,1.));   /* now and then a fragment breaks away and streaks down to the Earth, burning, and flashes in its air */
@@ -3235,6 +3238,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   vec3 sky=mix(vec3(.04,.045,.125),vec3(.13,.1,.27),smoothstep(0.,1.,1.-y));   /* a luminous violet night (the scene glows, as the benchmarks do), deepest high up */   /* a deep violet night, never black */
   sky+=vec3(.09,.2,.4)*smoothstep(.28,.6,y)+vec3(.05,.1,.16)*smoothstep(.5,.66,y);   /* blue hour toward the horizon, so the cone's skyline reads */
   sky+=vec3(.26,.15,.3)*smoothstep(.36,.6,y)*(1.-smoothstep(.62,.7,y));   /* a soft rose-violet glow low behind the volcano, in the sea of cloud's own colours: the cone stands against light, a clean dark silhouette, as Fuji does */
+  acc*=1.32;   /* a fuller display: the scene's own source of light and colour in the night sky */
   float L=dot(acc,vec3(.33));acc*=smoothstep(.018,.075,L)*.8+.2;
   { float fx=x*asp*130.+sin(y*3.1+t*.28)*1.6+7.*vn(vec2(x*asp*2.6,y*1.7+t*.04));
     float fil=.6*vn(vec2(fx,y*2.2-t*.16))+.4*vn(vec2(fx*2.3+3.,y*3.1-t*.22));float pat=smoothstep(.3,.75,vn(vec2(x*asp*4.+t*.02,y*1.4-t*.03)+3.));
@@ -4192,7 +4196,7 @@ vec4 fall4(vec2 P,float x,float y0,float len,float wd,float haze){
   return vec4(wc+vec3(.2)*glint*thread,clamp(thread*(.42+glint*.4)+mist*.3+spray,0.,1.)*smoothstep(HZ+.012,HZ-.006,P.y));}
 
 vec4 scene(vec2 uv,vec2 P){
-  GX=asp-.0313;SX=GX-.50*GW;
+  GX=asp-.075;SX=GX-.50*GW;   /* the city a little in from the right edge, so more of it shows */
   if(variant<.5||variant>2.5){bool nr=variant>2.5; // the sea of cloud: far rows (the rows in front cover everything below .87) or near rows
     if(nr?uv.y<.68:(uv.y<HZ-.02||uv.y>.87))return vec4(0.);
     return sea(uv,P,nr?4.:0.,nr?6.:3.);}
@@ -7370,7 +7374,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); } // its bright side blooms
   const L = SCENE.get('skybound2'); const A = L ? a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15) : 0;
   if (A <= .004) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return; }
-  const GX = asp - .0313, GW = .22, GY = .505, SX = GX - .5 * GW;
+  const GX = asp - .075, GW = .22, GY = .505, SX = GX - .5 * GW;
   const B2 = Math.sin(t * .42 + 1.7) * .0035, B1 = Math.sin(t * .55) * .0025; // the islands floating: the great island and the archipelago rise and settle (as the scenery layers bob)
   const X = (px, par) => px / asp * Wc - scPar * par * Wc * .03, Y = py => (py + B2) * Hc, Y1 = py => (py + B1) * Hc, Ys = py => py * Hc; // scenery coordinates to the screen, with that layer's parallax and float
   const warm = softBlob('255,168,88'), cool = softBlob('186,202,255'), pale = softBlob('255,246,228');
