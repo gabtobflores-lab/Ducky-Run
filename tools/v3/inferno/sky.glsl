@@ -49,7 +49,7 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.003,-t*.016),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
   float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.16)*fl,warm=exp(-s/.45);
   float lit=k.x*k.x*(.55+.45*k.y);
-  vec3 ash=mix(vec3(.1,.06,.055),vec3(.12,.11,.14),smoothstep(.05,.24,s));   /* smoke, not soot: it catches the light round it */
+  vec3 ash=mix(vec3(.2,.13,.12),vec3(.25,.23,.3),smoothstep(.05,.24,s));   /* smoke, not soot: a luminous grey-violet that catches the light round it */
   vec3 col=ash*(.35+1.15*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
   col+=vec3(1.,.36,.1)*(lit*(fire*1.15+warm*.32)+rim*down*(fire*.7+warm*.25));   /* lit orange-red from below, the glow reaching far up the column */   // lit orange-red from below
   col+=vec3(1.,.62,.26)*lit*lit*fire*fire*.55;                      // white-hot right over the vent

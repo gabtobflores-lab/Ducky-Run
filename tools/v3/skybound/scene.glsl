@@ -285,10 +285,10 @@ vec4 scene(vec2 uv,vec2 P){
           float ox=(g-.5)*(up?1.:1.9)*wd+(hs(vec2(fj,fk))-.5)*wd*.25,env=1.-pow(abs(g-.5)*2.,1.6)*.6;
           float r=wd*(up?.2+.12*hs(vec2(fj,fk+3.)):.24+.2*hs(vec2(fj,fk+3.)))*env;vec2 c0=vec2(cx+ox,by-r*.5-(up?wd*(.28+.12*hs(vec2(fj,fk+5.))):r*.25*hs(vec2(fj,fk+7.))));
           vec2 q=P-c0;float d=length(q)-r*(1.+.07*(vn(vec2(atan(q.y,q.x)*3.+fj*7.,fk))-.5));if(d<dm){dm=d;nb=q/r;}}
-        float m=smoothstep(.002,-.002,dm)*(1.-smoothstep(by-.004,by+.012,P.y));if(m<=0.)continue;
+        float edge=.0035*(fbm(P*vec2(220.,260.)+fk*5.)-.5);float m=smoothstep(.004,-.005,dm+edge)*(1.-smoothstep(by-.008,by+.016,P.y));if(m<=0.)continue;   // soft, wispy edges, melting away beneath
         float lit=clamp(dot(normalize(vec3(nb,sqrt(max(0.,1.-dot(nb,nb))))),normalize(vec3(-.3,-.8,.5))),0.,1.);
         float tex=fbm(P*vec2(140.,160.)+fk*3.);float lv=smoothstep(by+.004,by-wd*.75,P.y);lit=clamp(lit*.35+lv*.7+(tex-.5)*.3+exp(min(dm,0.)/(.004))*.12,0.,1.);   // shaded as one cloud: bright crowns, lavender toward the base, a hint of each puff, a bright edge
         vec3 cc=mix(vec3(.46,.44,.68),vec3(1.,.87,.82),smoothstep(.1,.9,lit));cc=mix(cc,vec3(1.,.72,.56),exp(-pow((u+.4)/.5,2.))*.28*lit);
-        o=over(o,vec4(cc,m*.97));} }
+        cc=mix(cc,vec3(.62,.6,.8),.12);o=over(o,vec4(cc,m*.9));} }   // a little into the air, as the cloud sea is
     return o;}   /* (no waterfall from the great island: it read as a line) */
   return over(o,fall4(P,F.x,F.y,F.z,F.w,fh));}

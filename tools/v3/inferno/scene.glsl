@@ -148,7 +148,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float R0=lt,face=lt;
     float ribA=smoothstep(.1,.35,h)*smoothstep(.97,.78,h)*smoothstep(1.9,1.1,abs(th));
     lt=mix(lt,lt*LS,.3);
-    vec3 bodyL=mix(vec3(.22,.24,.38),vec3(.12,.12,.21),smoothstep(.85,.1,h)),bodyS=mix(vec3(.045,.04,.085),vec3(.03,.026,.058),smoothstep(.85,.2,h));
+    vec3 bodyL=mix(vec3(.22,.24,.38),vec3(.12,.12,.21),smoothstep(.85,.1,h)),bodyS=mix(vec3(.075,.065,.13),vec3(.05,.045,.095),smoothstep(.85,.2,h));
     vec3 cn=mix(bodyS,bodyL,lt);
     { float ash=smoothstep(.5,.56,R0*.75+.3*smoothstep(.3,.85,h)+.25*(rfb(vec2(th*4.,h*5.)+9.)-.5))*smoothstep(.2,.8,face)*ribA;   // pale ash lying on the lit faces, more of it higher up
       cn=mix(cn,mix(vec3(.11,.09,.17),mix(vec3(.24,.24,.36),vec3(.36,.37,.5),smoothstep(.3,.8,h)),LS),ash*.85); }
@@ -183,7 +183,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     cn=mix(cn,vec3(.16,.22,.36),smoothstep(.35,.0,h)*.3);
     float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
     cn*=.97+.06*fbm(vec2(P.x*16.,y*44.)+3.);                              // a quiet painterly grain, as the clouds and smoke have
-    cn=mix(cn,vec3(.07,.06,.12),.25);                                    /* the body kept cool and clean: a dark violet silhouette, no warm haze muddying it */
+    cn=mix(cn,vec3(.09,.08,.15),.12);                                    /* the body kept cool and clean: a dark violet silhouette, no warm haze muddying it */
     cn=mix(cn,vec3(.36,.27,.4),smoothstep(.56,.635,y)*.55);              /* its foot melting into the violet mist over the sea of cloud, as Fuji's base does */
     cn+=vec3(.11,.035,.02)*exp(-s*6.)*(.5+.5*smoothstep(-.4,.4,v));       // the plume's glow, only on the summit it hangs over
     cn=mix(cn,mix(vec3(.24,.24,.4),vec3(.5,.2,.12),exp(-abs(P.x-.5*asp)*3.)),veil*.8);   // the cone dissolving into the sea of cloud, its haze reddened round the fire
