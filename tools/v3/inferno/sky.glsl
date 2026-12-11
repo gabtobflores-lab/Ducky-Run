@@ -79,6 +79,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   vec3 sky=mix(vec3(.04,.045,.125),vec3(.13,.1,.27),smoothstep(0.,1.,1.-y));   /* a luminous violet night (the scene glows, as the benchmarks do), deepest high up */   /* a deep violet night, never black */
   sky+=vec3(.09,.2,.4)*smoothstep(.28,.6,y)+vec3(.05,.1,.16)*smoothstep(.5,.66,y);   /* blue hour toward the horizon, so the cone's skyline reads */
   sky+=vec3(.26,.15,.3)*smoothstep(.36,.6,y)*(1.-smoothstep(.62,.7,y));   /* a soft rose-violet glow low behind the volcano, in the sea of cloud's own colours: the cone stands against light, a clean dark silhouette, as Fuji does */
+  acc*=1.32;   /* a fuller display: the scene's own source of light and colour in the night sky */
   float L=dot(acc,vec3(.33));acc*=smoothstep(.018,.075,L)*.8+.2;
   { float fx=x*asp*130.+sin(y*3.1+t*.28)*1.6+7.*vn(vec2(x*asp*2.6,y*1.7+t*.04));
     float fil=.6*vn(vec2(fx,y*2.2-t*.16))+.4*vn(vec2(fx*2.3+3.,y*3.1-t*.22));float pat=smoothstep(.3,.75,vn(vec2(x*asp*4.+t*.02,y*1.4-t*.03)+3.));

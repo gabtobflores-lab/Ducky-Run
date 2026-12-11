@@ -11,7 +11,7 @@
     ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); } // its bright side blooms
   const L = SCENE.get('skybound2'); const A = L ? a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15) : 0;
   if (A <= .004) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return; }
-  const GX = asp - .0313, GW = .22, GY = .505, SX = GX - .5 * GW;
+  const GX = asp - .075, GW = .22, GY = .505, SX = GX - .5 * GW;
   const B2 = Math.sin(t * .42 + 1.7) * .0035, B1 = Math.sin(t * .55) * .0025; // the islands floating: the great island and the archipelago rise and settle (as the scenery layers bob)
   const X = (px, par) => px / asp * Wc - scPar * par * Wc * .03, Y = py => (py + B2) * Hc, Y1 = py => (py + B1) * Hc, Ys = py => py * Hc; // scenery coordinates to the screen, with that layer's parallax and float
   const warm = softBlob('255,168,88'), cool = softBlob('186,202,255'), pale = softBlob('255,246,228');

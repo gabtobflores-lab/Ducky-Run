@@ -258,7 +258,7 @@ vec4 fall4(vec2 P,float x,float y0,float len,float wd,float haze){
   return vec4(wc+vec3(.2)*glint*thread,clamp(thread*(.42+glint*.4)+mist*.3+spray,0.,1.)*smoothstep(HZ+.012,HZ-.006,P.y));}
 
 vec4 scene(vec2 uv,vec2 P){
-  GX=asp-.0313;SX=GX-.50*GW;
+  GX=asp-.075;SX=GX-.50*GW;   /* the city a little in from the right edge, so more of it shows */
   if(variant<.5||variant>2.5){bool nr=variant>2.5; // the sea of cloud: far rows (the rows in front cover everything below .87) or near rows
     if(nr?uv.y<.68:(uv.y<HZ-.02||uv.y>.87))return vec4(0.);
     return sea(uv,P,nr?4.:0.,nr?6.:3.);}
