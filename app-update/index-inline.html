@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="dcf140a">
+<meta name="build" content="ed7f291">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3204,7 +3204,7 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.003,-t*.016),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
   float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.16)*fl,warm=exp(-s/.45);
   float lit=k.x*k.x*(.55+.45*k.y);
-  vec3 ash=mix(vec3(.1,.06,.055),vec3(.12,.11,.14),smoothstep(.05,.24,s));   /* smoke, not soot: it catches the light round it */
+  vec3 ash=mix(vec3(.2,.13,.12),vec3(.25,.23,.3),smoothstep(.05,.24,s));   /* smoke, not soot: a luminous grey-violet that catches the light round it */
   vec3 col=ash*(.35+1.15*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
   col+=vec3(1.,.36,.1)*(lit*(fire*1.15+warm*.32)+rim*down*(fire*.7+warm*.25));   /* lit orange-red from below, the glow reaching far up the column */   // lit orange-red from below
   col+=vec3(1.,.62,.26)*lit*lit*fire*fire*.55;                      // white-hot right over the vent
@@ -3271,7 +3271,7 @@ vec3 skyC(vec2 uv,vec2 P,float asp){
     c=mix(c,cc,k.y*band*(.55+fi*.2));}
   { vec2 q=vec2(P.x*3.2,(HZ-uv.y)*7.)+vec2(t*.004,0.);   /* tall spring cumulus rising behind the far hills: bright crowns lit from the sun's side, soft blue-grey bases, fading up into the blue */
     float h=.11+.07*fbm3(vec2(P.x*2.2+1.,3.))+.05*fbm3(vec2(P.x*6.,7.));float yy=(HZ-uv.y)/h;
-    float body=fbm(q*vec2(1.,.8)+vec2(0.,t*.002))*.6+fbm(q*2.3+5.)*.4;float m=smoothstep(.42,.6,body+.55*(1.-yy)-.25)*smoothstep(1.25,.6,yy)*step(0.,yy);
+    float body=fbm(q*vec2(1.,.8)+vec2(0.,t*.002))*.6+fbm(q*2.3+5.)*.4;float m=smoothstep(.36,.54,body+.6*(1.-yy)-.2)*smoothstep(1.3,.65,yy)*step(0.,yy);
     float lit=clamp(.5+(fbm(q*2.3+5.+vec2(-.06,.08))-fbm(q*2.3+5.))*6.,0.,1.)*.5+.5*smoothstep(.1,.9,yy);
     vec3 cu=mix(vec3(.72,.8,.92),vec3(1.,1.,.99),lit)+vec3(1.,.96,.88)*exp(-length(P-S)*2.5)*.15;
     c=mix(c,cu,m*.92); }
@@ -4218,11 +4218,11 @@ vec4 scene(vec2 uv,vec2 P){
           float ox=(g-.5)*(up?1.:1.9)*wd+(hs(vec2(fj,fk))-.5)*wd*.25,env=1.-pow(abs(g-.5)*2.,1.6)*.6;
           float r=wd*(up?.2+.12*hs(vec2(fj,fk+3.)):.24+.2*hs(vec2(fj,fk+3.)))*env;vec2 c0=vec2(cx+ox,by-r*.5-(up?wd*(.28+.12*hs(vec2(fj,fk+5.))):r*.25*hs(vec2(fj,fk+7.))));
           vec2 q=P-c0;float d=length(q)-r*(1.+.07*(vn(vec2(atan(q.y,q.x)*3.+fj*7.,fk))-.5));if(d<dm){dm=d;nb=q/r;}}
-        float m=smoothstep(.002,-.002,dm)*(1.-smoothstep(by-.004,by+.012,P.y));if(m<=0.)continue;
+        float edge=.0035*(fbm(P*vec2(220.,260.)+fk*5.)-.5);float m=smoothstep(.004,-.005,dm+edge)*(1.-smoothstep(by-.008,by+.016,P.y));if(m<=0.)continue;   // soft, wispy edges, melting away beneath
         float lit=clamp(dot(normalize(vec3(nb,sqrt(max(0.,1.-dot(nb,nb))))),normalize(vec3(-.3,-.8,.5))),0.,1.);
         float tex=fbm(P*vec2(140.,160.)+fk*3.);float lv=smoothstep(by+.004,by-wd*.75,P.y);lit=clamp(lit*.35+lv*.7+(tex-.5)*.3+exp(min(dm,0.)/(.004))*.12,0.,1.);   // shaded as one cloud: bright crowns, lavender toward the base, a hint of each puff, a bright edge
         vec3 cc=mix(vec3(.46,.44,.68),vec3(1.,.87,.82),smoothstep(.1,.9,lit));cc=mix(cc,vec3(1.,.72,.56),exp(-pow((u+.4)/.5,2.))*.28*lit);
-        o=over(o,vec4(cc,m*.97));} }
+        cc=mix(cc,vec3(.62,.6,.8),.12);o=over(o,vec4(cc,m*.9));} }   // a little into the air, as the cloud sea is
     return o;}   /* (no waterfall from the great island: it read as a line) */
   return over(o,fall4(P,F.x,F.y,F.z,F.w,fh));}
 `,
@@ -4447,7 +4447,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float R0=lt,face=lt;
     float ribA=smoothstep(.1,.35,h)*smoothstep(.97,.78,h)*smoothstep(1.9,1.1,abs(th));
     lt=mix(lt,lt*LS,.3);
-    vec3 bodyL=mix(vec3(.22,.24,.38),vec3(.12,.12,.21),smoothstep(.85,.1,h)),bodyS=mix(vec3(.045,.04,.085),vec3(.03,.026,.058),smoothstep(.85,.2,h));
+    vec3 bodyL=mix(vec3(.22,.24,.38),vec3(.12,.12,.21),smoothstep(.85,.1,h)),bodyS=mix(vec3(.075,.065,.13),vec3(.05,.045,.095),smoothstep(.85,.2,h));
     vec3 cn=mix(bodyS,bodyL,lt);
     { float ash=smoothstep(.5,.56,R0*.75+.3*smoothstep(.3,.85,h)+.25*(rfb(vec2(th*4.,h*5.)+9.)-.5))*smoothstep(.2,.8,face)*ribA;   // pale ash lying on the lit faces, more of it higher up
       cn=mix(cn,mix(vec3(.11,.09,.17),mix(vec3(.24,.24,.36),vec3(.36,.37,.5),smoothstep(.3,.8,h)),LS),ash*.85); }
@@ -4482,7 +4482,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     cn=mix(cn,vec3(.16,.22,.36),smoothstep(.35,.0,h)*.3);
     float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
     cn*=.97+.06*fbm(vec2(P.x*16.,y*44.)+3.);                              // a quiet painterly grain, as the clouds and smoke have
-    cn=mix(cn,vec3(.07,.06,.12),.25);                                    /* the body kept cool and clean: a dark violet silhouette, no warm haze muddying it */
+    cn=mix(cn,vec3(.09,.08,.15),.12);                                    /* the body kept cool and clean: a dark violet silhouette, no warm haze muddying it */
     cn=mix(cn,vec3(.36,.27,.4),smoothstep(.56,.635,y)*.55);              /* its foot melting into the violet mist over the sea of cloud, as Fuji's base does */
     cn+=vec3(.11,.035,.02)*exp(-s*6.)*(.5+.5*smoothstep(-.4,.4,v));       // the plume's glow, only on the summit it hangs over
     cn=mix(cn,mix(vec3(.24,.24,.4),vec3(.5,.2,.12),exp(-abs(P.x-.5*asp)*3.)),veil*.8);   // the cone dissolving into the sea of cloud, its haze reddened round the fire
@@ -7665,6 +7665,7 @@ function drawBackWeather() { // events that live behind the blocks and balls
   if (wx.kind === 'eclipse') drawMotes(a * (1 - ECL.dk) * .7, '255,236,214');
   if (wx.kind === 'crown' && G) crownBelt(a);
   if (wx.kind === 'blossom' && G) { drawScene('blossom0', a, scPar * .35); drawLake('blossom1', a, scPar * 1.1); lakeLight(a); springBank(a, scPar); } // Fuji, the blossoming shore and the lake, rendered once; rings on the lake live
+  if (wx.kind === 'duck') drawBirds(a, '44,66,98', .06); // 1.2 Ducks: a few birds crossing the spring sky
   if (wx.kind === 'blossom') { if (!G) blossomHills(a); drawBirds(a, '30,44,82', .12); drawPetals(a, false); ctx.save(); ctx.translate(-scPar * 10, 0); drawBranch(a, false); drawBranch(a, true); ctx.restore(); } // two flowering branches frame the top of the scene
   if (wx.kind === 'halo' && !G) snowForest(a);
   if (wx.kind === 'halo' && G) { drawScene('halo0', a, scPar * .4); drawCloudSea('halo1', a, scPar * .6, .03, 1.3); drawCloudSea('halo2', a, scPar * .9, .045, 4.1); drawValleyMist(a); } // the frozen valley, rendered once
@@ -8291,7 +8292,8 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
   float rough=.38+.2*pits;float spec=pow(rl,2./(rough*rough))*(1.+1./(rough*4.));
   vec3 env=vec3(.07,.075,.09)+vec3(.14,.3,.65)*smoothstep(-.05,-.85,r.y)*.6+vec3(.55,.6,.7)*pow(max(dot(r,normalize(vec3(.75,.2,-.6))),0.),4.)*.7+vec3(.9,.86,.8)*pow(max(dot(r,normalize(vec3(-.3,.85,.4))),0.),3.)*.35;   // dark space, the Earth's blue below, a cool light behind, a soft light above   // dark space, the Earth's blue below, a cool light behind
   float fres=.25+.75*pow(1.-max(dot(n,v),0.),5.);
-  vec3 col=tint*(kd*.85*(.75+.25*pits)+.04)+(tint*.7+.3)*(spec*vec3(1.,.93,.82)*.9*br+env*fres*1.5);
+  vec3 col=tint*(kd*1.05*(.75+.25*pits)+.05)+(tint*.7+.3)*(spec*vec3(1.,.93,.82)*1.25*br+env*fres*1.6);
+  col+=vec3(1.,.95,.85)*pow(1.-max(dot(n,v),0.),3.)*smoothstep(.0,.6,dot(n,L))*.55;   // a crisp bright rim where the sun grazes its edge
   col*=ao*(.75+.25*pits);
   if(core>.5){float cr2=1.-abs(fb(po*2.6+sd*5.)*2.-1.);float vein=smoothstep(.94,.985,cr2);col=mix(col*.7,cc*1.7+vec3(.3),vein);col+=cc*smoothstep(.82,.98,cr2)*.18;}   // a burning core, glowing through its cracks
   float a=smoothstep(.0,.02,-dm+.02);
@@ -8301,7 +8303,7 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
   const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
   const U = n => gl.getUniformLocation(pr, n); gl.viewport(0, 0, S2, S2); gl.uniform1f(U('T'), S2);
   const B = { atlas: [], N, T, cols, seeds, done: false, s: 0, f: 0 }; // made a few frames at a time (step), never in one long pause
-  const TINTS = [[.72, .7, .66], [.48, .56, .66], [.62, .62, .64], [.4, .41, .44]], CC = [[1, .25, .15], [.2, 1, .45], [.3, .55, 1]];
+  const TINTS = [[.86, .83, .78], [.6, .7, .84], [.76, .76, .79], [.52, .53, .57]], CC = [[1, .25, .15], [.2, 1, .45], [.3, .55, 1]];
   B.step = n => { for (let q = 0; q < n && !B.done; q++) { const s2 = B.s, core = s2 >= seeds;
       if (B.f === 0) { const c = document.createElement('canvas'); c.width = cols * T; c.height = rows * T; B.atlas.push(c);
         gl.uniform1f(U('sd'), 1.3 + s2 * 2.17); gl.uniform3fv(U('tint'), core ? [.3, .3, .32] : TINTS[s2 % 4]); gl.uniform1f(U('core'), core ? 1 : 0); gl.uniform3fv(U('cc'), CC[((s2 - seeds) % 3 + 3) % 3]); }
