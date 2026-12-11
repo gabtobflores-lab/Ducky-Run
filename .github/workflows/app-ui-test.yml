@@ -1,0 +1,44 @@
+# Drives the real app in the iOS simulator like a player: a run that ends, the share button and the iPhone's share sheet,
+# and the Pay button reaching the App Store code (tests/store/UITests). Prints what the screen showed at each step.
+name: App UI test
+on:
+  push:
+    branches: [claude/ducky-run-game]
+    paths: ['swift-app/**', 'app-update/**', 'tests/store/**', '.github/workflows/app-ui-test.yml']
+  workflow_dispatch:
+jobs:
+  ui:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode on this Mac
+        run: |
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST/Contents/Developer"; xcodebuild -version
+      - name: Make the test project with the app exactly as the updater ships it
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || brew install xcodegen
+          mkdir -p tests/store/App && cp app-update/MirrorDropApp.swift app-update/index.html xcode/MirrorDrop/Products.storekit tests/store/App/
+          cd tests/store && xcodegen generate
+      - name: Play, share and pay in the simulator
+        run: |
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name'] and 'SE' not in x['name']]; c.sort(key=lambda t:t[0]); print(c[-1][1]['udid']); print(c[-1][0], c[-1][1]['name'], file=sys.stderr)")
+          xcrun simctl boot "$DEV" 2>/dev/null || true; xcrun simctl bootstatus "$DEV" -b >/dev/null 2>&1 || true
+          cd tests/store; rm -f code.txt
+          ( xcodebuild test -project StoreTest.xcodeproj -scheme AppUI -destination "id=$DEV" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
+              -resultBundlePath ui.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 > ui.log 2>&1; echo $? > code.txt ) &
+          pid=$!; for i in $(seq 1 150); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+          if kill -0 $pid 2>/dev/null; then echo "still running after 25 minutes: stopping it"; pkill -f "xcodebuild test" || true; sleep 5; echo 124 > code.txt; fi
+          code=$(cat code.txt 2>/dev/null || echo 1)
+          grep -E "Test Case .*(passed|failed)|error: -\[|Executed|TEST (SUCCEEDED|FAILED)" ui.log | sort -u | head -40
+          mkdir -p shots; xcrun xcresulttool export attachments --path ui.xcresult --output-path shots >/dev/null 2>&1 || true
+          for f in shots/*.png shots/*.jpeg shots/*.jpg; do [ -f "$f" ] || continue; sips -Z 420 -s format png "$f" --out small.png >/dev/null 2>&1 && { echo "SHOT-BEGIN $(basename "$f")"; base64 -i small.png; echo "SHOT-END"; }; done
+          [ -f shots/manifest.json ] && head -c 3000 shots/manifest.json
+          for f in shots/*.txt; do [ -f "$f" ] || continue; echo "---- $(basename "$f")"; head -c 6000 "$f"; echo; done # the screen's element tree when a step failed
+          [ "$code" = 0 ] || { grep -E "error|failed|Failing" ui.log | sort -u | head -40; tail -40 ui.log; }
+          exit $code
