@@ -72,38 +72,43 @@
   const D = [[.78, .022, 1, .1, 1], [.78, .022, 1, .1 - .085, .55], [.78, .022, 1, .1 - .15, .5], [.78, .022, 1, .1 - .205, .52], [.665, .009, -1, .55, .66], [.675, .009, -1, .64, .62], [.92, .007, 1, .9, 1.15]]; // [where on the water, speed, direction, start, size]: a mother and three ducklings, a far pair, one close by
   const L = D.map((d, i) => { const [y, sp, dir, x0, s] = d, f = (y - HZ) / (1 - HZ); let u = ((x0 + t * sp * dir) % 1.5 + 1.5) % 1.5 - .25; return { i, y, dir, s, u, f }; }).sort((p, q) => p.y - q.y);
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
-  const LP = window.__duckLily || (window.__duckLily = (() => { // a lily pad and a water lily, drawn once: the pad seen low across the water (flattened), its notch, lit rim and veins; the flower in layered pink petals
-    const c = document.createElement('canvas'); c.width = 320; c.height = 140; const g = c.getContext('2d'), cx = 160, cy = 70;
-    g.save(); g.translate(cx, cy); g.scale(1, .42); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 150, -1.3, 4.6); g.closePath();
-    const gr = g.createRadialGradient(-30, -40, 10, 0, 0, 155); gr.addColorStop(0, '#9fd07a'); gr.addColorStop(.55, '#5fa45a'); gr.addColorStop(1, '#3d7d4a'); g.fillStyle = gr; g.fill();
-    g.lineWidth = 7; g.strokeStyle = 'rgba(200,240,170,.55)'; g.stroke(); g.strokeStyle = 'rgba(40,90,50,.35)'; g.lineWidth = 3; for (let k = 0; k < 9; k++) { const an = -1.1 + k * .62; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(an) * 135, Math.sin(an) * 135); g.stroke(); }
-    g.restore(); return c; })());
+  const LP = window.__duckLily2 || (window.__duckLily2 = (() => { // a lily pad, drawn once in the ducks' cel style: seen low across the water, a clean two-tone green (lit near side, shaded far side), a bright rim, its notch and a few veins
+    const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), cx = 160, cy = 72;
+    const pad = (k) => { g.beginPath(); g.moveTo(cx, cy); g.ellipse(cx, cy, 150 * k, 60 * k, 0, -1.3, 4.6); g.closePath(); };
+    g.save(); g.translate(0, 6); g.fillStyle = 'rgba(10,50,60,.22)'; pad(1); g.fill(); g.restore(); // its shadow on the water, just below
+    pad(1); g.fillStyle = '#5ea85a'; g.fill();
+    g.save(); pad(1); g.clip(); g.fillStyle = '#3f8650'; g.beginPath(); g.ellipse(cx + 30, cy - 34, 170, 46, 0, 0, 6.3); g.fill(); g.restore(); // the far side in shade: a clean cel edge
+    g.save(); pad(1); g.clip(); g.fillStyle = '#86c873'; g.beginPath(); g.ellipse(cx - 40, cy + 40, 120, 30, 0, 0, 6.3); g.fill(); g.restore(); // a lit patch on the near side
+    g.lineWidth = 4; g.strokeStyle = '#a9e08f'; g.beginPath(); g.ellipse(cx, cy, 148, 58, 0, .15, 2.9); g.stroke(); // the near rim catching the light
+    g.strokeStyle = 'rgba(35,85,50,.45)'; g.lineWidth = 2.2; for (let k = 0; k < 7; k++) { const an = -1.0 + k * .62; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(an) * 125, cy + Math.sin(an) * 50); g.stroke(); } // veins
+    g.fillStyle = 'rgba(255,255,255,.55)'; for (const [x, y, r] of [[118, 88, 5], [205, 92, 3.5], [150, 98, 2.5]]) { g.beginPath(); g.ellipse(x, y, r, r * .6, 0, 0, 6.3); g.fill(); } // drops of water shining on it
+    return c; })());
   const LF = window.__duckLotus || (window.__duckLotus = (() => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'), cx = 80, cy = 82;
     const petal = (an, len, wd, c0, c1) => { g.save(); g.translate(cx, cy); g.rotate(an); const gr = g.createLinearGradient(0, 0, 0, -len); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr;
       g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wd, -len * .55, 0, -len); g.quadraticCurveTo(-wd, -len * .55, 0, 0); g.fill(); g.restore(); };
     for (const an of [-1.25, 1.25, -.85, .85]) petal(an, 56, 20, '#f6c3d4', '#fff3f7'); for (const an of [-.5, .5, -.2, .2, 0]) petal(an, 62, 18, '#f3a8c2', '#fff6f9');
     g.fillStyle = '#ffd45a'; g.beginPath(); g.ellipse(cx, cy - 10, 11, 6, 0, 0, 6.3); g.fill(); return c; })());
   { const pads = [[.07, .905, 1, .2], [.18, .955, .8, 1.1], [.035, .975, .75, 2.3], [.25, .89, .55, .6], [.9, .935, .95, 3.1], [.965, .885, .6, 1.7], [.83, .975, .75, 4.2]]; // lily pads floating in the near water, at the edges, clear of the play
-    for (const [x, y, s, ph] of pads) { const w = Wc * .17 * s, h = w * .44, bob = Math.sin(t * 1.3 + ph) * Hc * .0015, px = x * Wc - scPar * Wc * .03 * 1.1, py = y * Hc + bob;
+    for (const [x, y, s, ph] of pads) { const w = Wc * .17 * s, h = w * .47, bob = Math.sin(t * 1.3 + ph) * Hc * .0015, px = x * Wc - scPar * Wc * .03 * 1.1, py = y * Hc + bob;
       ctx.globalAlpha = A * .25; ctx.drawImage(softBlob('10,40,50'), px - w * .55, py - h * .2, w * 1.1, h * .9); ctx.globalAlpha = A; ctx.drawImage(LP, px - w / 2, py - h / 2, w, h); }
     for (const [x, y, s, ph] of [[.085, .895, 1, .2], [.91, .925, .85, 3.1]]) { const w = Wc * .075 * s, bob = Math.sin(t * 1.3 + ph) * Hc * .0015; ctx.globalAlpha = A; ctx.drawImage(LF, x * Wc - scPar * Wc * .03 * 1.1 - w / 2, y * Hc + bob - w * .62, w, w * .75); } } // and a water lily on each side
-  for (const d of L) { const w = Wc * (.05 + .2 * d.f) * d.s, px = d.u * Wc - scPar * Wc * .03 * (.4 + .8 * d.f), bob = Math.sin(t * 1.7 + d.i * 1.3) * w * .025, py = d.y * Hc + bob, rk = Math.sin(t * 1.25 + d.i * 2.1) * .045;
+  for (const d of L) { const w = Wc * (.05 + .2 * d.f) * d.s, px = d.u * Wc - scPar * Wc * .03 * (.4 + .8 * d.f), py = d.y * Hc, per = .2 + .16 * d.f; // the duck holds still: the water shows it moving
     ctx.globalAlpha = A * .16; ctx.drawImage(softBlob('20,50,70'), px - w * .55, py - w * .05, w * 1.1, w * .2); /* its shadow on the water */
-    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.lineCap = 'round'; /* the wake opening behind it, and rings spreading round it */
-    for (let j = 0; j < 2; j++) { const q = (t * .35 + d.i * .37 + j * .5) % 1, rx = w * (.5 + .6 * q); ctx.globalAlpha = A * .7 * (1 - q) * Math.min(1, q * 5); ctx.strokeStyle = 'rgba(225,255,245,.95)'; ctx.lineWidth = Math.max(1, w * .016); for (const [a0, a1] of [[.15, .9], [1.25, 1.75], [2.1, 2.95], [3.4, 4.1], [4.6, 5.6]]) { ctx.beginPath(); ctx.ellipse(px, py + w * .02, rx, rx * .2, 0, a0, a1); ctx.stroke(); } } // rings of light spreading round it, broken into arcs as in the reference
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.lineCap = 'round';
+    const sx = px - d.dir * w * .42, sy = py + w * .015, Lw = w * 3.2, tn = .36; // the wake: two arms of wavelets spreading back from its tail at about 20 degrees, travelling out and fading (a Kelvin wake), in perspective on the water
+    for (const [ang, al, lw] of [[1, .85, .02], [.62, .4, .013]]) for (const sd of [-1, 1]) { // two clean lines spreading back from its tail in a V, wavy, fading with distance, dashes travelling out along them (and a fainter pair inside)
+      const ex = sx - d.dir * Lw, ey = sy + sd * Lw * tn * ang * per, gr = ctx.createLinearGradient(sx, sy, ex, ey); gr.addColorStop(0, `rgba(235,255,252,${al})`); gr.addColorStop(.55, `rgba(235,255,252,${al * .45})`); gr.addColorStop(1, 'rgba(235,255,252,0)');
+      ctx.strokeStyle = gr; ctx.globalAlpha = A; ctx.lineWidth = Math.max(1, w * lw); ctx.setLineDash([w * .22, w * .07]); ctx.lineDashOffset = -t * w * (.5 + .2 * d.f);
+      ctx.beginPath(); for (let k = 0; k <= 16; k++) { const q = k / 16, x = sx - d.dir * q * Lw, y = sy + sd * q * Lw * tn * ang * per + Math.sin(q * 14 - t * 3 + d.i) * w * .012 * q; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    ctx.setLineDash([]);
+    for (let k = 0; k < 5; k++) { const q = ((t * 1.1 + k / 5 + d.i * .3) % 1), fx = sx - d.dir * q * w * .9, fy = sy + Math.sin(k * 2.3 + d.i) * w * .03 * q; // foam churned up behind it, drifting back and thinning
+      ctx.globalAlpha = A * .45 * (1 - q); ctx.drawImage(softBlob('245,252,255'), fx - w * (.05 + .1 * q), fy - w * .025, w * (.1 + .2 * q), w * .05); }
+    const bx = px + d.dir * w * .38, fl = .8 + .2 * Math.sin(t * 5 + d.i); // the bow wave, a bright crescent pushed up at its front
+    ctx.globalAlpha = A * .8 * fl; ctx.strokeStyle = 'rgba(240,255,252,.95)'; ctx.lineWidth = Math.max(1.2, w * .022);
+    ctx.beginPath(); ctx.ellipse(bx - d.dir * w * .04, sy, w * .12, w * .12 * per * 2.2, 0, d.dir > 0 ? -1.3 : Math.PI - 1.3 + 2.6 - 2.6, d.dir > 0 ? 1.3 : Math.PI + 1.3); ctx.stroke();
+    ctx.globalAlpha = A * .35; ctx.lineWidth = Math.max(1, w * .012); ctx.beginPath(); ctx.ellipse(bx + d.dir * w * .05, sy, w * .2, w * .2 * per * 2.2, 0, d.dir > 0 ? -1.1 : Math.PI - 1.1, d.dir > 0 ? 1.1 : Math.PI + 1.1); ctx.stroke(); // and a softer ripple ahead of it
     ctx.restore();
-    ctx.save(); ctx.globalCompositeOperation = 'screen'; for (let k = 0; k < 3; k++) { const q = (t * 1.6 + k / 3 + d.i * .3) % 1; ctx.globalAlpha = A * .3 * (1 - q); ctx.drawImage(softBlob('240,250,255'), px - d.dir * (w * .4 + q * w * .35) - w * .05, py - w * .02 + q * w * .01, w * (.1 + q * .1), w * .05); } /* little splashes from its paddling feet, left behind it */
-    ctx.restore();
-    ctx.save(); ctx.translate(px, py); ctx.rotate(rk); DS(0, 0, w, d.dir, A, false); ctx.restore(); }
-  for (let k = 0; k < 2; k++) { // dragonflies darting over the water at the edges, hovering, then flitting on (never near the balls)
-    const ph = t * (.23 + .05 * k) + k * 3.1, step = Math.floor(ph), f = ph - step, e = f < .7 ? 0 : (f - .7) / .3, s2 = e * e * (3 - 2 * e);
-    const p0 = [(k ? .74 : .1) + .16 * ((Math.sin(step * 12.9 + k * 7) * 43758.5 % 1 + 1) % 1), .64 + .1 * ((Math.sin(step * 78.2 + k) * 43758.5 % 1 + 1) % 1)], q1 = step + 1, p1 = [(k ? .74 : .1) + .16 * ((Math.sin(q1 * 12.9 + k * 7) * 43758.5 % 1 + 1) % 1), .64 + .1 * ((Math.sin(q1 * 78.2 + k) * 43758.5 % 1 + 1) % 1)];
-    const x = Wc * (p0[0] + (p1[0] - p0[0]) * s2) + Math.sin(t * 7 + k) * Wc * .002, y = Hc * (p0[1] + (p1[1] - p0[1]) * s2) + Math.sin(t * 9 + k * 2) * Hc * .0015, L = Wc * .06, dir = p1[0] >= p0[0] ? 1 : -1;
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.globalAlpha = A * .9;
-    const fl = .55 + .45 * Math.abs(Math.sin(t * 60 + k)); ctx.fillStyle = `rgba(225,245,255,${.55 * fl})`; ctx.strokeStyle = `rgba(120,170,200,${.6 * fl})`; ctx.lineWidth = 1;
-    for (const [ox, a0, ln] of [[.08, -.5, .42], [.08, .4, .4], [-.06, -.45, .38], [-.06, .35, .36]]) { ctx.save(); ctx.translate(L * ox, 0); ctx.rotate(a0 + (a0 > 0 ? -1 : 1) * .25 * fl); ctx.beginPath(); ctx.ellipse(0, -L * ln * .5, L * .09, L * ln * .5, 0, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore(); } // four glassy wings, a blur of beating
-    ctx.strokeStyle = 'rgb(28,110,128)'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.4, L * .07); ctx.beginPath(); ctx.moveTo(-L * .55, 0); ctx.lineTo(L * .22, 0); ctx.stroke(); // its long body
-    ctx.fillStyle = 'rgb(36,128,146)'; ctx.beginPath(); ctx.arc(L * .26, 0, L * .07, 0, 6.3); ctx.fill(); ctx.restore(); }
+    DS(px, py, w, d.dir, A, false); }
   for (const sd of [-1, 1]) for (let j = 0; j < 9; j++) { // reeds at the water's edge in the near corners, swaying (their tops stay below the balls)
     const h1 = (Math.sin(j * 12.9898 + sd * 7) * 43758.5453 % 1 + 1) % 1, bx = (sd < 0 ? .01 + j * .012 : .99 - j * .012) * Wc - scPar * Wc * .03 * 1.3, hh = Hc * (.07 + .07 * h1) * (1 - j * .05), by = Hc * 1.01;
     const sw = Math.sin(t * .9 + j * .8 + sd) * Hc * .006 * (hh / (Hc * .1)), lean = -sd * Hc * .012 * (.3 + h1), tx = bx + lean + sw, ty = by - hh, wd = Wc * (.0045 + .002 * h1);
