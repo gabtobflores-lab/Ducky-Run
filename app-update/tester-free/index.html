@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="71c531f">
+<meta name="build" content="cc93be1">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7584,8 +7584,8 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .6;
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
-  const drawDuck = (G, under) => {
-    const W2 = 1118, H2 = 1096, mk = () => { const c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d'); x.scale(2, 2); return [c, x]; };
+  const drawDuck = (G, under, rs = 2) => { // rs: how finely it is drawn (2: the game's sprite; the share card asks for more)
+    const W2 = Math.round(559 * rs), H2 = Math.round(548 * rs), mk = () => { const c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d'); x.scale(rs, rs); return [c, x]; };
     const [D, g] = mk();
     const Y = 'rgb(246,221,131)', SHC = 'rgb(222,178,104)', REAR = 'rgb(238,211,121)', LIP = 'rgb(250,231,158)', LINE = 'rgba(172,120,58,.95)';
     const BP = [[120, 150], [160, 156], [200, 155], [240, 153], [280, 155], [310, 160], [380, 196], [440, 238], [452, 262], [456, 285], [455, 303], [449, 321], [438, 341], [410, 359], [362, 369], [310, 367], [258, 362], [202, 352], [160, 339], [128, 321], [109, 300], [99, 280], [93, 260], [91, 240], [92, 220], [95, 200], [101, 180], [108, 163]]; // the silhouette, traced from the reference
@@ -7595,7 +7595,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     const HX = 392, HY = 152, HR = 93, head = (c, r = HR, dx = 0, dy = 0) => { c.beginPath(); c.arc(HX + dx, HY + dy, r, 0, 7); };
     const soft = (paint, px) => { // paints a shape on its own layer, its edges softened by about px (a few offset copies), so shadow edges are defined but not jagged
       const [L, c] = mk(); paint(c); const [L2, c2] = mk(); c2.setTransform(1, 0, 0, 1, 0, 0); const n = 8;
-      for (let k = 0; k < n; k++) { const a = k / n * 6.283; c2.globalAlpha = 1 / (k + 1); c2.drawImage(L, Math.cos(a) * px * 2, Math.sin(a) * px * 2); }
+      for (let k = 0; k < n; k++) { const a = k / n * 6.283; c2.globalAlpha = 1 / (k + 1); c2.drawImage(L, Math.cos(a) * px * rs, Math.sin(a) * px * rs); }
       return L2; };
     // the body: flat
     g.fillStyle = Y; body(g); g.fill();
@@ -7643,6 +7643,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     G.drawImage(D, 0, 0, 559, 548);
     { const sm = document.createElement('canvas'); sm.width = 373; sm.height = 365; sm.getContext('2d').drawImage(D, 0, 0, 373, 365); G.save(); G.globalAlpha = .35; G.drawImage(sm, 0, 0, 559, 548); G.restore(); } };
   /* the rubber duck, after the reference: traced from it and drawn in its own frame (559 x 548), cropped to the duck and rendered once at 2x */
+  window.__duckDraw = drawDuck; // (the Rubber Ducks share card draws the duck large)
   const DK = sprite('duck13', 870, 720, g => { g.scale(2, 2); g.translate(-80, -50); drawDuck(g, 'rgb(18,56,76)'); });
   if (a === -1) return;
   const A = a * clamp01(skyE * 1.15); if (A <= .004) return;
@@ -9278,17 +9279,11 @@ function scoreCard(o) {
   const MESH = CT ? CT.mesh : gold ? [[0, 0, 380, '255,214,120', .9], [W0, 0, 320, '255,236,180', .85], [0, H0, 340, '255,226,160', .7], [W0, H0, 360, '250,196,98', .85], [0, 330, 260, '240,170,70', .5], [W0, 330, 260, '235,160,60', .5], [180, 380, 250, '120,70,10', .22]]
     : [[0, 0, 380, '255,92,128', .92], [W0, 0, 320, '120,205,255', .9], [0, H0, 340, '172,142,255', .78], [W0, H0, 360, '86,168,255', .9], [0, 320, 270, '255,107,129', .5], [W0, 330, 270, '46,150,240', .5], [180, 380, 250, '30,32,160', .28]];
   const DKC = !gold && o.duck, BRN = '92,56,0'; // 1.2: the Rubber Ducks card: all rubber-duck yellow
-  if (DKC) { g.fillStyle = lin(0, 0, W0 * .3, H0, [[0, '#ffe766'], [.5, '#ffcc1f'], [1, '#ffaa00']]); g.fillRect(0, 0, W0, H0); // glossy yellow vinyl
-    glow(70, 40, 300, '255,255,240', .6); glow(W0 - 10, H0 - 40, 280, '255,140,0', .35); glow(W0, 230, 200, '255,250,210', .3);
-    const RB = mulberry(77); for (let k = 0; k < 26; k++) { const x = RB() * W0, y = RB() < .3 ? RB() * 70 : 420 + RB() * 220, r = 3 + RB() ** 2 * 14; // soap bubbles drifting up
-      g.fillStyle = `rgba(255,255,255,${.1 + RB() * .12})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .9; g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(x - r * .38, y - r * .4, r * .26, r * .16, -.6, 0, 7); g.fill(); }
-    if (typeof V3FX !== 'undefined' && V3FX.duck) { try { V3FX.duck(-1); } catch (e) {} } const DS0 = SPR.duck13, wl0 = 556; // the ducks: a mother leading her ducklings across the foot of the card
-    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineCap = 'round'; for (let k = 0; k < 3; k++) { g.lineWidth = 2.2 - k * .5; g.globalAlpha = .9 - k * .25; g.beginPath(); for (let x = 10; x <= W0 - 10; x += 4) { const y = wl0 + 6 + k * 9 + Math.sin(x * .07 + k * 1.7) * 1.6; x === 10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); } g.globalAlpha = 1; // ripples on the water
-    if (DS0) for (const [x, w] of [[262, 70], [196, 40], [150, 38], [106, 36], [64, 34]]) { const h = w * 360 / 435, wl = h * 302 / 360;
-      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.6; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(x - w * .4, wl0 + 1); g.lineTo(x - w * (w > 60 ? .9 : .62), wl0 + 1 + sd * w * .08); g.stroke(); } // a little V of wake
-      g.fillStyle = 'rgba(120,70,0,.18)'; g.beginPath(); g.ellipse(x, wl0 + 2, w * .5, w * .06, 0, 0, 7); g.fill();
-      g.save(); g.shadowColor = 'rgba(150,72,0,.45)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.drawImage(DS0, x - w * .444, wl0 - wl, w, h); g.restore(); } }
+  if (DKC) { g.fillStyle = lin(0, 0, W0 * .3, H0, [[0, '#ffc21a'], [.55, '#ffa800'], [1, '#ff8a00']]); g.fillRect(0, 0, W0, H0); // deep golden yellow, so the duck stands out
+    glow(W0 - 20, 20, 220, '255,236,150', .55); glow(0, H0, 300, '255,110,0', .35); glow(214, 190, 230, '255,252,225', .55); // and a soft light behind the duck
+    if (!window.__duckDraw && typeof V3FX !== 'undefined' && V3FX.duck) { try { V3FX.duck(-1); } catch (e) {} }
+    if (window.__duckDraw) { const k = 1.12, cx = 214, cy = 178; g.save(); g.shadowColor = 'rgba(160,80,0,.35)'; g.shadowBlur = 24; g.shadowOffsetY = 10; // one great rubber duck, sitting behind the glass, its head and bill above it
+      g.translate(cx - 392 * k, cy - 152 * k); g.scale(k, k); window.__duckDraw(g, null, Math.min(6, k * S)); g.restore(); } }
   else { for (const [x, y, r, rgb, a] of MESH) glow(x, y, r, rgb, a);
   for (const [x, y] of [[W0, 0], [W0, H0], [0, H0]]) glow(x, y, 120, '255,255,255', gold ? .28 : .22); // the light in the corners
     if (!gold && o.theme && o.theme.startsWith('ev_')) cardArt(g, o.theme.slice(3), W0, H0); } // 1.2: an event card's own art
@@ -9302,7 +9297,7 @@ function scoreCard(o) {
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.roundRect(tx + .5, ty + .5, ts - 1, ts - 1, 10.5); g.stroke();
   if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(tx + 3, ty + 3, ts - 6, ts - 6, 8.5); g.clip(); g.drawImage(ic, tx + 3, ty + 3, ts - 6, ts - 6); g.restore(); }
   // the glass panel with the game inside
-  const PX = 20, PY = 70, PW = 320, PH = 346, PR = 28;
+  const PX = 20, PY = DKC ? 262 : 70, PW = 320, PH = 346, PR = 28; // (the Ducks card: the panel lower, the duck above it)
   for (const [bl, oy, a] of [[60, 26, .26], [18, 8, .16]]) { g.save(); g.shadowColor = gold ? `rgba(90,50,0,${a})` : `rgba(18,16,96,${a})`; g.shadowBlur = bl; g.shadowOffsetY = oy; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.fill(); g.restore(); } // an ambient shadow and a close one, as Apple layers them
   g.save(); g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.clip();
   if (DKC) { g.fillStyle = lin(PX, 0, PX + PW, 0, [[0, '#fff1b8'], [.5, '#fffbe8'], [1, '#ffe89a']]); g.fillRect(PX, PY, PW, PH); }
@@ -9352,7 +9347,7 @@ function scoreCard(o) {
   g.restore();
   g.strokeStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.95)'], [.5, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,.8)']]); g.lineWidth = 1.4; g.beginPath(); g.roundRect(PX + .7, PY + .7, PW - 1.4, PH - 1.4, PR - .7); g.stroke(); // the glass edge, brightest where the light falls
   // glass tiles with the run's numbers
-  const tl = o.tiles || [], TX = PX, TW = PW, TG = 9, TH = 57, rows = Math.ceil(tl.length / 2), blockH = rows * TH + (rows - 1) * TG;
+  const tl = DKC ? [] : o.tiles || [], TX = PX, TW = PW, TG = 9, TH = 57, rows = Math.ceil(tl.length / 2), blockH = rows * TH + (rows - 1) * TG;
   let ty0 = rows >= 2 || DKC || (!gold && o.theme && o.theme.startsWith('ev_')) ? PY + PH + 18 : PY + PH + (588 - (PY + PH) - blockH) / 2; // a single row sits centred between the panel and the name (on the Ducks card, up under the panel: the ducks swim below)
   for (let i = 0; i < tl.length; i += 2) { const row = tl.slice(i, i + 2), w = row.length === 2 ? (TW - TG) / 2 : TW;
     row.forEach(([v, label], j) => { const x = TX + j * (w + TG);
@@ -9363,7 +9358,7 @@ function scoreCard(o) {
       sp(2.2); g.font = `700 8.8px ${F}`; g.fillStyle = DKC ? `rgba(${BRN},.7)` : 'rgba(255,255,255,.8)'; g.fillText(label, x + w / 2 + 1.1, ty0 + 47); sp(0); g.textAlign = 'left'; });
     ty0 += TH + TG; }
   // the app's name with its icon, centred at the foot
-  g.font = `800 19px ${F}`; sp(-.3); const nm = 'Mirror Drop', nmw = g.measureText(nm).width, FS = 28, fx0 = (W0 - FS - 9 - nmw) / 2, fy = 588;
+  g.font = `800 19px ${F}`; sp(-.3); const nm = 'Mirror Drop', nmw = g.measureText(nm).width, FS = 28, fx0 = (W0 - FS - 9 - nmw) / 2, fy = DKC ? 606 : 588;
   g.save(); g.shadowColor = 'rgba(20,20,90,.30)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(fx0, fy, FS, FS, 7.5); g.fill(); g.restore();
   if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(fx0, fy, FS, FS, 7.5); g.clip(); g.drawImage(ic, fx0, fy, FS, FS); g.restore(); }
   g.fillStyle = DKC ? `rgb(${BRN})` : '#fff'; g.fillText(nm, fx0 + FS + 9, fy + 20.5); sp(0);
