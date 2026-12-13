@@ -3052,35 +3052,35 @@ vec4 frag(vec2 q,float sd,float spin){                              /* one raw t
   return vec4(col,m);}
 void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float A=ck.x,G=ck.y;
   vec2 SUN=vec2(.2*asp,.15);   /* the sun in frame, up to the left: the scene's one great light, as the halo's sun is */
-  vec3 c=mix(vec3(.004,.006,.016),vec3(.01,.018,.05),uv.y);   // deep space, a navy depth toward the Earth
-  c+=starfield(P*1.15,.3)*.75+starfield(P*2.3+7.,.5)*.3;           // hard stars, and finer ones
+  vec3 c=mix(vec3(.006,.008,.024),vec3(.022,.05,.13),smoothstep(.15,.95,uv.y));   // deep space: a coloured black, deepening to navy toward the Earth (never grey)
+  { float sk=smoothstep(.05,.3,length(P-SUN));vec3 tA=starfield(P*1.15,.3),tB=starfield(P*2.3+7.,.5),tC=starfield(P*4.6+3.,.62);   /* stars in three tiers: a few bright, some, many faint; warm and blue */
+    c+=(tA*mix(vec3(1.,.9,.78),vec3(.75,.85,1.),hs(floor(P*40.)))*.85+tB*.32+tC*vec3(.7,.8,1.)*.16)*sk; }
   { float mw=dot(P-vec2(.5*asp,.36),normalize(vec2(.42,1.)));float band=exp(-mw*mw/.012)*(.35+.65*fbm(P*5.+3.))*smoothstep(.2,.7,fbm(P*11.+9.)+.3);   /* the Milky Way, faint, crossing the void behind the crown */
-    c+=vec3(.2,.26,.6)*band*.08+vec3(.9,.75,.65)*band*band*.03+starfield(P*4.+2.,.3)*band*.8; }
-  { vec2 sd=P-SUN;float r=length(sd),an=atan(sd.y,sd.x);   /* the sun seen from space: a white-hot disc, a tight bloom, a six-pointed starburst from the lens, a long anamorphic streak; the black around it stays black */
-    c+=vec3(1.,.97,.92)*smoothstep(.022,.016,r)*3.+vec3(1.,.95,.86)*(exp(-r*16.)*.85+exp(-r*6.)*.3)+vec3(1.,.82,.62)*exp(-r*4.)*.05;   // a white-hot core in a warm bloom
-    float sb=pow(abs(cos(an*3.+.3)),220.)+pow(abs(cos(an*3.+1.35)),400.)*.4;c+=vec3(1.,.96,.9)*sb*(exp(-r*34.)*.9+exp(-r*12.)*.06);   // short, fine rays
-    c+=vec3(.92,.94,1.)*exp(-abs(sd.y-.06*sd.x)*320.)*exp(-r*3.)*.3+vec3(.55,.7,1.)*exp(-abs(sd.y-.06*sd.x)*60.)*exp(-r*2.2)*.08;   // the streak across the lens
-    c+=vec3(.5,.7,1.)*exp(-length(P-(SUN+(vec2(.5*asp,.5)-SUN)*1.55))*60.)*.12+vec3(1.,.7,.5)*exp(-length(P-(SUN+(vec2(.5*asp,.5)-SUN)*1.9))*90.)*.08; }   // two faint ghosts of the lens, across from it   // and its lens streak
+    c+=vec3(.2,.26,.6)*band*.11+vec3(.9,.75,.65)*band*band*.04+starfield(P*4.+2.,.3)*band*.8; }
+  { vec2 sd=P-SUN;float r=length(sd),an=atan(sd.y,sd.x);   /* the sun as an iPhone camera sees it from orbit: a white-hot disc, a tight warm bloom, a soft gold halo, a fine eight-ray starburst; the black around it stays black */
+    c+=vec3(1.,.98,.94)*smoothstep(.024,.017,r)*3.+vec3(1.,.93,.8)*exp(-r*30.)*.9+vec3(1.,.74,.44)*exp(-r*9.)*.14+vec3(.95,.6,.35)*exp(-r*3.2)*.022;   // core, bloom, warm halo
+    float sb=pow(abs(cos(an*4.+.25)),160.)*(.6+.4*pow(abs(cos(an*2.+.25)),2.))+pow(abs(cos(an*4.+1.03)),320.)*.35;c+=vec3(1.,.95,.86)*sb*(exp(-r*40.)*.8+exp(-r*13.)*.012); }   // the starburst: eight fine rays, alternate ones longer
   /* the Earth: a great arc across the bottom, its day side to the sun, the night side glittering with cities */
-  float ER=1.7;vec2 EC=vec2(.6*asp,.875+ER);vec2 eq=(P-EC)/ER;float ed=length(P-EC)-ER;
-  if(ed<0.){vec3 n=vec3(eq.x,-eq.y,sqrt(max(0.,1.-dot(eq,eq))));   /* the globe itself: land, sea and cloud sampled on the sphere, so they foreshorten into thin bands toward the limb as from orbit */
+  float ER=2.1;vec2 EC=vec2(.62*asp,.845+ER);vec2 eq=(P-EC)/ER;float ed=length(P-EC)-ER;
+  float epx=1.5/res.y;if(ed<epx){vec3 c0=c;vec3 n=vec3(eq.x,-eq.y,sqrt(max(0.,1.-dot(eq,eq))));   /* the globe itself: land, sea and cloud sampled on the sphere, so they foreshorten into thin bands toward the limb as from orbit */
     float lon=atan(n.x,n.z)+t*.004,lat=asin(clamp(n.y,-1.,1.));vec2 gq=vec2(lon*5.,lat*9.);
     float land=smoothstep(.5,.58,fbm(gq*.9+vec2(3.,1.))+.08*fbm(gq*3.));
     vec2 w=vec2(fbm(gq*1.4+vec2(t*.01,2.)),fbm(gq*1.4+vec2(5.,-t*.008)));float cl=smoothstep(.46,.78,fbm(gq*2.2+w*1.6+vec2(t*.006,0.))*.75+fbm(gq*7.+w*2.)*.25);   // swirling cloud
-    vec3 Ls=normalize(vec3(-.75,.35,.55));float mu=dot(n,Ls),day=smoothstep(-.08,.22,mu);   // lit by the sun up to the left: a soft line between day and night
+    vec3 Ls=normalize(vec3(-.45,.16,-.88));float mu=dot(n,Ls),day=smoothstep(-.05,.16,mu);   /* the sun up to the left and beyond the Earth: dawn along the limb, the face below us still in night */   // lit by the sun up to the left: a soft line between day and night
     vec3 sea=mix(vec3(.02,.08,.22),vec3(.03,.16,.36),smoothstep(.0,.8,mu));vec3 dc=mix(sea,mix(vec3(.12,.16,.09),vec3(.3,.26,.16),fbm(gq*4.)),land);
     dc+=vec3(1.,.9,.75)*pow(max(dot(reflect(-Ls,n),vec3(0.,0.,1.)),0.),40.)*(1.-land)*(1.-cl)*.6;   // the sun glinting off the sea
     dc=mix(dc,vec3(.92,.94,.97),cl*.9);
     vec3 nc=vec3(.004,.006,.014)+vec3(1.,.72,.4)*smoothstep(.84,.98,vn(vec2(lon*260.,lat*420.)))*smoothstep(.55,.62,fbm(gq*.9+vec2(3.,1.)))*(1.-cl*.8)*.5;   // and the night side's cities
     c=mix(nc,dc*(.25+.95*max(mu,0.)),day);
-    c=mix(c,vec3(.32,.56,1.)*(.3+.7*day),smoothstep(-.05,0.,ed)*.6);}            // the air thickening toward the limb
+    c=mix(c,vec3(.32,.56,1.)*(.3+.7*day),smoothstep(-.05,0.,ed)*.6);c=mix(c0,c,smoothstep(epx,-epx,ed));}            // the air thickening toward the limb (its edge antialiased)
   float sideL=smoothstep(1.,.0,P.x/asp+.15);
-  c+=vec3(.25,.95,.5)*exp(-pow((ed-.011)/.0028,2.))*.22*step(-.01,ed);   // the airglow: a thin green band above the atmosphere, as photographed from orbit
+  c+=vec3(.25,.95,.5)*exp(-pow((ed-.012)/.003,2.))*.3*smoothstep(.25,.7,P.x/asp)*step(-.01,ed);   // the airglow: a thin green line above the night side's air, as photographed from orbit
+  c+=vec3(1.,.55,.25)*exp(-abs(ed)/.006)*exp(-length(P-vec2(.06*asp,.83))*5.)*.6*step(-.008,ed);   // the low warm band of air under the sun
   c+=(vec3(.42,.7,1.)*exp(-abs(ed)/.004)*1.1+vec3(.18,.42,.95)*exp(-max(ed,0.)/.022)*.6+vec3(.06,.14,.4)*exp(-max(ed,0.)/.09)*.35)*(.3+1.3*sideL)*step(-.006,ed);   // the thin blue line of atmosphere, brightest toward the sun
   /* the crown: a wide, tilted ring of raw titanium fragments round the field, the near arc in front, the far arc behind, a dust band glowing through it */
   vec2 BC=vec2(.5*asp,.43);float ra=.78*asp,rb=.2+.02*G,tl=-.1;
   vec2 Lp=mat2(cos(tl),sin(tl),-sin(tl),cos(tl))*(P-BC);vec2 e=Lp/vec2(ra,rb);float phi=atan(e.y,e.x),rho=length(e);float zz=sin(phi);
-  float dust=exp(-pow((rho-1.)/(.07+.02*zz),2.))*(.4+.6*fbm3(vec2(phi*12.,rho*30.)+t*.01));c+=vec3(1.,.82,.55)*dust*(.07+.05*zz)*(1.+G*.5);   // the dust band glittering gold in the sunlight
+  float dust=exp(-pow((rho-1.)/(.07+.02*zz),2.))*(.4+.6*fbm3(vec2(phi*12.,rho*30.)+t*.01));c+=mix(vec3(.55,.62,.85),vec3(1.,.8,.5),smoothstep(.9,.2,length(P-SUN)))*dust*(.06+.04*zz)*(1.+G*.5)*(1.+1.6*exp(-length(P-SUN)*2.5));   // the dust band: gold and bright toward the sun (lit from behind, it scatters forward), cool and faint away from it
   float om=t*.04;
   /* (the fragments themselves are real 3D rocks, drawn over the sky by crownBelt) */
   { float per=7.,u=t/per,cy=floor(u),ph=fract(u);if(ph<.42){float q=ph/.42,h=hs(vec2(cy,1.));   /* now and then a fragment breaks away and streaks down to the Earth, burning, and flashes in its air */
@@ -3246,11 +3246,11 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.003,-t*.016),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
   float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.16)*fl,warm=exp(-s/.45);
   float lit=k.x*k.x*(.55+.45*k.y);
-  vec3 ash=mix(vec3(.2,.13,.12),vec3(.25,.23,.3),smoothstep(.05,.24,s));   /* smoke, not soot: a luminous grey-violet that catches the light round it */
-  vec3 col=ash*(.35+1.15*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
+  vec3 ash=mix(vec3(.3,.2,.19),vec3(.36,.34,.46),smoothstep(.05,.24,s));   /* smoke, not soot: a luminous warm grey low down, grey-violet higher, catching the light round it */
+  vec3 col=ash*(.42+1.1*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
   col+=vec3(1.,.36,.1)*(lit*(fire*1.15+warm*.32)+rim*down*(fire*.7+warm*.25));   /* lit orange-red from below, the glow reaching far up the column */   // lit orange-red from below
   col+=vec3(1.,.62,.26)*lit*lit*fire*fire*.55;                      // white-hot right over the vent
-  col+=vec3(.34,.26,.5)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.7)*smoothstep(.06,.26,s)*.55;   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
+  col+=vec3(.42,.36,.62)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.9)*smoothstep(.06,.26,s)*.6;   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
   col=mix(col,vec3(1.,.42,.12)*(.55+.45*lit)*fl,exp(-s/.06)*.45);     // the lower column always aglow, whatever the billows do
   col=mix(col,vec3(1.,.5,.15)*fl,exp(-s/.022)*.35);                  // the foot glowing off the crater
   /* (no lightning in the column) */
@@ -3275,7 +3275,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   vec3 col=sky*(.75+.25*smoothstep(.01,.08,L))+acc*acc*7.5+acc*.75+pow(acc,vec3(3.))*18.;
   { float hi=smoothstep(.06,.22,L),spot=smoothstep(.36,.7,vn(vec2(x*asp*2.2+t*.015,y*1.3-t*.01)+7.));
     float xr=x*asp*38.+sin(y*4.+t*.35)*1.2;float rib=pow(smoothstep(.45,.95,vn(vec2(xr,y*1.8-t*.1))),1.5)*(.55+.45*vn(vec2(xr*.35,y*.7+t*.05)));
-    col+=(acc*2.4+vec3(.24,.42,.47))*rib*hi*spot*.4; }
+    col+=(acc*2.4+vec3(.24,.42,.47))*rib*hi*spot*.22; }
   col+=vec3(.05,.12,.35)*smoothstep(.05,.6,dot(acc,vec3(.33)))*.5;
   { float dk=1.-smoothstep(.02,.3,dot(acc,vec3(.4)));col+=(starfield(P,1.)*1.3+starfield(vec2(x*asp*1.7+3.1,y*1.7),.8)*.55)*dk*(1.-smoothstep(.3,.5,y)); }
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.01);
@@ -4015,17 +4015,17 @@ float GX=.43,SX=.32;const float GY=.505,GW=.22,GD=.17; /* GX, SX are set from th
 float X(float u){return GX+u*GW;}
 float gProf(float u){ // an inverted mountain: several hanging masses with deep notches, hanging needles, broken ledges
   float e=max(1.-abs(u),0.);float m=.24*pow(e,.5);float j=.85+.3*vn(vec2(u*7.,1.));
-  m=max(m,.78*pow(tri(u,-.82,.30),1.25)*j);
-  m=max(m,1.00*pow(tri(u,-.45,.42),1.15)*j); // the inverted summit, under the spire
-  m=max(m,.70*pow(tri(u,-.12,.30),1.3)*j);
-  m=max(m,.62*pow(tri(u,.20,.30),1.3)*j);
-  m=max(m,1.06*pow(tri(u,-.48,.2),1.4)); // a heavier hanging summit under the spire, solid rock (no stringy needles)
-  m=max(m,.8*pow(tri(u,-.72,.18),1.4));
+  m=max(m,.5*pow(tri(u,-.82,.30),1.25)*j);
+  m=max(m,1.00*pow(tri(u,-.45,.42),1.15)*j); // the inverted summit, under the spire: one dominant cone, the rest clearly smaller (about 1 : .6 : .4), never a comb
+  m=max(m,.42*pow(tri(u,-.12,.30),1.3)*j);
+  m=max(m,.36*pow(tri(u,.20,.30),1.3)*j);
+  m=max(m,1.1*pow(tri(u,-.48,.2),1.4)); // a heavier hanging summit under the spire, solid rock (no stringy needles)
+  m=max(m,.6*pow(tri(u,-.72,.18),1.4));
   m+=.075*pow(e,.4)*(ridge(vec2(u*15.,2.),5)-.5)+.035*pow(e,.4)*(ridge(vec2(u*41.,5.),3)-.5);
   float q=m*9.;m=mix(m,(floor(q)+smoothstep(.12,.45,fract(q)))/9.,.3);
   return max(m,0.)*pow(min(e*7.,1.),.6);}
 float gProfS(float u){float e=max(1.-abs(u),0.);float m=.24*pow(e,.5); /* the outline's big shapes only, for its faces' light */
-  m=max(m,.78*pow(tri(u,-.82,.30),1.25));m=max(m,1.00*pow(tri(u,-.45,.42),1.15));m=max(m,.70*pow(tri(u,-.12,.30),1.3));m=max(m,.62*pow(tri(u,.20,.30),1.3));m=max(m,1.06*pow(tri(u,-.48,.2),1.4));m=max(m,.8*pow(tri(u,-.72,.18),1.4));
+  m=max(m,.5*pow(tri(u,-.82,.30),1.25));m=max(m,1.00*pow(tri(u,-.45,.42),1.15));m=max(m,.42*pow(tri(u,-.12,.30),1.3));m=max(m,.36*pow(tri(u,.20,.30),1.3));m=max(m,1.1*pow(tri(u,-.48,.2),1.4));m=max(m,.6*pow(tri(u,-.72,.18),1.4));
   return max(m,0.)*pow(min(e*7.,1.),.6);}
 float gTop(float u){return -.008*pow(max(1.-u*u,0.),1.2)-.003*fbm3(vec2(u*9.,4.))+.010*smoothstep(-.80,-1.,u)+.006*floor(smoothstep(-.82,-1.,u)*3.)/3.;}
 float mass(float u){return pow(max(0.,1.-abs(u+.46)/.6),1.1)*smoothstep(-1.,-.9,u);}
@@ -4138,8 +4138,8 @@ vec4 greatCol(vec2 P){
     vec3 litC=mix(vec3(.25,.27,.47),vec3(.18,.19,.36),fr),shC=mix(vec3(.11,.115,.24),vec3(.085,.085,.19),fr);
     c=mix(shC,litC,lt);
     float tq=yy*5.+.6*fbm3(vec2(u*2.5,7.));float tf=fract(tq);c=mix(c,c*.82,smoothstep(.0,.04,tf)*smoothstep(.16,.04,tf)*.4*lt);   // ledges: a thin shadowed seam under each
-    float warm=exp(-pow((u+.38)/.7,2.)),low=smoothstep(.5,1.,fr);   // the afterglow from the cloud below reaches the lowest faces, most under the city's heart
-    c=mix(c,mix(vec3(.46,.25,.24),vec3(.62,.36,.30),lt),low*warm*.6);
+    float warm=exp(-pow((u+.38)/.9,2.)),low=smoothstep(.3,1.,fr);   // the afterglow from the cloud below reaches up the underside, most under the city's heart (the warm bounce that keeps the rock from going flat purple)
+    c=mix(c,mix(vec3(.46,.25,.24),vec3(.66,.38,.31),lt),low*warm*.7);
     c=mix(c,vec3(.36,.36,.58),smoothstep(GY+.03,GY+.17,P.y)*(1.-warm)*.25+.1);   // and the whole mass a little into the air: it sits back in the twilight
     { float gy=P.y-base,fringe=.009+.006*vn(vec2(P.x*160.,2.))+.004*vn(vec2(P.x*420.,5.));   /* gardens along the rim: a fringe of foliage spilling over the edge, lit on top, and vines trailing down the rock */
       float vine=0.;{float vx=P.x*230.;float vi=floor(vx),vf=fract(vx);float h=hs(vec2(vi,11.));if(h>.72){float L=.012+.04*hs(vec2(vi,12.));vine=smoothstep(.12,.0,abs(vf-.5-.08*sin(gy*300.+vi)))*smoothstep(L,L*.6,gy)*step(fringe*.6,gy);}}
@@ -7405,7 +7405,12 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     ctx.globalAlpha = .42 * MA; ctx.drawImage(softBlob('240,232,255'), mx - R * 2.2 + R * .3, my - R * 2.2, R * 4.4, R * 4.4);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064);
     ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .6 * MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064); // on a blue-hour sky (not the meteor night's black) the photo is lifted once over itself, so it stays the brightest thing up there
-    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); } // its bright side blooms
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); // its bright side blooms
+    // painted into the scene rather than pasted on: its craters softened under a cream wash, a warm halo round it, and a wisp of cloud drifting across its lower edge
+    const PM = window.__sbMoon || (moonG ? (window.__sbMoon = (() => { const m = MOONG(), c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const g = c.getContext('2d'); g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(246,236,222,.34)'; g.fillRect(0, 0, c.width, c.height); return c; })()) : null); // the cream wash, only on its lit part
+    if (PM) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(PM, mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064); }
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .22 * MA; ctx.drawImage(softBlob('255,226,196'), mx - R * 1.9, my - R * 1.9, R * 3.8, R * 3.8);
+    ctx.globalCompositeOperation = 'source-over'; { const wx0 = mx + R * (.25 * Math.sin(t * .02)), wy = my + R * .55; ctx.globalAlpha = .34 * MA; ctx.drawImage(softBlob('176,182,230'), wx0 - R * 2.2, wy - R * .2, R * 4.4, R * .42); ctx.globalAlpha = .22 * MA; ctx.drawImage(softBlob('214,206,240'), wx0 - R * 1.4 + R * .5, wy - R * .1, R * 2.6, R * .22); } }
   const L = SCENE.get('skybound2'); const A = L ? a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15) : 0;
   if (A <= .004) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return; }
   const GX = asp - .075, GW = .22, GY = .505, SX = GX - .5 * GW;
@@ -7542,7 +7547,10 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
       ctx.globalAlpha = al; const r = (.8 + .9 * b.k) * dpr; ctx.drawImage(hot, X(bx) - r * 2, Y(by) - r * 2, r * 4, r * 4); }
     // the crater blazing: a white-gold heart and a broad glow that pulses with the eruption
     { const p = .78 + .14 * Math.sin(T * 2.3) + .08 * Math.sin(T * 5.7 + 1); ctx.globalAlpha = A * .55 * p; ctx.drawImage(warm, sx - ch * .07, sy - ch * .04, ch * .14, ch * .07);
-      ctx.globalAlpha = A * .85 * p; ctx.drawImage(softBlob('255,236,190'), sx - ch * .028, sy - ch * .01, ch * .056, ch * .02); }
+      ctx.globalAlpha = A * .85 * p; ctx.drawImage(softBlob('255,236,190'), sx - ch * .036, sy - ch * .013, ch * .072, ch * .026);
+      ctx.globalAlpha = A * p; ctx.drawImage(softBlob('255,252,240'), sx - ch * .012, sy - ch * .006, ch * .024, ch * .012); } // the vent itself, white-hot: the brightest thing on screen
+    // the eruption's light on the sea of cloud round the volcano's foot: a warm salmon pool that follows the crater's breathing a moment later
+    { const p2 = .8 + .14 * Math.sin(T * 2.3 - .8) + .06 * Math.sin(T * 5.7 + .2); ctx.globalAlpha = A * .16 * p2; ctx.drawImage(softBlob('255,140,90'), sx - cw * .55, Y(.6), cw * 1.1, ch * .1); ctx.globalAlpha = A * .1 * p2; ctx.drawImage(softBlob('255,178,130'), sx - cw * .3, Y(.615), cw * .6, ch * .05); }
     // the lava fountain: a jet of molten rock standing over the crater, flickering, its spray falling back round it (the great light of the scene)
     { const jh = ch * (.032 + .008 * Math.sin(T * 3.1) + .005 * Math.sin(T * 7.3)), jw = ch * .016;
       ctx.globalAlpha = A * .55; ctx.drawImage(warm, sx - jw * 2.6, sy - jh * 1.5, jw * 5.2, jh * 2);   // the glow of the whole fountain
@@ -8352,7 +8360,8 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
   float rough=.38+.2*pits;float spec=pow(rl,2./(rough*rough))*(1.+1./(rough*4.));
   vec3 env=vec3(.07,.075,.09)+vec3(.14,.3,.65)*smoothstep(-.05,-.85,r.y)*.6+vec3(.55,.6,.7)*pow(max(dot(r,normalize(vec3(.75,.2,-.6))),0.),4.)*.7+vec3(.9,.86,.8)*pow(max(dot(r,normalize(vec3(-.3,.85,.4))),0.),3.)*.35;   // dark space, the Earth's blue below, a cool light behind, a soft light above   // dark space, the Earth's blue below, a cool light behind
   float fres=.25+.75*pow(1.-max(dot(n,v),0.),5.);
-  vec3 col=tint*(kd*1.05*(.75+.25*pits)+.05)+(tint*.7+.3)*(spec*vec3(1.,.93,.82)*1.25*br+env*fres*1.6);
+  vec3 col=tint*(vec3(1.08,.97,.84)*kd*1.05*(.75+.25*pits)+.05)+(tint*.7+.3)*(spec*vec3(1.,.93,.82)*1.25*br+env*fres*1.6);   // a warm sun as the key
+  col+=tint*vec3(.2,.42,.9)*max(-n.y,0.)*.5*(.6+.4*pits);   // and the Earth's blue light from below on every underside, as Gravity lit its metal
   col+=vec3(1.,.95,.85)*pow(1.-max(dot(n,v),0.),3.)*smoothstep(.0,.6,dot(n,L))*.55;   // a crisp bright rim where the sun grazes its edge
   col*=ao*(.75+.25*pits);
   if(core>.5){float cr2=1.-abs(fb(po*2.6+sd*5.)*2.-1.);float vein=smoothstep(.94,.985,cr2);col=mix(col*.7,cc*1.7+vec3(.3),vein);col+=cc*smoothstep(.82,.98,cr2)*.18;}   // a burning core, glowing through its cracks

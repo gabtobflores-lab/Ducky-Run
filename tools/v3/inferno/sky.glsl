@@ -49,11 +49,11 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.003,-t*.016),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
   float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.16)*fl,warm=exp(-s/.45);
   float lit=k.x*k.x*(.55+.45*k.y);
-  vec3 ash=mix(vec3(.2,.13,.12),vec3(.25,.23,.3),smoothstep(.05,.24,s));   /* smoke, not soot: a luminous grey-violet that catches the light round it */
-  vec3 col=ash*(.35+1.15*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
+  vec3 ash=mix(vec3(.3,.2,.19),vec3(.36,.34,.46),smoothstep(.05,.24,s));   /* smoke, not soot: a luminous warm grey low down, grey-violet higher, catching the light round it */
+  vec3 col=ash*(.42+1.1*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
   col+=vec3(1.,.36,.1)*(lit*(fire*1.15+warm*.32)+rim*down*(fire*.7+warm*.25));   /* lit orange-red from below, the glow reaching far up the column */   // lit orange-red from below
   col+=vec3(1.,.62,.26)*lit*lit*fire*fire*.55;                      // white-hot right over the vent
-  col+=vec3(.34,.26,.5)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.7)*smoothstep(.06,.26,s)*.55;   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
+  col+=vec3(.42,.36,.62)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.9)*smoothstep(.06,.26,s)*.6;   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
   col=mix(col,vec3(1.,.42,.12)*(.55+.45*lit)*fl,exp(-s/.06)*.45);     // the lower column always aglow, whatever the billows do
   col=mix(col,vec3(1.,.5,.15)*fl,exp(-s/.022)*.35);                  // the foot glowing off the crater
   /* (no lightning in the column) */
@@ -78,7 +78,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   vec3 col=sky*(.75+.25*smoothstep(.01,.08,L))+acc*acc*7.5+acc*.75+pow(acc,vec3(3.))*18.;
   { float hi=smoothstep(.06,.22,L),spot=smoothstep(.36,.7,vn(vec2(x*asp*2.2+t*.015,y*1.3-t*.01)+7.));
     float xr=x*asp*38.+sin(y*4.+t*.35)*1.2;float rib=pow(smoothstep(.45,.95,vn(vec2(xr,y*1.8-t*.1))),1.5)*(.55+.45*vn(vec2(xr*.35,y*.7+t*.05)));
-    col+=(acc*2.4+vec3(.24,.42,.47))*rib*hi*spot*.4; }
+    col+=(acc*2.4+vec3(.24,.42,.47))*rib*hi*spot*.22; }
   col+=vec3(.05,.12,.35)*smoothstep(.05,.6,dot(acc,vec3(.33)))*.5;
   { float dk=1.-smoothstep(.02,.3,dot(acc,vec3(.4)));col+=(starfield(P,1.)*1.3+starfield(vec2(x*asp*1.7+3.1,y*1.7),.8)*.55)*dk*(1.-smoothstep(.3,.5,y)); }
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.01);

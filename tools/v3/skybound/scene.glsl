@@ -43,17 +43,17 @@ float GX=.43,SX=.32;const float GY=.505,GW=.22,GD=.17; /* GX, SX are set from th
 float X(float u){return GX+u*GW;}
 float gProf(float u){ // an inverted mountain: several hanging masses with deep notches, hanging needles, broken ledges
   float e=max(1.-abs(u),0.);float m=.24*pow(e,.5);float j=.85+.3*vn(vec2(u*7.,1.));
-  m=max(m,.78*pow(tri(u,-.82,.30),1.25)*j);
-  m=max(m,1.00*pow(tri(u,-.45,.42),1.15)*j); // the inverted summit, under the spire
-  m=max(m,.70*pow(tri(u,-.12,.30),1.3)*j);
-  m=max(m,.62*pow(tri(u,.20,.30),1.3)*j);
-  m=max(m,1.06*pow(tri(u,-.48,.2),1.4)); // a heavier hanging summit under the spire, solid rock (no stringy needles)
-  m=max(m,.8*pow(tri(u,-.72,.18),1.4));
+  m=max(m,.5*pow(tri(u,-.82,.30),1.25)*j);
+  m=max(m,1.00*pow(tri(u,-.45,.42),1.15)*j); // the inverted summit, under the spire: one dominant cone, the rest clearly smaller (about 1 : .6 : .4), never a comb
+  m=max(m,.42*pow(tri(u,-.12,.30),1.3)*j);
+  m=max(m,.36*pow(tri(u,.20,.30),1.3)*j);
+  m=max(m,1.1*pow(tri(u,-.48,.2),1.4)); // a heavier hanging summit under the spire, solid rock (no stringy needles)
+  m=max(m,.6*pow(tri(u,-.72,.18),1.4));
   m+=.075*pow(e,.4)*(ridge(vec2(u*15.,2.),5)-.5)+.035*pow(e,.4)*(ridge(vec2(u*41.,5.),3)-.5);
   float q=m*9.;m=mix(m,(floor(q)+smoothstep(.12,.45,fract(q)))/9.,.3);
   return max(m,0.)*pow(min(e*7.,1.),.6);}
 float gProfS(float u){float e=max(1.-abs(u),0.);float m=.24*pow(e,.5); /* the outline's big shapes only, for its faces' light */
-  m=max(m,.78*pow(tri(u,-.82,.30),1.25));m=max(m,1.00*pow(tri(u,-.45,.42),1.15));m=max(m,.70*pow(tri(u,-.12,.30),1.3));m=max(m,.62*pow(tri(u,.20,.30),1.3));m=max(m,1.06*pow(tri(u,-.48,.2),1.4));m=max(m,.8*pow(tri(u,-.72,.18),1.4));
+  m=max(m,.5*pow(tri(u,-.82,.30),1.25));m=max(m,1.00*pow(tri(u,-.45,.42),1.15));m=max(m,.42*pow(tri(u,-.12,.30),1.3));m=max(m,.36*pow(tri(u,.20,.30),1.3));m=max(m,1.1*pow(tri(u,-.48,.2),1.4));m=max(m,.6*pow(tri(u,-.72,.18),1.4));
   return max(m,0.)*pow(min(e*7.,1.),.6);}
 float gTop(float u){return -.008*pow(max(1.-u*u,0.),1.2)-.003*fbm3(vec2(u*9.,4.))+.010*smoothstep(-.80,-1.,u)+.006*floor(smoothstep(-.82,-1.,u)*3.)/3.;}
 float mass(float u){return pow(max(0.,1.-abs(u+.46)/.6),1.1)*smoothstep(-1.,-.9,u);}
@@ -166,8 +166,8 @@ vec4 greatCol(vec2 P){
     vec3 litC=mix(vec3(.25,.27,.47),vec3(.18,.19,.36),fr),shC=mix(vec3(.11,.115,.24),vec3(.085,.085,.19),fr);
     c=mix(shC,litC,lt);
     float tq=yy*5.+.6*fbm3(vec2(u*2.5,7.));float tf=fract(tq);c=mix(c,c*.82,smoothstep(.0,.04,tf)*smoothstep(.16,.04,tf)*.4*lt);   // ledges: a thin shadowed seam under each
-    float warm=exp(-pow((u+.38)/.7,2.)),low=smoothstep(.5,1.,fr);   // the afterglow from the cloud below reaches the lowest faces, most under the city's heart
-    c=mix(c,mix(vec3(.46,.25,.24),vec3(.62,.36,.30),lt),low*warm*.6);
+    float warm=exp(-pow((u+.38)/.9,2.)),low=smoothstep(.3,1.,fr);   // the afterglow from the cloud below reaches up the underside, most under the city's heart (the warm bounce that keeps the rock from going flat purple)
+    c=mix(c,mix(vec3(.46,.25,.24),vec3(.66,.38,.31),lt),low*warm*.7);
     c=mix(c,vec3(.36,.36,.58),smoothstep(GY+.03,GY+.17,P.y)*(1.-warm)*.25+.1);   // and the whole mass a little into the air: it sits back in the twilight
     { float gy=P.y-base,fringe=.009+.006*vn(vec2(P.x*160.,2.))+.004*vn(vec2(P.x*420.,5.));   /* gardens along the rim: a fringe of foliage spilling over the edge, lit on top, and vines trailing down the rock */
       float vine=0.;{float vx=P.x*230.;float vi=floor(vx),vf=fract(vx);float h=hs(vec2(vi,11.));if(h>.72){float L=.012+.04*hs(vec2(vi,12.));vine=smoothstep(.12,.0,abs(vf-.5-.08*sin(gy*300.+vi)))*smoothstep(L,L*.6,gy)*step(fringe*.6,gy);}}

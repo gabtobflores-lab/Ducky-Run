@@ -8,7 +8,12 @@
     ctx.globalAlpha = .42 * MA; ctx.drawImage(softBlob('240,232,255'), mx - R * 2.2 + R * .3, my - R * 2.2, R * 4.4, R * 4.4);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064);
     ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .6 * MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064); // on a blue-hour sky (not the meteor night's black) the photo is lifted once over itself, so it stays the brightest thing up there
-    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); } // its bright side blooms
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); // its bright side blooms
+    // painted into the scene rather than pasted on: its craters softened under a cream wash, a warm halo round it, and a wisp of cloud drifting across its lower edge
+    const PM = window.__sbMoon || (moonG ? (window.__sbMoon = (() => { const m = MOONG(), c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const g = c.getContext('2d'); g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(246,236,222,.34)'; g.fillRect(0, 0, c.width, c.height); return c; })()) : null); // the cream wash, only on its lit part
+    if (PM) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(PM, mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064); }
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .22 * MA; ctx.drawImage(softBlob('255,226,196'), mx - R * 1.9, my - R * 1.9, R * 3.8, R * 3.8);
+    ctx.globalCompositeOperation = 'source-over'; { const wx0 = mx + R * (.25 * Math.sin(t * .02)), wy = my + R * .55; ctx.globalAlpha = .34 * MA; ctx.drawImage(softBlob('176,182,230'), wx0 - R * 2.2, wy - R * .2, R * 4.4, R * .42); ctx.globalAlpha = .22 * MA; ctx.drawImage(softBlob('214,206,240'), wx0 - R * 1.4 + R * .5, wy - R * .1, R * 2.6, R * .22); } }
   const L = SCENE.get('skybound2'); const A = L ? a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15) : 0;
   if (A <= .004) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return; }
   const GX = asp - .075, GW = .22, GY = .505, SX = GX - .5 * GW;
