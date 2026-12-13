@@ -56,17 +56,7 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   col+=vec3(.34,.26,.5)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.7)*smoothstep(.06,.26,s)*.55;   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
   col=mix(col,vec3(1.,.42,.12)*(.55+.45*lit)*fl,exp(-s/.06)*.45);     // the lower column always aglow, whatever the billows do
   col=mix(col,vec3(1.,.5,.15)*fl,exp(-s/.022)*.35);                  // the foot glowing off the crater
-  { float per=9.5,u=t/per,cy=floor(u),ph=fract(u)*per;             /* volcanic lightning: now and then a branching bolt cracks inside the column and lights it from within */
-    if(ph<.42&&hs(vec2(cy,7.))>.25){float fls=(ph<.07?1.:ph<.12?.25:ph<.2?.8:exp(-(ph-.2)*14.));
-      vec2 b0=vec2(.04+.1*hs(vec2(cy,1.)),-.12-.08*hs(vec2(cy,2.)));vec2 q=D-b0;float yy=-q.y;   // the bolt runs up and across from a point in the column
-      float L=.06+.06*hs(vec2(cy,3.));float tt=clamp(yy/L,0.,1.);
-      float bx=(vn(vec2(yy*28.,cy*7.))-.5)*.03+(vn(vec2(yy*75.,cy*3.))-.5)*.012+(vn(vec2(yy*210.,cy*5.))-.5)*.004+tt*(hs(vec2(cy,4.))-.5)*.06;   // jagged at every scale
-      float dl=abs(q.x-bx);float inb=step(0.,yy)*step(yy,L);float br=-1.;
-      { float y2=yy-L*.45;float bx2=bx+y2*(hs(vec2(cy,5.))>.5?.9:-.9)+(vn(vec2(y2*90.,cy))-.5)*.01;if(y2>0.&&y2<L*.35)br=abs(q.x-bx2); }   // a branch
-      float fade=inb*smoothstep(0.,.01,yy)*(1.-smoothstep(L*.75,L,yy));float bolt=exp(-dl*dl/.0000016)*fade+(br>=0.?exp(-br*br/.000001)*.7*(1.-smoothstep(L*.2,L*.35,yy-L*.45)):0.);
-      float halo=exp(-dl*dl/.00006)*fade*.4;
-      col+=vec3(.85,.88,1.)*bolt*fls*1.5+vec3(.6,.6,1.)*halo*fls;
-      col+=vec3(.6,.55,.9)*exp(-length(q-vec2(0.,-L*.5))/.09)*fls*.9*(.35+.65*lit);} }   // the column lit violet-white round it
+  /* (no lightning in the column) */
   float a=smoothstep(.006+.01*s,-.004,d)*smoothstep(-.012,.006,-D.y+.022)*(1.-.3*smoothstep(.22,.32,s));
   return vec4(col,a);}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P=vec2(x*asp,y);
