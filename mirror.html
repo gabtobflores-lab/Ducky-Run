@@ -536,6 +536,10 @@
   .sicons canvas{width:62px;height:62px;border-radius:15px;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 5px 14px rgba(43,45,66,.14);transition:box-shadow .25s,transform .3s var(--spring)}
   .sicons button.on canvas{box-shadow:0 0 0 3px #faf7f2,0 0 0 5.5px #e3ad3a,0 8px 18px rgba(227,173,58,.3);transform:scale(1.03)}
   .sicons button.on{color:var(--ink)}
+  .sicons .icsw{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;color:var(--ink-2);font-size:13px;font-weight:800;outline:none} .sicons .icsw.on{color:var(--ink)} .sicons .icsw small{font-size:10.5px;font-weight:700;opacity:.6;margin-top:-4px}
+  .icpages{width:62px;height:62px;border-radius:15px;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 5px 14px rgba(43,45,66,.14);transition:box-shadow .25s,transform .3s var(--spring)} .icpages::-webkit-scrollbar{display:none}
+  .sicons .icpages canvas{flex:0 0 62px;scroll-snap-align:start;border-radius:0;box-shadow:none;transform:none} .sicons .icsw.on .icpages{box-shadow:0 0 0 3px #faf7f2,0 0 0 5.5px #e3ad3a,0 8px 18px rgba(227,173,58,.3);transform:scale(1.03)}
+  .icdots{position:absolute;top:53px;left:50%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none} .icdots b{width:5px;height:5px;border-radius:50%;background:rgba(43,45,66,.2)} .icdots b.on{background:rgba(43,45,66,.7)}
   .smsg{font-size:12px;font-weight:600;color:var(--ink-3);text-align:center;padding:0 14px 10px}
   .row.unl{background:linear-gradient(135deg,#fffaf0,#fff2d6);box-shadow:0 0 0 .5px rgba(168,112,15,.3),var(--sh-card)}
   .row.unl .nm small{color:rgba(125,82,10,.75)}
@@ -8788,6 +8792,7 @@ const ACH = [ // [id, title, how, test, tier, extra]: tier 0 common, 1 rare, 2 e
   ['ev8', 'Weathered', 'Ride out 8 different events.', s => evKinds(s) >= 8, 1],
   ['storm', 'Storm Chaser', 'Ride out 10 storms.', s => (s.ev.storm | 0) >= 10, 1, { icon: 'storm' }],
   ['ecl', 'Totality', 'Play through a solar eclipse.', s => (s.ev.eclipse | 0) >= 1, 1, { icon: 'eclipse' }],
+  ['duck', 'Duck Pond', 'Play through the rubber ducks on the lake.', s => (s.ev.duck | 0) >= 1, 1, { icon: 'duck' }],
   ['top100', 'Contender', 'Reach the world top 100 on a leaderboard.', s => !!s.place[100], 1],
   ['h500', 'Hardened', 'Score 500 on Hard.', () => bestOn(3) >= 500, 1],
   ['ins500', 'Unshaken', 'Score 500 on Insane.', () => bestOn(4) >= 500, 2],
@@ -8951,7 +8956,7 @@ function renderSheet() {
     if (!IS_NATIVE) h += `<div class="foot">World leaderboards are in the App Store app.</div>`;
   }
   srows.innerHTML = h;
-  srows.querySelectorAll('canvas[data-icon]').forEach(c => drawIcon(c, c.dataset.icon));
+  srows.querySelectorAll('canvas[data-icon]').forEach(c => drawIcon(c, c.dataset.icon)); iconSwipes();
   const inp = $('#nmi'); if (inp) { inp.onkeydown = e => { if (e.key === 'Enter') commitName(); }; setTimeout(() => { inp.focus(); inp.select(); }, 60); }
 }
 function commitName() { const inp = $('#nmi'); if (!inp) { editName = false; return true; } const v = inp.value.trim().replace(/\s+/g, ' ').slice(0, 16), bad = nameProblem(v);
@@ -8959,23 +8964,31 @@ function commitName() { const inp = $('#nmi'); if (!inp) { editName = false; ret
 srows.addEventListener('change', e => { const sk = e.target.dataset && e.target.dataset.snd; if (sk) { prof.snd[sk] = e.target.checked; saveBests(); sndApply(); haptic('selection'); if (sk === 'fx' && e.target.checked) bell(1046.5, .02, .8); return; } const k = e.target.dataset && e.target.dataset.sup; if (!k) return; prof.sup[k] = e.target.checked; saveBests(); syncPfp(); haptic('selection'); renderSheet(); });
 let iconMsg = '', supFounding = false;
 const ICONS = [ // the Home Screen icons and what opens each one
-  ['classic', 'Classic', () => true, ''], ['gold', 'Gold', () => ent >= 4, 'Supporter'], ['vip', 'VIP', () => vip, 'With VIP'],
-  ['storm', 'Storm', () => !!prof.ach.storm, 'Storm Chaser'], ['eclipse', 'Eclipse', () => !!prof.ach.ecl, 'Totality']];
-function iconsHTML() { const cur = prof.sup.icon || 'classic';
-  return `<div class="sgrp"><h3>APP ICON</h3><div class="slist"><div class="sicons">${ICONS.map(([k, n, ok, how]) => { const on = ok(); return `<button type="button" data-act="icon" data-v="${k}" class="${cur === k ? 'on' : ''}${on ? '' : ' lock'}"${on ? '' : ` aria-label="${n} icon, locked: ${how}"`}><canvas data-icon="${k}" width="186" height="186"></canvas>${n}${on ? '' : `<small>${how}</small>`}</button>`; }).join('')}</div>${iconMsg ? `<div class="smsg">${esc(iconMsg)}</div>` : ''}</div></div>`; }
-function setIcon(v) { // the Home Screen icon (iOS alternate app icons): Classic, Gold, VIP, Storm, Eclipse
+  ['classic', 'Original', () => true, ''], ['modern', 'Modern', () => true, ''], ['gold', 'Gold', () => ent >= 4, 'Supporter'], ['vip', 'VIP', () => vip, 'With VIP'],
+  ['storm', 'Storm', () => !!prof.ach.storm, 'Storm Chaser'], ['eclipse', 'Eclipse', () => !!prof.ach.ecl, 'Totality'], ['duck', 'Ducks', () => !!prof.ach.duck, 'Duck Pond']];
+const ICON_SETS = { modern: 'Modern', gold: 'Gold', vip: 'VIP', storm: 'Storm', eclipse: 'Eclipse', duck: 'Duck' }; // the alternate icon sets in the app (AppIcon-<name>); Original is the app's own icon
+function iconsHTML() { const cur = prof.sup.icon || 'classic', cl = cur === 'classic' || cur === 'modern';
+  const tile = ([k, n, ok, how]) => { const on = ok(); return `<button type="button" data-act="icon" data-v="${k}" class="${cur === k ? 'on' : ''}${on ? '' : ' lock'}"${on ? '' : ` aria-label="${n} icon, locked: ${how}"`}><canvas data-icon="${k}" width="186" height="186"></canvas>${n}${on ? '' : `<small>${how}</small>`}</button>`; };
+  const pg = cur === 'modern' ? 1 : 0, sw = `<div role="button" tabindex="0" data-act="icon" data-v="${pg ? 'modern' : 'classic'}" class="icsw${cl ? ' on' : ''}" aria-label="Classic icon: swipe for Original or Modern"><div class="icpages" data-pg="${pg}"><canvas data-icon="original" width="186" height="186"></canvas><canvas data-icon="classic" width="186" height="186"></canvas></div><i class="icdots"><b class="${pg ? '' : 'on'}"></b><b class="${pg ? 'on' : ''}"></b></i><span class="icl">${pg ? 'Modern' : 'Original'}</span><small>Classic</small></div>`; // Classic: swipe between the original App Store icon and the modern one
+  return `<div class="sgrp"><h3>APP ICON</h3><div class="slist"><div class="sicons">${sw}${ICONS.slice(2).map(tile).join('')}</div>${iconMsg ? `<div class="smsg">${esc(iconMsg)}</div>` : ''}</div></div>`; }
+function iconSwipes() { // the Classic tile's two pages: start on the one in use; swiping changes which one a tap picks
+  srows.querySelectorAll('.icpages').forEach(P => { const T = P.parentNode, pick = () => { const i = Math.round(P.scrollLeft / Math.max(1, P.clientWidth)), v = i ? 'modern' : 'classic', cur = prof.sup.icon || 'classic';
+      if (T.dataset.v !== v) haptic('selection'); T.dataset.v = v; T.querySelector('.icl').textContent = i ? 'Modern' : 'Original'; T.querySelectorAll('.icdots b').forEach((b, k) => b.classList.toggle('on', k === i)); T.classList.toggle('on', v === cur); };
+    const go = () => { if (+P.dataset.pg && !P.scrollLeft) P.scrollLeft = P.scrollWidth; }; go(); requestAnimationFrame(go); setTimeout(go, 350); P.addEventListener('scroll', () => { clearTimeout(P.h); P.h = setTimeout(pick, 90); }, { passive: true }); }); }
+function setIcon(v) { // the Home Screen icon (iOS alternate app icons): Original (the app's own) or Modern Classic, Gold, VIP, Storm, Eclipse, Ducks
   const I = ICONS.find(x => x[0] === v); if (!I) return;
   if (!I[2]()) { iconMsg = v === 'gold' ? 'The Gold icon comes with Supporter.' : v === 'vip' ? 'The VIP icon comes with Mirror Drop VIP.' : `Earn the ${I[3]} achievement to unlock the ${I[1]} icon.`; haptic('selection'); renderSheet(); return; }
   if (!IS_NATIVE) { iconMsg = 'The app icon can be changed in the iPhone app.'; renderSheet(); return; }
-  capCall('App', 'setIcon', { name: v === 'classic' ? '' : 'AppIcon-' + { gold: 'Gold', vip: 'VIP', storm: 'Storm', eclipse: 'Eclipse' }[v] }).then(() => { prof.sup.icon = v; iconMsg = ''; saveBests(); renderSheet(); })
+  capCall('App', 'setIcon', { name: v === 'classic' ? '' : 'AppIcon-' + ICON_SETS[v] }).then(() => { prof.sup.icon = v; iconMsg = ''; saveBests(); renderSheet(); })
     .catch(() => { iconMsg = 'iOS couldn\'t change the icon right now. Try again in a moment.'; renderSheet(); }); }
 function drawIcon(c, kind) { // the Home Screen icons, drawn by the game itself: Classic, Gold, and 1.2's VIP, Storm and Eclipse (the same art exported at 1024 for the App Store)
+  if (kind === 'original') { const g = c.getContext('2d'), im = CARD_ICONS[0], go = () => g.drawImage(im, 0, 0, c.width, c.height); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); return; } // the App Store icon itself
   kind = kind === true ? 'gold' : kind || 'classic'; const g2 = c.getContext('2d'), S = c.width, saved = ctx; ctx = g2; const goldIcon = kind === 'gold';
   const lin = (stops, x0 = 0, y0 = 0, x1 = S, y1 = S) => { const g = g2.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c2]) => g.addColorStop(o, c2)); return g; };
   const rad = (x, y, r, stops) => { const g = g2.createRadialGradient(x, y, 0, x, y, r); stops.forEach(([o, c2]) => g.addColorStop(o, c2)); return g; };
   const fill = st => { g2.fillStyle = st; g2.fillRect(0, 0, S, S); };
   const BG = { gold: [[0, '#3a2a10'], [1, '#14100a']], classic: [[0, '#fbe3e6'], [.5, '#f6f1ea'], [1, '#dcefee']], vip: [[0, '#2c1d6b'], [.55, '#1a1046'], [1, '#0b0820']],
-    storm: [[0, '#3a4766'], [.5, '#1d263d'], [1, '#0b101c']], eclipse: [[0, '#0b0a14'], [1, '#020205']] }[kind];
+    storm: [[0, '#3a4766'], [.5, '#1d263d'], [1, '#0b101c']], eclipse: [[0, '#0b0a14'], [1, '#020205']], duck: [[0, '#6fb2ea'], [1, '#235f97']] }[kind];
   fill(kind === 'storm' || kind === 'eclipse' ? lin(BG, 0, 0, 0, S) : lin(BG));
   if (goldIcon) fill(rad(S / 2, S * .55, S * .55, [[0, 'rgba(255,200,90,.35)'], [1, 'rgba(255,200,90,0)']]));
   if (kind === 'vip') { // a deep violet night, a soft glow behind the balls, a scatter of tiny stars and the VIP star on the mirror line
@@ -9004,10 +9017,46 @@ function drawIcon(c, kind) { // the Home Screen icons, drawn by the game itself:
     g2.globalCompositeOperation = 'lighter'; const dx = ex + R * .76, dy = ey - R * .73; fill(rad(dx, dy, S * .07, [[0, 'rgba(255,255,255,1)'], [.15, 'rgba(255,246,220,.7)'], [1, 'rgba(255,230,190,0)']]));
     fill(rad(dx, dy, S * .03, [[0, 'rgba(255,255,255,1)'], [.4, 'rgba(255,250,235,.5)'], [1, 'rgba(255,250,235,0)']])); g2.fillStyle = lin([[0, 'rgba(255,250,235,0)'], [.5, 'rgba(255,250,235,.7)'], [1, 'rgba(255,250,235,0)']], dx - S * .07, 0, dx + S * .07, 0); g2.fillRect(dx - S * .07, dy - S * .002, S * .14, S * .004);
     fill(rad(S / 2, S * .62, S * .4, [[0, 'rgba(255,200,140,.08)'], [1, 'rgba(255,200,140,0)']])); g2.globalCompositeOperation = 'source-over'; }
+  if (kind === 'duck') // 1.2 Ducks: a spring lake in the event's cel style: a clear sky with cel cumulus, a blossoming shore, a rubber duck gliding with its wake, the balls afloat
+  (() => {
+    const L = (a, b, k) => a + (b - a) * k, HZ = .33;
+    fill(lin([[0, '#6fb2ea'], [.55, '#a9d6f5'], [1, '#e6f3fb']], 0, 0, 0, S * HZ)); // a clear spring sky
+    g2.fillStyle = lin([[0, '#7fc0e6'], [.25, '#4f9bd0'], [1, '#235f97']], 0, S * HZ, 0, S); g2.fillRect(0, S * HZ, S, S * (1 - HZ)); // the lake, deepening toward us
+    const cloud = (cx, cy, w, flip) => { // a cel cumulus: one flat shadow tone, a hard white top, a flat base
+      const P = [[-.42, .02, .2], [-.22, -.1, .27], [.04, -.2, .32], [.3, -.08, .25], [.46, .03, .18]].map(([x, y, r]) => [cx + x * w * flip, cy + y * w, r * w]);
+      g2.save(); g2.beginPath(); g2.rect(0, 0, S, cy + w * .1); g2.clip(); // a flat base
+      g2.fillStyle = '#c3d6ec'; g2.beginPath(); P.forEach(([x, y, r]) => { g2.moveTo(x + r, y); g2.arc(x, y, r, 0, 7); }); g2.fill();
+      g2.fillStyle = '#ffffff'; g2.beginPath(); P.forEach(([x, y, r]) => { g2.moveTo(x - r * .08 * flip + r * .86, y - r * .2); g2.arc(x - r * .08 * flip, y - r * .2, r * .86, 0, 7); }); g2.fill(); g2.restore(); };
+    g2.save(); g2.beginPath(); g2.rect(0, 0, S, S * (HZ - .015)); g2.clip(); cloud(S * .76, S * .2, S * .36, 1); cloud(S * .2, S * .25, S * .22, -1); g2.restore();
+    // the far shore: a soft blue ridge, then a tree line in two flat greens, pink blossom here and there
+    g2.fillStyle = '#9cc2d6'; g2.beginPath(); g2.moveTo(0, S * HZ); for (let k = 0; k <= 24; k++) { const x = k / 24; g2.lineTo(S * x, S * (HZ - .035 - .02 * Math.sin(x * 5 + 1) - .012 * Math.sin(x * 13))); } g2.lineTo(S, S * HZ); g2.fill();
+    const tree = (y0, c0, c1, n, sc) => { for (let k = 0; k < n; k++) { const x = (k + .5) / n + Math.sin(k * 7.3) * .012, r = S * sc * (.8 + .4 * ((k * 37) % 7) / 7), y = S * y0 - r * .55;
+      g2.fillStyle = c0; g2.beginPath(); g2.arc(S * x, y, r, 0, 7); g2.fill(); g2.fillStyle = c1; g2.beginPath(); g2.arc(S * x - r * .25, y - r * .25, r * .7, 0, 7); g2.fill(); } };
+    tree(HZ + .004, '#3d7f58', '#5aa06c', 16, .03); g2.fillStyle = '#3d7f58'; g2.fillRect(0, S * (HZ - .012), S, S * .016);
+    g2.fillStyle = 'rgba(30,80,60,.35)'; g2.fillRect(0, S * HZ, S, S * .03); // its reflection
+    g2.fillStyle = 'rgba(255,255,255,.75)'; g2.fillRect(0, S * HZ, S, S * .004); // a bright waterline
+    // light on the water: flat horizontal streaks, more toward the far side
+    for (let k = 0; k < 26; k++) { const h1 = (Math.sin(k * 91.7) * 43758.5453 % 1 + 1) % 1, h2 = (Math.sin(k * 27.3 + 4.1) * 12543.77 % 1 + 1) % 1, y = HZ + .04 + Math.pow(h2, 1.6) * .6, w = (.05 + .12 * h1) * (1.2 - (y - HZ));
+      g2.fillStyle = `rgba(255,255,255,${.18 + .3 * (1 - (y - HZ) / .7)})`; g2.beginPath(); g2.roundRect(S * (h1 * 1.1 - .05), S * y, S * w, S * .006, S * .003); g2.fill(); }
+    // the duck, gliding across the middle with its V of wake opening behind it
+    const dx = S * .5, dy = S * .47, dw = S * .34;
+    g2.lineCap = 'round'; for (const [sq, ln] of [[.75, 1], [-.32, .8]]) for (let j = 0; j < 3; j++) { const t0 = .02 + j * .095, t1 = t0 + .065, a = .34; // the two arms of the wake (toward us and away): broken lines, thinning as they spread
+      g2.strokeStyle = `rgba(255,255,255,${.9 - j * .25})`; g2.lineWidth = S * (.011 - j * .0025); g2.beginPath(); g2.moveTo(dx - dw * .3 - S * t0 * ln * Math.cos(a), dy + S * t0 * ln * Math.sin(a) * sq); g2.lineTo(dx - dw * .3 - S * t1 * ln * Math.cos(a), dy + S * t1 * ln * Math.sin(a) * sq); g2.stroke(); }
+    if (typeof V3FX !== 'undefined' && V3FX.duck) { try { V3FX.duck(-1); } catch (e) {} } const DK = SPR.duck13;
+    if (DK) { const h = dw * 360 / 435, wl = h * 302 / 360;
+      g2.save(); g2.translate(dx, dy); g2.scale(1, -.7); g2.globalAlpha = .35; g2.drawImage(DK, -dw * .444, -wl, dw, h); g2.restore(); // its reflection
+      g2.fillStyle = 'rgba(255,255,255,.9)'; g2.beginPath(); g2.ellipse(dx + dw * .05, dy, dw * .5, dw * .06, 0, 0, 7); g2.fill(); // foam at the waterline
+      g2.drawImage(DK, dx - dw * .444, dy - wl, dw, h); }
+    // lily pads at the corners, flat two-tone
+    const pad = (x, y, w, rot) => { g2.save(); g2.translate(S * x, S * y); g2.scale(1, .42); g2.rotate(rot); g2.fillStyle = '#2f7a4c'; g2.beginPath(); g2.moveTo(0, 0); g2.arc(0, 0, S * w, .25, 6.03); g2.closePath(); g2.fill();
+      g2.fillStyle = '#52a362'; g2.beginPath(); g2.moveTo(0, 0); g2.arc(0, -S * w * .08, S * w * .86, .25, 6.03); g2.closePath(); g2.fill(); g2.restore(); };
+    pad(.06, .93, .13, 2.2); pad(.95, .9, .1, .6); pad(.83, .99, .07, 4);
+  })();
   g2.fillStyle = goldIcon ? 'rgba(255,220,150,.12)' : kind === 'classic' ? 'rgba(43,45,66,.08)' : kind === 'eclipse' ? 'rgba(255,230,200,.07)' : 'rgba(210,220,255,.1)';
-  if (kind !== 'storm') g2.fillRect(S / 2 - S * .01, kind === 'eclipse' || kind === 'vip' ? S * .36 : S * .11, S * .02, kind === 'eclipse' || kind === 'vip' ? S * .53 : S * .78);
-  const r = S * .155; for (let i = 0; i < 2; i++) { const x = S / 2 + (i ? 1 : -1) * S * .2, y = S * .6 - (kind === 'classic' || goldIcon ? S * .07 : 0);
-    if (kind !== 'classic' && !goldIcon) { g2.fillStyle = rad(x, y + r * 1.05, r * 1.2, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]); g2.save(); g2.translate(0, y + r * 1.05); g2.scale(1, .22); g2.translate(0, -(y + r * 1.05)); g2.fillRect(0, 0, S, S * 2); g2.restore(); } // a soft shadow beneath
+  if (kind !== 'storm' && kind !== 'duck') g2.fillRect(S / 2 - S * .01, kind === 'eclipse' || kind === 'vip' ? S * .36 : S * .11, S * .02, kind === 'eclipse' || kind === 'vip' ? S * .53 : S * .78);
+  const r = S * .155; for (let i = 0; i < 2; i++) { const x = S / 2 + (i ? 1 : -1) * S * .2, y = kind === 'duck' ? S * .7 : S * .6 - (kind === 'classic' || goldIcon ? S * .07 : 0);
+    if (kind === 'duck') { g2.save(); g2.translate(x, y + r * .82); g2.scale(1, .26); g2.fillStyle = 'rgba(16,52,92,.35)'; g2.beginPath(); g2.arc(0, 0, r * 1.05, 0, 7); g2.fill(); g2.lineWidth = S * .011; for (let j = 0; j < 2; j++) { g2.strokeStyle = `rgba(255,255,255,${.8 - j * .45})`; g2.beginPath(); g2.arc(0, 0, r * (1.12 + j * .3), 0, 7); g2.stroke(); } g2.restore(); } // afloat: rings round each ball
+    else if (kind !== 'classic' && !goldIcon) { g2.fillStyle = rad(x, y + r * 1.05, r * 1.2, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]); g2.save(); g2.translate(0, y + r * 1.05); g2.scale(1, .22); g2.translate(0, -(y + r * 1.05)); g2.fillRect(0, 0, S, S * 2); g2.restore(); } // a soft shadow beneath
     if (goldIcon) drawGoldBall(x, y, r, i ? 1 : -1, 1, 1, 1, 1.6); else drawBall(x, y, r, PAL[i], i ? 1 : -1, 1, 1, kind === 'classic' ? .2 : .55, kind === 'eclipse' ? -.25 : 0);
     if (kind === 'eclipse' || kind === 'storm' || kind === 'vip') { g2.save(); g2.globalCompositeOperation = 'lighter'; g2.beginPath(); g2.arc(x, y, r * 1.01, 0, 7); g2.clip(); const lx = kind === 'eclipse' ? S / 2 : x - (i ? r : -r) * .2, ly = kind === 'eclipse' ? S * .24 : S * .2;
       const a = Math.atan2(ly - y, lx - x); g2.fillStyle = rad(x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 1.25, r * .95, [[0, kind === 'eclipse' ? 'rgba(255,236,200,.55)' : kind === 'vip' ? 'rgba(200,180,255,.4)' : 'rgba(190,215,255,.45)'], [1, 'rgba(0,0,0,0)']]); g2.fillRect(x - r, y - r, r * 2, r * 2); g2.restore(); } } // rim light from the sky's own light
