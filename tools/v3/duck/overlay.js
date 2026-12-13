@@ -95,6 +95,15 @@
     ctx.save(); ctx.globalCompositeOperation = 'screen'; for (let k = 0; k < 3; k++) { const q = (t * 1.6 + k / 3 + d.i * .3) % 1; ctx.globalAlpha = A * .3 * (1 - q); ctx.drawImage(softBlob('240,250,255'), px - d.dir * (w * .4 + q * w * .35) - w * .05, py - w * .02 + q * w * .01, w * (.1 + q * .1), w * .05); } /* little splashes from its paddling feet, left behind it */
     ctx.restore();
     ctx.save(); ctx.translate(px, py); ctx.rotate(rk); DS(0, 0, w, d.dir, A, false); ctx.restore(); }
+  for (let k = 0; k < 2; k++) { // dragonflies darting over the water at the edges, hovering, then flitting on (never near the balls)
+    const ph = t * (.23 + .05 * k) + k * 3.1, step = Math.floor(ph), f = ph - step, e = f < .7 ? 0 : (f - .7) / .3, s2 = e * e * (3 - 2 * e);
+    const p0 = [(k ? .74 : .1) + .16 * ((Math.sin(step * 12.9 + k * 7) * 43758.5 % 1 + 1) % 1), .64 + .1 * ((Math.sin(step * 78.2 + k) * 43758.5 % 1 + 1) % 1)], q1 = step + 1, p1 = [(k ? .74 : .1) + .16 * ((Math.sin(q1 * 12.9 + k * 7) * 43758.5 % 1 + 1) % 1), .64 + .1 * ((Math.sin(q1 * 78.2 + k) * 43758.5 % 1 + 1) % 1)];
+    const x = Wc * (p0[0] + (p1[0] - p0[0]) * s2) + Math.sin(t * 7 + k) * Wc * .002, y = Hc * (p0[1] + (p1[1] - p0[1]) * s2) + Math.sin(t * 9 + k * 2) * Hc * .0015, L = Wc * .06, dir = p1[0] >= p0[0] ? 1 : -1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.globalAlpha = A * .9;
+    const fl = .55 + .45 * Math.abs(Math.sin(t * 60 + k)); ctx.fillStyle = `rgba(225,245,255,${.55 * fl})`; ctx.strokeStyle = `rgba(120,170,200,${.6 * fl})`; ctx.lineWidth = 1;
+    for (const [ox, a0, ln] of [[.08, -.5, .42], [.08, .4, .4], [-.06, -.45, .38], [-.06, .35, .36]]) { ctx.save(); ctx.translate(L * ox, 0); ctx.rotate(a0 + (a0 > 0 ? -1 : 1) * .25 * fl); ctx.beginPath(); ctx.ellipse(0, -L * ln * .5, L * .09, L * ln * .5, 0, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore(); } // four glassy wings, a blur of beating
+    ctx.strokeStyle = 'rgb(28,110,128)'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.4, L * .07); ctx.beginPath(); ctx.moveTo(-L * .55, 0); ctx.lineTo(L * .22, 0); ctx.stroke(); // its long body
+    ctx.fillStyle = 'rgb(36,128,146)'; ctx.beginPath(); ctx.arc(L * .26, 0, L * .07, 0, 6.3); ctx.fill(); ctx.restore(); }
   for (const sd of [-1, 1]) for (let j = 0; j < 9; j++) { // reeds at the water's edge in the near corners, swaying (their tops stay below the balls)
     const h1 = (Math.sin(j * 12.9898 + sd * 7) * 43758.5453 % 1 + 1) % 1, bx = (sd < 0 ? .01 + j * .012 : .99 - j * .012) * Wc - scPar * Wc * .03 * 1.3, hh = Hc * (.07 + .07 * h1) * (1 - j * .05), by = Hc * 1.01;
     const sw = Math.sin(t * .9 + j * .8 + sd) * Hc * .006 * (hh / (Hc * .1)), lean = -sd * Hc * .012 * (.3 + h1), tx = bx + lean + sw, ty = by - hh, wd = Wc * (.0045 + .002 * h1);

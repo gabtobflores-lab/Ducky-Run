@@ -45,7 +45,12 @@
       ctx.globalAlpha = A * .45 * Math.sin(ph * Math.PI); ctx.fillRect(sx2 - Wc * .0007, y0 + ph * (y1 - y0) - sh * .5, Wc * .0014, sh); } // streaks running down it
     for (let j = 0; j < 3; j++) { const q = (t * .25 + j / 3 + k * .2) % 1, mw = w * (2.2 + 1.6 * q); ctx.globalAlpha = A * .22 * Math.sin(q * Math.PI); ctx.drawImage(pale, fx - mw, y1 - mw * .55 - q * Hc * .01, mw * 2, mw * 1.1); } } // mist billowing where it meets the cloud
   ctx.globalCompositeOperation = 'lighter';
-  const sx = X(SX, .5), sy = Y(GY - .008 - .272), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
+  const sx = X(SX, .5), sy = Y(GY - .008 - .252), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
+  { const an = -Math.PI / 2 + .95 * Math.sin(t * .21), L = Hc * .62, w0 = Hc * .004, w1 = Hc * .07; // the spire's beacon: a soft beam sweeping slowly back and forth across the sky
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(an + Math.PI / 2); ctx.globalCompositeOperation = 'lighter';
+    for (const [k, al] of [[1, .05], [.65, .06], [.35, .07], [.15, .08]]) { const bg = ctx.createLinearGradient(0, 0, 0, -L); bg.addColorStop(0, `rgba(255,230,180,${al})`); bg.addColorStop(.45, `rgba(255,220,170,${al * .45})`); bg.addColorStop(1, 'rgba(255,220,170,0)');
+      ctx.globalAlpha = A; ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(-w0 * k, 0); ctx.lineTo(-w1 * k, -L); ctx.lineTo(w1 * k, -L); ctx.lineTo(w0 * k, 0); ctx.closePath(); ctx.fill(); } // layered, so its edges fade softly
+    ctx.restore(); }
   ctx.globalAlpha = A * .30 * br; ctx.drawImage(warm, sx - Hc * .02, sy - Hc * .02, Hc * .04, Hc * .04);
   ctx.globalAlpha = A * .9 * br; ctx.drawImage(pale, sx - Hc * .003, sy - Hc * .003, Hc * .006, Hc * .006);
   ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;

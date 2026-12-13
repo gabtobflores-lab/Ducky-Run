@@ -148,7 +148,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float R0=lt,face=lt;
     float ribA=smoothstep(.1,.35,h)*smoothstep(.97,.78,h)*smoothstep(1.9,1.1,abs(th));
     lt=mix(lt,lt*LS,.3);
-    vec3 bodyL=mix(vec3(.22,.24,.38),vec3(.12,.12,.21),smoothstep(.85,.1,h)),bodyS=mix(vec3(.075,.065,.13),vec3(.05,.045,.095),smoothstep(.85,.2,h));
+    vec3 bodyL=mix(vec3(.3,.31,.48),vec3(.17,.17,.29),smoothstep(.85,.1,h)),bodyS=mix(vec3(.1,.085,.16),vec3(.07,.06,.125),smoothstep(.85,.2,h));
     vec3 cn=mix(bodyS,bodyL,lt);
     { float ash=smoothstep(.5,.56,R0*.75+.3*smoothstep(.3,.85,h)+.25*(rfb(vec2(th*4.,h*5.)+9.)-.5))*smoothstep(.2,.8,face)*ribA;   // pale ash lying on the lit faces, more of it higher up
       cn=mix(cn,mix(vec3(.11,.09,.17),mix(vec3(.24,.24,.36),vec3(.36,.37,.5),smoothstep(.3,.8,h)),LS),ash*.85); }
