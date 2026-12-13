@@ -248,7 +248,7 @@
   .cvstage{flex:1 1 0;min-height:0;display:flex;overflow-x:auto;margin:-14px calc(-1 * var(--cvpad, 0px)) -30px;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain} .cvstage::-webkit-scrollbar{display:none}
   .cvslide{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;padding:22px 0 40px;box-sizing:border-box} /* room inside the strip for the card's shadow, so it isn't clipped */
   .cvev{flex:none;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;padding:8px 2px 2px;margin:0 calc(-1 * var(--cvpad, 0px));padding-left:max(14px, var(--cvpad, 0px));padding-right:max(14px, var(--cvpad, 0px));scroll-padding:0 40px;visibility:hidden;opacity:0;transition:opacity .25s} .cvev::-webkit-scrollbar{display:none} .cvev.on{visibility:visible;opacity:1}
-  .cvev button{flex:none;display:flex;align-items:center;gap:6px;border:0;border-radius:15px;padding:6px 12px 6px 8px;background:rgba(18,18,24,.06);font:inherit;font-size:13px;font-weight:700;color:#3a3a44;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s} .cvev button i{width:12px;height:12px;border-radius:6px;background:var(--c)} .cvev button.on{background:#121218;color:#fff}
+  .cvev button{flex:none;display:flex;align-items:center;gap:6px;border:0;border-radius:15px;padding:6px 12px 6px 8px;background:rgba(18,18,24,.06);font:inherit;font-size:13px;font-weight:700;color:#3a3a44;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s} .cvev button i{width:18px;height:18px;border-radius:9px;background:var(--c) center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.5)} .cvev button.on{background:#121218;color:#fff}
   .cvdots{flex:none;display:flex;justify-content:center;align-items:center;gap:6px;min-height:18px;margin-top:-4px} .cvdots i{width:6px;height:6px;border-radius:3px;background:rgba(18,18,24,.2);transition:width .3s var(--ease),background .3s} .cvdots i.on{width:18px;background:#121218} .cvdots b{font-size:12.5px;font-weight:700;color:#5c5c66;margin-left:8px;letter-spacing:.01em}
   .cvslide img{display:block;height:100%;max-height:560px;width:auto;max-width:86%;aspect-ratio:9/16;object-fit:contain;border-radius:22px;transform:rotate(-2.5deg);box-shadow:0 22px 40px rgba(30,30,80,.2),0 8px 18px rgba(30,30,80,.13),0 0 0 1px rgba(255,255,255,.6);background:#d9d4f2;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
   .cvpill{flex:none;align-self:center;display:flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 28px;min-width:230px;border:0;border-radius:28px;background:linear-gradient(180deg,#4da6ff 0%,#1d84f5 52%,#0a6fe6 100%);color:#fff;font:inherit;font-size:18px;font-weight:700;letter-spacing:-.01em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px rgba(10,111,230,.34),0 3px 8px rgba(10,111,230,.22)}.cvpill svg{width:22px;height:22px;fill:#fff}
@@ -9160,6 +9160,8 @@ function cardInfo(sc, isRun) {
 // numbers, and the app's name with its real icon. The App Store link travels with the message.
 // 1.2 card themes: Purple (VIP) and one for each event, each a mesh of three colours, a base and a panel tint
 const meshOf = (a, b, c, d) => [[0, 0, 380, a, .92], [360, 0, 320, b, .9], [0, 640, 340, c, .78], [360, 640, 360, b, .9], [0, 320, 270, a, .5], [360, 330, 270, b, .5], [180, 380, 250, d, .3]];
+/*EVSHOT*/const EVSHOT = {};/*EVSHOT END*/ // 1.2: each event's own scene, rendered offline (tools/evshots) for its share card
+const SHOTIMG = {}; function evShot(k) { const src = EVSHOT[k]; if (!src) return null; let im = SHOTIMG[k]; if (!im) { im = SHOTIMG[k] = new Image(); im.decoding = 'async'; im.src = src; } return im; }
 const CARD_THEMES = {
   purple: { base: '#3d2399', mesh: meshOf('186,120,255', '110,96,255', '255,128,214', '26,10,90'), panel: [[0, '#eadcff'], [.5, '#fbf8ff'], [1, '#d9d8ff']], acc: '#7b4fe0' },
   ev_inferno: { base: '#7a1d0c', mesh: meshOf('255,120,50', '120,40,120', '255,70,40', '30,5,10'), panel: [[0, '#ffd9c4'], [.5, '#fff6f0'], [1, '#e6d3f2']], acc: '#e0531c' },
@@ -9191,8 +9193,12 @@ function scoreCard(o) {
   g.fillStyle = CT ? CT.base : gold ? '#c98a2c' : '#4b55e6'; g.fillRect(0, 0, W0, H0);
   const MESH = CT ? CT.mesh : gold ? [[0, 0, 380, '255,214,120', .9], [W0, 0, 320, '255,236,180', .85], [0, H0, 340, '255,226,160', .7], [W0, H0, 360, '250,196,98', .85], [0, 330, 260, '240,170,70', .5], [W0, 330, 260, '235,160,60', .5], [180, 380, 250, '120,70,10', .22]]
     : [[0, 0, 380, '255,92,128', .92], [W0, 0, 320, '120,205,255', .9], [0, H0, 340, '172,142,255', .78], [W0, H0, 360, '86,168,255', .9], [0, 320, 270, '255,107,129', .5], [W0, 330, 270, '46,150,240', .5], [180, 380, 250, '30,32,160', .28]];
-  for (const [x, y, r, rgb, a] of MESH) glow(x, y, r, rgb, a);
-  for (const [x, y] of [[W0, 0], [W0, H0], [0, H0]]) glow(x, y, 120, '255,255,255', gold ? .28 : .22); // the light in the corners
+  const SH = !gold && o.shot && o.shot.complete && o.shot.naturalWidth ? o.shot : null; // 1.2: an event card: the event itself behind the glass
+  if (SH) { g.drawImage(SH, 0, 0, W0, H0);
+    g.fillStyle = lin(0, 0, 0, 120, [[0, 'rgba(0,0,0,.32)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(0, 0, W0, 120); // a little shade behind the header
+    g.fillStyle = lin(0, H0 - 190, 0, H0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.34)']]); g.fillRect(0, H0 - 190, W0, 190); } // and behind the stats and the name
+  else { for (const [x, y, r, rgb, a] of MESH) glow(x, y, r, rgb, a);
+  for (const [x, y] of [[W0, 0], [W0, H0], [0, H0]]) glow(x, y, 120, '255,255,255', gold ? .28 : .22); } // the light in the corners
   g.save(); g.globalAlpha = .045; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.scale(1 / S, 1 / S); g.fillRect(0, 0, W0 * S, H0 * S); g.restore(); // fine grain: no banding in the gradients
   // header: the app, then what was played; the real icon on a glass tile at the right
   const hd = `MIRROR DROP   ·   ${o.head || ''}`; let hs = 10.5, hl = 2.6; const hw = () => { g.font = `700 ${hs}px ${F}`; sp(hl); return g.measureText(hd).width; };
@@ -9206,8 +9212,9 @@ function scoreCard(o) {
   const PX = 20, PY = 70, PW = 320, PH = 346, PR = 28;
   for (const [bl, oy, a] of [[60, 26, .26], [18, 8, .16]]) { g.save(); g.shadowColor = gold ? `rgba(90,50,0,${a})` : `rgba(18,16,96,${a})`; g.shadowBlur = bl; g.shadowOffsetY = oy; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.fill(); g.restore(); } // an ambient shadow and a close one, as Apple layers them
   g.save(); g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.clip();
-  g.fillStyle = CT ? lin(PX, 0, PX + PW, 0, CT.panel) : gold ? lin(PX, 0, PX + PW, 0, [[0, '#ffe7b0'], [.5, '#fffaf1'], [1, '#ffe2a0']]) : lin(PX, 0, PX + PW, 0, [[0, '#ffd3de'], [.5, '#fbf7f4'], [1, '#c6eff3']]); g.fillRect(PX, PY, PW, PH);
-  g.fillStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.55)'], [.35, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,.35)']]); g.fillRect(PX, PY, PW, PH);
+  if (SH) { g.drawImage(SH, 0, 0, W0, H0); g.fillStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.1)'], [.5, 'rgba(255,255,255,.16)'], [.63, 'rgba(250,248,252,.8)'], [.7, 'rgba(250,248,252,.9)'], [1, 'rgba(250,248,252,.94)']]); g.fillRect(PX, PY, PW, PH); } // an event card: the glass a clear window onto the event, frosted below for the score
+  else g.fillStyle = CT ? lin(PX, 0, PX + PW, 0, CT.panel) : gold ? lin(PX, 0, PX + PW, 0, [[0, '#ffe7b0'], [.5, '#fffaf1'], [1, '#ffe2a0']]) : lin(PX, 0, PX + PW, 0, [[0, '#ffd3de'], [.5, '#fbf7f4'], [1, '#c6eff3']]); if (!SH) g.fillRect(PX, PY, PW, PH);
+  g.fillStyle = lin(0, PY, 0, PY + PH, [[0, `rgba(255,255,255,${SH ? .3 : .55})`], [.35, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,.35)']]); g.fillRect(PX, PY, PW, PH);
   glow(PX + 40, PY + PH * .55, 150, gold ? '240,189,69' : '255,107,129', .16); glow(PX + PW - 40, PY + PH * .55, 150, gold ? '217,160,40' : '46,196,214', .16);
   const NL = o.cols === 4 ? 4 : 6, lane = PW / NL, LX0 = PX;
   const laneA = a => lin(0, PY, 0, PY + PH * .78, [[0, `rgba(${INK},${a})`], [.72, `rgba(${INK},${a * .6})`], [1, `rgba(${INK},0)`]]); // the lanes fade out before the score
@@ -9601,7 +9608,9 @@ function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card
   if (ent >= 4) sCard('gold', 'Gold', {}, true);
   if (vip) sCard('purple', 'Purple', { theme: 'purple' }, false);
   { const ks = cvEvKeys(); if (asRun && runEv && ks.includes(runEv)) cvEv = runEv; else if (!ks.includes(cvEv)) cvEv = ks.includes(prof.sup.cardEv) ? prof.sup.cardEv : ks[0]; // Events: one card, its event picked underneath (the run's own event first)
-    L.push({ key: 'event', label: 'Events', gold: false, text: tail(text), make: S => { const nm = evMeta(cvEv)[2]; return scoreCard(Object.assign({}, info, { gold: false, scale: S, theme: 'ev_' + cvEv, head: `${nm.toUpperCase()} · ${info.head}` })); } }); }
+    L.push({ key: 'event', label: 'Events', gold: false, text: tail(text), make: S => { const nm = evMeta(cvEv)[2]; return scoreCard(Object.assign({}, info, { gold: false, scale: S, theme: 'ev_' + cvEv, shot: evShot(cvEv), head: `${nm.toUpperCase()} · ${info.head}` })); } }); }
+  { cvEvKeys().forEach(evShot); const sh = evShot(cvEv); if (sh && !(sh.complete && sh.naturalWidth)) sh.addEventListener('load', () => { const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; cvCards[i].img = null; // its picture arrived after the strip was drawn: draw the card again
+      const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) { im.src = cvCards[i].make(1.2); im.dataset.full = '0'; } if (cvIdx === i) { cvData = null; cvSel(i); } }, { once: true }); }
   const got = ACH.filter(a => prof.ach[a[0]]).sort((a, b) => prof.ach[b[0]] - prof.ach[a[0]] || (b[4] | 0) - (a[4] | 0)), cnt = `${got.length} OF ${ACH.length} ACHIEVEMENTS`;
   if (got.length) { const a = got[0], t = a[4] | 0, sec = a[5] && a[5].secret;
     L.push({ key: 'ach', label: 'Achievement', text: tail(`I unlocked “${a[1]}” in Mirror Drop, a ${TIER[t][0].toLowerCase()} achievement.`), make: S => infoCard({ kind: 'ach', scale: S, head: 'ACHIEVEMENT', title: a[1], desc: sec ? a[5].secret : a[2], tier: TIER[t][0], tc: TIER[t][1], mythic: t === 4, name: who, count: cnt, theme: t >= 3 ? (t === 3 ? 'ev_golden' : 'purple') : undefined }) }); }
@@ -9623,9 +9632,10 @@ function cvEvRow() { // under the Events card: the events to choose from, each c
   const row = $('#cvev'), C = cvCards[cvIdx], on = !!C && C.key === 'event'; row.classList.toggle('on', on); row.setAttribute('aria-hidden', on ? 'false' : 'true');
   if (!on) return; if (row.dataset.k !== cvEv || !row.children.length) { row.dataset.k = cvEv;
     row.innerHTML = cvEvKeys().map(k => `<button type="button" data-k="${k}" class="${k === cvEv ? 'on' : ''}" style="--c:${CARD_THEMES['ev_' + k].acc}"><i></i>${esc(evMeta(k)[2])}</button>`).join('');
+    row.querySelectorAll('button').forEach(b => { const im = evShot(b.dataset.k); if (im) b.querySelector('i').style.backgroundImage = `url(${im.src})`; }); // each chip shows its scene
     const b = row.querySelector('.on'); if (b) requestAnimationFrame(() => { row.scrollLeft = Math.max(0, b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2); }); } }
 $('#cvev').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.dataset.k === cvEv) return; cvEv = b.dataset.k; prof.sup.cardEv = cvEv; saveBests(); haptic('selection');
-  const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) im.dataset.full = '0';
+  const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; const sh = evShot(cvEv); if (sh && !(sh.complete && sh.naturalWidth)) { const k0 = cvEv; sh.addEventListener('load', () => { if (cvEv === k0 && cvCards[i]) { cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) im.dataset.full = '0'; cvData = null; cvSel(i); } }, { once: true }); } cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) im.dataset.full = '0';
   $('#cvev').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#cvev').dataset.k = cvEv; cvData = null; cvSel(i); });
 const cvStage = $('#cvstage');
 function cvSel(i) { // the card in view: drawn at full size if it isn't yet, and everything on the screen follows it
