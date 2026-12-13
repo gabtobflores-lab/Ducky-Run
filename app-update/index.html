@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="0f25aad">
+<meta name="build" content="2b0bbaa">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2658,7 +2658,7 @@ vec3 diskC(float r,float ph,float far){float wm=1.;
   s+=.22*pow(max(0.,cos(pr+r*.6)),6.)*exp(-pow((r-3.8)/1.1,2.));                                     /* one soft brighter swell riding the inner disk */
   float T=pow(r/2.6,-.75)*pow(max(1.-sqrt(2.4/r),0.),.25);float I=pow(T,2.6)*(.75+.55*s);
   I*=smoothstep(2.6,3.1,r)*pow(clamp((10.-r)/4.,0.,1.),1.5)*(1.+.5*sin(ph))*(1.+.5*pow(max(0.,cos(pr*1.-1.3)),10.)*exp(-pow((r-3.3)/.8,2.))*(.65+.35*sin(t*.45)));  /* soft edges; the approaching side brighter; a hot flare of gas orbiting close in */
-  return hot(clamp((r-2.6)/3.4,0.,1.))*I*(far>.5?1.15:1.)*wm;}
+  return hot(clamp((r-2.6)/3.4,0.,1.))*mix(vec3(1.12,.82,.6),vec3(.92,1.,1.18),.5+.5*sin(ph))*I*(far>.5?1.15:1.)*wm;}   // Doppler: the side swinging toward us whiter and bluer, the far side deeper orange
 void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01);
   float el=.12;vec3 cam=D*vec3(0.,sin(el),-cos(el));                         /* a little above the disk's plane, as in the film */
   vec3 th=normalize(-cam),rt0=normalize(cross(vec3(0.,1.,0.),th)),up0=cross(th,rt0);
@@ -3037,6 +3037,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
     c=mix(nc,dc*(.25+.95*max(mu,0.)),day);
     c=mix(c,vec3(.32,.56,1.)*(.3+.7*day),smoothstep(-.05,0.,ed)*.6);}            // the air thickening toward the limb
   float sideL=smoothstep(1.,.0,P.x/asp+.15);
+  c+=vec3(.25,.95,.5)*exp(-pow((ed-.011)/.0028,2.))*.22*step(-.01,ed);   // the airglow: a thin green band above the atmosphere, as photographed from orbit
   c+=(vec3(.42,.7,1.)*exp(-abs(ed)/.004)*1.1+vec3(.18,.42,.95)*exp(-max(ed,0.)/.022)*.6+vec3(.06,.14,.4)*exp(-max(ed,0.)/.09)*.35)*(.3+1.3*sideL)*step(-.006,ed);   // the thin blue line of atmosphere, brightest toward the sun
   /* the crown: a wide, tilted ring of raw titanium fragments round the field, the near arc in front, the far arc behind, a dust band glowing through it */
   vec2 BC=vec2(.5*asp,.43);float ra=.78*asp,rb=.2+.02*G,tl=-.1;
@@ -4451,7 +4452,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float R0=lt,face=lt;
     float ribA=smoothstep(.1,.35,h)*smoothstep(.97,.78,h)*smoothstep(1.9,1.1,abs(th));
     lt=mix(lt,lt*LS,.3);
-    vec3 bodyL=mix(vec3(.22,.24,.38),vec3(.12,.12,.21),smoothstep(.85,.1,h)),bodyS=mix(vec3(.075,.065,.13),vec3(.05,.045,.095),smoothstep(.85,.2,h));
+    vec3 bodyL=mix(vec3(.3,.31,.48),vec3(.17,.17,.29),smoothstep(.85,.1,h)),bodyS=mix(vec3(.1,.085,.16),vec3(.07,.06,.125),smoothstep(.85,.2,h));
     vec3 cn=mix(bodyS,bodyL,lt);
     { float ash=smoothstep(.5,.56,R0*.75+.3*smoothstep(.3,.85,h)+.25*(rfb(vec2(th*4.,h*5.)+9.)-.5))*smoothstep(.2,.8,face)*ribA;   // pale ash lying on the lit faces, more of it higher up
       cn=mix(cn,mix(vec3(.11,.09,.17),mix(vec3(.24,.24,.36),vec3(.36,.37,.5),smoothstep(.3,.8,h)),LS),ash*.85); }
@@ -7407,7 +7408,12 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
       ctx.globalAlpha = A * .45 * Math.sin(ph * Math.PI); ctx.fillRect(sx2 - Wc * .0007, y0 + ph * (y1 - y0) - sh * .5, Wc * .0014, sh); } // streaks running down it
     for (let j = 0; j < 3; j++) { const q = (t * .25 + j / 3 + k * .2) % 1, mw = w * (2.2 + 1.6 * q); ctx.globalAlpha = A * .22 * Math.sin(q * Math.PI); ctx.drawImage(pale, fx - mw, y1 - mw * .55 - q * Hc * .01, mw * 2, mw * 1.1); } } // mist billowing where it meets the cloud
   ctx.globalCompositeOperation = 'lighter';
-  const sx = X(SX, .5), sy = Y(GY - .008 - .272), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
+  const sx = X(SX, .5), sy = Y(GY - .008 - .252), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
+  { const an = -Math.PI / 2 + .95 * Math.sin(t * .21), L = Hc * .62, w0 = Hc * .004, w1 = Hc * .07; // the spire's beacon: a soft beam sweeping slowly back and forth across the sky
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(an + Math.PI / 2); ctx.globalCompositeOperation = 'lighter';
+    for (const [k, al] of [[1, .05], [.65, .06], [.35, .07], [.15, .08]]) { const bg = ctx.createLinearGradient(0, 0, 0, -L); bg.addColorStop(0, `rgba(255,230,180,${al})`); bg.addColorStop(.45, `rgba(255,220,170,${al * .45})`); bg.addColorStop(1, 'rgba(255,220,170,0)');
+      ctx.globalAlpha = A; ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(-w0 * k, 0); ctx.lineTo(-w1 * k, -L); ctx.lineTo(w1 * k, -L); ctx.lineTo(w0 * k, 0); ctx.closePath(); ctx.fill(); } // layered, so its edges fade softly
+    ctx.restore(); }
   ctx.globalAlpha = A * .30 * br; ctx.drawImage(warm, sx - Hc * .02, sy - Hc * .02, Hc * .04, Hc * .04);
   ctx.globalAlpha = A * .9 * br; ctx.drawImage(pale, sx - Hc * .003, sy - Hc * .003, Hc * .006, Hc * .006);
   ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -7620,6 +7626,15 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     ctx.save(); ctx.globalCompositeOperation = 'screen'; for (let k = 0; k < 3; k++) { const q = (t * 1.6 + k / 3 + d.i * .3) % 1; ctx.globalAlpha = A * .3 * (1 - q); ctx.drawImage(softBlob('240,250,255'), px - d.dir * (w * .4 + q * w * .35) - w * .05, py - w * .02 + q * w * .01, w * (.1 + q * .1), w * .05); } /* little splashes from its paddling feet, left behind it */
     ctx.restore();
     ctx.save(); ctx.translate(px, py); ctx.rotate(rk); DS(0, 0, w, d.dir, A, false); ctx.restore(); }
+  for (let k = 0; k < 2; k++) { // dragonflies darting over the water at the edges, hovering, then flitting on (never near the balls)
+    const ph = t * (.23 + .05 * k) + k * 3.1, step = Math.floor(ph), f = ph - step, e = f < .7 ? 0 : (f - .7) / .3, s2 = e * e * (3 - 2 * e);
+    const p0 = [(k ? .74 : .1) + .16 * ((Math.sin(step * 12.9 + k * 7) * 43758.5 % 1 + 1) % 1), .64 + .1 * ((Math.sin(step * 78.2 + k) * 43758.5 % 1 + 1) % 1)], q1 = step + 1, p1 = [(k ? .74 : .1) + .16 * ((Math.sin(q1 * 12.9 + k * 7) * 43758.5 % 1 + 1) % 1), .64 + .1 * ((Math.sin(q1 * 78.2 + k) * 43758.5 % 1 + 1) % 1)];
+    const x = Wc * (p0[0] + (p1[0] - p0[0]) * s2) + Math.sin(t * 7 + k) * Wc * .002, y = Hc * (p0[1] + (p1[1] - p0[1]) * s2) + Math.sin(t * 9 + k * 2) * Hc * .0015, L = Wc * .06, dir = p1[0] >= p0[0] ? 1 : -1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.globalAlpha = A * .9;
+    const fl = .55 + .45 * Math.abs(Math.sin(t * 60 + k)); ctx.fillStyle = `rgba(225,245,255,${.55 * fl})`; ctx.strokeStyle = `rgba(120,170,200,${.6 * fl})`; ctx.lineWidth = 1;
+    for (const [ox, a0, ln] of [[.08, -.5, .42], [.08, .4, .4], [-.06, -.45, .38], [-.06, .35, .36]]) { ctx.save(); ctx.translate(L * ox, 0); ctx.rotate(a0 + (a0 > 0 ? -1 : 1) * .25 * fl); ctx.beginPath(); ctx.ellipse(0, -L * ln * .5, L * .09, L * ln * .5, 0, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore(); } // four glassy wings, a blur of beating
+    ctx.strokeStyle = 'rgb(28,110,128)'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.4, L * .07); ctx.beginPath(); ctx.moveTo(-L * .55, 0); ctx.lineTo(L * .22, 0); ctx.stroke(); // its long body
+    ctx.fillStyle = 'rgb(36,128,146)'; ctx.beginPath(); ctx.arc(L * .26, 0, L * .07, 0, 6.3); ctx.fill(); ctx.restore(); }
   for (const sd of [-1, 1]) for (let j = 0; j < 9; j++) { // reeds at the water's edge in the near corners, swaying (their tops stay below the balls)
     const h1 = (Math.sin(j * 12.9898 + sd * 7) * 43758.5453 % 1 + 1) % 1, bx = (sd < 0 ? .01 + j * .012 : .99 - j * .012) * Wc - scPar * Wc * .03 * 1.3, hh = Hc * (.07 + .07 * h1) * (1 - j * .05), by = Hc * 1.01;
     const sw = Math.sin(t * .9 + j * .8 + sd) * Hc * .006 * (hh / (Hc * .1)), lean = -sd * Hc * .012 * (.3 + h1), tx = bx + lean + sw, ty = by - hh, wd = Wc * (.0045 + .002 * h1);
