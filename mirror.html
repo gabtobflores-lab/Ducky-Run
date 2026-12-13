@@ -9188,82 +9188,57 @@ const CARD_THEMES = {
   ev_autumn: { base: '#9a4a1a', mesh: meshOf('255,170,80', '230,110,60', '255,210,120', '70,25,10'), panel: [[0, '#ffe7c9'], [.5, '#fffaf2'], [1, '#ffdcc9']], acc: '#d9781c' },
   ev_meteor: { base: '#1f2050', mesh: meshOf('140,120,255', '90,160,255', '255,150,210', '6,6,24'), panel: [[0, '#e4e0ff'], [.5, '#f9f9ff'], [1, '#dbe9ff']], acc: '#5a5ae0' },
   ev_duck: { base: '#2f8bb8', mesh: meshOf('255,220,110', '120,210,255', '255,200,90', '20,60,90'), panel: [[0, '#fff3cf'], [.5, '#fbfdff'], [1, '#d8f1ff']], acc: '#e0a51c' } };
-function cardArt(g, k, W0, H0) { // 1.2: each event card's own art, drawn crisp at any scale over its colours: the event as a designed motif, not a photograph
-  const R = mulberry(k.length * 131 + k.charCodeAt(0) * 7), rg = (x, y, r, st) => { const q = g.createRadialGradient(x, y, 0, x, y, r); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
-  const ln = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
-  const blob = (x, y, r, rgb, a) => { g.fillStyle = rg(x, y, r, [[0, `rgba(${rgb},${a})`], [1, `rgba(${rgb},0)`]]); g.fillRect(x - r, y - r, r * 2, r * 2); };
-  const stars = (n, y0, y1, a = 1) => { for (let i = 0; i < n; i++) { const x = R() * W0, y = y0 + R() * (y1 - y0), r = .5 + R() ** 3 * 1.6; g.fillStyle = `rgba(255,255,255,${a * (.35 + R() * .6)})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (r > 1.6) { g.fillRect(x - r * 3, y - .3, r * 6, .6); g.fillRect(x - .3, y - r * 3, .6, r * 6); } } };
-  const hills = (y, amp, f, ph, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(0, H0); for (let x = 0; x <= W0; x += 6) g.lineTo(x, y - amp * (.6 * Math.sin(x * f + ph) + .4 * Math.sin(x * f * 2.3 + ph * 1.7))); g.lineTo(W0, H0); g.fill(); };
-  const peak = (cx, by, w, h, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(cx - w, by); g.lineTo(cx - w * .12, by - h); g.lineTo(cx + w * .1, by - h * .93); g.lineTo(cx + w, by); g.fill(); };
-  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-  if (k === 'inferno') { // a volcano erupting at the foot: lava running down it, embers rising through the card
-    blob(180, 560, 220, '255,110,40', .45); peak(150, 660, 210, 150, ln(0, 510, 0, 660, [[0, '#4a1530'], [1, '#1c0612']]));
-    g.fillStyle = '#2a0b1c'; g.beginPath(); g.moveTo(90, 660); g.lineTo(122, 520); g.lineTo(165, 518); g.lineTo(260, 660); g.fill();
-    for (const [dx, c2] of [[-1, 1], [1, .8]]) { g.strokeStyle = ln(0, 515, 0, 640, [[0, '#fff1b0'], [.3, '#ffa53a'], [1, 'rgba(230,60,20,0)']]); g.lineWidth = 3.2 * c2; g.beginPath(); g.moveTo(142 + dx * 8, 516); g.bezierCurveTo(142 + dx * 20, 560, 142 + dx * 30, 590, 142 + dx * 58, 640); g.stroke(); }
-    blob(143, 512, 60, '255,190,90', .9); blob(143, 512, 18, '255,250,220', 1);
-    for (let i = 0; i < 46; i++) { const x = 143 + (R() - .5) * 260 * R(), y = 500 - R() * 480, r = .8 + R() * 2.2; g.fillStyle = `rgba(255,${150 + R() * 90 | 0},${60 + R() * 60 | 0},${.4 + R() * .6})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
-  else if (k === 'aurora') { // curtains of light folding across the sky over a line of pines
-    stars(70, 0, 640, .9);
-    for (const [y, amp, c1, c2, a] of [[40, 30, '80,255,190', '140,110,255', .7], [560, 40, '80,255,190', '90,200,255', .85], [500, 26, '150,120,255', '80,255,190', .5]]) for (let x = -10; x < W0 + 10; x += 2) { const yy = y + amp * Math.sin(x * .02 + y) + 10 * Math.sin(x * .07), h = 60 + 50 * (.5 + .5 * Math.sin(x * .013 + y * 3)); g.fillStyle = ln(0, yy - h, 0, yy, [[0, `rgba(${c2},0)`], [.7, `rgba(${c1},${a * .55})`], [1, `rgba(${c1},0)`]]); g.fillRect(x, yy - h, 2.2, h + 6); }
-    g.fillStyle = '#071826'; g.beginPath(); g.moveTo(0, H0); for (let i = 0; i <= 24; i++) { const x = i * 15.6, h = 22 + R() * 34; g.lineTo(x - 6, 620); g.lineTo(x, 620 - h); g.lineTo(x + 6, 620); } g.lineTo(W0, H0); g.fill(); g.fillRect(0, 618, W0, 30); }
-  else if (k === 'eclipse') { // totality: the moon's black disc in a white-gold corona, the diamond ring flashing
-    stars(60, 0, 640, .8); const ex = 296, ey = 556, Rr = 34;
-    for (let i = 0; i < 120; i++) { const a = i / 120 * 6.283, l = Rr * (1.25 + .7 * Math.abs(Math.sin(i * 1.93)) + .9 * Math.pow(Math.abs(Math.sin(i * .7 + 1)), 6)); g.strokeStyle = ln(ex + Math.cos(a) * Rr, ey + Math.sin(a) * Rr, ex + Math.cos(a) * l, ey + Math.sin(a) * l, [[0, 'rgba(255,240,210,.5)'], [1, 'rgba(255,220,170,0)']]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(ex + Math.cos(a) * Rr, ey + Math.sin(a) * Rr); g.lineTo(ex + Math.cos(a) * l, ey + Math.sin(a) * l); g.stroke(); }
-    blob(ex, ey, Rr * 2.4, '255,236,200', .55); g.fillStyle = '#05040a'; g.beginPath(); g.arc(ex, ey, Rr, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(255,248,230,.95)'; g.lineWidth = 1.4; g.stroke(); const dx = ex - Rr * .72, dy = ey - Rr * .7; blob(dx, dy, 26, '255,255,255', 1); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(dx - 32, dy - .6, 64, 1.2); g.fillRect(dx - .6, dy - 20, 1.2, 40); }
-  else if (k === 'storm') { // a heavy storm cloud, a bolt cracking down, rain slanting through everything
-    for (let i = 0; i < 140; i++) { const x = R() * W0 * 1.2, y = R() * H0, l = 10 + R() * 22; g.strokeStyle = `rgba(200,220,255,${.12 + R() * .25})`; g.lineWidth = .9; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * .28, y + l); g.stroke(); }
-    const P = [[300, 0], [284, 70], [302, 82], [270, 170], [292, 180], [250, 300]]; blob(270, 120, 140, '170,200,255', .35);
-    for (const [w, c3] of [[10, 'rgba(150,190,255,.25)'], [4.5, 'rgba(200,225,255,.7)'], [1.8, '#ffffff']]) { g.strokeStyle = c3; g.lineWidth = w; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
-    for (const [y, c4] of [[560, '#2a3656'], [590, '#1c2540'], [624, '#131a30']]) { g.fillStyle = c4; g.beginPath(); g.moveTo(0, H0); for (let x = 0; x <= W0 + 40; x += 34) { const r = 26 + 16 * Math.sin(x * .05 + y); g.arc(x, y, r, Math.PI, 0); } g.lineTo(W0, H0); g.fill(); } }
-  else if (k === 'blossom') { // a flowering branch reaching in, petals drifting
-    const branch = (x0, y0, x1, y1, w, bl) => { g.strokeStyle = '#5a2a3a'; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - 18, x1, y1); g.stroke();
-      for (let i = 0; i < bl; i++) { const q = R(), x = x0 + (x1 - x0) * q + (R() - .5) * 16, y = y0 + (y1 - y0) * q - 10 + (R() - .5) * 16, r = 4 + R() * 4; for (let p = 0; p < 5; p++) { const a = p * 1.2566 + R(); g.fillStyle = R() < .5 ? '#ffd3e2' : '#ffb3cc'; g.beginPath(); g.ellipse(x + Math.cos(a) * r * .7, y + Math.sin(a) * r * .7, r * .62, r * .42, a, 0, 7); g.fill(); } g.fillStyle = '#e0557e'; g.beginPath(); g.arc(x, y, 1.4, 0, 7); g.fill(); } };
-    branch(-10, 612, 110, 560, 5, 12); branch(370, 620, 262, 566, 4, 10); branch(370, 40, 250, 8, 3.5, 10);
-    for (let i = 0; i < 34; i++) { const x = R() * W0, y = R() * H0, a = R() * 6; g.fillStyle = `rgba(255,${200 + R() * 40 | 0},${215 + R() * 30 | 0},${.6 + R() * .4})`; g.beginPath(); g.ellipse(x, y, 4, 2.4, a, 0, 7); g.fill(); } }
-  else if (k === 'golden') { // the sun sinking into a sea of cloud, rays fanning up
-    const sx = 280, sy = 596; for (let i = 0; i < 14; i++) { const a = -Math.PI + (i + .5) / 14 * Math.PI; g.fillStyle = 'rgba(255,240,200,.13)'; g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, 520, a - .05, a + .05); g.fill(); }
-    blob(sx, sy, 170, '255,220,150', .8); g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(sx, sy, 34, 0, 7); g.fill();
-    for (const [y, c5] of [[604, '#f59a68'], [620, '#d9704f'], [636, '#a94a42']]) { g.fillStyle = c5; g.beginPath(); g.moveTo(0, H0); for (let x = -20; x <= W0 + 40; x += 40) g.arc(x, y, 22 + 8 * Math.sin(x * .1 + y), Math.PI, 0); g.lineTo(W0, H0); g.fill(); }
-    g.strokeStyle = 'rgba(90,40,40,.65)'; g.lineWidth = 1.4; for (const [bx, by] of [[70, 40], [84, 48], [98, 42], [300, 520], [312, 527]]) { g.beginPath(); g.moveTo(bx - 5, by - 2); g.quadraticCurveTo(bx - 2, by - 4, bx, by); g.quadraticCurveTo(bx + 2, by - 4, bx + 5, by - 2); g.stroke(); } }
-  else if (k === 'halo') { // a sun in its ice halo over a snowy peak, sparkles in the frozen air
-    const hx = 250, hy = 548; g.strokeStyle = ln(hx - 62, 0, hx + 62, 0, [[0, 'rgba(255,190,220,.0)'], [.2, 'rgba(255,200,220,.7)'], [.5, 'rgba(255,255,255,.9)'], [.8, 'rgba(190,220,255,.7)'], [1, 'rgba(190,220,255,0)']]); g.lineWidth = 3; g.beginPath(); g.arc(hx, hy, 62, 0, 7); g.stroke();
-    blob(hx, hy, 50, '255,255,255', .75); blob(hx - 62, hy, 14, '255,255,255', .8); blob(hx + 62, hy, 14, '255,255,255', .8);
-    peak(318, 650, 110, 100, ln(0, 510, 0, 650, [[0, '#ffffff'], [1, '#c7dcf7']])); g.fillStyle = '#7d9cc8'; g.beginPath(); g.moveTo(305, 550); g.lineTo(330, 562); g.lineTo(322, 586); g.lineTo(352, 620); g.lineTo(370, 650); g.lineTo(430, 650); g.lineTo(329, 556); g.fill();
-    peak(40, 660, 90, 60, ln(0, 580, 0, 660, [[0, '#f4f9ff'], [1, '#bcd3f2']]));
-    for (let i = 0; i < 30; i++) { const x = R() * W0, y = R() * H0, r = 1 + R() * 2.4; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x - r * 2.4, y - .4, r * 4.8, .8); g.fillRect(x - .4, y - r * 2.4, .8, r * 4.8); } }
-  else if (k === 'firefly') { // a meadow at dusk, fireflies glowing in the grass and the air
-    hills(600, 14, .02, 1, '#16241f'); g.strokeStyle = '#16241f'; g.lineWidth = 1.4; for (let i = 0; i < 90; i++) { const x = R() * W0, h = 14 + R() * 34; g.beginPath(); g.moveTo(x, 610); g.quadraticCurveTo(x + (R() - .5) * 8, 610 - h * .6, x + (R() - .5) * 14, 610 - h); g.stroke(); }
-    for (let i = 0; i < 40; i++) { const x = R() * W0, y = R() < .6 ? 470 + R() * 160 : R() * 70, r = 1 + R() * 1.8; blob(x, y, r * 9, '220,255,120', .4 + R() * .3); g.fillStyle = '#fbffd0'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
-  else if (k === 'skybound') { // an island floating in the blue hour, its spire's beacon sweeping up through the card
-    stars(40, 0, 640, .7); blob(70, 540, 44, '255,250,235', .7); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(70, 540, 14, 0, 7); g.fill();
-    g.fillStyle = ln(0, 0, 160, 0, [[0, 'rgba(255,255,230,0)'], [1, 'rgba(255,255,230,.18)']]); g.beginPath(); g.moveTo(284, 494); g.lineTo(170, 0); g.lineTo(250, 0); g.fill();
-    const ix = 284, iy = 566; g.fillStyle = '#2a2760'; g.beginPath(); g.moveTo(ix - 80, iy); g.lineTo(ix + 90, iy); g.lineTo(ix + 40, iy + 40); g.lineTo(ix + 8, iy + 90); g.lineTo(ix - 20, iy + 44); g.lineTo(ix - 50, iy + 30); g.fill();
-    for (const [x, w, h] of [[-60, 10, 18], [-40, 12, 28], [-18, 9, 38], [0, 6, 62], [16, 10, 34], [36, 12, 24], [60, 10, 16]]) { g.fillRect(ix + x - w / 2, iy - h, w, h); g.beginPath(); g.moveTo(ix + x - w / 2 - 1, iy - h); g.lineTo(ix + x, iy - h - w * 1.6); g.lineTo(ix + x + w / 2 + 1, iy - h); g.fill(); }
-    g.fillStyle = '#ffd38a'; for (let i = 0; i < 16; i++) g.fillRect(ix - 60 + R() * 120, iy - 6 - R() * 30, 1.6, 2.2); blob(ix, iy - 72, 12, '255,240,200', 1);
-    g.fillStyle = 'rgba(255,240,250,.9)'; for (let x = -20; x <= W0 + 40; x += 36) { g.beginPath(); g.arc(x, 640, 26 + 10 * Math.sin(x), Math.PI, 0); g.fill(); } }
-  else if (k === 'crown') { // the Earth's limb at the foot, the sun bursting over it, a tilted ring of titanium rocks
-    stars(80, 0, 640, .8); g.fillStyle = ln(0, 560, 0, 640, [[0, '#0d2550'], [1, '#04091a']]); g.beginPath(); g.arc(180, 1400, 850, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(120,190,255,.95)'; g.lineWidth = 2.2; g.beginPath(); g.arc(180, 1400, 850, Math.PI * 1.3, Math.PI * 1.7); g.stroke(); g.strokeStyle = 'rgba(90,230,150,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(180, 1400, 858, Math.PI * 1.4, Math.PI * 1.7); g.stroke();
-    blob(70, 556, 90, '255,240,210', .7); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(70, 556, 7, 0, 7); g.fill(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2; g.strokeStyle = 'rgba(255,250,235,.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(70, 556); g.lineTo(70 + Math.cos(a) * (i % 2 ? 22 : 40), 556 + Math.sin(a) * (i % 2 ? 22 : 40)); g.stroke(); }
-    for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283 + R() * .05, x = 180 + Math.cos(a) * 200, y = 538 + Math.sin(a) * 24 + (x - 180) * -.06, r = 1.4 + R() * 3.2 * (Math.sin(a) > 0 ? 1.3 : .6); g.fillStyle = rg(x - r * .3, y - r * .4, r * 1.3, [[0, '#f2efe8'], [.5, '#9aa0ab'], [1, '#3b404c']]); g.beginPath(); g.ellipse(x, y, r * 1.2, r, a, 0, 7); g.fill(); } }
-  else if (k === 'bhole') { // a black hole's blazing ring, its far side bent up over the shadow
-    stars(90, 0, 640, .8); const bx = 292, by = 566; g.translate(bx, by); g.scale(.68, .68); g.translate(-bx, -by);
-    blob(bx, by, 170, '255,150,70', .35); g.save(); g.translate(bx, by); g.scale(1, .3); g.strokeStyle = rg(0, 0, 150, [[.35, '#fff6e0'], [.6, '#ffb060'], [1, 'rgba(200,80,20,0)']]); g.lineWidth = 40; g.beginPath(); g.arc(0, 0, 110, 0, 7); g.stroke(); g.restore();
-    g.strokeStyle = ln(bx - 70, 0, bx + 70, 0, [[0, 'rgba(255,190,110,.3)'], [.5, 'rgba(255,240,210,.9)'], [1, 'rgba(255,190,110,.3)']]); g.lineWidth = 9; g.beginPath(); g.ellipse(bx, by - 6, 70, 62, 0, Math.PI, 0); g.stroke();
-    g.fillStyle = '#000'; g.beginPath(); g.arc(bx, by, 50, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,236,200,.95)'; g.lineWidth = 1.6; g.beginPath(); g.arc(bx, by, 51, 0, 7); g.stroke();
-    g.save(); g.beginPath(); g.rect(0, by, W0, 200); g.clip(); g.translate(bx, by); g.scale(1, .3); g.strokeStyle = rg(0, 0, 150, [[.35, '#fff6e0'], [.6, '#ffb060'], [1, 'rgba(200,80,20,0)']]); g.lineWidth = 40; g.beginPath(); g.arc(0, 0, 110, 0, Math.PI); g.stroke(); g.restore(); }
-  else if (k === 'prism') { // ribbons of light, split into the spectrum, sweeping across
-    for (const [y, sl, a] of [[30, -.25, .55], [560, -.18, .7], [610, .1, .45]]) for (let i = 0; i < 6; i++) { const col = ['255,90,110', '255,170,60', '255,240,90', '90,230,140', '80,170,255', '170,110,255'][i]; g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = 5; g.beginPath(); for (let x = -10; x <= W0 + 10; x += 6) { const yy = y + i * 5 + sl * (x - 180) + 14 * Math.sin(x * .018 + y); x < 0 ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke(); }
-    blob(300, 50, 60, '255,255,255', .5); blob(70, 600, 70, '255,255,255', .35); }
-  else if (k === 'autumn') { // maple leaves tumbling down over rolling amber hills
-    hills(600, 16, .014, 2, '#a8471a'); hills(624, 12, .02, 5, '#6e2a10');
-    const leaf = (x, y, s, a, c6) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.fillStyle = c6; g.beginPath(); const P2 = [[0, -10], [2.5, -5], [7, -7], [5.5, -2], [10, 0], [5, 2], [6, 7], [1.5, 4], [0, 9], [-1.5, 4], [-6, 7], [-5, 2], [-10, 0], [-5.5, -2], [-7, -7], [-2.5, -5]]; P2.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); g.fill(); g.strokeStyle = 'rgba(80,20,0,.35)'; g.lineWidth = .6; g.beginPath(); g.moveTo(0, 9); g.lineTo(0, 13); g.stroke(); g.restore(); };
-    for (let i = 0; i < 30; i++) { const y = R() < .5 ? R() * 70 : 440 + R() * 170; leaf(R() * W0, y, .7 + R() * 1.1, R() * 6, ['#ffb43c', '#f07a26', '#d9461c', '#ffd25a'][i % 4]); } }
-  else if (k === 'meteor') { // a meteor shower streaking down the night over a dark ridge
-    stars(110, 0, 640, .9); for (let i = 0; i < 9; i++) { const x = 40 + R() * 340, y = R() < .4 ? R() * 60 : 430 + R() * 150, l = 40 + R() * 80; g.strokeStyle = ln(x, y, x - l, y - l * .55, [[0, 'rgba(255,255,255,.95)'], [.2, 'rgba(200,180,255,.6)'], [1, 'rgba(160,140,255,0)']]); g.lineWidth = 1.2 + R() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l, y - l * .55); g.stroke(); blob(x, y, 7, '255,255,255', .9); }
-    hills(612, 22, .016, 3, '#0b0c26'); }
-  g.restore(); }
+/*EVHERO*/const EVHERO = {};/*EVHERO END*/ // 1.2: each event's scene, rendered offline at story size (tools/evcards) for its share card
+const EV_CARD = { // 1.2: each event's card: its name and a line about it
+  inferno: ['Inferno', 'Outran the eruption'], aurora: ['Aurora', 'Under the northern lights'], eclipse: ['Solar Eclipse', 'Played through totality'], storm: ['Storm', 'Rode out the storm'],
+  blossom: ['Cherry Blossom', 'Through the falling petals'], golden: ['Golden Hour', 'Chased the last light'], halo: ['Ice Halo', 'Beneath the ring of light'], firefly: ['Fireflies', 'Among the fireflies at dusk'],
+  skybound: ['Skybound', 'Above the clouds'], crown: ['Crown', 'Through the titanium belt'], bhole: ['Black Hole', 'Escaped the event horizon'], prism: ['Prism', 'Through the light'],
+  autumn: ['Autumn', 'Through the falling leaves'], meteor: ['Meteor Shower', 'Under a sky of shooting stars'], duck: ['Rubber Ducks', 'Out on the lake'] };
+const HEROIMG = {}; function evHero(k) { const src = (typeof EVHERO !== 'undefined' && EVHERO[k]) || (window.__evHero && window.__evHero[k]); if (!src) return null; let im = HEROIMG[k]; if (!im || im.__src !== src) { im = HEROIMG[k] = new Image(); im.__src = src; im.decoding = 'async'; im.src = src; } return im; }
+function eventCard(o) { // 1.2: an event's share card, made as a poster: the event itself full bleed, its name large, the run on a pane of frosted glass
+  const S = (o.scale || 4) * .75, W0 = 360, H0 = 640, k = o.ev, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
+  const g = c.getContext('2d'), F = CARD_FONT, im = evHero(k), ok = im && im.complete && im.naturalWidth, [title, line] = EV_CARD[k] || [evMeta(k)[2], ''];
+  g.scale(S, S); g.textBaseline = 'alphabetic';
+  const tick = (cx, cy, r, ring, mark) => { g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = mark; g.lineWidth = r * .26; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - r * .42, cy + r * .02); g.lineTo(cx - r * .1, cy + r * .34); g.lineTo(cx + r * .45, cy - r * .3); g.stroke(); };
+  const sp = px => { if ('letterSpacing' in g) g.letterSpacing = px + 'px'; }, lin = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([a, b]) => q.addColorStop(a, b)); return q; };
+  const fit = (t2, w, size, maxW, min) => { let s2 = size; g.font = `${w} ${s2}px ${F}`; while (g.measureText(t2).width > maxW && s2 > min) { s2 -= 1; g.font = `${w} ${s2}px ${F}`; } return s2; };
+  // the event, full bleed, graded like a film still: deeper at the top and the foot, a soft vignette
+  if (ok) g.drawImage(im, 0, 0, W0, H0); else { const T = CARD_THEMES['ev_' + k] || CARD_THEMES.purple; g.fillStyle = T.base; g.fillRect(0, 0, W0, H0); for (const [x, y, r, rgb, a] of T.mesh) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, W0, H0); } }
+  g.fillStyle = lin(0, 0, 0, 250, [[0, 'rgba(0,0,0,.55)'], [.55, 'rgba(0,0,0,.18)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(0, 0, W0, 250);
+  g.fillStyle = lin(0, 380, 0, H0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.5)']]); g.fillRect(0, 380, W0, H0 - 380);
+  { const q = g.createRadialGradient(W0 / 2, H0 * .45, H0 * .3, W0 / 2, H0 * .45, H0 * .75); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = q; g.fillRect(0, 0, W0, H0); }
+  g.save(); g.globalAlpha = .04; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.scale(1 / S, 1 / S); g.fillRect(0, 0, W0 * S, H0 * S); g.restore(); // fine grain
+  if (k === 'duck' && o.duckArt !== false) { if (!window.__duckDraw && typeof V3FX !== 'undefined' && V3FX.duck) { try { V3FX.duck(-1); } catch (e) {} } // the Rubber Ducks card: one great rubber duck afloat in front of it all
+    if (window.__duckDraw) { const kk = .62, cx = 210, wl = 452; g.save(); g.globalAlpha = .25; g.fillStyle = 'rgb(20,60,90)'; g.beginPath(); g.ellipse(cx - 10, wl + 4, 150, 14, 0, 0, 7); g.fill(); g.restore();
+      g.save(); g.shadowColor = 'rgba(10,40,70,.35)'; g.shadowBlur = 18; g.shadowOffsetY = 8; g.translate(cx - 392 * kk, wl - 360 * kk); g.scale(kk, kk); window.__duckDraw(g, null, Math.min(6, kk * S)); g.restore(); } }
+  // the top: the app, and how hard it was
+  const ic = CARD_ICONS[0]; g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(22, 26, 26, 26, 7); g.fill(); g.restore();
+  if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(22, 26, 26, 26, 7); g.clip(); g.drawImage(ic, 22, 26, 26, 26); g.restore(); }
+  g.font = `700 13.5px ${F}`; sp(-.1); g.fillStyle = '#fff'; g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 6; g.fillText('Mirror Drop', 56, 44); g.restore();
+  { const d = (o.diff || 'Normal').toUpperCase(); g.font = `800 9.5px ${F}`; sp(1.8); const w = g.measureText(d).width + 22; g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.roundRect(W0 - 22 - w, 28, w, 22, 11); g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = .8; g.stroke(); g.fillStyle = '#fff'; g.fillText(d, W0 - 22 - w + 11 + .9, 42.5); sp(0); }
+  // the event's name, large, and its line
+  g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 18; g.shadowOffsetY = 4;
+  g.font = `700 10.5px ${F}`; sp(3); g.fillStyle = 'rgba(255,255,255,.82)'; g.fillText('EVENT', 24, 100); sp(-1.6); const ts = fit(title, 800, 50, W0 - 48, 30); g.fillStyle = '#fff'; g.fillText(title, 22, 100 + ts * .98); sp(0);
+  g.font = `500 15.5px ${F}`; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(line, 24, 100 + ts * .98 + 26); g.restore();
+  // the run, on frosted glass: the event itself seen blurred through it
+  const PX = 16, PY = 470, PW = W0 - 32, PH = 150, PR = 28;
+  g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30; g.shadowOffsetY = 12; g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.fill(); g.restore();
+  g.save(); g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.clip();
+  if (ok) { const sm = document.createElement('canvas'); sm.width = 36; sm.height = 64; const sx = sm.getContext('2d'); sx.drawImage(im, 0, 0, 36, 64); const md = document.createElement('canvas'); md.width = 90; md.height = 160; const mx = md.getContext('2d'); mx.imageSmoothingQuality = 'high'; mx.drawImage(sm, 0, 0, 90, 160); g.imageSmoothingQuality = 'high'; g.drawImage(md, 0, 0, W0, H0); } // the blur: the scene shrunk and brought back up
+  g.fillStyle = 'rgba(14,14,24,.38)'; g.fillRect(PX, PY, PW, PH); g.fillStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.16)'], [.5, 'rgba(255,255,255,.04)'], [1, 'rgba(255,255,255,.08)']]); g.fillRect(PX, PY, PW, PH);
+  g.restore(); g.strokeStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,.14)']]); g.lineWidth = 1; g.beginPath(); g.roundRect(PX + .5, PY + .5, PW - 1, PH - 1, PR - .5); g.stroke();
+  const L = PX + 22; g.font = `700 10px ${F}`; sp(2.6); g.fillStyle = 'rgba(255,255,255,.72)'; g.fillText(o.hot ? (o.mark || 'NEW BEST') : 'SCORE', L, PY + 30); sp(0);
+  if (o.hot) { g.fillStyle = '#ffd36a'; g.save(); g.translate(L - 10, PY + 26.5); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2 : 4.6; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore(); }
+  const txt = Number(o.score || 0).toLocaleString(); sp(-2.4); const ss = fit(txt, 800, 60, PW - 150, 34); g.fillStyle = '#fff'; g.fillText(txt, L - 2, PY + 30 + ss * .92); const nw = g.measureText(txt).width; sp(0);
+  g.font = `700 11px ${F}`; sp(2); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('POINTS', L + nw + 6, PY + 30 + ss * .92 - 3); sp(0);
+  { const bx = PX + PW - 64, by = PY + 48, br = 11; for (const [i, x] of [[0, bx], [1, bx + 28]]) { const q = g.createRadialGradient(x, by, 0, x, by, br * 3); q.addColorStop(0, `rgba(${PAL[i].rgb},.45)`); q.addColorStop(1, `rgba(${PAL[i].rgb},0)`); g.fillStyle = q; g.fillRect(x - br * 3, by - br * 3, br * 6, br * 6); }
+    const keep = ctx; ctx = g; try { drawBall(bx, by, br, PAL[0], -1, 1, 1, .55); drawBall(bx + 28, by, br, PAL[1], 1, 1, 1, .55); } finally { ctx = keep; } } // the pair, as the game draws them
+  g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(L, PY + PH - 44, PW - 44, 1);
+  const who = o.name || 'Player'; g.font = `500 13px ${F}`; g.fillStyle = 'rgba(255,255,255,.72)'; g.fillText('Played by ', L, PY + PH - 19); let lx = L + g.measureText('Played by ').width;
+  g.font = `700 13px ${F}`; g.fillStyle = '#fff'; g.fillText(who, lx, PY + PH - 19); lx += g.measureText(who).width;
+  if (o.verified) tick(lx + 10, PY + PH - 23.5, 6.5, '#3b82f6', '#fff');
+  g.font = `600 12px ${F}`; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.72)'; g.fillText(o.colsLine || `${o.cols || 6} columns`, PX + PW - 22, PY + PH - 19); g.textAlign = 'left';
+  return c.toDataURL('image/jpeg', o.quality || .93); }
 function scoreCard(o) {
   const S = o.scale || 4, W0 = 360, H0 = 640, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
   const g = c.getContext('2d'), F = CARD_FONT, gold = !!o.gold, INK = '43,45,66';
@@ -9278,30 +9253,22 @@ function scoreCard(o) {
   g.fillStyle = CT ? CT.base : gold ? '#c98a2c' : '#4b55e6'; g.fillRect(0, 0, W0, H0);
   const MESH = CT ? CT.mesh : gold ? [[0, 0, 380, '255,214,120', .9], [W0, 0, 320, '255,236,180', .85], [0, H0, 340, '255,226,160', .7], [W0, H0, 360, '250,196,98', .85], [0, 330, 260, '240,170,70', .5], [W0, 330, 260, '235,160,60', .5], [180, 380, 250, '120,70,10', .22]]
     : [[0, 0, 380, '255,92,128', .92], [W0, 0, 320, '120,205,255', .9], [0, H0, 340, '172,142,255', .78], [W0, H0, 360, '86,168,255', .9], [0, 320, 270, '255,107,129', .5], [W0, 330, 270, '46,150,240', .5], [180, 380, 250, '30,32,160', .28]];
-  const DKC = !gold && o.duck, BRN = '92,56,0'; // 1.2: the Rubber Ducks card: all rubber-duck yellow
-  if (DKC) { g.fillStyle = lin(0, 0, W0 * .3, H0, [[0, '#ffc21a'], [.55, '#ffa800'], [1, '#ff8a00']]); g.fillRect(0, 0, W0, H0); // deep golden yellow, so the duck stands out
-    glow(W0 - 20, 20, 220, '255,236,150', .55); glow(0, H0, 300, '255,110,0', .35); glow(214, 190, 230, '255,252,225', .55); // and a soft light behind the duck
-    if (!window.__duckDraw && typeof V3FX !== 'undefined' && V3FX.duck) { try { V3FX.duck(-1); } catch (e) {} }
-    if (window.__duckDraw) { const k = 1.12, cx = 214, cy = 178; g.save(); g.shadowColor = 'rgba(160,80,0,.35)'; g.shadowBlur = 24; g.shadowOffsetY = 10; // one great rubber duck, sitting behind the glass, its head and bill above it
-      g.translate(cx - 392 * k, cy - 152 * k); g.scale(k, k); window.__duckDraw(g, null, Math.min(6, k * S)); g.restore(); } }
-  else { for (const [x, y, r, rgb, a] of MESH) glow(x, y, r, rgb, a);
-  for (const [x, y] of [[W0, 0], [W0, H0], [0, H0]]) glow(x, y, 120, '255,255,255', gold ? .28 : .22); // the light in the corners
-    if (!gold && o.theme && o.theme.startsWith('ev_')) cardArt(g, o.theme.slice(3), W0, H0); } // 1.2: an event card's own art
+  { for (const [x, y, r, rgb, a] of MESH) glow(x, y, r, rgb, a);
+  for (const [x, y] of [[W0, 0], [W0, H0], [0, H0]]) glow(x, y, 120, '255,255,255', gold ? .28 : .22); } // the light in the corners
   g.save(); g.globalAlpha = .045; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.scale(1 / S, 1 / S); g.fillRect(0, 0, W0 * S, H0 * S); g.restore(); // fine grain: no banding in the gradients
   // header: the app, then what was played; the real icon on a glass tile at the right
   const hd = `MIRROR DROP   ·   ${o.head || ''}`; let hs = 10.5, hl = 2.6; const hw = () => { g.font = `700 ${hs}px ${F}`; sp(hl); return g.measureText(hd).width; };
   while (hw() > 262 && hs > 8) { hs -= .25; hl = Math.max(1.4, hl - .1); } // a long header shrinks rather than running under the icon
-  g.fillStyle = DKC ? `rgba(${BRN},.85)` : 'rgba(255,255,255,.9)'; g.fillText(hd, 22, 45); sp(0);
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(hd, 22, 45); sp(0);
   const ic = CARD_ICONS[gold ? 1 : 0], tx = 300, ty = 21, ts = 39;
   g.save(); g.shadowColor = 'rgba(20,20,90,.30)'; g.shadowBlur = 12; g.shadowOffsetY = 4; g.fillStyle = 'rgba(255,255,255,.30)'; g.beginPath(); g.roundRect(tx, ty, ts, ts, 11); g.fill(); g.restore();
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.roundRect(tx + .5, ty + .5, ts - 1, ts - 1, 10.5); g.stroke();
   if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(tx + 3, ty + 3, ts - 6, ts - 6, 8.5); g.clip(); g.drawImage(ic, tx + 3, ty + 3, ts - 6, ts - 6); g.restore(); }
   // the glass panel with the game inside
-  const PX = 20, PY = DKC ? 262 : 70, PW = 320, PH = 346, PR = 28; // (the Ducks card: the panel lower, the duck above it)
+  const PX = 20, PY = 70, PW = 320, PH = 346, PR = 28;
   for (const [bl, oy, a] of [[60, 26, .26], [18, 8, .16]]) { g.save(); g.shadowColor = gold ? `rgba(90,50,0,${a})` : `rgba(18,16,96,${a})`; g.shadowBlur = bl; g.shadowOffsetY = oy; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.fill(); g.restore(); } // an ambient shadow and a close one, as Apple layers them
   g.save(); g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.clip();
-  if (DKC) { g.fillStyle = lin(PX, 0, PX + PW, 0, [[0, '#fff1b8'], [.5, '#fffbe8'], [1, '#ffe89a']]); g.fillRect(PX, PY, PW, PH); }
-  else g.fillStyle = CT ? lin(PX, 0, PX + PW, 0, CT.panel) : gold ? lin(PX, 0, PX + PW, 0, [[0, '#ffe7b0'], [.5, '#fffaf1'], [1, '#ffe2a0']]) : lin(PX, 0, PX + PW, 0, [[0, '#ffd3de'], [.5, '#fbf7f4'], [1, '#c6eff3']]); if (!DKC) g.fillRect(PX, PY, PW, PH);
+  g.fillStyle = CT ? lin(PX, 0, PX + PW, 0, CT.panel) : gold ? lin(PX, 0, PX + PW, 0, [[0, '#ffe7b0'], [.5, '#fffaf1'], [1, '#ffe2a0']]) : lin(PX, 0, PX + PW, 0, [[0, '#ffd3de'], [.5, '#fbf7f4'], [1, '#c6eff3']]); g.fillRect(PX, PY, PW, PH);
   g.fillStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.55)'], [.35, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,.35)']]); g.fillRect(PX, PY, PW, PH);
   glow(PX + 40, PY + PH * .55, 150, gold ? '240,189,69' : '255,107,129', .16); glow(PX + PW - 40, PY + PH * .55, 150, gold ? '217,160,40' : '46,196,214', .16);
   const NL = o.cols === 4 ? 4 : 6, lane = PW / NL, LX0 = PX;
@@ -9347,21 +9314,21 @@ function scoreCard(o) {
   g.restore();
   g.strokeStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.95)'], [.5, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,.8)']]); g.lineWidth = 1.4; g.beginPath(); g.roundRect(PX + .7, PY + .7, PW - 1.4, PH - 1.4, PR - .7); g.stroke(); // the glass edge, brightest where the light falls
   // glass tiles with the run's numbers
-  const tl = DKC ? [] : o.tiles || [], TX = PX, TW = PW, TG = 9, TH = 57, rows = Math.ceil(tl.length / 2), blockH = rows * TH + (rows - 1) * TG;
-  let ty0 = rows >= 2 || DKC || (!gold && o.theme && o.theme.startsWith('ev_')) ? PY + PH + 18 : PY + PH + (588 - (PY + PH) - blockH) / 2; // a single row sits centred between the panel and the name (on the Ducks card, up under the panel: the ducks swim below)
+  const tl = o.tiles || [], TX = PX, TW = PW, TG = 9, TH = 57, rows = Math.ceil(tl.length / 2), blockH = rows * TH + (rows - 1) * TG;
+  let ty0 = rows >= 2 ? PY + PH + 18 : PY + PH + (588 - (PY + PH) - blockH) / 2; // a single row sits centred between the panel and the name (on the Ducks card, up under the panel: the ducks swim below)
   for (let i = 0; i < tl.length; i += 2) { const row = tl.slice(i, i + 2), w = row.length === 2 ? (TW - TG) / 2 : TW;
     row.forEach(([v, label], j) => { const x = TX + j * (w + TG);
-      g.save(); g.shadowColor = gold ? 'rgba(90,50,0,.16)' : 'rgba(18,16,96,.18)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = DKC ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.16)'; g.beginPath(); g.roundRect(x, ty0, w, TH, 19); g.fill(); g.restore();
+      g.save(); g.shadowColor = gold ? 'rgba(90,50,0,.16)' : 'rgba(18,16,96,.18)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.roundRect(x, ty0, w, TH, 19); g.fill(); g.restore();
       g.fillStyle = lin(0, ty0, 0, ty0 + TH, [[0, 'rgba(255,255,255,.16)'], [.55, 'rgba(255,255,255,0)']]); g.beginPath(); g.roundRect(x, ty0, w, TH, 19); g.fill();
       g.strokeStyle = lin(0, ty0, 0, ty0 + TH, [[0, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,.14)']]); g.lineWidth = 1; g.beginPath(); g.roundRect(x + .5, ty0 + .5, w - 1, TH - 1, 18.5); g.stroke();
-      g.textAlign = 'center'; sp(-.6); fit(v, 800, 26, w - 20, 16); g.save(); g.shadowColor = DKC ? 'rgba(255,255,255,.5)' : 'rgba(10,10,60,.18)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = DKC ? `rgb(${BRN})` : '#fff'; g.fillText(v, x + w / 2, ty0 + 32); g.restore();
-      sp(2.2); g.font = `700 8.8px ${F}`; g.fillStyle = DKC ? `rgba(${BRN},.7)` : 'rgba(255,255,255,.8)'; g.fillText(label, x + w / 2 + 1.1, ty0 + 47); sp(0); g.textAlign = 'left'; });
+      g.textAlign = 'center'; sp(-.6); fit(v, 800, 26, w - 20, 16); g.save(); g.shadowColor = 'rgba(10,10,60,.18)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = '#fff'; g.fillText(v, x + w / 2, ty0 + 32); g.restore();
+      sp(2.2); g.font = `700 8.8px ${F}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(label, x + w / 2 + 1.1, ty0 + 47); sp(0); g.textAlign = 'left'; });
     ty0 += TH + TG; }
   // the app's name with its icon, centred at the foot
-  g.font = `800 19px ${F}`; sp(-.3); const nm = 'Mirror Drop', nmw = g.measureText(nm).width, FS = 28, fx0 = (W0 - FS - 9 - nmw) / 2, fy = DKC ? 606 : 588;
+  g.font = `800 19px ${F}`; sp(-.3); const nm = 'Mirror Drop', nmw = g.measureText(nm).width, FS = 28, fx0 = (W0 - FS - 9 - nmw) / 2, fy = 588;
   g.save(); g.shadowColor = 'rgba(20,20,90,.30)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(fx0, fy, FS, FS, 7.5); g.fill(); g.restore();
   if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(fx0, fy, FS, FS, 7.5); g.clip(); g.drawImage(ic, fx0, fy, FS, FS); g.restore(); }
-  g.fillStyle = DKC ? `rgb(${BRN})` : '#fff'; g.fillText(nm, fx0 + FS + 9, fy + 20.5); sp(0);
+  g.fillStyle = '#fff'; g.fillText(nm, fx0 + FS + 9, fy + 20.5); sp(0);
   return c.toDataURL('image/jpeg', o.quality || .94); }
 // 1.2 share cards beyond the score: an achievement, your title, head to head with a friend, a challenge, the world's top five. Same
 // 9:16 story shape and the same craft as the score card (a mesh of colour, a glass panel, the app's name at the foot), drawn at any scale
@@ -9696,7 +9663,8 @@ function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card
   if (ent >= 4) sCard('gold', 'Gold', {}, true);
   if (vip) sCard('purple', 'Purple', { theme: 'purple' }, false);
   { const ks = cvEvKeys(); if (asRun && runEv && ks.includes(runEv)) cvEv = runEv; else if (!ks.includes(cvEv)) cvEv = ks.includes(prof.sup.cardEv) ? prof.sup.cardEv : ks[0]; // Events: one card, its event picked underneath (the run's own event first)
-    L.push({ key: 'event', label: 'Events', gold: false, text: tail(text), make: S => { const nm = evMeta(cvEv)[2]; return scoreCard(Object.assign({}, info, { gold: false, scale: S, theme: 'ev_' + cvEv, duck: cvEv === 'duck', head: `${nm.toUpperCase()} · ${info.head}` })); } }); }
+    L.push({ key: 'event', label: 'Events', gold: false, text: tail(text), make: S => eventCard(Object.assign({}, info, { ev: cvEv, diff: NAMES[bucket()], scale: S })) }); // a poster of the event itself
+    cvEvKeys().forEach(evHero); const hi = evHero(cvEv); if (hi && !(hi.complete && hi.naturalWidth)) hi.addEventListener('load', () => { const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) { im.src = cvCards[i].make(1.2); im.dataset.full = '0'; } if (cvIdx === i) { cvData = null; cvSel(i); } }, { once: true }); }
   const got = ACH.filter(a => prof.ach[a[0]]).sort((a, b) => prof.ach[b[0]] - prof.ach[a[0]] || (b[4] | 0) - (a[4] | 0)), cnt = `${got.length} OF ${ACH.length} ACHIEVEMENTS`;
   if (got.length) { const a = got[0], t = a[4] | 0, sec = a[5] && a[5].secret;
     L.push({ key: 'ach', label: 'Achievement', text: tail(`I unlocked “${a[1]}” in Mirror Drop, a ${TIER[t][0].toLowerCase()} achievement.`), make: S => infoCard({ kind: 'ach', scale: S, head: 'ACHIEVEMENT', title: a[1], desc: sec ? a[5].secret : a[2], tier: TIER[t][0], tc: TIER[t][1], mythic: t === 4, name: who, count: cnt, theme: t >= 3 ? (t === 3 ? 'ev_golden' : 'purple') : undefined }) }); }
@@ -9718,10 +9686,10 @@ function cvEvRow() { // under the Events card: the events to choose from, each c
   const row = $('#cvev'), C = cvCards[cvIdx], on = !!C && C.key === 'event'; row.classList.toggle('on', on); row.setAttribute('aria-hidden', on ? 'false' : 'true');
   if (!on) return; if (row.dataset.k !== cvEv || !row.children.length) { row.dataset.k = cvEv;
     row.innerHTML = cvEvKeys().map(k => `<button type="button" data-k="${k}" class="${k === cvEv ? 'on' : ''}" style="--c:${CARD_THEMES['ev_' + k].acc}"><i></i>${esc(evMeta(k)[2])}</button>`).join('');
-    row.querySelectorAll('button').forEach(b => { const i2 = b.querySelector('i'); if (b.dataset.k === 'duck') { i2.style.background = 'linear-gradient(160deg,#ffe766,#ffaa00)'; return; } const T2 = CARD_THEMES['ev_' + b.dataset.k], m2 = T2.mesh; i2.style.background = `linear-gradient(160deg, rgb(${m2[0][3]}), ${T2.base} 60%, rgb(${m2[1][3]}))`; }); // each chip in its card's colours // each chip shows its scene
+    row.querySelectorAll('button').forEach(b => { const i2 = b.querySelector('i'); const hi = evHero(b.dataset.k); if (hi) { i2.style.backgroundImage = `url(${hi.src})`; return; } const T2 = CARD_THEMES['ev_' + b.dataset.k], m2 = T2.mesh; i2.style.background = `linear-gradient(160deg, rgb(${m2[0][3]}), ${T2.base} 60%, rgb(${m2[1][3]}))`; }); // each chip shows its event // each chip shows its scene
     const b = row.querySelector('.on'); if (b) requestAnimationFrame(() => { row.scrollLeft = Math.max(0, b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2); }); } }
 $('#cvev').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.dataset.k === cvEv) return; cvEv = b.dataset.k; prof.sup.cardEv = cvEv; saveBests(); haptic('selection');
-  const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) im.dataset.full = '0';
+  const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; { const hi = evHero(cvEv), k0 = cvEv; if (hi && !(hi.complete && hi.naturalWidth)) hi.addEventListener('load', () => { if (cvEv === k0 && cvCards[i]) { cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) im.dataset.full = '0'; cvData = null; cvSel(i); } }, { once: true }); } cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) im.dataset.full = '0';
   $('#cvev').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#cvev').dataset.k = cvEv; cvData = null; cvSel(i); });
 const cvStage = $('#cvstage');
 function cvSel(i) { // the card in view: drawn at full size if it isn't yet, and everything on the screen follows it
