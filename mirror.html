@@ -247,6 +247,8 @@
   .cvhead{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;margin-top:-4px}.cvhead small{font-size:11px;font-weight:600;letter-spacing:.32em;color:#5c5c66;padding-left:.32em}.cvhead b{font-size:clamp(22px,7vw,29px);font-weight:800;letter-spacing:-.02em;color:#121218}
   .cvstage{flex:1 1 0;min-height:0;display:flex;overflow-x:auto;margin:-14px calc(-1 * var(--cvpad, 0px)) -30px;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain} .cvstage::-webkit-scrollbar{display:none}
   .cvslide{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;padding:22px 0 40px;box-sizing:border-box} /* room inside the strip for the card's shadow, so it isn't clipped */
+  .cvev{flex:none;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;padding:8px 2px 2px;margin:0 calc(-1 * var(--cvpad, 0px));padding-left:max(14px, var(--cvpad, 0px));padding-right:max(14px, var(--cvpad, 0px));scroll-padding:0 40px;visibility:hidden;opacity:0;transition:opacity .25s} .cvev::-webkit-scrollbar{display:none} .cvev.on{visibility:visible;opacity:1}
+  .cvev button{flex:none;display:flex;align-items:center;gap:6px;border:0;border-radius:15px;padding:6px 12px 6px 8px;background:rgba(18,18,24,.06);font:inherit;font-size:13px;font-weight:700;color:#3a3a44;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s} .cvev button i{width:12px;height:12px;border-radius:6px;background:var(--c)} .cvev button.on{background:#121218;color:#fff}
   .cvdots{flex:none;display:flex;justify-content:center;align-items:center;gap:6px;min-height:18px;margin-top:-4px} .cvdots i{width:6px;height:6px;border-radius:3px;background:rgba(18,18,24,.2);transition:width .3s var(--ease),background .3s} .cvdots i.on{width:18px;background:#121218} .cvdots b{font-size:12.5px;font-weight:700;color:#5c5c66;margin-left:8px;letter-spacing:.01em}
   .cvslide img{display:block;height:100%;max-height:560px;width:auto;max-width:86%;aspect-ratio:9/16;object-fit:contain;border-radius:22px;transform:rotate(-2.5deg);box-shadow:0 22px 40px rgba(30,30,80,.2),0 8px 18px rgba(30,30,80,.13),0 0 0 1px rgba(255,255,255,.6);background:#d9d4f2;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
   .cvpill{flex:none;align-self:center;display:flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 28px;min-width:230px;border:0;border-radius:28px;background:linear-gradient(180deg,#4da6ff 0%,#1d84f5 52%,#0a6fe6 100%);color:#fff;font:inherit;font-size:18px;font-weight:700;letter-spacing:-.01em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px rgba(10,111,230,.34),0 3px 8px rgba(10,111,230,.22)}.cvpill svg{width:22px;height:22px;fill:#fff}
@@ -734,7 +736,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
 <div id="cardv" class="fsh cv" role="dialog" aria-modal="true" aria-labelledby="cvtitle" aria-hidden="true"><div class="fin cvfin">
   <div class="cvtop"><button class="fx" id="cvclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><span class="cvappic" id="cvappic" aria-hidden="true"></span></div>
   <div class="cvhead"><small>MY MIRROR DROP SCORE</small><b id="cvtitle">My Mirror Drop card <span aria-hidden="true">✦</span></b></div>
-  <div class="cvstage" id="cvstage" aria-label="Share cards: swipe to choose one"></div><div class="cvdots" id="cvdots" aria-hidden="true"></div>
+  <div class="cvstage" id="cvstage" aria-label="Share cards: swipe to choose one"></div><div class="cvdots" id="cvdots" aria-hidden="true"></div><div class="cvev" id="cvev" aria-label="Choose the event" aria-hidden="true"></div>
   <button class="cvpill" id="cvsend" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-5 0-9 3.3-9 7.4 0 2.3 1.3 4.4 3.3 5.8l-.8 3.3 3.6-1.9c.9.2 1.9.3 2.9.3 5 0 9-3.3 9-7.5S17 3.5 12 3.5z"/></svg>Send to Contacts</button>
   <div class="cvacts"><button class="cvact" id="cvcopy" type="button"><span class="cvic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg></span>Copy Image</button><a class="cvact" id="cvsave" download="mirror-drop-score.jpg"><span class="cvic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></span>Save Image</a><button class="cvact" id="cvmore" type="button"><span class="cvic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></span>More</button></div>
   <p class="cvsends" id="cvsends"><span class="cvpic" aria-hidden="true"></span><span id="cvbub"></span></p>
@@ -9555,7 +9557,8 @@ function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card
   sCard('classic', 'Classic', {}, false);
   if (ent >= 4) sCard('gold', 'Gold', {}, true);
   if (vip) sCard('purple', 'Purple', { theme: 'purple' }, false);
-  if (asRun && runEv && CARD_THEMES['ev_' + runEv]) { const nm = evMeta(runEv)[2]; sCard('event', nm, { theme: 'ev_' + runEv, head: `${nm.toUpperCase()} · ${info.head}` }, false); }
+  { const ks = cvEvKeys(); if (asRun && runEv && ks.includes(runEv)) cvEv = runEv; else if (!ks.includes(cvEv)) cvEv = ks.includes(prof.sup.cardEv) ? prof.sup.cardEv : ks[0]; // Events: one card, its event picked underneath (the run's own event first)
+    L.push({ key: 'event', label: 'Events', gold: false, text: tail(text), make: S => { const nm = evMeta(cvEv)[2]; return scoreCard(Object.assign({}, info, { gold: false, scale: S, theme: 'ev_' + cvEv, head: `${nm.toUpperCase()} · ${info.head}` })); } }); }
   const got = ACH.filter(a => prof.ach[a[0]]).sort((a, b) => prof.ach[b[0]] - prof.ach[a[0]] || (b[4] | 0) - (a[4] | 0)), cnt = `${got.length} OF ${ACH.length} ACHIEVEMENTS`;
   if (got.length) { const a = got[0], t = a[4] | 0, sec = a[5] && a[5].secret;
     L.push({ key: 'ach', label: 'Achievement', text: tail(`I unlocked “${a[1]}” in Mirror Drop, a ${TIER[t][0].toLowerCase()} achievement.`), make: S => infoCard({ kind: 'ach', scale: S, head: 'ACHIEVEMENT', title: a[1], desc: sec ? a[5].secret : a[2], tier: TIER[t][0], tc: TIER[t][1], mythic: t === 4, name: who, count: cnt, theme: t >= 3 ? (t === 3 ? 'ev_golden' : 'purple') : undefined }) }); }
@@ -9571,7 +9574,16 @@ function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card
   if (tb && Array.isArray(tb.top) && tb.top.length) { const mine = !tb.top.some(e => e.me) && tb.rank ? { alias: who, score: tb.score || sc, rank: tb.rank, me: true } : null;
     L.push({ key: 'top5', label: 'World Top 5', text: tail(`The world's top 5 in Mirror Drop (${what}). Think you can get on it?`), make: S => infoCard({ kind: 'top5', scale: S, head: 'WORLD TOP 5', what, rows: tb.top, mine, name: who }) }); }
   return L; }
-let cvCards = [], cvIdx = 0, cvBase = null, cvGen = 0;
+let cvCards = [], cvIdx = 0, cvBase = null, cvGen = 0, cvEv = '';
+const cvEvKeys = () => Object.keys(CARD_THEMES).filter(k => k.startsWith('ev_')).map(k => k.slice(3)); // every event with a card
+function cvEvRow() { // under the Events card: the events to choose from, each chip tinted like its card
+  const row = $('#cvev'), C = cvCards[cvIdx], on = !!C && C.key === 'event'; row.classList.toggle('on', on); row.setAttribute('aria-hidden', on ? 'false' : 'true');
+  if (!on) return; if (row.dataset.k !== cvEv || !row.children.length) { row.dataset.k = cvEv;
+    row.innerHTML = cvEvKeys().map(k => `<button type="button" data-k="${k}" class="${k === cvEv ? 'on' : ''}" style="--c:${CARD_THEMES['ev_' + k].acc}"><i></i>${esc(evMeta(k)[2])}</button>`).join('');
+    const b = row.querySelector('.on'); if (b) requestAnimationFrame(() => { row.scrollLeft = Math.max(0, b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2); }); } }
+$('#cvev').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.dataset.k === cvEv) return; cvEv = b.dataset.k; prof.sup.cardEv = cvEv; saveBests(); haptic('selection');
+  const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) im.dataset.full = '0';
+  $('#cvev').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#cvev').dataset.k = cvEv; cvData = null; cvSel(i); });
 const cvStage = $('#cvstage');
 function cvSel(i) { // the card in view: drawn at full size if it isn't yet, and everything on the screen follows it
   if (!cvCards.length) return; i = Math.max(0, Math.min(cvCards.length - 1, i)); const C = cvCards[i], first = cvIdx !== i || !cvData; cvIdx = i;
@@ -9581,7 +9593,7 @@ function cvSel(i) { // the card in view: drawn at full size if it isn't yet, and
   $('#cvbub').innerHTML = 'Sends your card with “' + esc(C.text) + '” ' + (cvBase.url ? `<b>${esc(cvBase.url.replace(/^https:\/\//, ''))}</b>` : '<b>+ App Store link</b>');
   $('#cvappic').style.backgroundImage = `url(${CARD_ICONS[C.gold ? 1 : 0].src})`;
   $('#cvdots').innerHTML = cvCards.length > 1 ? cvCards.map((c, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') + `<b>${esc(C.label)}</b>` : '';
-  if (first) cvMsg(''); }
+  cvEvRow(); if (first) cvMsg(''); }
 cvStage.addEventListener('scroll', () => { clearTimeout(cvStage.h); cvStage.h = setTimeout(() => { const i = Math.round(cvStage.scrollLeft / Math.max(1, cvStage.clientWidth)); if (i !== cvIdx) { cvSel(i); haptic('selection'); } }, 110); }, { passive: true });
 function showCard(d) { // the share screen: the cards to swipe through, Send to Contacts, Copy Image, Save Image, More
   cvBase = d; cvCards = d.cards; cvIdx = -1; cvData = null; const gen = ++cvGen;
