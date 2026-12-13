@@ -96,13 +96,23 @@
     ctx.globalAlpha = A * .16; ctx.drawImage(softBlob('20,50,70'), px - w * .55, py - w * .05, w * 1.1, w * .2); /* its shadow on the water */
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.lineCap = 'round';
     const sx = px - d.dir * w * .42, sy = py + w * .015, Lw = w * 3.2, tn = .36; // the wake: two arms of wavelets spreading back from its tail at about 20 degrees, travelling out and fading (a Kelvin wake), in perspective on the water
-    for (const [ang, al, lw] of [[1, .85, .02], [.62, .4, .013]]) for (const sd of [-1, 1]) { // two clean lines spreading back from its tail in a V, wavy, fading with distance, dashes travelling out along them (and a fainter pair inside)
-      const ex = sx - d.dir * Lw, ey = sy + sd * Lw * tn * ang * per, gr = ctx.createLinearGradient(sx, sy, ex, ey); gr.addColorStop(0, `rgba(235,255,252,${al})`); gr.addColorStop(.55, `rgba(235,255,252,${al * .45})`); gr.addColorStop(1, 'rgba(235,255,252,0)');
-      ctx.strokeStyle = gr; ctx.globalAlpha = A; ctx.lineWidth = Math.max(1, w * lw); ctx.setLineDash([w * .22, w * .07]); ctx.lineDashOffset = -t * w * (.5 + .2 * d.f);
-      ctx.beginPath(); for (let k = 0; k <= 16; k++) { const q = k / 16, x = sx - d.dir * q * Lw, y = sy + sd * q * Lw * tn * ang * per + Math.sin(q * 14 - t * 3 + d.i) * w * .012 * q; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
-    ctx.setLineDash([]);
-    for (let k = 0; k < 5; k++) { const q = ((t * 1.1 + k / 5 + d.i * .3) % 1), fx = sx - d.dir * q * w * .9, fy = sy + Math.sin(k * 2.3 + d.i) * w * .03 * q; // foam churned up behind it, drifting back and thinning
-      ctx.globalAlpha = A * .45 * (1 - q); ctx.drawImage(softBlob('245,252,255'), fx - w * (.05 + .1 * q), fy - w * .025, w * (.1 + .2 * q), w * .05); }
+    ctx.globalCompositeOperation = 'source-over'; const dr = d.dir, Lw2 = w * 2.5, DV = [Math.cos(.52), Math.sin(.52)]; // the wake, as the icon and an anime background paint it: crisp, tapered crests riding out along the two arms of a Kelvin V (about 19.5 degrees), each with a shadowed trough under it, curved waves across the V behind, broken foam at the stern
+    const crest = (x, y, cx, cy, len, th, al) => { // one wave crest: a short tapered crescent; its trough a darker line just below
+      const x0 = x - cx * len * .45, y0 = y - cy * len * .45, x1 = x + cx * len * .55, y1 = y + cy * len * .55, mx = x + dr * len * .16, my = y; // bowed forward, toward the duck
+      ctx.globalAlpha = al * .5; ctx.strokeStyle = 'rgba(22,70,118,.55)'; ctx.lineWidth = th * 1.15; ctx.beginPath(); ctx.moveTo(x0, y0 + th * .9); ctx.quadraticCurveTo(mx, my + th * .9, x1, y1 + th * .9); ctx.stroke();
+      ctx.globalAlpha = al; ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+      ctx.lineWidth = th * .45; ctx.globalAlpha = al * .8; ctx.beginPath(); ctx.moveTo(x0 - cx * len * .25, y0 - cy * len * .25); ctx.lineTo(x0, y0); ctx.stroke(); }; // its thin, fading tip
+    const N = 10, ph = (t * (.32 + .1 * d.f) + d.i * .37) % 1;
+    for (const sd of [-1, 1]) { const ex = sx - dr * Lw2, ey = sy + sd * Lw2 * .354 * per * 1.5, gl = ctx.createLinearGradient(sx, sy, ex, ey); gl.addColorStop(0, 'rgba(248,253,255,.55)'); gl.addColorStop(.6, 'rgba(248,253,255,.18)'); gl.addColorStop(1, 'rgba(248,253,255,0)'); // the arm itself: a fine line the crests ride along
+      ctx.globalAlpha = A; ctx.strokeStyle = gl; ctx.lineWidth = Math.max(.7, w * .008); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); }
+    for (const sd of [-1, 1]) for (let k = 0; k < N; k++) { const q = (k + ph) / N, s0 = q * Lw2, x = sx - dr * s0, y = sy + sd * s0 * .354 * per * 1.5; // along the arm, travelling out and fading
+      const fade = Math.min(1, q / .08) * Math.pow(1 - q, 1.4), cx = -dr * DV[0], cy = sd * DV[1] * per * 1.5, cl = Math.hypot(cx, cy); if (fade < .02) continue;
+      crest(x, y, cx / cl, cy / cl, w * (.08 + .12 * q), Math.max(.8, w * (.022 - .01 * q)), A * .95 * fade); }
+    for (let k = 0; k < 4; k++) { const q = (k + ph) / 4, s0 = q * Lw2 * .62, x = sx - dr * (s0 + w * .1), hw = s0 * .354 * per * 1.5 * .72, fade = Math.min(1, q / .15) * Math.pow(1 - q, 1.6); if (fade < .02 || hw < 1) continue; // transverse waves curving across the V
+      ctx.globalAlpha = A * .5 * fade; ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = Math.max(.8, w * .011); ctx.beginPath(); ctx.moveTo(x - dr * hw * .25, sy - hw); ctx.quadraticCurveTo(x + dr * hw * .3, sy, x - dr * hw * .25, sy + hw); ctx.stroke(); }
+    for (let k = 0; k < 7; k++) { const q = ((t * .9 + k / 7 + d.i * .3) % 1), fx = sx - dr * q * w * .7, fy = sy + Math.sin(k * 2.3 + d.i) * w * .05 * q * per * 1.5, r0 = w * (.028 + .02 * ((k * 37) % 5) / 5) * (1 - q * .6); // foam at the stern: little flat white flecks breaking up as they drift back
+      ctx.globalAlpha = A * .9 * (1 - q); ctx.fillStyle = 'rgba(250,254,255,1)'; ctx.beginPath(); ctx.ellipse(fx, fy, r0, r0 * .45, 0, 0, 7); ctx.fill(); }
+    ctx.globalCompositeOperation = 'screen';
     const bx = px + d.dir * w * .38, fl = .8 + .2 * Math.sin(t * 5 + d.i); // the bow wave, a bright crescent pushed up at its front
     ctx.globalAlpha = A * .8 * fl; ctx.strokeStyle = 'rgba(240,255,252,.95)'; ctx.lineWidth = Math.max(1.2, w * .022);
     ctx.beginPath(); ctx.ellipse(bx - d.dir * w * .04, sy, w * .12, w * .12 * per * 2.2, 0, d.dir > 0 ? -1.3 : Math.PI - 1.3 + 2.6 - 2.6, d.dir > 0 ? 1.3 : Math.PI + 1.3); ctx.stroke();
