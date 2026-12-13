@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="0c14db0">
+<meta name="build" content="1299486">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -247,6 +247,8 @@
   .cvhead{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;margin-top:-4px}.cvhead small{font-size:11px;font-weight:600;letter-spacing:.32em;color:#5c5c66;padding-left:.32em}.cvhead b{font-size:clamp(22px,7vw,29px);font-weight:800;letter-spacing:-.02em;color:#121218}
   .cvstage{flex:1 1 0;min-height:0;display:flex;overflow-x:auto;margin:-14px calc(-1 * var(--cvpad, 0px)) -30px;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain} .cvstage::-webkit-scrollbar{display:none}
   .cvslide{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;padding:22px 0 40px;box-sizing:border-box} /* room inside the strip for the card's shadow, so it isn't clipped */
+  .cvev{flex:none;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;padding:8px 2px 2px;margin:0 calc(-1 * var(--cvpad, 0px));padding-left:max(14px, var(--cvpad, 0px));padding-right:max(14px, var(--cvpad, 0px));scroll-padding:0 40px;visibility:hidden;opacity:0;transition:opacity .25s} .cvev::-webkit-scrollbar{display:none} .cvev.on{visibility:visible;opacity:1}
+  .cvev button{flex:none;display:flex;align-items:center;gap:6px;border:0;border-radius:15px;padding:6px 12px 6px 8px;background:rgba(18,18,24,.06);font:inherit;font-size:13px;font-weight:700;color:#3a3a44;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s} .cvev button i{width:12px;height:12px;border-radius:6px;background:var(--c)} .cvev button.on{background:#121218;color:#fff}
   .cvdots{flex:none;display:flex;justify-content:center;align-items:center;gap:6px;min-height:18px;margin-top:-4px} .cvdots i{width:6px;height:6px;border-radius:3px;background:rgba(18,18,24,.2);transition:width .3s var(--ease),background .3s} .cvdots i.on{width:18px;background:#121218} .cvdots b{font-size:12.5px;font-weight:700;color:#5c5c66;margin-left:8px;letter-spacing:.01em}
   .cvslide img{display:block;height:100%;max-height:560px;width:auto;max-width:86%;aspect-ratio:9/16;object-fit:contain;border-radius:22px;transform:rotate(-2.5deg);box-shadow:0 22px 40px rgba(30,30,80,.2),0 8px 18px rgba(30,30,80,.13),0 0 0 1px rgba(255,255,255,.6);background:#d9d4f2;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
   .cvpill{flex:none;align-self:center;display:flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 28px;min-width:230px;border:0;border-radius:28px;background:linear-gradient(180deg,#4da6ff 0%,#1d84f5 52%,#0a6fe6 100%);color:#fff;font:inherit;font-size:18px;font-weight:700;letter-spacing:-.01em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px rgba(10,111,230,.34),0 3px 8px rgba(10,111,230,.22)}.cvpill svg{width:22px;height:22px;fill:#fff}
@@ -536,6 +538,10 @@
   .sicons canvas{width:62px;height:62px;border-radius:15px;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 5px 14px rgba(43,45,66,.14);transition:box-shadow .25s,transform .3s var(--spring)}
   .sicons button.on canvas{box-shadow:0 0 0 3px #faf7f2,0 0 0 5.5px #e3ad3a,0 8px 18px rgba(227,173,58,.3);transform:scale(1.03)}
   .sicons button.on{color:var(--ink)}
+  .sicons .icsw{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;color:var(--ink-2);font-size:13px;font-weight:800;outline:none} .sicons .icsw.on{color:var(--ink)} .sicons .icsw small{font-size:10.5px;font-weight:700;opacity:.6;margin-top:-4px}
+  .icpages{width:62px;height:62px;border-radius:15px;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 5px 14px rgba(43,45,66,.14);transition:box-shadow .25s,transform .3s var(--spring)} .icpages::-webkit-scrollbar{display:none}
+  .sicons .icpages canvas{flex:0 0 62px;scroll-snap-align:start;border-radius:0;box-shadow:none;transform:none} .sicons .icsw.on .icpages{box-shadow:0 0 0 3px #faf7f2,0 0 0 5.5px #e3ad3a,0 8px 18px rgba(227,173,58,.3);transform:scale(1.03)}
+  .icdots{position:absolute;top:53px;left:50%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none} .icdots b{width:5px;height:5px;border-radius:50%;background:rgba(43,45,66,.2)} .icdots b.on{background:rgba(43,45,66,.7)}
   .smsg{font-size:12px;font-weight:600;color:var(--ink-3);text-align:center;padding:0 14px 10px}
   .row.unl{background:linear-gradient(135deg,#fffaf0,#fff2d6);box-shadow:0 0 0 .5px rgba(168,112,15,.3),var(--sh-card)}
   .row.unl .nm small{color:rgba(125,82,10,.75)}
@@ -730,7 +736,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
 <div id="cardv" class="fsh cv" role="dialog" aria-modal="true" aria-labelledby="cvtitle" aria-hidden="true"><div class="fin cvfin">
   <div class="cvtop"><button class="fx" id="cvclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><span class="cvappic" id="cvappic" aria-hidden="true"></span></div>
   <div class="cvhead"><small>MY MIRROR DROP SCORE</small><b id="cvtitle">My Mirror Drop card <span aria-hidden="true">✦</span></b></div>
-  <div class="cvstage" id="cvstage" aria-label="Share cards: swipe to choose one"></div><div class="cvdots" id="cvdots" aria-hidden="true"></div>
+  <div class="cvstage" id="cvstage" aria-label="Share cards: swipe to choose one"></div><div class="cvdots" id="cvdots" aria-hidden="true"></div><div class="cvev" id="cvev" aria-label="Choose the event" aria-hidden="true"></div>
   <button class="cvpill" id="cvsend" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-5 0-9 3.3-9 7.4 0 2.3 1.3 4.4 3.3 5.8l-.8 3.3 3.6-1.9c.9.2 1.9.3 2.9.3 5 0 9-3.3 9-7.5S17 3.5 12 3.5z"/></svg>Send to Contacts</button>
   <div class="cvacts"><button class="cvact" id="cvcopy" type="button"><span class="cvic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg></span>Copy Image</button><a class="cvact" id="cvsave" download="mirror-drop-score.jpg"><span class="cvic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></span>Save Image</a><button class="cvact" id="cvmore" type="button"><span class="cvic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></span>More</button></div>
   <p class="cvsends" id="cvsends"><span class="cvpic" aria-hidden="true"></span><span id="cvbub"></span></p>
@@ -1215,7 +1221,7 @@ let state = 'menu', t = 0, shake = 0, demoT = 0;
 let fog = 0, resumeT = 0, fogT = 0; const bv = [0, 0], trail = [[], []], SPRING = 36;
 let goldOn = false, goldK = 0, goldAt = -9; // Golden Run (Supporter)
 let bestBanked = false; // this run's score was already saved when the app went to the background
-const BH = { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, win: .5, sid: null, sx: 0, sy: 0, s0: 0 }, BH_APP = 11, BH_IN = .45, BH_RING = 1.2; // 1.2 Black Hole: st '' | app (drawing closer) | esc (the prompt) | sling | away | fail; z how close (0..1, the look); v the speed it lends (1 + .5v); sl the slingshot streaks; hold: no new rows; BH_IN the prompt popping in, BH_RING the ring closing
+const BH = { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, win: .5, sid: null, sx: 0, sy: 0, s0: 0, tq: 0, m: 0, ms: 0, tp: -9, tn: 0, need: 11, dr: .12, lim: 3.6 }, BH_APP = 11, BH_IN = .45, BH_RING = 1.2; // 1.2 Black Hole: st '' | app (drawing closer) | esc (the prompt) | sling | away | fail; z how close (0..1, the look); v the speed it lends (1 + .5v); sl the slingshot streaks; hold: no new rows; BH_IN the prompt popping in, BH_RING the ring closing
 const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 1.5, TURB = { n: 2, k: 9, d: 1, amp: 0, y: 0, cx: 0, cy: 0 }; // TURB: Skybound's turbulence, a smooth nudge of the balls up or down and a faint camera tremble // the alien beam's pull: seconds in it before it takes the balls (1.2: faster, was 2.4)
 let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, level, levelT, fxA, banner, newBest;
 // visual-only feedback timers (they never affect the rules)
@@ -1244,7 +1250,7 @@ const WX = {
   prism: { dur: 22, p: 1 / 1040, warn: 1.2, note: ['Prism', 'Some blocks are illusions'] }, // 1.2: flowing ribbons of colour; four rows of illusions per event; rarish: half the chance of a typical sky event (aurora 1/520)
   skybound: { dur: 24, p: 1 / 700, warn: 1.2, note: ['Skybound', 'Fast clouds, turbulence'] }, // 1.2: floating islands among towering clouds
   inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'Lava blocks, thick smoke'] },
-  bhole: { dur: 24, p: 1 / 1700, warn: 2, note: ['Black hole', 'Tap ESCAPE when it glows'] },
+  bhole: { dur: 24, p: 1 / 1700, warn: 2, note: ['Black hole', 'Tap fast to escape it'] },
   crown: { dur: 24, p: 1 / 1700, warn: 1.6, note: ['Crown', 'A titanium asteroid belt'] }, // 1.2: a ring of brushed-titanium asteroids turns round the field and closes in; asteroid blocks sweep in on curving paths, thicker as it goes // 1.2: back, and now it plays: you drift closer and everything speeds up, then tap ESCAPE in time (Slide: swipe up) to slingshot away, or fall in // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
 };
 const CHIPS = []; let chipT = 0;
@@ -1426,12 +1432,9 @@ function slideTo(cx, settle) { const cw = W / N, gx = (cx * dpr - offX) / scale 
   if (np === pos) return; if (settle) { const f = gx - Math.floor(gx); if (f < .16 || f > .84) return; } // a small dead zone at each column's edge, so a resting finger never flickers between two
   setPos(np); }
 cv.addEventListener('pointerdown', e => { e.preventDefault(); if (BH.st === 'esc' && bhDown(e)) return; if (ctl !== 'slide') return cycle(); slideId = e.pointerId; slideTo(e.clientX, false); });
-addEventListener('pointermove', e => { if (BH.sid === e.pointerId && bhSwipe(e)) return; if (ctl === 'slide' && slideId === e.pointerId && state === 'play') slideTo(e.clientX, true); }, { passive: true });
-['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => { if (slideId === e.pointerId) slideId = null; if (BH.sid === e.pointerId) BH.sid = null; }, { passive: true }));
-function bhDown(e) { // 1.2 Black Hole, during the prompt: Tap players tap the ESCAPE button (taps elsewhere still move the balls); Slide players start a swipe, their finger moving the balls as ever
-  if (ctl === 'slide') { BH.sid = e.pointerId; BH.sx = e.clientX; BH.sy = e.clientY; BH.s0 = performance.now(); return false; }
-  const [x, y] = bhBtn(), gx = (e.clientX * dpr - offX) / scale, gy = (e.clientY * dpr - offY) / scale; return Math.hypot(gx - x, gy - y) < 88 ? bhTry() : false; } // a generous target
-function bhSwipe(e) { const dy = BH.sy - e.clientY; if (BH.st !== 'esc' || dy < 40 || dy < Math.abs(e.clientX - BH.sx) * 1.3 || performance.now() - BH.s0 > 500) return false; BH.sid = null; return bhTry(); } // a quick, mostly upward flick of 40 points
+addEventListener('pointermove', e => { if (ctl === 'slide' && slideId === e.pointerId && state === 'play') slideTo(e.clientX, true); }, { passive: true });
+['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => { if (slideId === e.pointerId) slideId = null; }, { passive: true }));
+function bhDown(e) { return bhTry(); } // 1.2 Black Hole, during the prompt: every tap anywhere (any finger, any control style) pushes against the pull
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
   if (e.repeat && state !== 'play') return;
@@ -1441,7 +1444,7 @@ addEventListener('keydown', e => {
   else if (state === 'paused' && (act || ['KeyP', 'Escape'].includes(e.code))) { e.preventDefault(); resumeGame(); }
   else if (state === 'dead' && act && $('#over').classList.contains('on')) { e.preventDefault(); startGame(); }
   else if (state === 'play' && !e.repeat) {
-    if (BH.st === 'esc' && ['Space', 'ArrowUp', 'Enter'].includes(e.code)) { e.preventDefault(); bhTry(); } // a keyboard escapes with Space or Up
+    if (BH.st === 'esc') { e.preventDefault(); bhTry(); } // with a keyboard, any key mashes
     else if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); cycle(); }
   }
 });
@@ -1512,35 +1515,40 @@ function drawGoldBall(x, y, r, side, sx, sy, k, time) { // the game's glass ball
 }
 function goldStar(x, y, s2, a) { if (s2 < .5) return; ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = '#fffbe8'; ctx.beginPath();
   for (let i = 0; i < 8; i++) { const rr = i % 2 ? s2 * .16 : s2, an = i * Math.PI / 4; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); ctx.restore(); }
-function drawEscape() { // 1.2 Black Hole: the ESCAPE button, made to explain itself: a ring charges round it; when it is full the button glows gold with TAP!, and the ring drains as the chance runs out
+function drawEscape() { // 1.2 Black Hole: TAP FAST: a gold meter fills round the button with every tap while the pull drains it; a thin outer ring is the time left
   const sling = BH.st === 'sling' && BH.T < .7, fail = BH.st === 'fail' && state === 'dead' && fx.dead < .5; if (BH.st !== 'esc' && !sling && !fail) return;
-  const [x, y] = bhBtn(), R0 = 54, rt = bhRT(), open = BH_RING - BH.win, inK = BH.st === 'esc' ? clamp01(BH.T / BH_IN) : 1, pop = 1 + .12 * Math.sin(Math.PI * inK) * (1 - inK * .3),
-    out = sling ? smooth(BH.T / .45) : fail ? smooth(fx.dead / .45) : 0, A = smooth(inK) * (1 - out), onW = BH.st === 'esc' && rt >= open, charge = clamp01(rt / open), left = onW ? clamp01(1 - (rt - open) / (BH.win + .12)) : 1, slide = ctl === 'slide';
-  const nope = BH.nope && t - BH.nope < .35 ? Math.sin((t - BH.nope) / .35 * Math.PI * 4) * (1 - (t - BH.nope) / .35) * 7 : 0; // an early tap: a little shake, no harm done
+  const [x, y] = bhBtn(), R0 = 54, rt = bhRT(), inK = BH.st === 'esc' ? clamp01(BH.T / BH_IN) : 1, pop = 1 + .12 * Math.sin(Math.PI * inK) * (1 - inK * .3),
+    out = sling ? smooth(BH.T / .45) : fail ? smooth(fx.dead / .45) : 0, A = smooth(inK) * (1 - out), esc = BH.st === 'esc', m = esc ? BH.ms : sling ? 1 : BH.ms,
+    left = esc ? clamp01(1 - Math.max(0, rt) / BH.lim) : 0, low = esc && left < .3, dt0 = t - BH.tp, kick = dt0 >= 0 && dt0 < .3 ? Math.exp(-dt0 * 16) : 0, idle = esc && BH.tn === 0 && BH.T > BH_IN;
   ctx.save();
   ctx.globalAlpha = .55 * A; ctx.drawImage(softBlob('4,3,8'), x - 240, y - 240, 480, 480); // the field dims round it, drawing the eye
-  if (A > .01 && BH.st === 'esc') { const RR = R0 + 13;
-    ctx.globalAlpha = A * .5; ctx.strokeStyle = 'rgba(255,236,210,.28)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x + nope, y, RR, 0, 7); ctx.stroke(); // the track
-    ctx.lineCap = 'round'; ctx.shadowBlur = 14;
-    if (!onW) { ctx.globalAlpha = A; ctx.strokeStyle = '#ffd59a'; ctx.shadowColor = 'rgba(255,180,100,.9)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x + nope, y, RR, -Math.PI / 2, -Math.PI / 2 + 6.2832 * charge); ctx.stroke(); } // charging
-    else { ctx.globalAlpha = A; ctx.strokeStyle = left > .35 ? '#fff4dc' : '#ff9a6a'; ctx.shadowColor = 'rgba(255,210,140,1)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(x, y, RR, -Math.PI / 2, -Math.PI / 2 + 6.2832 * left); ctx.stroke(); // full: draining as the chance runs out
-      const pr = (t * 2.2) % 1; ctx.shadowBlur = 0; ctx.globalAlpha = A * (1 - pr) * .7; ctx.strokeStyle = '#ffe2b0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, RR + 6 + pr * 34, 0, 7); ctx.stroke(); } // and pulsing outward: now!
-    ctx.shadowBlur = 0; ctx.lineCap = 'butt'; }
+  if (A > .01 && esc) { const RR = R0 + 13, RT = R0 + 27, a0 = -Math.PI / 2;
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = A * .45; ctx.strokeStyle = 'rgba(255,236,210,.3)'; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(x, y, RR, 0, 7); ctx.stroke(); // the meter's track
+    if (m > .004) { ctx.globalAlpha = A; ctx.shadowBlur = 16 + 14 * kick; ctx.shadowColor = 'rgba(255,190,100,1)'; const g = ctx.createLinearGradient(x - RR, y + RR, x + RR, y - RR); g.addColorStop(0, '#ffb35c'); g.addColorStop(1, '#fff1c8');
+      ctx.strokeStyle = g; ctx.lineWidth = 9 + 3 * kick; ctx.beginPath(); ctx.arc(x, y, RR, a0, a0 + 6.2832 * m); ctx.stroke(); ctx.shadowBlur = 0; } // the meter: every tap fills it, the pull drains it
+    ctx.globalAlpha = A * .5; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x, y, RT, 0, 7); ctx.stroke(); // time left, thin, outside
+    ctx.globalAlpha = A * (low ? .8 + .2 * Math.sin(t * 22) : .95); ctx.strokeStyle = low ? '#ff7a5a' : '#ffffff'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x, y, RT, a0, a0 + 6.2832 * left); ctx.stroke();
+    if (kick > .01) { const q = 1 - kick; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A * kick * .8; ctx.strokeStyle = '#ffe2b0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R0 + 6 + q * 46, 0, 7); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } // each tap: a ripple outward
+    if (idle) { const pr = (t * 2.6) % 1; ctx.globalAlpha = A * (1 - pr) * .6; ctx.strokeStyle = '#ffe2b0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, R0 + 8 + pr * 40, 0, 7); ctx.stroke(); } // before the first tap: an inviting pulse
+    ctx.lineCap = 'butt'; }
   if (sling) { const q = BH.T / .7; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - q) * .9; ctx.strokeStyle = '#fff1d8'; ctx.lineWidth = 5 * (1 - q) + 1; ctx.beginPath(); ctx.arc(x, y, R0 * (1 + 4 * ease(q)), 0, 7); ctx.stroke(); ctx.globalAlpha = (1 - q) * .7; ctx.drawImage(softBlob('255,220,170'), x - 120, y - 120, 240, 240); ctx.globalCompositeOperation = 'source-over'; } // escaped: the ring bursts outward in light
   if (fail) { ctx.globalAlpha = 1 - out; ctx.strokeStyle = 'rgba(255,140,90,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R0 * (1 - .6 * out), 0, 7); ctx.stroke(); } // missed: the button collapses
-  if (A > .01) { const s2 = (onW ? 1.08 + .04 * Math.sin(t * 14) : 1) * pop * (1 - .4 * out), lit = onW ? 1 : 0; ctx.translate(x + nope, y); ctx.scale(s2, s2);
-    ctx.globalAlpha = A * (onW ? 1 : .4); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(softBlob(onW ? '255,190,110' : '255,170,96'), -R0 * 2.3, -R0 * 2.3, R0 * 4.6, R0 * 4.6); ctx.globalCompositeOperation = 'source-over'; // its glow
-    const g = ctx.createRadialGradient(0, -R0 * .35, R0 * .1, 0, 0, R0); g.addColorStop(0, lit ? 'rgba(255,236,190,.98)' : 'rgba(58,44,40,.94)'); g.addColorStop(1, lit ? 'rgba(240,150,60,.97)' : 'rgba(12,10,16,.95)');
-    ctx.globalAlpha = A; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R0, 0, 7); ctx.fill(); // dark glass while it charges, gold when it is time
+  if (A > .01) { const s2 = (1 + .07 * kick + (idle ? .035 * Math.sin(t * 31) : 0) + .03 * m) * pop * (1 - .4 * out); ctx.translate(x, y); ctx.scale(s2, s2);
+    ctx.globalAlpha = A * (.45 + .55 * m); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(softBlob('255,186,104'), -R0 * 2.3, -R0 * 2.3, R0 * 4.6, R0 * 4.6); ctx.globalCompositeOperation = 'source-over'; // its glow grows as you pull free
+    const g = ctx.createRadialGradient(0, -R0 * .35, R0 * .1, 0, 0, R0); g.addColorStop(0, 'rgba(70,52,44,.95)'); g.addColorStop(1, 'rgba(14,10,18,.95)'); ctx.globalAlpha = A; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R0, 0, 7); ctx.fill(); // dark glass
+    const lit = Math.min(1, .25 + .75 * m + .5 * kick), g2 = ctx.createRadialGradient(0, -R0 * .35, R0 * .1, 0, 0, R0); g2.addColorStop(0, 'rgba(255,238,196,.98)'); g2.addColorStop(1, 'rgba(240,146,58,.97)');
+    ctx.globalAlpha = A * lit; ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(0, 0, R0, 0, 7); ctx.fill(); ctx.globalAlpha = A; // warming to gold with every tap
     const hg = ctx.createLinearGradient(0, -R0, 0, 0); hg.addColorStop(0, 'rgba(255,255,255,.3)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(0, -R0 * .45, R0 * .72, R0 * .42, 0, 0, 7); ctx.fill(); // a glassy top sheen
-    ctx.strokeStyle = lit ? 'rgba(255,250,235,.95)' : 'rgba(255,222,180,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R0 - 1, 0, 7); ctx.stroke();
-    const ink = lit ? '#2a1408' : '#fff3e2'; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
-    if (onW) txt(slide ? 'SWIPE!' : 'TAP!', 1, slide ? 16 : 9, 24, ink, 'center', 900); else txt('ESCAPE', 1, slide ? 12 : 5, 13, ink, 'center', 900); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-    if (slide) { const bob = (t * 1.6) % 1; ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let j = 0; j < 2; j++) { ctx.globalAlpha = A * (j ? .45 : .9) * (1 - bob * .5); const cy = -14 - j * 7 - bob * 4; ctx.beginPath(); ctx.moveTo(-8, cy + 5); ctx.lineTo(0, cy - 2); ctx.lineTo(8, cy + 5); ctx.stroke(); } } } // chevrons: swipe up
-  ctx.restore(); ctx.save(); if (A > .01 && BH.st === 'esc') { const hs = onW ? (slide ? 'SWIPE UP NOW' : 'TAP NOW') : (slide ? 'SWIPE UP WHEN IT GLOWS' : 'TAP WHEN IT GLOWS'), hy = y + R0 + 56;   // the rule, in four words
+    ctx.strokeStyle = 'rgba(255,246,228,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R0 - 1, 0, 7); ctx.stroke();
+    const ink = lit > .55 ? '#2a1408' : '#fff3e2'; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
+    txt('TAP', 1, -3, 21, ink, 'center', 900); txt('FAST!', 1, 17, 13, ink, 'center', 900); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    if (BH.tn < 4) { const ph = (t * 5) % 1, fy = R0 + 44 - 6 * Math.sin(ph * Math.PI); ctx.globalAlpha = A * (1 - ph) * .85; ctx.strokeStyle = '#ffe2b0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(R0 * .5, R0 + 22, 5 + 11 * ph, 0, 7); ctx.stroke(); // a finger, tapping away about five times a second
+      ctx.globalAlpha = A; ctx.font = '26px "Apple Color Emoji","Noto Color Emoji",system-ui'; ctx.textAlign = 'center'; ctx.fillText('\u{1F446}', R0 * .5 + 4, fy); ctx.textAlign = 'left'; } }
+  ctx.restore(); ctx.save(); if (A > .01 && esc) { const hs = low ? 'FASTER!' : 'TAP AS FAST AS YOU CAN', hy = y + R0 + 84;
     ctx.font = '800 12px -apple-system,BlinkMacSystemFont,"SF Pro Rounded",system-ui,sans-serif'; if ('letterSpacing' in ctx) ctx.letterSpacing = '2px'; const hw = ctx.measureText(hs).width + 30;
     ctx.globalAlpha = A * .7; ctx.fillStyle = 'rgba(8,6,12,.82)'; ctx.beginPath(); ctx.roundRect(W / 2 - hw / 2, hy - 18, hw, 27, 13.5); ctx.fill();
-    ctx.globalAlpha = A; ctx.fillStyle = onW ? '#ffe2a8' : '#f3e6d6'; ctx.textAlign = 'center'; ctx.fillText(hs, W / 2 + 1, hy); ctx.textAlign = 'left'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; }
+    ctx.globalAlpha = A; ctx.fillStyle = low ? '#ffb08a' : '#f3e6d6'; ctx.textAlign = 'center'; ctx.fillText(hs, W / 2 + 1, hy); ctx.textAlign = 'left'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; }
   ctx.restore(); ctx.globalAlpha = 1; }
 function drawSling() { // 1.2 Black Hole: the slingshot: starlight streaks past as the speed flings you clear, warm at first and cooling as you pull away
   const q = BH.st === 'sling' ? BH.T / 1.3 : 1; if (q >= 1) return; const k = (1 - smooth(q)) * (RM ? .35 : 1), [hx, hy] = bhPos();
@@ -2015,19 +2023,22 @@ function updateHole(dt) { // 1.2 Black Hole: you drift closer and everything spe
   else if (BH.st === 'app') { const q = clamp01(BH.T / BH_APP); zt = smooth(q) * (live ? 1 : .45); vt = BH.z; // slowly drawn in: the hole grows and the blocks quicken, smoothly up to 1.5x
     BH.hold = live && BH.T >= BH_APP - (BY + 340) / Math.max(1, speed * wxSK()) - .5; // the rows stop just early enough that the field is empty when the prompt appears
     if (!live && (q >= 1 || BH.hold)) { BH.st = 'away'; BH.T = 0; BH.hold = false; } // in Zen (or the final stretch) it is only to look at: it passes by
-    else if (live && q >= 1 && !things.some(o => o.k === 'b' && o.y < BY + 46)) { BH.st = 'esc'; BH.T = 0; BH.win = [.62, .56, .5, .44, .38, .32][bucket()] || .44; beep(70, 1.9, 'sine', .07, 150); hush(260, .8, 1.8, .05, 1300, 0, .4); haptic('medium'); } } // the prompt, a low swell rising under it; harder difficulties give a shorter window
+    else if (live && q >= 1 && !things.some(o => o.k === 'b' && o.y < BY + 46)) { BH.st = 'esc'; BH.T = 0; { const k = Math.min(5, Math.max(0, bucket() | 0)); BH.need = [12, 12, 13, 13, 14, 14][k]; BH.dr = [.12, .13, .14, .15, .16, .18][k]; } BH.lim = 3.6; BH.m = 0; BH.ms = 0; BH.tn = 0; BH.tp = -9; beep(70, 1.9, 'sine', .07, 150); hush(260, .8, 1.8, .05, 1300, 0, .4); haptic('medium'); } } // the prompt, a low swell rising under it; harder difficulties give a shorter window
   else if (BH.st === 'esc') { const rt = bhRT(); zt = 1; vt = 1; BH.hold = true;
     if (!live) { BH.st = 'away'; BH.T = 0; BH.hold = false; }
-    else if (rt > BH_RING + .12) return bhFail(); // too late
-    else if (rt >= BH_RING - BH.win && !BH.wc) { BH.wc = 1; bell(1318.5, .016, .5, 'fx', .5); haptic('light'); } } // the window opens: a bright tick
+    else if (rt > BH.lim) return bhFail(); // out of time: it has you
+    else { if (rt > 0) BH.m = Math.max(0, BH.m - BH.dr * dt); to('ms', BH.m, 16); // the pull drains the meter all the while, so only fast tapping wins
+      if (rt > BH.lim - 1.1 && !BH.wc) { BH.wc = 1; bell(392, .016, .5, 'fx', .5); haptic('medium'); } } } // a low warning as time runs short
   else if (BH.st === 'sling') { const q = BH.T / 1.3; zt = BH.z; BH.ps = clamp01(BH.T / 1.5); vt = q < .45 ? 1.6 : .9; BH.sl = 1 - smooth(clamp01(q)); BH.hold = BH.T < 1; if (q >= 1) { BH.st = 'away'; BH.T = 0; if (wx.phase === 'on') { wx.phase = 'out'; wx.t = 0; } } } // flung away (and the event ends: back to the normal sky straight after): a burst of speed through the empty field, then the rows return
   else if (BH.st === 'away') { BH.hold = false; BH.ps = Math.min(1, (BH.ps || 0) + dt / 4); zt = BH.z; } // it falls behind you, swinging away off the side (never shrinking back as if you reversed), and the speed eases down
-  if (BH.st !== 'esc') BH.wc = 0; if (BH.st !== 'sling') BH.sl = Math.max(0, BH.sl - dt * 2);
-  if (!RM && live && (BH.st === 'app' || BH.st === 'esc')) shake = Math.max(shake, BH.st === 'esc' ? 1.2 + 2.6 * clamp01(bhRT() / BH_RING) : .7 * BH.z * BH.z); // its pull felt as a tremble that grows as you near it, strongest as the ring closes
+  if (BH.st !== 'esc') { BH.wc = 0; BH.ms = Math.max(0, BH.ms - dt * 3); } if (BH.st !== 'sling') BH.sl = Math.max(0, BH.sl - dt * 2);
+  if (!RM && live && (BH.st === 'app' || BH.st === 'esc')) shake = Math.max(shake, BH.st === 'esc' ? 1.2 + 2.6 * clamp01(bhRT() / BH.lim) * (1 - .6 * BH.ms) : .7 * BH.z * BH.z); // its pull felt as a tremble that grows as you near it, strongest as the ring closes
   to('z', zt, BH.st === 'sling' ? 2.6 : BH.st === 'away' ? .35 : 2); to('v', live || BH.st === 'away' ? vt : 0, BH.st === 'sling' ? 7 : BH.st === 'away' ? .45 : 2.5); }
-function bhTry() { // an escape attempt (a tap on the button, a quick swipe up): inside the window it succeeds; too early and the hole has you
-  if (BH.st !== 'esc' || state !== 'play' || resumeT > 0) return false; const rt = bhRT(); if (rt < -.1) return true; // still appearing: ignored
-  if (rt >= BH_RING - BH.win) bhEscape(); else { BH.nope = t; haptic('light'); } return true; } // too early: a little shake, no harm (only letting the chance run out pulls you in)
+function bhTry() { // a tap (or a key) during the prompt: each one pushes the meter up; the hole drains it; fill it to break free
+  if (BH.st !== 'esc' || state !== 'play' || resumeT > 0) return false; const now = performance.now(); if (BH.T < .12 || now - BH.tq < 42) return true; BH.tq = now; // a touch of debounce: ~24 taps a second at most
+  BH.m = Math.min(1, BH.m + 1 / BH.need); BH.tp = t; BH.tn++; haptic('light'); bell(520 * Math.pow(2, BH.m * 1.25), .011, .22, 'fx', .25); // a click that climbs in pitch as you pull free
+  const [x, y] = bhBtn(); burst(x + rand(-30, 30), y + rand(-30, 30), 3, '#ffd9a0', 170, .35, 0, .7);
+  if (BH.m >= 1) bhEscape(); return true; }
 function bhEscape() { // escaped: the speed it lent you slingshots you away
   BH.st = 'sling'; BH.T = 0; BH.sl = 1; BH.at = t; shake = Math.max(shake, 4); haptic('heavy');
   beep(90, .9, 'sine', .08, 500); hush(400, .9, 1.3, .07, 4200, 0, .35); [659.26, 987.77, 1318.5, 1975.5].forEach((f, i) => bell(f, .014, 1.6, 'fx', .7, .08 + i * .06)); // a deep thrust, a rising rush of air, bright notes as you break free
@@ -2038,7 +2049,7 @@ function bhFail() { // missed it: pulled in, a special death (the balls stretch 
 function bhCam() { // 1.2 Black Hole: the sky's camera: [where the hole stands on screen x, y (fractions), how far it is (24 far, 1 the horizon), roll, streaks (+ flung away, - pouring in)]
   if (wx.kind !== 'bhole') return [.62, .3, 26, 0, 0]; const gentle = RM || mode === 'zen', zr = gentle ? .35 : 1;
   let hx = .62, hy = .3, D = 26 / (1 + (gentle ? .3 : .85) * BH.z), roll = 0, sk = BH.sl; // drawing closer: really closer, so it grows and its light bends further round
-  if (BH.st === 'esc') { const rq = clamp01(bhRT() / BH_RING); D *= 1 - .14 * rq; hx -= .08 * rq * zr; hy += .035 * rq * zr; } // as the ring closes it pulls you toward it
+  if (BH.st === 'esc') { const rq = clamp01(bhRT() / BH.lim) * (1 - .75 * BH.ms); D *= 1 - .14 * rq; hx -= .08 * rq * zr; hy += .035 * rq * zr; } // as the ring closes it pulls you toward it
   if (BH.ps > 0) { const p = smooth(BH.ps), pk = Math.sin(Math.PI * Math.min(1, BH.ps * 1.25)); hx += .95 * p; hy -= .32 * p; D *= 1 - .38 * pk + 1.6 * p * p; roll = .42 * pk * zr; } // escaping: flung past it, not backwards: it swells as you skim by, then swings away off the side
   if (BH.st === 'fail' && state === 'dead') { const f = fx.dead, a1 = smooth(clamp01((f - .95) / .55)), fall = clamp01((f - 1.05) / 1.15); hx += (.5 - hx) * a1; hy += (.42 - hy) * a1; D += (D * .55 - D) * Math.pow(fall, 1.5); roll += (gentle ? .05 : .15) * fall * fall; sk = -smooth(clamp01(f / .4)) * (1 - fall); } // and falling in: it slides ahead of you and swallows the sky
   return [hx, hy, D, roll, sk * (RM ? .35 : 1)]; }
@@ -2666,16 +2677,31 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y),C=vec2
    vf.y the slingshot streaks (+ flung away, - pouring in) */
 uniform vec4 vh;uniform vec2 vf;
 vec3 hot(float k){return mix(vec3(1.,.96,.88),mix(vec3(1.,.72,.4),vec3(.85,.4,.16),smoothstep(.55,1.,k)),smoothstep(0.,.8,k));}
-vec3 diskC(float r,float ph,float far){float wm=1.;
-  float om=t*3.*pow(3./r,1.5);float pr=ph-om;                                               /* Keplerian: inner rings turn faster */
-  vec2 pc=vec2(cos(pr),sin(pr))*(1.6+r*.15)+vec2(r*1.3,0.);vec2 wq=vec2(fbm3(pc*1.3+vec2(t*.24,0.)),fbm3(pc*1.3+vec2(4.,-t*.2)));  /* the gas churns as it orbits: its pattern is warped by a slowly changing flow, so it never looks like a turning picture */
+float silkN(float a,float r){return fbm3(vec2(a*3.+r*.4,r*26.))*.6+fbm3(vec2(a*7.,r*48.))*.4;}
+float diskS(float r,float ph,float tt){   /* the gas pattern, sheared by the orbit over a short local time tt (so the shear never piles up into static) */
+  float pr=ph-tt*3.*pow(3./r,1.5);vec2 cs=vec2(cos(pr),sin(pr));                     /* Keplerian: inner rings turn faster */
+  vec2 pc=cs*(1.6+r*.15)+vec2(r*1.3,0.);vec2 wq=vec2(fbm3(pc*1.3+vec2(t*.24,0.)),fbm3(pc*1.3+vec2(4.,-t*.2)));  /* the gas churns as it orbits */
   float s=fbm3(pc+wq*2.)*1.45-.2;
-  float silk=fbm3(vec2(pr*3.+r*.4,r*26.))*.6+fbm3(vec2(pr*7.,r*60.))*.4;s+=.32*(silk-.5);   /* fine streaks drawn out along the orbit, as sheared gas (no banded rings) */   /* fine, smooth concentric silk, as in the film (not grain) */
-  float clump=fbm3(vec2(cos(pr),sin(pr))*2.6+vec2(r*1.9,r*.7));s+=.75*(smoothstep(.35,.8,clump)-.35);   /* clouds of brighter and darker gas around the ring, carried round by the turning and sheared into arcs: the motion you see at a glance */                       /* fine concentric silk, as in the film: each ring carries its own pattern round at its own speed */
-  s+=.22*pow(max(0.,cos(pr+r*.6)),6.)*exp(-pow((r-3.8)/1.1,2.));                                     /* one soft brighter swell riding the inner disk */
+  float a=mod(pr,6.2832),sl=silkN(a,r),w=smoothstep(5.5,6.2832,a);if(w>0.)sl=mix(sl,silkN(a-6.2832,r),w);   /* fine streaks drawn out along the orbit, seamless all the way round */
+  s+=.32*(sl-.5);
+  float clump=fbm3(cs*2.6+vec2(r*1.9,r*.7));s+=.75*(smoothstep(.35,.8,clump)-.35);   /* clouds of brighter and darker gas carried round and sheared into arcs */
+  return s;}
+vec3 diskC(float r,float ph,float far){
+  float P=9.,ta=fract(t/P),wA=1.-abs(2.*ta-1.);                                     /* two copies of the pattern, half a cycle apart, each fading out before its shear grows: the motion stays crisp for ever */
+  float s=mix(diskS(r,ph,fract(ta+.5)*P),diskS(r,ph,ta*P),wA);s=.45+(s-.45)/sqrt(wA*wA+(1.-wA)*(1.-wA));   /* (keeping the contrast even through the blend) */
+  float pf=ph-t*2.4;
+  s+=.22*pow(max(0.,cos(pf+r*.6)),6.)*exp(-pow((r-3.8)/1.1,2.));                   /* one soft brighter swell riding the inner disk */
   float T=pow(r/2.6,-.75)*pow(max(1.-sqrt(2.4/r),0.),.25);float I=pow(T,2.6)*(.75+.55*s);
-  I*=smoothstep(2.6,3.1,r)*pow(clamp((10.-r)/4.,0.,1.),1.5)*(1.+.5*sin(ph))*(1.+.5*pow(max(0.,cos(pr*1.-1.3)),10.)*exp(-pow((r-3.3)/.8,2.))*(.65+.35*sin(t*.45)));  /* soft edges; the approaching side brighter; a hot flare of gas orbiting close in */
-  return hot(clamp((r-2.6)/3.4,0.,1.))*mix(vec3(1.12,.82,.6),vec3(.92,1.,1.18),.5+.5*sin(ph))*I*(far>.5?1.15:1.)*wm;}   // Doppler: the side swinging toward us whiter and bluer, the far side deeper orange
+  I*=smoothstep(2.6,3.1,r)*pow(clamp((10.-r)/4.,0.,1.),1.5)*(1.+.5*sin(ph))*(1.+.5*pow(max(0.,cos(pf-1.3)),10.)*exp(-pow((r-3.3)/.8,2.))*(.65+.35*sin(t*.45)));  /* soft edges; the approaching side brighter; a hot flare of gas orbiting close in */
+  return hot(clamp((r-2.6)/3.4,0.,1.))*mix(vec3(1.12,.82,.6),vec3(.92,1.,1.18),.5+.5*sin(ph))*I*(far>.5?1.15:1.);}   // Doppler: the side swinging toward us whiter and bluer, the far side deeper orange
+vec3 bhSky(vec2 sp){   /* the sky behind, where the bent light comes from */
+  float gb=exp(-pow((sp.y+.12*sin(sp.x*1.3))/.16,2.));vec3 sk=starfield(sp*1.7+vec2(t*.0025,0.)+vec2(3.,1.),.42)+starfield(sp*5.+vec2(1.,7.),.6)*gb*.9;   /* the galaxy behind, which the hole lenses into arcs */
+  { float n1=fbm3(sp*vec2(5.,9.)+2.),n2=fbm3(sp*vec2(9.,14.)+7.),lane=smoothstep(.55,.75,fbm3(sp*vec2(12.,30.)+4.));
+    sk+=(mix(vec3(.2,.24,.42),vec3(.42,.34,.5),n1)*n1+vec3(.5,.36,.26)*smoothstep(.5,.8,n2)*.8)*gb*.15*(.6+.4*fbm3(sp*3.))*(1.-.6*lane); }   /* blue-violet starlight, warm knots, dark dust lanes */
+  { float nb=fbm3(sp*vec2(2.2,3.)+vec2(5.,1.)),nb2=fbm3(sp*vec2(4.5,6.)+vec2(1.,8.)),wisp=smoothstep(.5,.95,nb*.7+nb2*.5);   /* a nebula far behind, below the disk */
+    float low=smoothstep(-.1,-.6,sp.y);
+    sk+=mix(vec3(.2,.1,.32),vec3(.08,.18,.36),smoothstep(.3,.7,nb2))*wisp*low*.16+vec3(.5,.25,.45)*pow(wisp,3.)*low*.07; }
+  return sk;}
 void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01);
   float el=.12;vec3 cam=D*vec3(0.,sin(el),-cos(el));                         /* a little above the disk's plane, as in the film */
   vec3 th=normalize(-cam),rt0=normalize(cross(vec3(0.,1.,0.),th)),up0=cross(th,rt0);
@@ -2696,13 +2722,8 @@ void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01);
     if(rn>D+12.&&dot(xn,vel)>0.){esc=true;break;}
     if(al>.97)break;}
   if(!esc&&!fell&&length(x)<4.)fell=true;                                       /* still circling the photon sphere: it never gets out */
-  if(!fell){vec3 dv=normalize(vel);vec2 sp=vec2(atan(dv.x,dv.z),asin(clamp(dv.y,-1.,1.)));   /* the sky behind, where the bent light comes from */
-    float gb=exp(-pow((sp.y+.12*sin(sp.x*1.3))/.16,2.));vec3 sk=starfield(sp*1.7+vec2(t*.0025,0.)+vec2(3.,1.),.42)+starfield(sp*5.+vec2(1.,7.),.6)*gb*.9;   /* the galaxy behind, which the hole lenses into arcs */
-    { float n1=fbm3(sp*vec2(5.,9.)+2.),n2=fbm3(sp*vec2(9.,14.)+7.),lane=smoothstep(.55,.75,fbm3(sp*vec2(12.,30.)+4.));
-      sk+=(mix(vec3(.2,.24,.42),vec3(.42,.34,.5),n1)*n1+vec3(.5,.36,.26)*smoothstep(.5,.8,n2)*.8)*gb*.15*(.6+.4*fbm3(sp*3.))*(1.-.6*lane); }   /* blue-violet starlight, warm knots, dark dust lanes */
-    { float nb=fbm3(sp*vec2(2.2,3.)+vec2(5.,1.)),nb2=fbm3(sp*vec2(4.5,6.)+vec2(1.,8.)),wisp=smoothstep(.5,.95,nb*.7+nb2*.5);   /* a nebula far behind, below the disk: soft clouds of magenta and blue gas, which the hole bends like everything else */
-      float low=smoothstep(-.1,-.6,sp.y);
-      sk+=mix(vec3(.2,.1,.32),vec3(.08,.18,.36),smoothstep(.3,.7,nb2))*wisp*low*.16+vec3(.5,.25,.45)*pow(wisp,3.)*low*.07; }
+  if(!fell){vec3 dv=normalize(vel);float ax=atan(dv.x,dv.z)+3.1416,ay=asin(clamp(dv.y,-1.,1.));
+    vec3 sk=bhSky(vec2(ax-3.1416,ay));float w=smoothstep(5.7,6.2832,ax);if(w>0.)sk=mix(sk,bhSky(vec2(ax-9.4248,ay)),w);   /* blended across the wrap, so light bent right round the hole meets no seam */
     col+=(1.-al)*sk;}
   col+=glo*.034;   // the luminous haze round the disk, as in the film
   { float b=sqrt(h2);col+=vec3(1.,.88,.7)*(exp(-pow((b-2.62)/.03,2.))*.35+exp(-pow((b-2.66)/.11,2.))*.08)*(fell?.6:1.); }   // the thin photon ring, by each ray's impact parameter: smooth on both sides of the shadow's edge, never jagged
@@ -3031,35 +3052,35 @@ vec4 frag(vec2 q,float sd,float spin){                              /* one raw t
   return vec4(col,m);}
 void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float A=ck.x,G=ck.y;
   vec2 SUN=vec2(.2*asp,.15);   /* the sun in frame, up to the left: the scene's one great light, as the halo's sun is */
-  vec3 c=mix(vec3(.004,.006,.016),vec3(.01,.018,.05),uv.y);   // deep space, a navy depth toward the Earth
-  c+=starfield(P*1.15,.3)*.75+starfield(P*2.3+7.,.5)*.3;           // hard stars, and finer ones
+  vec3 c=mix(vec3(.006,.008,.024),vec3(.022,.05,.13),smoothstep(.15,.95,uv.y));   // deep space: a coloured black, deepening to navy toward the Earth (never grey)
+  { float sk=smoothstep(.05,.3,length(P-SUN));vec3 tA=starfield(P*1.15,.3),tB=starfield(P*2.3+7.,.5),tC=starfield(P*4.6+3.,.62);   /* stars in three tiers: a few bright, some, many faint; warm and blue */
+    c+=(tA*mix(vec3(1.,.9,.78),vec3(.75,.85,1.),hs(floor(P*40.)))*.85+tB*.32+tC*vec3(.7,.8,1.)*.16)*sk; }
   { float mw=dot(P-vec2(.5*asp,.36),normalize(vec2(.42,1.)));float band=exp(-mw*mw/.012)*(.35+.65*fbm(P*5.+3.))*smoothstep(.2,.7,fbm(P*11.+9.)+.3);   /* the Milky Way, faint, crossing the void behind the crown */
-    c+=vec3(.2,.26,.6)*band*.08+vec3(.9,.75,.65)*band*band*.03+starfield(P*4.+2.,.3)*band*.8; }
-  { vec2 sd=P-SUN;float r=length(sd),an=atan(sd.y,sd.x);   /* the sun seen from space: a white-hot disc, a tight bloom, a six-pointed starburst from the lens, a long anamorphic streak; the black around it stays black */
-    c+=vec3(1.,.97,.92)*smoothstep(.022,.016,r)*3.+vec3(1.,.95,.86)*(exp(-r*16.)*.85+exp(-r*6.)*.3)+vec3(1.,.82,.62)*exp(-r*4.)*.05;   // a white-hot core in a warm bloom
-    float sb=pow(abs(cos(an*3.+.3)),220.)+pow(abs(cos(an*3.+1.35)),400.)*.4;c+=vec3(1.,.96,.9)*sb*(exp(-r*34.)*.9+exp(-r*12.)*.06);   // short, fine rays
-    c+=vec3(.92,.94,1.)*exp(-abs(sd.y-.06*sd.x)*320.)*exp(-r*3.)*.3+vec3(.55,.7,1.)*exp(-abs(sd.y-.06*sd.x)*60.)*exp(-r*2.2)*.08;   // the streak across the lens
-    c+=vec3(.5,.7,1.)*exp(-length(P-(SUN+(vec2(.5*asp,.5)-SUN)*1.55))*60.)*.12+vec3(1.,.7,.5)*exp(-length(P-(SUN+(vec2(.5*asp,.5)-SUN)*1.9))*90.)*.08; }   // two faint ghosts of the lens, across from it   // and its lens streak
+    c+=vec3(.2,.26,.6)*band*.11+vec3(.9,.75,.65)*band*band*.04+starfield(P*4.+2.,.3)*band*.8; }
+  { vec2 sd=P-SUN;float r=length(sd),an=atan(sd.y,sd.x);   /* the sun as an iPhone camera sees it from orbit: a white-hot disc, a tight warm bloom, a soft gold halo, a fine eight-ray starburst; the black around it stays black */
+    c+=vec3(1.,.98,.94)*smoothstep(.024,.017,r)*3.+vec3(1.,.93,.8)*exp(-r*30.)*.9+vec3(1.,.74,.44)*exp(-r*9.)*.14+vec3(.95,.6,.35)*exp(-r*3.2)*.022;   // core, bloom, warm halo
+    float sb=pow(abs(cos(an*4.+.25)),160.)*(.6+.4*pow(abs(cos(an*2.+.25)),2.))+pow(abs(cos(an*4.+1.03)),320.)*.35;c+=vec3(1.,.95,.86)*sb*(exp(-r*40.)*.8+exp(-r*13.)*.012); }   // the starburst: eight fine rays, alternate ones longer
   /* the Earth: a great arc across the bottom, its day side to the sun, the night side glittering with cities */
-  float ER=1.7;vec2 EC=vec2(.6*asp,.875+ER);vec2 eq=(P-EC)/ER;float ed=length(P-EC)-ER;
-  if(ed<0.){vec3 n=vec3(eq.x,-eq.y,sqrt(max(0.,1.-dot(eq,eq))));   /* the globe itself: land, sea and cloud sampled on the sphere, so they foreshorten into thin bands toward the limb as from orbit */
+  float ER=2.1;vec2 EC=vec2(.62*asp,.845+ER);vec2 eq=(P-EC)/ER;float ed=length(P-EC)-ER;
+  float epx=1.5/res.y;if(ed<epx){vec3 c0=c;vec3 n=vec3(eq.x,-eq.y,sqrt(max(0.,1.-dot(eq,eq))));   /* the globe itself: land, sea and cloud sampled on the sphere, so they foreshorten into thin bands toward the limb as from orbit */
     float lon=atan(n.x,n.z)+t*.004,lat=asin(clamp(n.y,-1.,1.));vec2 gq=vec2(lon*5.,lat*9.);
     float land=smoothstep(.5,.58,fbm(gq*.9+vec2(3.,1.))+.08*fbm(gq*3.));
     vec2 w=vec2(fbm(gq*1.4+vec2(t*.01,2.)),fbm(gq*1.4+vec2(5.,-t*.008)));float cl=smoothstep(.46,.78,fbm(gq*2.2+w*1.6+vec2(t*.006,0.))*.75+fbm(gq*7.+w*2.)*.25);   // swirling cloud
-    vec3 Ls=normalize(vec3(-.75,.35,.55));float mu=dot(n,Ls),day=smoothstep(-.08,.22,mu);   // lit by the sun up to the left: a soft line between day and night
+    vec3 Ls=normalize(vec3(-.45,.16,-.88));float mu=dot(n,Ls),day=smoothstep(-.05,.16,mu);   /* the sun up to the left and beyond the Earth: dawn along the limb, the face below us still in night */   // lit by the sun up to the left: a soft line between day and night
     vec3 sea=mix(vec3(.02,.08,.22),vec3(.03,.16,.36),smoothstep(.0,.8,mu));vec3 dc=mix(sea,mix(vec3(.12,.16,.09),vec3(.3,.26,.16),fbm(gq*4.)),land);
     dc+=vec3(1.,.9,.75)*pow(max(dot(reflect(-Ls,n),vec3(0.,0.,1.)),0.),40.)*(1.-land)*(1.-cl)*.6;   // the sun glinting off the sea
     dc=mix(dc,vec3(.92,.94,.97),cl*.9);
     vec3 nc=vec3(.004,.006,.014)+vec3(1.,.72,.4)*smoothstep(.84,.98,vn(vec2(lon*260.,lat*420.)))*smoothstep(.55,.62,fbm(gq*.9+vec2(3.,1.)))*(1.-cl*.8)*.5;   // and the night side's cities
     c=mix(nc,dc*(.25+.95*max(mu,0.)),day);
-    c=mix(c,vec3(.32,.56,1.)*(.3+.7*day),smoothstep(-.05,0.,ed)*.6);}            // the air thickening toward the limb
+    c=mix(c,vec3(.32,.56,1.)*(.3+.7*day),smoothstep(-.05,0.,ed)*.6);c=mix(c0,c,smoothstep(epx,-epx,ed));}            // the air thickening toward the limb (its edge antialiased)
   float sideL=smoothstep(1.,.0,P.x/asp+.15);
-  c+=vec3(.25,.95,.5)*exp(-pow((ed-.011)/.0028,2.))*.22*step(-.01,ed);   // the airglow: a thin green band above the atmosphere, as photographed from orbit
+  c+=vec3(.25,.95,.5)*exp(-pow((ed-.012)/.003,2.))*.3*smoothstep(.25,.7,P.x/asp)*step(-.01,ed);   // the airglow: a thin green line above the night side's air, as photographed from orbit
+  c+=vec3(1.,.55,.25)*exp(-abs(ed)/.006)*exp(-length(P-vec2(.06*asp,.83))*5.)*.6*step(-.008,ed);   // the low warm band of air under the sun
   c+=(vec3(.42,.7,1.)*exp(-abs(ed)/.004)*1.1+vec3(.18,.42,.95)*exp(-max(ed,0.)/.022)*.6+vec3(.06,.14,.4)*exp(-max(ed,0.)/.09)*.35)*(.3+1.3*sideL)*step(-.006,ed);   // the thin blue line of atmosphere, brightest toward the sun
   /* the crown: a wide, tilted ring of raw titanium fragments round the field, the near arc in front, the far arc behind, a dust band glowing through it */
   vec2 BC=vec2(.5*asp,.43);float ra=.78*asp,rb=.2+.02*G,tl=-.1;
   vec2 Lp=mat2(cos(tl),sin(tl),-sin(tl),cos(tl))*(P-BC);vec2 e=Lp/vec2(ra,rb);float phi=atan(e.y,e.x),rho=length(e);float zz=sin(phi);
-  float dust=exp(-pow((rho-1.)/(.07+.02*zz),2.))*(.4+.6*fbm3(vec2(phi*12.,rho*30.)+t*.01));c+=vec3(1.,.82,.55)*dust*(.07+.05*zz)*(1.+G*.5);   // the dust band glittering gold in the sunlight
+  float dust=exp(-pow((rho-1.)/(.07+.02*zz),2.))*(.4+.6*fbm3(vec2(phi*12.,rho*30.)+t*.01));c+=mix(vec3(.55,.62,.85),vec3(1.,.8,.5),smoothstep(.9,.2,length(P-SUN)))*dust*(.06+.04*zz)*(1.+G*.5)*(1.+1.6*exp(-length(P-SUN)*2.5));   // the dust band: gold and bright toward the sun (lit from behind, it scatters forward), cool and faint away from it
   float om=t*.04;
   /* (the fragments themselves are real 3D rocks, drawn over the sky by crownBelt) */
   { float per=7.,u=t/per,cy=floor(u),ph=fract(u);if(ph<.42){float q=ph/.42,h=hs(vec2(cy,1.));   /* now and then a fragment breaks away and streaks down to the Earth, burning, and flashes in its air */
@@ -3225,24 +3246,14 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.003,-t*.016),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
   float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.16)*fl,warm=exp(-s/.45);
   float lit=k.x*k.x*(.55+.45*k.y);
-  vec3 ash=mix(vec3(.2,.13,.12),vec3(.25,.23,.3),smoothstep(.05,.24,s));   /* smoke, not soot: a luminous grey-violet that catches the light round it */
-  vec3 col=ash*(.35+1.15*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
+  vec3 ash=mix(vec3(.3,.2,.19),vec3(.36,.34,.46),smoothstep(.05,.24,s));   /* smoke, not soot: a luminous warm grey low down, grey-violet higher, catching the light round it */
+  vec3 col=ash*(.42+1.1*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
   col+=vec3(1.,.36,.1)*(lit*(fire*1.15+warm*.32)+rim*down*(fire*.7+warm*.25));   /* lit orange-red from below, the glow reaching far up the column */   // lit orange-red from below
   col+=vec3(1.,.62,.26)*lit*lit*fire*fire*.55;                      // white-hot right over the vent
-  col+=vec3(.34,.26,.5)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.7)*smoothstep(.06,.26,s)*.55;   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
+  col+=vec3(.42,.36,.62)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.9)*smoothstep(.06,.26,s)*.6;   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
   col=mix(col,vec3(1.,.42,.12)*(.55+.45*lit)*fl,exp(-s/.06)*.45);     // the lower column always aglow, whatever the billows do
   col=mix(col,vec3(1.,.5,.15)*fl,exp(-s/.022)*.35);                  // the foot glowing off the crater
-  { float per=9.5,u=t/per,cy=floor(u),ph=fract(u)*per;             /* volcanic lightning: now and then a branching bolt cracks inside the column and lights it from within */
-    if(ph<.42&&hs(vec2(cy,7.))>.25){float fls=(ph<.07?1.:ph<.12?.25:ph<.2?.8:exp(-(ph-.2)*14.));
-      vec2 b0=vec2(.04+.1*hs(vec2(cy,1.)),-.12-.08*hs(vec2(cy,2.)));vec2 q=D-b0;float yy=-q.y;   // the bolt runs up and across from a point in the column
-      float L=.06+.06*hs(vec2(cy,3.));float tt=clamp(yy/L,0.,1.);
-      float bx=(vn(vec2(yy*28.,cy*7.))-.5)*.03+(vn(vec2(yy*75.,cy*3.))-.5)*.012+(vn(vec2(yy*210.,cy*5.))-.5)*.004+tt*(hs(vec2(cy,4.))-.5)*.06;   // jagged at every scale
-      float dl=abs(q.x-bx);float inb=step(0.,yy)*step(yy,L);float br=-1.;
-      { float y2=yy-L*.45;float bx2=bx+y2*(hs(vec2(cy,5.))>.5?.9:-.9)+(vn(vec2(y2*90.,cy))-.5)*.01;if(y2>0.&&y2<L*.35)br=abs(q.x-bx2); }   // a branch
-      float fade=inb*smoothstep(0.,.01,yy)*(1.-smoothstep(L*.75,L,yy));float bolt=exp(-dl*dl/.0000016)*fade+(br>=0.?exp(-br*br/.000001)*.7*(1.-smoothstep(L*.2,L*.35,yy-L*.45)):0.);
-      float halo=exp(-dl*dl/.00006)*fade*.4;
-      col+=vec3(.85,.88,1.)*bolt*fls*1.5+vec3(.6,.6,1.)*halo*fls;
-      col+=vec3(.6,.55,.9)*exp(-length(q-vec2(0.,-L*.5))/.09)*fls*.9*(.35+.65*lit);} }   // the column lit violet-white round it
+  /* (no lightning in the column) */
   float a=smoothstep(.006+.01*s,-.004,d)*smoothstep(-.012,.006,-D.y+.022)*(1.-.3*smoothstep(.22,.32,s));
   return vec4(col,a);}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P=vec2(x*asp,y);
@@ -3264,7 +3275,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   vec3 col=sky*(.75+.25*smoothstep(.01,.08,L))+acc*acc*7.5+acc*.75+pow(acc,vec3(3.))*18.;
   { float hi=smoothstep(.06,.22,L),spot=smoothstep(.36,.7,vn(vec2(x*asp*2.2+t*.015,y*1.3-t*.01)+7.));
     float xr=x*asp*38.+sin(y*4.+t*.35)*1.2;float rib=pow(smoothstep(.45,.95,vn(vec2(xr,y*1.8-t*.1))),1.5)*(.55+.45*vn(vec2(xr*.35,y*.7+t*.05)));
-    col+=(acc*2.4+vec3(.24,.42,.47))*rib*hi*spot*.4; }
+    col+=(acc*2.4+vec3(.24,.42,.47))*rib*hi*spot*.22; }
   col+=vec3(.05,.12,.35)*smoothstep(.05,.6,dot(acc,vec3(.33)))*.5;
   { float dk=1.-smoothstep(.02,.3,dot(acc,vec3(.4)));col+=(starfield(P,1.)*1.3+starfield(vec2(x*asp*1.7+3.1,y*1.7),.8)*.55)*dk*(1.-smoothstep(.3,.5,y)); }
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.01);
@@ -4004,17 +4015,17 @@ float GX=.43,SX=.32;const float GY=.505,GW=.22,GD=.17; /* GX, SX are set from th
 float X(float u){return GX+u*GW;}
 float gProf(float u){ // an inverted mountain: several hanging masses with deep notches, hanging needles, broken ledges
   float e=max(1.-abs(u),0.);float m=.24*pow(e,.5);float j=.85+.3*vn(vec2(u*7.,1.));
-  m=max(m,.78*pow(tri(u,-.82,.30),1.25)*j);
-  m=max(m,1.00*pow(tri(u,-.45,.42),1.15)*j); // the inverted summit, under the spire
-  m=max(m,.70*pow(tri(u,-.12,.30),1.3)*j);
-  m=max(m,.62*pow(tri(u,.20,.30),1.3)*j);
-  m=max(m,1.06*pow(tri(u,-.48,.2),1.4)); // a heavier hanging summit under the spire, solid rock (no stringy needles)
-  m=max(m,.8*pow(tri(u,-.72,.18),1.4));
+  m=max(m,.5*pow(tri(u,-.82,.30),1.25)*j);
+  m=max(m,1.00*pow(tri(u,-.45,.42),1.15)*j); // the inverted summit, under the spire: one dominant cone, the rest clearly smaller (about 1 : .6 : .4), never a comb
+  m=max(m,.42*pow(tri(u,-.12,.30),1.3)*j);
+  m=max(m,.36*pow(tri(u,.20,.30),1.3)*j);
+  m=max(m,1.1*pow(tri(u,-.48,.2),1.4)); // a heavier hanging summit under the spire, solid rock (no stringy needles)
+  m=max(m,.6*pow(tri(u,-.72,.18),1.4));
   m+=.075*pow(e,.4)*(ridge(vec2(u*15.,2.),5)-.5)+.035*pow(e,.4)*(ridge(vec2(u*41.,5.),3)-.5);
   float q=m*9.;m=mix(m,(floor(q)+smoothstep(.12,.45,fract(q)))/9.,.3);
   return max(m,0.)*pow(min(e*7.,1.),.6);}
 float gProfS(float u){float e=max(1.-abs(u),0.);float m=.24*pow(e,.5); /* the outline's big shapes only, for its faces' light */
-  m=max(m,.78*pow(tri(u,-.82,.30),1.25));m=max(m,1.00*pow(tri(u,-.45,.42),1.15));m=max(m,.70*pow(tri(u,-.12,.30),1.3));m=max(m,.62*pow(tri(u,.20,.30),1.3));m=max(m,1.06*pow(tri(u,-.48,.2),1.4));m=max(m,.8*pow(tri(u,-.72,.18),1.4));
+  m=max(m,.5*pow(tri(u,-.82,.30),1.25));m=max(m,1.00*pow(tri(u,-.45,.42),1.15));m=max(m,.42*pow(tri(u,-.12,.30),1.3));m=max(m,.36*pow(tri(u,.20,.30),1.3));m=max(m,1.1*pow(tri(u,-.48,.2),1.4));m=max(m,.6*pow(tri(u,-.72,.18),1.4));
   return max(m,0.)*pow(min(e*7.,1.),.6);}
 float gTop(float u){return -.008*pow(max(1.-u*u,0.),1.2)-.003*fbm3(vec2(u*9.,4.))+.010*smoothstep(-.80,-1.,u)+.006*floor(smoothstep(-.82,-1.,u)*3.)/3.;}
 float mass(float u){return pow(max(0.,1.-abs(u+.46)/.6),1.1)*smoothstep(-1.,-.9,u);}
@@ -4127,8 +4138,8 @@ vec4 greatCol(vec2 P){
     vec3 litC=mix(vec3(.25,.27,.47),vec3(.18,.19,.36),fr),shC=mix(vec3(.11,.115,.24),vec3(.085,.085,.19),fr);
     c=mix(shC,litC,lt);
     float tq=yy*5.+.6*fbm3(vec2(u*2.5,7.));float tf=fract(tq);c=mix(c,c*.82,smoothstep(.0,.04,tf)*smoothstep(.16,.04,tf)*.4*lt);   // ledges: a thin shadowed seam under each
-    float warm=exp(-pow((u+.38)/.7,2.)),low=smoothstep(.5,1.,fr);   // the afterglow from the cloud below reaches the lowest faces, most under the city's heart
-    c=mix(c,mix(vec3(.46,.25,.24),vec3(.62,.36,.30),lt),low*warm*.6);
+    float warm=exp(-pow((u+.38)/.9,2.)),low=smoothstep(.3,1.,fr);   // the afterglow from the cloud below reaches up the underside, most under the city's heart (the warm bounce that keeps the rock from going flat purple)
+    c=mix(c,mix(vec3(.46,.25,.24),vec3(.66,.38,.31),lt),low*warm*.7);
     c=mix(c,vec3(.36,.36,.58),smoothstep(GY+.03,GY+.17,P.y)*(1.-warm)*.25+.1);   // and the whole mass a little into the air: it sits back in the twilight
     { float gy=P.y-base,fringe=.009+.006*vn(vec2(P.x*160.,2.))+.004*vn(vec2(P.x*420.,5.));   /* gardens along the rim: a fringe of foliage spilling over the edge, lit on top, and vines trailing down the rock */
       float vine=0.;{float vx=P.x*230.;float vi=floor(vx),vf=fract(vx);float h=hs(vec2(vi,11.));if(h>.72){float L=.012+.04*hs(vec2(vi,12.));vine=smoothstep(.12,.0,abs(vf-.5-.08*sin(gy*300.+vi)))*smoothstep(L,L*.6,gy)*step(fringe*.6,gy);}}
@@ -7394,7 +7405,12 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     ctx.globalAlpha = .42 * MA; ctx.drawImage(softBlob('240,232,255'), mx - R * 2.2 + R * .3, my - R * 2.2, R * 4.4, R * 4.4);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064);
     ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .6 * MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064); // on a blue-hour sky (not the meteor night's black) the photo is lifted once over itself, so it stays the brightest thing up there
-    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); } // its bright side blooms
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); // its bright side blooms
+    // painted into the scene rather than pasted on: its craters softened under a cream wash, a warm halo round it, and a wisp of cloud drifting across its lower edge
+    const PM = window.__sbMoon || (moonG ? (window.__sbMoon = (() => { const m = MOONG(), c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const g = c.getContext('2d'); g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(246,236,222,.34)'; g.fillRect(0, 0, c.width, c.height); return c; })()) : null); // the cream wash, only on its lit part
+    if (PM) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(PM, mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064); }
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .22 * MA; ctx.drawImage(softBlob('255,226,196'), mx - R * 1.9, my - R * 1.9, R * 3.8, R * 3.8);
+    ctx.globalCompositeOperation = 'source-over'; { const wx0 = mx + R * (.25 * Math.sin(t * .02)), wy = my + R * .55; ctx.globalAlpha = .34 * MA; ctx.drawImage(softBlob('176,182,230'), wx0 - R * 2.2, wy - R * .2, R * 4.4, R * .42); ctx.globalAlpha = .22 * MA; ctx.drawImage(softBlob('214,206,240'), wx0 - R * 1.4 + R * .5, wy - R * .1, R * 2.6, R * .22); } }
   const L = SCENE.get('skybound2'); const A = L ? a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15) : 0;
   if (A <= .004) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return; }
   const GX = asp - .075, GW = .22, GY = .505, SX = GX - .5 * GW;
@@ -7531,7 +7547,10 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
       ctx.globalAlpha = al; const r = (.8 + .9 * b.k) * dpr; ctx.drawImage(hot, X(bx) - r * 2, Y(by) - r * 2, r * 4, r * 4); }
     // the crater blazing: a white-gold heart and a broad glow that pulses with the eruption
     { const p = .78 + .14 * Math.sin(T * 2.3) + .08 * Math.sin(T * 5.7 + 1); ctx.globalAlpha = A * .55 * p; ctx.drawImage(warm, sx - ch * .07, sy - ch * .04, ch * .14, ch * .07);
-      ctx.globalAlpha = A * .85 * p; ctx.drawImage(softBlob('255,236,190'), sx - ch * .028, sy - ch * .01, ch * .056, ch * .02); }
+      ctx.globalAlpha = A * .85 * p; ctx.drawImage(softBlob('255,236,190'), sx - ch * .036, sy - ch * .013, ch * .072, ch * .026);
+      ctx.globalAlpha = A * p; ctx.drawImage(softBlob('255,252,240'), sx - ch * .012, sy - ch * .006, ch * .024, ch * .012); } // the vent itself, white-hot: the brightest thing on screen
+    // the eruption's light on the sea of cloud round the volcano's foot: a warm salmon pool that follows the crater's breathing a moment later
+    { const p2 = .8 + .14 * Math.sin(T * 2.3 - .8) + .06 * Math.sin(T * 5.7 + .2); ctx.globalAlpha = A * .16 * p2; ctx.drawImage(softBlob('255,140,90'), sx - cw * .55, Y(.6), cw * 1.1, ch * .1); ctx.globalAlpha = A * .1 * p2; ctx.drawImage(softBlob('255,178,130'), sx - cw * .3, Y(.615), cw * .6, ch * .05); }
     // the lava fountain: a jet of molten rock standing over the crater, flickering, its spray falling back round it (the great light of the scene)
     { const jh = ch * (.032 + .008 * Math.sin(T * 3.1) + .005 * Math.sin(T * 7.3)), jw = ch * .016;
       ctx.globalAlpha = A * .55; ctx.drawImage(warm, sx - jw * 2.6, sy - jh * 1.5, jw * 5.2, jh * 2);   // the glow of the whole fountain
@@ -8341,7 +8360,8 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
   float rough=.38+.2*pits;float spec=pow(rl,2./(rough*rough))*(1.+1./(rough*4.));
   vec3 env=vec3(.07,.075,.09)+vec3(.14,.3,.65)*smoothstep(-.05,-.85,r.y)*.6+vec3(.55,.6,.7)*pow(max(dot(r,normalize(vec3(.75,.2,-.6))),0.),4.)*.7+vec3(.9,.86,.8)*pow(max(dot(r,normalize(vec3(-.3,.85,.4))),0.),3.)*.35;   // dark space, the Earth's blue below, a cool light behind, a soft light above   // dark space, the Earth's blue below, a cool light behind
   float fres=.25+.75*pow(1.-max(dot(n,v),0.),5.);
-  vec3 col=tint*(kd*1.05*(.75+.25*pits)+.05)+(tint*.7+.3)*(spec*vec3(1.,.93,.82)*1.25*br+env*fres*1.6);
+  vec3 col=tint*(vec3(1.08,.97,.84)*kd*1.05*(.75+.25*pits)+.05)+(tint*.7+.3)*(spec*vec3(1.,.93,.82)*1.25*br+env*fres*1.6);   // a warm sun as the key
+  col+=tint*vec3(.2,.42,.9)*max(-n.y,0.)*.5*(.6+.4*pits);   // and the Earth's blue light from below on every underside, as Gravity lit its metal
   col+=vec3(1.,.95,.85)*pow(1.-max(dot(n,v),0.),3.)*smoothstep(.0,.6,dot(n,L))*.55;   // a crisp bright rim where the sun grazes its edge
   col*=ao*(.75+.25*pits);
   if(core>.5){float cr2=1.-abs(fb(po*2.6+sd*5.)*2.-1.);float vein=smoothstep(.94,.985,cr2);col=mix(col*.7,cc*1.7+vec3(.3),vein);col+=cc*smoothstep(.82,.98,cr2)*.18;}   // a burning core, glowing through its cracks
@@ -8783,6 +8803,7 @@ const ACH = [ // [id, title, how, test, tier, extra]: tier 0 common, 1 rare, 2 e
   ['ev8', 'Weathered', 'Ride out 8 different events.', s => evKinds(s) >= 8, 1],
   ['storm', 'Storm Chaser', 'Ride out 10 storms.', s => (s.ev.storm | 0) >= 10, 1, { icon: 'storm' }],
   ['ecl', 'Totality', 'Play through a solar eclipse.', s => (s.ev.eclipse | 0) >= 1, 1, { icon: 'eclipse' }],
+  ['duck', 'Duck Pond', 'Play through the rubber ducks on the lake.', s => (s.ev.duck | 0) >= 1, 1, { icon: 'duck' }],
   ['top100', 'Contender', 'Reach the world top 100 on a leaderboard.', s => !!s.place[100], 1],
   ['h500', 'Hardened', 'Score 500 on Hard.', () => bestOn(3) >= 500, 1],
   ['ins500', 'Unshaken', 'Score 500 on Insane.', () => bestOn(4) >= 500, 2],
@@ -8860,7 +8881,7 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds. Everything moves a little faster, some blocks are clouds that drop quickly, and turbulence jolts the balls now and then.', 1],
   ['inferno', 'e-warm', 'Inferno', 'A volcano erupts at sunset. Some blocks turn to molten lava, dark ash smoke drifts across the sky and the heavy air slows the blocks.', 1],
   ['crown', 'e-crown', 'Crown', 'A ring of brushed-titanium asteroids turns slowly round the field, a rare few burning with red, green or blue cores. Asteroids sweep in on curving paths and settle into their columns, and the belt grows denser the longer it lasts.', 1],
-  ['bhole', 'e-hole', 'Black hole', 'You drift toward a black hole: it grows, its light bends round it, and everything speeds up, to half again as fast. When ESCAPE appears, a ring charges round it: tap it when it glows (with Slide, swipe up) and the speed slingshots you away. Wait too long, and it pulls you in.', 1],
+  ['bhole', 'e-hole', 'Black hole', 'You drift toward a black hole: it grows, its light bends round it, and everything speeds up, to half again as fast. When TAP FAST appears, tap anywhere as fast as you can: each tap fills the gold ring and the pull drains it. Fill it before time runs out and the speed slingshots you away; too slow, and it pulls you in.', 1],
   ['alien', 'e-alien', 'Alien invasion', 'The rarest of all. Some blocks are alien ships that can warp to the mirror side, and the beam quickly pulls up anything that stays in the middle. Move out of the middle to break free.', 1],
 ];
 const RARITY = { fog: 0, wind: 0, rain: 0, hail: 0, sun: 0, storm: 1, heat: 1, snow: 1, meteor: 1, blossom: 2, firefly: 2, aurora: 2, halo: 3, golden: 3, eclipse: 4, alien: 4, autumn: 2, prism: 3, skybound: 3, inferno: 3, bhole: 4, crown: 4, duck: 2 }, RARN = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary']; // how often each event comes round
@@ -8946,7 +8967,7 @@ function renderSheet() {
     if (!IS_NATIVE) h += `<div class="foot">World leaderboards are in the App Store app.</div>`;
   }
   srows.innerHTML = h;
-  srows.querySelectorAll('canvas[data-icon]').forEach(c => drawIcon(c, c.dataset.icon));
+  srows.querySelectorAll('canvas[data-icon]').forEach(c => drawIcon(c, c.dataset.icon)); iconSwipes();
   const inp = $('#nmi'); if (inp) { inp.onkeydown = e => { if (e.key === 'Enter') commitName(); }; setTimeout(() => { inp.focus(); inp.select(); }, 60); }
 }
 function commitName() { const inp = $('#nmi'); if (!inp) { editName = false; return true; } const v = inp.value.trim().replace(/\s+/g, ' ').slice(0, 16), bad = nameProblem(v);
@@ -8954,23 +8975,31 @@ function commitName() { const inp = $('#nmi'); if (!inp) { editName = false; ret
 srows.addEventListener('change', e => { const sk = e.target.dataset && e.target.dataset.snd; if (sk) { prof.snd[sk] = e.target.checked; saveBests(); sndApply(); haptic('selection'); if (sk === 'fx' && e.target.checked) bell(1046.5, .02, .8); return; } const k = e.target.dataset && e.target.dataset.sup; if (!k) return; prof.sup[k] = e.target.checked; saveBests(); syncPfp(); haptic('selection'); renderSheet(); });
 let iconMsg = '', supFounding = false;
 const ICONS = [ // the Home Screen icons and what opens each one
-  ['classic', 'Classic', () => true, ''], ['gold', 'Gold', () => ent >= 4, 'Supporter'], ['vip', 'VIP', () => vip, 'With VIP'],
-  ['storm', 'Storm', () => !!prof.ach.storm, 'Storm Chaser'], ['eclipse', 'Eclipse', () => !!prof.ach.ecl, 'Totality']];
-function iconsHTML() { const cur = prof.sup.icon || 'classic';
-  return `<div class="sgrp"><h3>APP ICON</h3><div class="slist"><div class="sicons">${ICONS.map(([k, n, ok, how]) => { const on = ok(); return `<button type="button" data-act="icon" data-v="${k}" class="${cur === k ? 'on' : ''}${on ? '' : ' lock'}"${on ? '' : ` aria-label="${n} icon, locked: ${how}"`}><canvas data-icon="${k}" width="186" height="186"></canvas>${n}${on ? '' : `<small>${how}</small>`}</button>`; }).join('')}</div>${iconMsg ? `<div class="smsg">${esc(iconMsg)}</div>` : ''}</div></div>`; }
-function setIcon(v) { // the Home Screen icon (iOS alternate app icons): Classic, Gold, VIP, Storm, Eclipse
+  ['classic', 'Original', () => true, ''], ['modern', 'Modern', () => true, ''], ['gold', 'Gold', () => ent >= 4, 'Supporter'], ['vip', 'VIP', () => vip, 'With VIP'],
+  ['storm', 'Storm', () => !!prof.ach.storm, 'Storm Chaser'], ['eclipse', 'Eclipse', () => !!prof.ach.ecl, 'Totality'], ['duck', 'Ducks', () => !!prof.ach.duck, 'Duck Pond']];
+const ICON_SETS = { modern: 'Modern', gold: 'Gold', vip: 'VIP', storm: 'Storm', eclipse: 'Eclipse', duck: 'Duck' }; // the alternate icon sets in the app (AppIcon-<name>); Original is the app's own icon
+function iconsHTML() { const cur = prof.sup.icon || 'classic', cl = cur === 'classic' || cur === 'modern';
+  const tile = ([k, n, ok, how]) => { const on = ok(); return `<button type="button" data-act="icon" data-v="${k}" class="${cur === k ? 'on' : ''}${on ? '' : ' lock'}"${on ? '' : ` aria-label="${n} icon, locked: ${how}"`}><canvas data-icon="${k}" width="186" height="186"></canvas>${n}${on ? '' : `<small>${how}</small>`}</button>`; };
+  const pg = cur === 'modern' ? 1 : 0, sw = `<div role="button" tabindex="0" data-act="icon" data-v="${pg ? 'modern' : 'classic'}" class="icsw${cl ? ' on' : ''}" aria-label="Classic icon: swipe for Original or Modern"><div class="icpages" data-pg="${pg}"><canvas data-icon="original" width="186" height="186"></canvas><canvas data-icon="classic" width="186" height="186"></canvas></div><i class="icdots"><b class="${pg ? '' : 'on'}"></b><b class="${pg ? 'on' : ''}"></b></i><span class="icl">${pg ? 'Modern' : 'Original'}</span><small>Classic</small></div>`; // Classic: swipe between the original App Store icon and the modern one
+  return `<div class="sgrp"><h3>APP ICON</h3><div class="slist"><div class="sicons">${sw}${ICONS.slice(2).map(tile).join('')}</div>${iconMsg ? `<div class="smsg">${esc(iconMsg)}</div>` : ''}</div></div>`; }
+function iconSwipes() { // the Classic tile's two pages: start on the one in use; swiping changes which one a tap picks
+  srows.querySelectorAll('.icpages').forEach(P => { const T = P.parentNode, pick = () => { const i = Math.round(P.scrollLeft / Math.max(1, P.clientWidth)), v = i ? 'modern' : 'classic', cur = prof.sup.icon || 'classic';
+      if (T.dataset.v !== v) haptic('selection'); T.dataset.v = v; T.querySelector('.icl').textContent = i ? 'Modern' : 'Original'; T.querySelectorAll('.icdots b').forEach((b, k) => b.classList.toggle('on', k === i)); T.classList.toggle('on', v === cur); };
+    const go = () => { if (+P.dataset.pg && !P.scrollLeft) P.scrollLeft = P.scrollWidth; }; go(); requestAnimationFrame(go); setTimeout(go, 350); P.addEventListener('scroll', () => { clearTimeout(P.h); P.h = setTimeout(pick, 90); }, { passive: true }); }); }
+function setIcon(v) { // the Home Screen icon (iOS alternate app icons): Original (the app's own) or Modern Classic, Gold, VIP, Storm, Eclipse, Ducks
   const I = ICONS.find(x => x[0] === v); if (!I) return;
   if (!I[2]()) { iconMsg = v === 'gold' ? 'The Gold icon comes with Supporter.' : v === 'vip' ? 'The VIP icon comes with Mirror Drop VIP.' : `Earn the ${I[3]} achievement to unlock the ${I[1]} icon.`; haptic('selection'); renderSheet(); return; }
   if (!IS_NATIVE) { iconMsg = 'The app icon can be changed in the iPhone app.'; renderSheet(); return; }
-  capCall('App', 'setIcon', { name: v === 'classic' ? '' : 'AppIcon-' + { gold: 'Gold', vip: 'VIP', storm: 'Storm', eclipse: 'Eclipse' }[v] }).then(() => { prof.sup.icon = v; iconMsg = ''; saveBests(); renderSheet(); })
+  capCall('App', 'setIcon', { name: v === 'classic' ? '' : 'AppIcon-' + ICON_SETS[v] }).then(() => { prof.sup.icon = v; iconMsg = ''; saveBests(); renderSheet(); })
     .catch(() => { iconMsg = 'iOS couldn\'t change the icon right now. Try again in a moment.'; renderSheet(); }); }
 function drawIcon(c, kind) { // the Home Screen icons, drawn by the game itself: Classic, Gold, and 1.2's VIP, Storm and Eclipse (the same art exported at 1024 for the App Store)
+  if (kind === 'original') { const g = c.getContext('2d'), im = CARD_ICONS[0], go = () => g.drawImage(im, 0, 0, c.width, c.height); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); return; } // the App Store icon itself
   kind = kind === true ? 'gold' : kind || 'classic'; const g2 = c.getContext('2d'), S = c.width, saved = ctx; ctx = g2; const goldIcon = kind === 'gold';
   const lin = (stops, x0 = 0, y0 = 0, x1 = S, y1 = S) => { const g = g2.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c2]) => g.addColorStop(o, c2)); return g; };
   const rad = (x, y, r, stops) => { const g = g2.createRadialGradient(x, y, 0, x, y, r); stops.forEach(([o, c2]) => g.addColorStop(o, c2)); return g; };
   const fill = st => { g2.fillStyle = st; g2.fillRect(0, 0, S, S); };
   const BG = { gold: [[0, '#3a2a10'], [1, '#14100a']], classic: [[0, '#fbe3e6'], [.5, '#f6f1ea'], [1, '#dcefee']], vip: [[0, '#2c1d6b'], [.55, '#1a1046'], [1, '#0b0820']],
-    storm: [[0, '#3a4766'], [.5, '#1d263d'], [1, '#0b101c']], eclipse: [[0, '#0b0a14'], [1, '#020205']] }[kind];
+    storm: [[0, '#3a4766'], [.5, '#1d263d'], [1, '#0b101c']], eclipse: [[0, '#0b0a14'], [1, '#020205']], duck: [[0, '#6fb2ea'], [1, '#235f97']] }[kind];
   fill(kind === 'storm' || kind === 'eclipse' ? lin(BG, 0, 0, 0, S) : lin(BG));
   if (goldIcon) fill(rad(S / 2, S * .55, S * .55, [[0, 'rgba(255,200,90,.35)'], [1, 'rgba(255,200,90,0)']]));
   if (kind === 'vip') { // a deep violet night, a soft glow behind the balls, a scatter of tiny stars and the VIP star on the mirror line
@@ -8999,10 +9028,46 @@ function drawIcon(c, kind) { // the Home Screen icons, drawn by the game itself:
     g2.globalCompositeOperation = 'lighter'; const dx = ex + R * .76, dy = ey - R * .73; fill(rad(dx, dy, S * .07, [[0, 'rgba(255,255,255,1)'], [.15, 'rgba(255,246,220,.7)'], [1, 'rgba(255,230,190,0)']]));
     fill(rad(dx, dy, S * .03, [[0, 'rgba(255,255,255,1)'], [.4, 'rgba(255,250,235,.5)'], [1, 'rgba(255,250,235,0)']])); g2.fillStyle = lin([[0, 'rgba(255,250,235,0)'], [.5, 'rgba(255,250,235,.7)'], [1, 'rgba(255,250,235,0)']], dx - S * .07, 0, dx + S * .07, 0); g2.fillRect(dx - S * .07, dy - S * .002, S * .14, S * .004);
     fill(rad(S / 2, S * .62, S * .4, [[0, 'rgba(255,200,140,.08)'], [1, 'rgba(255,200,140,0)']])); g2.globalCompositeOperation = 'source-over'; }
+  if (kind === 'duck') // 1.2 Ducks: a spring lake in the event's cel style: a clear sky with cel cumulus, a blossoming shore, a rubber duck gliding with its wake, the balls afloat
+  (() => {
+    const L = (a, b, k) => a + (b - a) * k, HZ = .33;
+    fill(lin([[0, '#6fb2ea'], [.55, '#a9d6f5'], [1, '#e6f3fb']], 0, 0, 0, S * HZ)); // a clear spring sky
+    g2.fillStyle = lin([[0, '#7fc0e6'], [.25, '#4f9bd0'], [1, '#235f97']], 0, S * HZ, 0, S); g2.fillRect(0, S * HZ, S, S * (1 - HZ)); // the lake, deepening toward us
+    const cloud = (cx, cy, w, flip) => { // a cel cumulus: one flat shadow tone, a hard white top, a flat base
+      const P = [[-.42, .02, .2], [-.22, -.1, .27], [.04, -.2, .32], [.3, -.08, .25], [.46, .03, .18]].map(([x, y, r]) => [cx + x * w * flip, cy + y * w, r * w]);
+      g2.save(); g2.beginPath(); g2.rect(0, 0, S, cy + w * .1); g2.clip(); // a flat base
+      g2.fillStyle = '#c3d6ec'; g2.beginPath(); P.forEach(([x, y, r]) => { g2.moveTo(x + r, y); g2.arc(x, y, r, 0, 7); }); g2.fill();
+      g2.fillStyle = '#ffffff'; g2.beginPath(); P.forEach(([x, y, r]) => { g2.moveTo(x - r * .08 * flip + r * .86, y - r * .2); g2.arc(x - r * .08 * flip, y - r * .2, r * .86, 0, 7); }); g2.fill(); g2.restore(); };
+    g2.save(); g2.beginPath(); g2.rect(0, 0, S, S * (HZ - .015)); g2.clip(); cloud(S * .76, S * .2, S * .36, 1); cloud(S * .2, S * .25, S * .22, -1); g2.restore();
+    // the far shore: a soft blue ridge, then a tree line in two flat greens, pink blossom here and there
+    g2.fillStyle = '#9cc2d6'; g2.beginPath(); g2.moveTo(0, S * HZ); for (let k = 0; k <= 24; k++) { const x = k / 24; g2.lineTo(S * x, S * (HZ - .035 - .02 * Math.sin(x * 5 + 1) - .012 * Math.sin(x * 13))); } g2.lineTo(S, S * HZ); g2.fill();
+    const tree = (y0, c0, c1, n, sc) => { for (let k = 0; k < n; k++) { const x = (k + .5) / n + Math.sin(k * 7.3) * .012, r = S * sc * (.8 + .4 * ((k * 37) % 7) / 7), y = S * y0 - r * .55;
+      g2.fillStyle = c0; g2.beginPath(); g2.arc(S * x, y, r, 0, 7); g2.fill(); g2.fillStyle = c1; g2.beginPath(); g2.arc(S * x - r * .25, y - r * .25, r * .7, 0, 7); g2.fill(); } };
+    tree(HZ + .004, '#3d7f58', '#5aa06c', 16, .03); g2.fillStyle = '#3d7f58'; g2.fillRect(0, S * (HZ - .012), S, S * .016);
+    g2.fillStyle = 'rgba(30,80,60,.35)'; g2.fillRect(0, S * HZ, S, S * .03); // its reflection
+    g2.fillStyle = 'rgba(255,255,255,.75)'; g2.fillRect(0, S * HZ, S, S * .004); // a bright waterline
+    // light on the water: flat horizontal streaks, more toward the far side
+    for (let k = 0; k < 26; k++) { const h1 = (Math.sin(k * 91.7) * 43758.5453 % 1 + 1) % 1, h2 = (Math.sin(k * 27.3 + 4.1) * 12543.77 % 1 + 1) % 1, y = HZ + .04 + Math.pow(h2, 1.6) * .6, w = (.05 + .12 * h1) * (1.2 - (y - HZ));
+      g2.fillStyle = `rgba(255,255,255,${.18 + .3 * (1 - (y - HZ) / .7)})`; g2.beginPath(); g2.roundRect(S * (h1 * 1.1 - .05), S * y, S * w, S * .006, S * .003); g2.fill(); }
+    // the duck, gliding across the middle with its V of wake opening behind it
+    const dx = S * .5, dy = S * .47, dw = S * .34;
+    g2.lineCap = 'round'; for (const [sq, ln] of [[.75, 1], [-.32, .8]]) for (let j = 0; j < 3; j++) { const t0 = .02 + j * .095, t1 = t0 + .065, a = .34; // the two arms of the wake (toward us and away): broken lines, thinning as they spread
+      g2.strokeStyle = `rgba(255,255,255,${.9 - j * .25})`; g2.lineWidth = S * (.011 - j * .0025); g2.beginPath(); g2.moveTo(dx - dw * .3 - S * t0 * ln * Math.cos(a), dy + S * t0 * ln * Math.sin(a) * sq); g2.lineTo(dx - dw * .3 - S * t1 * ln * Math.cos(a), dy + S * t1 * ln * Math.sin(a) * sq); g2.stroke(); }
+    if (typeof V3FX !== 'undefined' && V3FX.duck) { try { V3FX.duck(-1); } catch (e) {} } const DK = SPR.duck13;
+    if (DK) { const h = dw * 360 / 435, wl = h * 302 / 360;
+      g2.save(); g2.translate(dx, dy); g2.scale(1, -.7); g2.globalAlpha = .35; g2.drawImage(DK, -dw * .444, -wl, dw, h); g2.restore(); // its reflection
+      g2.fillStyle = 'rgba(255,255,255,.9)'; g2.beginPath(); g2.ellipse(dx + dw * .05, dy, dw * .5, dw * .06, 0, 0, 7); g2.fill(); // foam at the waterline
+      g2.drawImage(DK, dx - dw * .444, dy - wl, dw, h); }
+    // lily pads at the corners, flat two-tone
+    const pad = (x, y, w, rot) => { g2.save(); g2.translate(S * x, S * y); g2.scale(1, .42); g2.rotate(rot); g2.fillStyle = '#2f7a4c'; g2.beginPath(); g2.moveTo(0, 0); g2.arc(0, 0, S * w, .25, 6.03); g2.closePath(); g2.fill();
+      g2.fillStyle = '#52a362'; g2.beginPath(); g2.moveTo(0, 0); g2.arc(0, -S * w * .08, S * w * .86, .25, 6.03); g2.closePath(); g2.fill(); g2.restore(); };
+    pad(.06, .93, .13, 2.2); pad(.95, .9, .1, .6); pad(.83, .99, .07, 4);
+  })();
   g2.fillStyle = goldIcon ? 'rgba(255,220,150,.12)' : kind === 'classic' ? 'rgba(43,45,66,.08)' : kind === 'eclipse' ? 'rgba(255,230,200,.07)' : 'rgba(210,220,255,.1)';
-  if (kind !== 'storm') g2.fillRect(S / 2 - S * .01, kind === 'eclipse' || kind === 'vip' ? S * .36 : S * .11, S * .02, kind === 'eclipse' || kind === 'vip' ? S * .53 : S * .78);
-  const r = S * .155; for (let i = 0; i < 2; i++) { const x = S / 2 + (i ? 1 : -1) * S * .2, y = S * .6 - (kind === 'classic' || goldIcon ? S * .07 : 0);
-    if (kind !== 'classic' && !goldIcon) { g2.fillStyle = rad(x, y + r * 1.05, r * 1.2, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]); g2.save(); g2.translate(0, y + r * 1.05); g2.scale(1, .22); g2.translate(0, -(y + r * 1.05)); g2.fillRect(0, 0, S, S * 2); g2.restore(); } // a soft shadow beneath
+  if (kind !== 'storm' && kind !== 'duck') g2.fillRect(S / 2 - S * .01, kind === 'eclipse' || kind === 'vip' ? S * .36 : S * .11, S * .02, kind === 'eclipse' || kind === 'vip' ? S * .53 : S * .78);
+  const r = S * .155; for (let i = 0; i < 2; i++) { const x = S / 2 + (i ? 1 : -1) * S * .2, y = kind === 'duck' ? S * .7 : S * .6 - (kind === 'classic' || goldIcon ? S * .07 : 0);
+    if (kind === 'duck') { g2.save(); g2.translate(x, y + r * .82); g2.scale(1, .26); g2.fillStyle = 'rgba(16,52,92,.35)'; g2.beginPath(); g2.arc(0, 0, r * 1.05, 0, 7); g2.fill(); g2.lineWidth = S * .011; for (let j = 0; j < 2; j++) { g2.strokeStyle = `rgba(255,255,255,${.8 - j * .45})`; g2.beginPath(); g2.arc(0, 0, r * (1.12 + j * .3), 0, 7); g2.stroke(); } g2.restore(); } // afloat: rings round each ball
+    else if (kind !== 'classic' && !goldIcon) { g2.fillStyle = rad(x, y + r * 1.05, r * 1.2, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]); g2.save(); g2.translate(0, y + r * 1.05); g2.scale(1, .22); g2.translate(0, -(y + r * 1.05)); g2.fillRect(0, 0, S, S * 2); g2.restore(); } // a soft shadow beneath
     if (goldIcon) drawGoldBall(x, y, r, i ? 1 : -1, 1, 1, 1, 1.6); else drawBall(x, y, r, PAL[i], i ? 1 : -1, 1, 1, kind === 'classic' ? .2 : .55, kind === 'eclipse' ? -.25 : 0);
     if (kind === 'eclipse' || kind === 'storm' || kind === 'vip') { g2.save(); g2.globalCompositeOperation = 'lighter'; g2.beginPath(); g2.arc(x, y, r * 1.01, 0, 7); g2.clip(); const lx = kind === 'eclipse' ? S / 2 : x - (i ? r : -r) * .2, ly = kind === 'eclipse' ? S * .24 : S * .2;
       const a = Math.atan2(ly - y, lx - x); g2.fillStyle = rad(x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 1.25, r * .95, [[0, kind === 'eclipse' ? 'rgba(255,236,200,.55)' : kind === 'vip' ? 'rgba(200,180,255,.4)' : 'rgba(190,215,255,.45)'], [1, 'rgba(0,0,0,0)']]); g2.fillRect(x - r, y - r, r * 2, r * 2); g2.restore(); } } // rim light from the sky's own light
@@ -9501,7 +9566,8 @@ function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card
   sCard('classic', 'Classic', {}, false);
   if (ent >= 4) sCard('gold', 'Gold', {}, true);
   if (vip) sCard('purple', 'Purple', { theme: 'purple' }, false);
-  if (asRun && runEv && CARD_THEMES['ev_' + runEv]) { const nm = evMeta(runEv)[2]; sCard('event', nm, { theme: 'ev_' + runEv, head: `${nm.toUpperCase()} · ${info.head}` }, false); }
+  { const ks = cvEvKeys(); if (asRun && runEv && ks.includes(runEv)) cvEv = runEv; else if (!ks.includes(cvEv)) cvEv = ks.includes(prof.sup.cardEv) ? prof.sup.cardEv : ks[0]; // Events: one card, its event picked underneath (the run's own event first)
+    L.push({ key: 'event', label: 'Events', gold: false, text: tail(text), make: S => { const nm = evMeta(cvEv)[2]; return scoreCard(Object.assign({}, info, { gold: false, scale: S, theme: 'ev_' + cvEv, head: `${nm.toUpperCase()} · ${info.head}` })); } }); }
   const got = ACH.filter(a => prof.ach[a[0]]).sort((a, b) => prof.ach[b[0]] - prof.ach[a[0]] || (b[4] | 0) - (a[4] | 0)), cnt = `${got.length} OF ${ACH.length} ACHIEVEMENTS`;
   if (got.length) { const a = got[0], t = a[4] | 0, sec = a[5] && a[5].secret;
     L.push({ key: 'ach', label: 'Achievement', text: tail(`I unlocked “${a[1]}” in Mirror Drop, a ${TIER[t][0].toLowerCase()} achievement.`), make: S => infoCard({ kind: 'ach', scale: S, head: 'ACHIEVEMENT', title: a[1], desc: sec ? a[5].secret : a[2], tier: TIER[t][0], tc: TIER[t][1], mythic: t === 4, name: who, count: cnt, theme: t >= 3 ? (t === 3 ? 'ev_golden' : 'purple') : undefined }) }); }
@@ -9517,7 +9583,16 @@ function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card
   if (tb && Array.isArray(tb.top) && tb.top.length) { const mine = !tb.top.some(e => e.me) && tb.rank ? { alias: who, score: tb.score || sc, rank: tb.rank, me: true } : null;
     L.push({ key: 'top5', label: 'World Top 5', text: tail(`The world's top 5 in Mirror Drop (${what}). Think you can get on it?`), make: S => infoCard({ kind: 'top5', scale: S, head: 'WORLD TOP 5', what, rows: tb.top, mine, name: who }) }); }
   return L; }
-let cvCards = [], cvIdx = 0, cvBase = null, cvGen = 0;
+let cvCards = [], cvIdx = 0, cvBase = null, cvGen = 0, cvEv = '';
+const cvEvKeys = () => Object.keys(CARD_THEMES).filter(k => k.startsWith('ev_')).map(k => k.slice(3)); // every event with a card
+function cvEvRow() { // under the Events card: the events to choose from, each chip tinted like its card
+  const row = $('#cvev'), C = cvCards[cvIdx], on = !!C && C.key === 'event'; row.classList.toggle('on', on); row.setAttribute('aria-hidden', on ? 'false' : 'true');
+  if (!on) return; if (row.dataset.k !== cvEv || !row.children.length) { row.dataset.k = cvEv;
+    row.innerHTML = cvEvKeys().map(k => `<button type="button" data-k="${k}" class="${k === cvEv ? 'on' : ''}" style="--c:${CARD_THEMES['ev_' + k].acc}"><i></i>${esc(evMeta(k)[2])}</button>`).join('');
+    const b = row.querySelector('.on'); if (b) requestAnimationFrame(() => { row.scrollLeft = Math.max(0, b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2); }); } }
+$('#cvev').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.dataset.k === cvEv) return; cvEv = b.dataset.k; prof.sup.cardEv = cvEv; saveBests(); haptic('selection');
+  const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) im.dataset.full = '0';
+  $('#cvev').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#cvev').dataset.k = cvEv; cvData = null; cvSel(i); });
 const cvStage = $('#cvstage');
 function cvSel(i) { // the card in view: drawn at full size if it isn't yet, and everything on the screen follows it
   if (!cvCards.length) return; i = Math.max(0, Math.min(cvCards.length - 1, i)); const C = cvCards[i], first = cvIdx !== i || !cvData; cvIdx = i;
@@ -9527,7 +9602,7 @@ function cvSel(i) { // the card in view: drawn at full size if it isn't yet, and
   $('#cvbub').innerHTML = 'Sends your card with “' + esc(C.text) + '” ' + (cvBase.url ? `<b>${esc(cvBase.url.replace(/^https:\/\//, ''))}</b>` : '<b>+ App Store link</b>');
   $('#cvappic').style.backgroundImage = `url(${CARD_ICONS[C.gold ? 1 : 0].src})`;
   $('#cvdots').innerHTML = cvCards.length > 1 ? cvCards.map((c, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') + `<b>${esc(C.label)}</b>` : '';
-  if (first) cvMsg(''); }
+  cvEvRow(); if (first) cvMsg(''); }
 cvStage.addEventListener('scroll', () => { clearTimeout(cvStage.h); cvStage.h = setTimeout(() => { const i = Math.round(cvStage.scrollLeft / Math.max(1, cvStage.clientWidth)); if (i !== cvIdx) { cvSel(i); haptic('selection'); } }, 110); }, { passive: true });
 function showCard(d) { // the share screen: the cards to swipe through, Send to Contacts, Copy Image, Save Image, More
   cvBase = d; cvCards = d.cards; cvIdx = -1; cvData = null; const gen = ++cvGen;
