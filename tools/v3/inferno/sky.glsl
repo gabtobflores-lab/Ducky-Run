@@ -48,12 +48,14 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   float down=clamp(n.y*.8+.3,0.,1.);                               // the outline facing down, to the fire
   vec4 k=skyCloud(vec2(D.x,-D.y)+vec2(-t*.003,-t*.016),6.5,.75,2.7,.62,.2);   // billowing, rolling upward and downwind   /* painted billows, turned so they are lit from below */
   float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.16)*fl,warm=exp(-s/.45);
-  float lit=k.x*k.x*(.55+.45*k.y);
-  vec3 ash=mix(vec3(.3,.2,.19),vec3(.36,.34,.46),smoothstep(.05,.24,s));   /* smoke, not soot: a luminous warm grey low down, grey-violet higher, catching the light round it */
-  vec3 col=ash*(.42+1.1*lit);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
+  float lit=mix(.5,k.x*k.x*(.55+.45*k.y),.45);                      // the billows' own light, kept broad: painted forms, not photographed smoke
+  float top=clamp(dot(n,normalize(vec2(-.45,-.9)))*.6+.4,0.,1.);   // each great mass lit on the side turned up to the sky, shaded beneath
+  float form=smoothstep(.15,.9,top*.75+lit*.35);
+  vec3 ashS=mix(vec3(.17,.11,.14),vec3(.2,.17,.27),smoothstep(.05,.24,s)),ashL=mix(vec3(.46,.31,.3),vec3(.5,.46,.62),smoothstep(.05,.26,s));   /* two painted tones: deep plum shade, lavender-grey light (warm low down) */
+  vec3 col=mix(ashS,ashL,form);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
   col+=vec3(1.,.36,.1)*(lit*(fire*1.15+warm*.32)+rim*down*(fire*.7+warm*.25));   /* lit orange-red from below, the glow reaching far up the column */   // lit orange-red from below
   col+=vec3(1.,.62,.26)*lit*lit*fire*fire*.55;                      // white-hot right over the vent
-  col+=vec3(.42,.36,.62)*(pow(1.-k.x,2.)*.8+rim*(1.-down)*.9)*smoothstep(.06,.26,s)*.6;   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
+  col+=vec3(.55,.5,.8)*rim*(1.-down)*smoothstep(.06,.26,s)*.45;   // a cool rim where the sky catches the outline   /* the upper billows rimmed in the night sky's violet (a cool that sits with the fire's orange without muddying it) */   // the upper billows' tops in the aurora's cool light, so the head keeps its form
   col=mix(col,vec3(1.,.42,.12)*(.55+.45*lit)*fl,exp(-s/.06)*.45);     // the lower column always aglow, whatever the billows do
   col=mix(col,vec3(1.,.5,.15)*fl,exp(-s/.022)*.35);                  // the foot glowing off the crater
   /* (no lightning in the column) */

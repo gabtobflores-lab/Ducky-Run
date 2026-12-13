@@ -15,7 +15,7 @@ const EV = { inferno: 8, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden:
       drawBall = () => {}; drawGoldBall = () => {}; drawGate = () => {}; drawDivider = () => {};
       mode = 'zen'; show('#menu', false); state = 'play'; reset(); wx.cool = 9999; wx.kind = k; wx.phase = 'on'; wx.t = wt;
       if (k === 'bhole') { BH.st = 'app'; BH.T = 6; BH.z = .6; }
-      setInterval(() => { BY = H + 900; hudDY = -4000; if (wx.phase === 'on') wx.t = wt; wx.a = 1; things = []; nextY = -1e9; trail[0] = []; trail[1] = []; if (k === 'bhole') { BH.st = 'app'; BH.T = 6; } if (k === 'storm') wx.nextBolt = 99; }, 20);
+      setInterval(() => { BY = H + 900; hudDY = -4000; speed = 300; if (wx.phase === 'on') wx.t = wt; wx.a = 1; things = []; nextY = -1e9; trail[0] = []; trail[1] = []; if (k === 'bhole') { BH.st = 'app'; BH.T = 6; } if (k === 'storm') wx.nextBolt = 99; }, 20);
     }, [k, EV[k]]);
     await p.waitForTimeout(k === 'crown' ? 60000 : 150000);
     if (k === 'storm') { await p.evaluate(() => lightning()); await p.waitForTimeout(500); }

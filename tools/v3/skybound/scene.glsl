@@ -227,10 +227,11 @@ vec4 chainCol(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float h
   if(P.y>cy+.001){float dn=(P.y-cy)/dep;   /* the underside: craggy rock as on the great island, moonlit from the left, warmed from below by the lit cloud */
     float zz=abs(fract(dn*2.4+hs(vec2(floor(u*4.),sd)))-.5)-.25;float xs=u+dn*.22*(vn(vec2(u*3.,sd))-.5)+.05*zz;   /* faces as on the great island: the outline's slope carried up, lit toward the moon, crisp */
     float e=.03,sl=(uProfS(xs+e,sd)-uProfS(xs-e,sd))/(2.*e);float lit=smoothstep(-.12,.12,sl)*(.55+.45*smoothstep(.05,.6,abs(sl)));vec2 g=vec2(0.,sl);
-    c=mix(vec3(.085,.09,.19),vec3(.27,.30,.50),lit);
+    c=mix(vec3(.085,.09,.19),vec3(.3,.33,.56),lit);
     c=mix(c,c*.7,smoothstep(.0,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*smoothstep(.2,.06,fract(dn*4.+.4*fbm3(vec2(u*3.,sd))))*.5);   // shadowed seams under its ledges
-    c=mix(c,vec3(.5,.3,.3),smoothstep(.45,1.,dn)*.4);}
+    c=mix(c,mix(vec3(.46,.25,.24),vec3(.68,.4,.33),lit),smoothstep(.25,1.,dn)*.65);}   // the clouds' warm light reaching up its underside, as on the great island
   else{float tl=smoothstep(cy-w*.02,cy,P.y)*step(P.y,cy+.001);c=mix(c,vec3(.34,.38,.62),tl*.6);}   /* its top lit by the moon, a pale band of stone along the edge */
+  { float gy=P.y-cy,fr=.004+.003*vn(vec2(P.x*300.,sd));if(gy>-.001&&gy<fr)c=mix(c,mix(vec3(.12,.24,.22),vec3(.3,.46,.36),smoothstep(fr,.0,gy)),.9); }   // a fringe of garden along its rim, as the great island has
   c=mix(c,vec3(.64,.72,.95),cov*clamp(dm/px+.5,0.,1.)*.6);
   float band=step(cy-w*.13,P.y)*step(P.y,cy+.0015)*step(d,-.0006);vec2 wq=P/vec2(.0021,.0026);vec2 wc=floor(wq),wf=fract(wq);
   float cl=smoothstep(.45,.7,vn(vec2(P.x*110.,sd)));float win=band*step(1.-lights*.8*cl,hs(wc+sd))*smoothstep(.34,.18,length(wf-.5));
