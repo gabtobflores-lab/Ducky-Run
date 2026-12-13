@@ -5,8 +5,8 @@
   const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .6;
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
-  const drawDuck = (G, under) => {
-    const W2 = 1118, H2 = 1096, mk = () => { const c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d'); x.scale(2, 2); return [c, x]; };
+  const drawDuck = (G, under, rs = 2) => { // rs: how finely it is drawn (2: the game's sprite; the share card asks for more)
+    const W2 = Math.round(559 * rs), H2 = Math.round(548 * rs), mk = () => { const c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d'); x.scale(rs, rs); return [c, x]; };
     const [D, g] = mk();
     const Y = 'rgb(246,221,131)', SHC = 'rgb(222,178,104)', REAR = 'rgb(238,211,121)', LIP = 'rgb(250,231,158)', LINE = 'rgba(172,120,58,.95)';
     const BP = [[120, 150], [160, 156], [200, 155], [240, 153], [280, 155], [310, 160], [380, 196], [440, 238], [452, 262], [456, 285], [455, 303], [449, 321], [438, 341], [410, 359], [362, 369], [310, 367], [258, 362], [202, 352], [160, 339], [128, 321], [109, 300], [99, 280], [93, 260], [91, 240], [92, 220], [95, 200], [101, 180], [108, 163]]; // the silhouette, traced from the reference
@@ -16,7 +16,7 @@
     const HX = 392, HY = 152, HR = 93, head = (c, r = HR, dx = 0, dy = 0) => { c.beginPath(); c.arc(HX + dx, HY + dy, r, 0, 7); };
     const soft = (paint, px) => { // paints a shape on its own layer, its edges softened by about px (a few offset copies), so shadow edges are defined but not jagged
       const [L, c] = mk(); paint(c); const [L2, c2] = mk(); c2.setTransform(1, 0, 0, 1, 0, 0); const n = 8;
-      for (let k = 0; k < n; k++) { const a = k / n * 6.283; c2.globalAlpha = 1 / (k + 1); c2.drawImage(L, Math.cos(a) * px * 2, Math.sin(a) * px * 2); }
+      for (let k = 0; k < n; k++) { const a = k / n * 6.283; c2.globalAlpha = 1 / (k + 1); c2.drawImage(L, Math.cos(a) * px * rs, Math.sin(a) * px * rs); }
       return L2; };
     // the body: flat
     g.fillStyle = Y; body(g); g.fill();
@@ -64,6 +64,7 @@
     G.drawImage(D, 0, 0, 559, 548);
     { const sm = document.createElement('canvas'); sm.width = 373; sm.height = 365; sm.getContext('2d').drawImage(D, 0, 0, 373, 365); G.save(); G.globalAlpha = .35; G.drawImage(sm, 0, 0, 559, 548); G.restore(); } };
   /* the rubber duck, after the reference: traced from it and drawn in its own frame (559 x 548), cropped to the duck and rendered once at 2x */
+  window.__duckDraw = drawDuck; // (the Rubber Ducks share card draws the duck large)
   const DK = sprite('duck13', 870, 720, g => { g.scale(2, 2); g.translate(-80, -50); drawDuck(g, 'rgb(18,56,76)'); });
   if (a === -1) return;
   const A = a * clamp01(skyE * 1.15); if (A <= .004) return;
