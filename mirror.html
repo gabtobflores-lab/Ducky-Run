@@ -9188,7 +9188,6 @@ const CARD_THEMES = {
   ev_autumn: { base: '#9a4a1a', mesh: meshOf('255,170,80', '230,110,60', '255,210,120', '70,25,10'), panel: [[0, '#ffe7c9'], [.5, '#fffaf2'], [1, '#ffdcc9']], acc: '#d9781c' },
   ev_meteor: { base: '#1f2050', mesh: meshOf('140,120,255', '90,160,255', '255,150,210', '6,6,24'), panel: [[0, '#e4e0ff'], [.5, '#f9f9ff'], [1, '#dbe9ff']], acc: '#5a5ae0' },
   ev_duck: { base: '#2f8bb8', mesh: meshOf('255,220,110', '120,210,255', '255,200,90', '20,60,90'), panel: [[0, '#fff3cf'], [.5, '#fbfdff'], [1, '#d8f1ff']], acc: '#e0a51c' } };
-/*EVHERO*/const EVHERO = {};/*EVHERO END*/ // 1.2: each event's scene, rendered offline at story size (tools/evcards) for its share card
 const EV_CARD = { // 1.2: each event's card: its name and a line about it
   inferno: ['Inferno', 'Outran the eruption'], aurora: ['Aurora', 'Under the northern lights'], eclipse: ['Solar Eclipse', 'Played through totality'], storm: ['Storm', 'Rode out the storm'],
   blossom: ['Cherry Blossom', 'Through the falling petals'], golden: ['Golden Hour', 'Chased the last light'], halo: ['Ice Halo', 'Beneath the ring of light'], firefly: ['Fireflies', 'Among the fireflies at dusk'],
@@ -9875,6 +9874,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
   let left = false; const leave = how => { if (left) return; left = true; clearTimeout(slow); boot.classList.add('gone'); setTimeout(() => boot.remove(), 300); bootLog('menu shown (' + how + ', ' + Math.round(performance.now()) + ' ms)'); if (IS_NATIVE) capCall('App', 'ready'); };
   setTimeout(() => leave('timer'), 2500); // never stay on the loading screen, even if the first frame is late
   Promise.resolve().then(() => requestAnimationFrame(() => requestAnimationFrame(() => leave('first frame')))); })();
+</script>
+<script>/* 1.2: each event's scene for its share card, rendered offline at story size (tools/evcards); last in the page, so the game starts before it is read */
+/*EVHERO*/window.EVHERO = {};/*EVHERO END*/
 </script>
 </body>
 </html>

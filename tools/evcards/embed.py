@@ -12,6 +12,6 @@ if src:
         im.crop((0, y0, im.width, y0 + h)).resize((1080, 1920), Image.LANCZOS).save(os.path.join(here, k + '.webp'), 'WEBP', quality=Q, method=6)
 out = {f[:-5]: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(here, f), 'rb').read()).decode() for f in sorted(os.listdir(here)) if f.endswith('.webp')}
 mp = os.path.join(root, 'mirror.html'); s = open(mp).read()
-s2 = re.sub(r'/\*EVHERO\*/.*?/\*EVHERO END\*/', lambda m: '/*EVHERO*/const EVHERO = ' + json.dumps(out, separators=(',', ':')).replace('"', "'") + ';/*EVHERO END*/', s, count=1, flags=re.S)
+s2 = re.sub(r'/\*EVHERO\*/.*?/\*EVHERO END\*/', lambda m: '/*EVHERO*/window.EVHERO = ' + json.dumps(out, separators=(',', ':')).replace('"', "'") + ';/*EVHERO END*/', s, count=1, flags=re.S)
 open(mp, 'w').write(s2)
 print({k: len(v) * 3 // 4 // 1024 for k, v in out.items()}, 'KB total', sum(len(v) * 3 // 4 for v in out.values()) // 1024)
