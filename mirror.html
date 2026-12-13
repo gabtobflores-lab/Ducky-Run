@@ -3271,12 +3271,12 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   float L=dot(acc,vec3(.33));acc*=smoothstep(.018,.075,L)*.8+.2;
   { float fx=x*asp*130.+sin(y*3.1+t*.28)*1.6+7.*vn(vec2(x*asp*2.6,y*1.7+t*.04));
     float fil=.6*vn(vec2(fx,y*2.2-t*.16))+.4*vn(vec2(fx*2.3+3.,y*3.1-t*.22));float pat=smoothstep(.3,.75,vn(vec2(x*asp*4.+t*.02,y*1.4-t*.03)+3.));
-    acc*=mix(1.,mix(.93,1.08,smoothstep(.25,.8,fil)),smoothstep(.015,.11,L)*(.35+.65*pat)); }   // fine rays, kept soft
+    acc*=mix(1.,mix(.93,1.08,smoothstep(.25,.8,fil)),smoothstep(.015,.11,L)*(.35+.65*pat)*0.); }   // (no fine rays here: in this painted scene they read as scan lines)
   { float La=dot(acc,vec3(.33));vec3 hem=vec3(.55,1.15,.85),crown=vec3(.95,.55,1.05);acc=mix(acc,La*mix(hem,crown,smoothstep(.42,.12,y))*1.15,.55); }   /* graded to the scene: green-teal at the hem (against the fire's orange), rose-violet higher up (with the sea of cloud and the red glow) */
   vec3 col=sky*(.75+.25*smoothstep(.01,.08,L))+acc*acc*7.5+acc*.75+pow(acc,vec3(3.))*18.;
   { float hi=smoothstep(.06,.22,L),spot=smoothstep(.36,.7,vn(vec2(x*asp*2.2+t*.015,y*1.3-t*.01)+7.));
     float xr=x*asp*38.+sin(y*4.+t*.35)*1.2;float rib=pow(smoothstep(.45,.95,vn(vec2(xr,y*1.8-t*.1))),1.5)*(.55+.45*vn(vec2(xr*.35,y*.7+t*.05)));
-    col+=(acc*2.4+vec3(.24,.42,.47))*rib*hi*spot*.22; }
+    col+=(acc*2.4+vec3(.24,.42,.47))*rib*hi*spot*.06; }
   col+=vec3(.05,.12,.35)*smoothstep(.05,.6,dot(acc,vec3(.33)))*.5;
   { float dk=1.-smoothstep(.02,.3,dot(acc,vec3(.4)));col+=(starfield(P,1.)*1.3+starfield(vec2(x*asp*1.7+3.1,y*1.7),.8)*.55)*dk*(1.-smoothstep(.3,.5,y)); }
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.01);
@@ -4054,14 +4054,14 @@ float block(vec2 P,float u0,float u1,float base,float h,float rf){ // a hall wit
 float bridge(vec2 P,float xa,float xb,float yd,float th,float spring){
   if(P.x<xa||P.x>xb)return 1.;float m=(xa+xb)*.5,h=(xb-xa)*.5;float k=(P.x-m)/h;
   float yb=yd+th+spring*k*k;return max(yd-P.y,P.y-yb);}
-vec4 backT(int i){ /* the towers behind: where (u), half-width, height, roof */
-  if(i==0)return vec4(-.95,.0034,.040,0.);if(i==1)return vec4(-.86,.0040,.072,0.);if(i==2)return vec4(-.665,.0036,.108,0.);if(i==3)return vec4(-.76,.0075,.060,1.);
-  if(i==4)return vec4(-.34,.0040,.118,0.);if(i==5)return vec4(-.245,.0068,.078,1.);if(i==6)return vec4(-.145,.0036,.090,0.);if(i==7)return vec4(-.055,.0050,.058,2.);
-  if(i==8)return vec4(.045,.0036,.076,0.);return vec4(.13,.0062,.05,1.);}
-vec4 midT(int i){ /* the citadel: two belfries by the spire, a domed basilica, a keep, towers and a smaller dome */
-  if(i==0)return vec4(-.585,.0040,.122,0.);if(i==1)return vec4(-.415,.0040,.132,0.);if(i==2)return vec4(-.715,.0105,.046,1.);if(i==3)return vec4(-.80,.0032,.064,0.);
-  if(i==4)return vec4(-.905,.0058,.036,2.);if(i==5)return vec4(-.30,.0038,.094,0.);if(i==6)return vec4(-.115,.0074,.040,1.);if(i==7)return vec4(-.02,.0036,.070,0.);
-  return vec4(.09,.0042,.048,2.);}
+vec4 backT(int i){ /* the towers behind: where (u), half-width, height, roof. Fewer needles, more mass: broad towers and domes stepping down from the spire's heart */
+  if(i==0)return vec4(-.95,.0060,.030,2.);if(i==1)return vec4(-.86,.0078,.048,1.);if(i==2)return vec4(-.665,.0050,.096,0.);if(i==3)return vec4(-.76,.0095,.062,1.);
+  if(i==4)return vec4(-.34,.0054,.100,0.);if(i==5)return vec4(-.245,.0088,.066,1.);if(i==6)return vec4(-.145,.0062,.050,2.);if(i==7)return vec4(-.055,.0072,.040,2.);
+  if(i==8)return vec4(.045,.0050,.034,0.);return vec4(.13,.0070,.026,1.);}
+vec4 midT(int i){ /* the citadel: two belfries by the spire, a great domed basilica, a keep, and lower towers and domes falling away to the sides */
+  if(i==0)return vec4(-.585,.0048,.112,0.);if(i==1)return vec4(-.415,.0048,.122,0.);if(i==2)return vec4(-.715,.0125,.052,1.);if(i==3)return vec4(-.80,.0050,.058,0.);
+  if(i==4)return vec4(-.905,.0072,.030,2.);if(i==5)return vec4(-.30,.0054,.078,0.);if(i==6)return vec4(-.115,.0088,.036,1.);if(i==7)return vec4(-.02,.0052,.044,2.);
+  return vec4(.09,.0062,.030,2.);}
 float backD(vec2 P,float base){ // the city behind: taller towers and domes standing back in the air
   float u=(P.x-GX)/GW,d=1.;
   float cw=.0085,xq=P.x/cw+3.,id=floor(xq),f=fract(xq);float mb=pow(max(0.,1.-abs(u+.45)/.56),.9)*smoothstep(-.95,-.86,u);
@@ -4115,13 +4115,13 @@ vec4 greatCol(vec2 P){
       float y=base-P.y,win=0.;vec3 wcol=winC(.5);
       if(bt.x<-.0005&&y>.006&&y<bt.w-.004){float lx=P.x-bt.y,cx=bt.z>.0045?(lx<0.?-bt.z*.45:bt.z*.45):0.;float r=floor(y/.0062),fy=fract(y/.0062);
         float hw=bt.z>.0045?bt.z*.16:bt.z*.24;float h=hs(vec2(r+bt.y*311.,cx>0.?1.:0.));
-        win=step(h,.06+.55*glowF(vec2(bt.y,P.y),(bt.y-GX)/GW))*smoothstep(hw+px*.5,hw-px*.3,abs(lx-cx))*smoothstep(.36,.18,abs(fy-.45));wcol=winC(hs(vec2(r,bt.y*97.)));}
+        win=step(h,.12+.6*glowF(vec2(bt.y,P.y),(bt.y-GX)/GW))*smoothstep(hw+px*.5,hw-px*.3,abs(lx-cx))*smoothstep(.36,.18,abs(fy-.45));wcol=winC(hs(vec2(r,bt.y*97.)));}
       float hx=(P.x-X(-.27))/(X(-.16)-X(-.27));if(hx>0.&&hx<1.&&y>.008&&y<.028){float fx=fract(hx*9.),fy2=(y-.008)/.02;float arch=step(length(vec2((fx-.5)/.26,max(fy2-.62,0.)/.3)),1.)*step(fy2,.92);win=max(win,arch*step(.35,cl+.2)*.8);}
       float sw=step(abs(P.x-SX),.0012)*step(.9,hs(floor(vec2(0.,y/.006))+3.))*step(.03,y)*step(y,.2)*step(dmd,-.0005); /* a few lit slits up the spire */
       mc=mix(mc,wcol,max(win,sw));
       mc=mix(mc,moonC,clamp(dm/px+.5,0.,1.)*.55);
       { float lx=abs(P.x-SX)<.009&&bt.x>-.0004?(P.x-SX)/.0055:(P.x-bt.y)/max(bt.z,.001);float n=clamp(lx,-1.,1.);float ml=smoothstep(.22,-.02,n);float rim=smoothstep(.62,.95,n);   /* each tower and dome a round body: a crisp lit side toward the moon, a shadow side, a faint warm rim from the afterglow */
-        mc=mix(mc*.82,mix(vec3(.24,.27,.48),vec3(.36,.40,.66),smoothstep(base-.04,base-.25,P.y)),ml*.62)+vec3(.22,.12,.14)*rim*smoothstep(base-.2,base-.02,P.y)*.5; }
+        mc=mix(mc*.78,mix(vec3(.3,.33,.58),vec3(.46,.5,.78),smoothstep(base-.04,base-.25,P.y)),ml*.8)+vec3(.22,.12,.14)*rim*smoothstep(base-.2,base-.02,P.y)*.5; }
       mc=mix(mc,mc*.72,smoothstep(base-.05,base,P.y)*.5);   /* deepening toward the town */
       o=over(o,vec4(mc,aa(dmd)));}}
   // the lower town and the rock beneath it, roots trailing from it
@@ -4496,17 +4496,20 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     cn*=.97+.05*rfb(vec2(v*1.5,h*1.5)+4.);                           // broad, quiet variation in the slopes
     float bw=rfb(vec2(th*22.,h*4.))-.5;                               // a brushed wobble along the fall lines
     float stk=0.;for(int k=-2;k<=2;k++){float fk=float(k);stk+=rfb(vec2(th*30.+bw*.6,(h+fk*.03)*2.2)+7.)*(1.-abs(fk)*.25);}stk/=3.5;   // long streaks smeared down the slope
-    float mp=smoothstep(.55,.95,h)*.9+(stk-.5)*.6*smoothstep(.25,.7,h)*smoothstep(1.5,.7,abs(th))+bw*.04;   // the streaks only down the upper cone, not the far flanks   // where the ash lies: all over the top, streaking down the gullies
-    float ashM=smoothstep(.49,.56,mp)*step(s,.6);   // a softer edge, as the cloud and smoke have
+    float mp=smoothstep(.38,.9,h)*.9+(stk-.5)*.85*smoothstep(.15,.6,h)*smoothstep(1.6,.7,abs(th))+bw*.05;   // the streaks only down the upper cone, not the far flanks   // where the ash lies: all over the top, streaking down the gullies
+    float ashM=smoothstep(.5,.54,mp)*step(s,.6);   // the snow's edge: crisp, as the Matterhorn's is
     float t1=smoothstep(.62,.66,mp+side*.18);                         // its lit tone where it faces the aurora
-    vec3 ashS=vec3(.09,.06,.08),ashL=vec3(.19,.14,.17);   // the summit cap: dark scoria, the hot heart of the cone
-    vec3 acol=mix(ashS,ashL,t1*(.4+.6*side));
-    acol=mix(acol,acol*vec3(1.6,.8,.6)+vec3(.12,.03,.01),exp(-s*9.)*.7); // warmed by the crater's glow near the top
-    acol+=vec3(.42,.15,.04)*exp(-s*4.)*(.45+.55*t1);                   // lit orange from above by the glowing plume, in the fire's own colour
-    float rub=smoothstep(.7,.88,rfb(vec2(th*38.,h*11.)+2.))*exp(-s*7.);   // glowing lava rubble strewn over the hot summit
-    acol=mix(acol,lavaC(.35+.5*rub),smoothstep(.0,.4,rub)*.85);
+    /* the snow-capped cone (as Tungurahua and Villarrica stand): snow down the upper slopes and streaking the gullies, painted in two crisp tones,
+       lavender-white on the faces turned to the aurora, deep blue-violet in shade; pink-orange where the fire lights it; melted back round the hot crater */
+    float melt=smoothstep(.03,.12,s);                                  // bare, hot rock right round the crater
+    vec3 snS=vec3(.3,.3,.47),snL=vec3(.72,.75,.9);
+    vec3 acol=mix(snS,snL,clamp(t1*(.35+.65*side)+.15*side,0.,1.));
+    acol=mix(acol,acol*vec3(1.25,.82,.72)+vec3(.3,.08,.02),exp(-s*5.)*.8); // the snow near the top lit pink-orange by the crater and the plume above it
+    vec3 scor=mix(vec3(.09,.06,.08),vec3(.19,.14,.17),t1*(.4+.6*side));float rub=smoothstep(.7,.88,rfb(vec2(th*38.,h*11.)+2.))*exp(-s*7.);   // the summit itself: dark scoria strewn with glowing rubble
+    scor=mix(scor,lavaC(.35+.5*rub),smoothstep(.0,.4,rub)*.85)+vec3(.42,.15,.04)*exp(-s*4.);
+    acol=mix(scor,acol,melt);
     cn=mix(cn,acol,ashM);
-    cn=mix(cn,cn*.7,(1.-ashM)*smoothstep(.45,.5,mp)*.8);               // a soft shadow just below the ash's edge
+    cn=mix(cn,cn*.62,(1.-ashM)*smoothstep(.45,.5,mp)*.8);               // a soft shadow just below the snow's edge
     /* rough rock: lumpy relief at several scales, lit from the upper left, strongest round the summit and dying away down the slopes */
     float rk=.35+.65*exp(-s*3.5);
     vec2 rq=vec2(P.x*58.,y*70.)+vec2(rfb(vec2(P.x*14.,y*17.))*1.2,0.);float e=.12;   // even lumps, the same size in every direction
@@ -4558,6 +4561,8 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     float lt=clamp(faceT+spur*(faceT>.5?-.55:.55),0.,1.);
     vec3 fc=mix(vec3(.045,.038,.075),vec3(.14,.085,.1),lt);
     fc=mix(fc,fc*.7,smoothstep(.55,.62,rfb(vec2(P.x*60.,y*80.)+fr))*.6);   // rough, broken rock
+    { float hr=1.-dd/max(ba,.01),snw=smoothstep(.5,.56,hr*.8+.35*g2+.12*(rfb(vec2(P.x*40.,y*30.)+fr*3.)-.5))*smoothstep(-.1,.2,hr);   // snow on their upper slopes and down the gullies, as the volcano wears it
+      fc=mix(fc,mix(vec3(.24,.24,.4),mix(vec3(.58,.58,.76),vec3(.9,.58,.5),.35*exp(-abs(P.x-cx)/asp*2.5)),lt),snw*(1.-.25*(1.-fr))); }
     fc+=mix(vec3(.25,.38,.46),vec3(1.,.4,.14),faceT)*exp(-dd/.0022)*.55;   // the rim: fire-lit toward the volcano, aurora-lit away from it
     fc+=vec3(.55,.15,.04)*exp(-dd/.03)*faceT*.28*exp(-abs(P.x-cx)/asp*2.);   // the volcano's glow on its near faces
     fc=mix(fc,vec3(.3,.23,.38),(1.-fr)*.38);                          // the back row paler in the violet haze

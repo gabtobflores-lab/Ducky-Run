@@ -79,14 +79,14 @@ float block(vec2 P,float u0,float u1,float base,float h,float rf){ // a hall wit
 float bridge(vec2 P,float xa,float xb,float yd,float th,float spring){
   if(P.x<xa||P.x>xb)return 1.;float m=(xa+xb)*.5,h=(xb-xa)*.5;float k=(P.x-m)/h;
   float yb=yd+th+spring*k*k;return max(yd-P.y,P.y-yb);}
-vec4 backT(int i){ /* the towers behind: where (u), half-width, height, roof */
-  if(i==0)return vec4(-.95,.0034,.040,0.);if(i==1)return vec4(-.86,.0040,.072,0.);if(i==2)return vec4(-.665,.0036,.108,0.);if(i==3)return vec4(-.76,.0075,.060,1.);
-  if(i==4)return vec4(-.34,.0040,.118,0.);if(i==5)return vec4(-.245,.0068,.078,1.);if(i==6)return vec4(-.145,.0036,.090,0.);if(i==7)return vec4(-.055,.0050,.058,2.);
-  if(i==8)return vec4(.045,.0036,.076,0.);return vec4(.13,.0062,.05,1.);}
-vec4 midT(int i){ /* the citadel: two belfries by the spire, a domed basilica, a keep, towers and a smaller dome */
-  if(i==0)return vec4(-.585,.0040,.122,0.);if(i==1)return vec4(-.415,.0040,.132,0.);if(i==2)return vec4(-.715,.0105,.046,1.);if(i==3)return vec4(-.80,.0032,.064,0.);
-  if(i==4)return vec4(-.905,.0058,.036,2.);if(i==5)return vec4(-.30,.0038,.094,0.);if(i==6)return vec4(-.115,.0074,.040,1.);if(i==7)return vec4(-.02,.0036,.070,0.);
-  return vec4(.09,.0042,.048,2.);}
+vec4 backT(int i){ /* the towers behind: where (u), half-width, height, roof. Fewer needles, more mass: broad towers and domes stepping down from the spire's heart */
+  if(i==0)return vec4(-.95,.0060,.030,2.);if(i==1)return vec4(-.86,.0078,.048,1.);if(i==2)return vec4(-.665,.0050,.096,0.);if(i==3)return vec4(-.76,.0095,.062,1.);
+  if(i==4)return vec4(-.34,.0054,.100,0.);if(i==5)return vec4(-.245,.0088,.066,1.);if(i==6)return vec4(-.145,.0062,.050,2.);if(i==7)return vec4(-.055,.0072,.040,2.);
+  if(i==8)return vec4(.045,.0050,.034,0.);return vec4(.13,.0070,.026,1.);}
+vec4 midT(int i){ /* the citadel: two belfries by the spire, a great domed basilica, a keep, and lower towers and domes falling away to the sides */
+  if(i==0)return vec4(-.585,.0048,.112,0.);if(i==1)return vec4(-.415,.0048,.122,0.);if(i==2)return vec4(-.715,.0125,.052,1.);if(i==3)return vec4(-.80,.0050,.058,0.);
+  if(i==4)return vec4(-.905,.0072,.030,2.);if(i==5)return vec4(-.30,.0054,.078,0.);if(i==6)return vec4(-.115,.0088,.036,1.);if(i==7)return vec4(-.02,.0052,.044,2.);
+  return vec4(.09,.0062,.030,2.);}
 float backD(vec2 P,float base){ // the city behind: taller towers and domes standing back in the air
   float u=(P.x-GX)/GW,d=1.;
   float cw=.0085,xq=P.x/cw+3.,id=floor(xq),f=fract(xq);float mb=pow(max(0.,1.-abs(u+.45)/.56),.9)*smoothstep(-.95,-.86,u);
@@ -140,13 +140,13 @@ vec4 greatCol(vec2 P){
       float y=base-P.y,win=0.;vec3 wcol=winC(.5);
       if(bt.x<-.0005&&y>.006&&y<bt.w-.004){float lx=P.x-bt.y,cx=bt.z>.0045?(lx<0.?-bt.z*.45:bt.z*.45):0.;float r=floor(y/.0062),fy=fract(y/.0062);
         float hw=bt.z>.0045?bt.z*.16:bt.z*.24;float h=hs(vec2(r+bt.y*311.,cx>0.?1.:0.));
-        win=step(h,.06+.55*glowF(vec2(bt.y,P.y),(bt.y-GX)/GW))*smoothstep(hw+px*.5,hw-px*.3,abs(lx-cx))*smoothstep(.36,.18,abs(fy-.45));wcol=winC(hs(vec2(r,bt.y*97.)));}
+        win=step(h,.12+.6*glowF(vec2(bt.y,P.y),(bt.y-GX)/GW))*smoothstep(hw+px*.5,hw-px*.3,abs(lx-cx))*smoothstep(.36,.18,abs(fy-.45));wcol=winC(hs(vec2(r,bt.y*97.)));}
       float hx=(P.x-X(-.27))/(X(-.16)-X(-.27));if(hx>0.&&hx<1.&&y>.008&&y<.028){float fx=fract(hx*9.),fy2=(y-.008)/.02;float arch=step(length(vec2((fx-.5)/.26,max(fy2-.62,0.)/.3)),1.)*step(fy2,.92);win=max(win,arch*step(.35,cl+.2)*.8);}
       float sw=step(abs(P.x-SX),.0012)*step(.9,hs(floor(vec2(0.,y/.006))+3.))*step(.03,y)*step(y,.2)*step(dmd,-.0005); /* a few lit slits up the spire */
       mc=mix(mc,wcol,max(win,sw));
       mc=mix(mc,moonC,clamp(dm/px+.5,0.,1.)*.55);
       { float lx=abs(P.x-SX)<.009&&bt.x>-.0004?(P.x-SX)/.0055:(P.x-bt.y)/max(bt.z,.001);float n=clamp(lx,-1.,1.);float ml=smoothstep(.22,-.02,n);float rim=smoothstep(.62,.95,n);   /* each tower and dome a round body: a crisp lit side toward the moon, a shadow side, a faint warm rim from the afterglow */
-        mc=mix(mc*.82,mix(vec3(.24,.27,.48),vec3(.36,.40,.66),smoothstep(base-.04,base-.25,P.y)),ml*.62)+vec3(.22,.12,.14)*rim*smoothstep(base-.2,base-.02,P.y)*.5; }
+        mc=mix(mc*.78,mix(vec3(.3,.33,.58),vec3(.46,.5,.78),smoothstep(base-.04,base-.25,P.y)),ml*.8)+vec3(.22,.12,.14)*rim*smoothstep(base-.2,base-.02,P.y)*.5; }
       mc=mix(mc,mc*.72,smoothstep(base-.05,base,P.y)*.5);   /* deepening toward the town */
       o=over(o,vec4(mc,aa(dmd)));}}
   // the lower town and the rock beneath it, roots trailing from it
