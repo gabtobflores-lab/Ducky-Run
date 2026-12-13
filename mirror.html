@@ -9197,47 +9197,48 @@ const HEROIMG = {}; function evHero(k) { const src = (typeof EVHERO !== 'undefin
 function eventCard(o) { // 1.2: an event's share card, made as a poster: the event itself full bleed, its name large, the run on a pane of frosted glass
   const S = (o.scale || 4) * .75, W0 = 360, H0 = 640, k = o.ev, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
   const g = c.getContext('2d'), F = CARD_FONT, im = evHero(k), ok = im && im.complete && im.naturalWidth, [title, line, low] = EV_CARD[k] || [evMeta(k)[2], ''];
-  g.scale(S, S); g.textBaseline = 'alphabetic';
+  g.scale(S, S); g.textBaseline = 'alphabetic'; const DK = k === 'duck', TX = DK ? '74,42,0' : '255,255,255', TS = DK ? 'rgba(255,230,150,.5)' : 'rgba(0,0,0,.35)'; // the Ducks card: all rubber-duck yellow, lettered in warm brown
   const tick = (cx, cy, r, ring, mark) => { g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = mark; g.lineWidth = r * .26; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - r * .42, cy + r * .02); g.lineTo(cx - r * .1, cy + r * .34); g.lineTo(cx + r * .45, cy - r * .3); g.stroke(); };
   const sp = px => { if ('letterSpacing' in g) g.letterSpacing = px + 'px'; }, lin = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([a, b]) => q.addColorStop(a, b)); return q; };
   const fit = (t2, w, size, maxW, min) => { let s2 = size; g.font = `${w} ${s2}px ${F}`; while (g.measureText(t2).width > maxW && s2 > min) { s2 -= 1; g.font = `${w} ${s2}px ${F}`; } return s2; };
   // the event, full bleed, graded like a film still: deeper at the top and the foot, a soft vignette
-  if (ok) g.drawImage(im, 0, 0, W0, H0); else { const T = CARD_THEMES['ev_' + k] || CARD_THEMES.purple; g.fillStyle = T.base; g.fillRect(0, 0, W0, H0); for (const [x, y, r, rgb, a] of T.mesh) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, W0, H0); } }
-  g.fillStyle = lin(0, 0, 0, 250, [[0, 'rgba(0,0,0,.55)'], [.55, 'rgba(0,0,0,.18)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(0, 0, W0, 250);
+  if (DK) { g.fillStyle = lin(0, 0, W0 * .3, H0, [[0, '#ffd23a'], [.55, '#ffb000'], [1, '#ff8c00']]); g.fillRect(0, 0, W0, H0); for (const [x, y, r, rgb, a] of [[W0, 0, 260, '255,240,170', .6], [0, H0, 320, '255,110,0', .3], [180, 300, 240, '255,250,220', .5]]) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, W0, H0); } }
+  else if (ok) g.drawImage(im, 0, 0, W0, H0); else { const T = CARD_THEMES['ev_' + k] || CARD_THEMES.purple; g.fillStyle = T.base; g.fillRect(0, 0, W0, H0); for (const [x, y, r, rgb, a] of T.mesh) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, W0, H0); } }
+  if (!DK) { g.fillStyle = lin(0, 0, 0, 250, [[0, 'rgba(0,0,0,.55)'], [.55, 'rgba(0,0,0,.18)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(0, 0, W0, 250);
   g.fillStyle = lin(0, low ? 300 : 380, 0, H0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.5)']]); g.fillRect(0, 300, W0, H0 - 300);
-  { const q = g.createRadialGradient(W0 / 2, H0 * .45, H0 * .3, W0 / 2, H0 * .45, H0 * .75); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = q; g.fillRect(0, 0, W0, H0); }
+  { const q = g.createRadialGradient(W0 / 2, H0 * .45, H0 * .3, W0 / 2, H0 * .45, H0 * .75); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = q; g.fillRect(0, 0, W0, H0); } }
   g.save(); g.globalAlpha = .04; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.scale(1 / S, 1 / S); g.fillRect(0, 0, W0 * S, H0 * S); g.restore(); // fine grain
-  if (k === 'duck' && o.duckArt !== false) { if (!window.__duckDraw && typeof V3FX !== 'undefined' && V3FX.duck) { try { V3FX.duck(-1); } catch (e) {} } // the Rubber Ducks card: one great rubber duck afloat in front of it all
-    if (window.__duckDraw) { const kk = .62, cx = 210, wl = 452; g.save(); g.globalAlpha = .25; g.fillStyle = 'rgb(20,60,90)'; g.beginPath(); g.ellipse(cx - 10, wl + 4, 150, 14, 0, 0, 7); g.fill(); g.restore();
-      g.save(); g.shadowColor = 'rgba(10,40,70,.35)'; g.shadowBlur = 18; g.shadowOffsetY = 8; g.translate(cx - 392 * kk, wl - 360 * kk); g.scale(kk, kk); window.__duckDraw(g, null, Math.min(6, kk * S)); g.restore(); } }
+  if (DK) { if (!window.__duckDraw && typeof V3FX !== 'undefined' && V3FX.duck) { try { V3FX.duck(-1); } catch (e) {} } // one great rubber duck, the whole card its own
+    if (window.__duckDraw) { const kk = .78, tx = 180 - 297 * kk, ty = 448 - 410 * kk; g.save(); g.fillStyle = 'rgba(150,70,0,.22)'; g.beginPath(); g.ellipse(180, 452, 140, 12, 0, 0, 7); g.fill(); g.restore();
+      g.save(); g.shadowColor = 'rgba(150,70,0,.4)'; g.shadowBlur = 22; g.shadowOffsetY = 10; g.translate(tx, ty); g.scale(kk, kk); window.__duckDraw(g, null, Math.min(6, kk * S)); g.restore(); } }
   // the top: the app, and how hard it was
   const ic = CARD_ICONS[0]; g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(22, 26, 26, 26, 7); g.fill(); g.restore();
   if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(22, 26, 26, 26, 7); g.clip(); g.drawImage(ic, 22, 26, 26, 26); g.restore(); }
-  g.font = `700 13.5px ${F}`; sp(-.1); g.fillStyle = '#fff'; g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 6; g.fillText('Mirror Drop', 56, 44); g.restore();
-  { const d = (o.diff || 'Normal').toUpperCase(); g.font = `800 9.5px ${F}`; sp(1.8); const w = g.measureText(d).width + 22; g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.roundRect(W0 - 22 - w, 28, w, 22, 11); g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = .8; g.stroke(); g.fillStyle = '#fff'; g.fillText(d, W0 - 22 - w + 11 + .9, 42.5); sp(0); }
+  g.font = `700 13.5px ${F}`; sp(-.1); g.fillStyle = `rgb(${TX})`; g.save(); g.shadowColor = TS; g.shadowBlur = 6; g.fillText('Mirror Drop', 56, 44); g.restore();
+  { const d = (o.diff || 'Normal').toUpperCase(); g.font = `800 9.5px ${F}`; sp(1.8); const w = g.measureText(d).width + 22; g.fillStyle = DK ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.18)'; g.beginPath(); g.roundRect(W0 - 22 - w, 28, w, 22, 11); g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = .8; g.stroke(); g.fillStyle = `rgb(${TX})`; g.fillText(d, W0 - 22 - w + 11 + .9, 42.5); sp(0); }
   // the event's name, large, and its line
-  g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 18; g.shadowOffsetY = 4;
+  g.save(); g.shadowColor = TS; g.shadowBlur = 18; g.shadowOffsetY = 4;
   const TY = low ? 372 : 100; // (where the event's own centrepiece fills the top, its name sits low, above the glass)
-  g.font = `700 10.5px ${F}`; sp(3); g.fillStyle = 'rgba(255,255,255,.82)'; g.fillText('EVENT', 24, TY); sp(-1.6); const ts = fit(title, 800, 50, W0 - 48, 30); g.fillStyle = '#fff'; g.fillText(title, 22, TY + ts * .98); sp(0);
-  g.font = `500 15.5px ${F}`; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(line, 24, TY + ts * .98 + 26); g.restore();
+  g.font = `700 10.5px ${F}`; sp(3); g.fillStyle = `rgba(${TX},.82)`; g.fillText('EVENT', 24, TY); sp(-1.6); const ts = fit(title, 800, 50, W0 - 48, 30); g.fillStyle = `rgb(${TX})`; g.fillText(title, 22, TY + ts * .98); sp(0);
+  g.font = `500 15.5px ${F}`; g.fillStyle = `rgba(${TX},.9)`; g.fillText(line, 24, TY + ts * .98 + 26); g.restore();
   // the run, on frosted glass: the event itself seen blurred through it
   const PX = 16, PY = 470, PW = W0 - 32, PH = 150, PR = 28;
   g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30; g.shadowOffsetY = 12; g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.fill(); g.restore();
   g.save(); g.beginPath(); g.roundRect(PX, PY, PW, PH, PR); g.clip();
-  if (ok) { const sm = document.createElement('canvas'); sm.width = 36; sm.height = 64; const sx = sm.getContext('2d'); sx.drawImage(im, 0, 0, 36, 64); const md = document.createElement('canvas'); md.width = 90; md.height = 160; const mx = md.getContext('2d'); mx.imageSmoothingQuality = 'high'; mx.drawImage(sm, 0, 0, 90, 160); g.imageSmoothingQuality = 'high'; g.drawImage(md, 0, 0, W0, H0); } // the blur: the scene shrunk and brought back up
-  g.fillStyle = 'rgba(14,14,24,.38)'; g.fillRect(PX, PY, PW, PH); g.fillStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.16)'], [.5, 'rgba(255,255,255,.04)'], [1, 'rgba(255,255,255,.08)']]); g.fillRect(PX, PY, PW, PH);
+  if (ok && !DK) { const sm = document.createElement('canvas'); sm.width = 36; sm.height = 64; const sx = sm.getContext('2d'); sx.drawImage(im, 0, 0, 36, 64); const md = document.createElement('canvas'); md.width = 90; md.height = 160; const mx = md.getContext('2d'); mx.imageSmoothingQuality = 'high'; mx.drawImage(sm, 0, 0, 90, 160); g.imageSmoothingQuality = 'high'; g.drawImage(md, 0, 0, W0, H0); } // the blur: the scene shrunk and brought back up
+  g.fillStyle = DK ? 'rgba(255,255,255,.42)' : 'rgba(14,14,24,.38)'; g.fillRect(PX, PY, PW, PH); g.fillStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.16)'], [.5, 'rgba(255,255,255,.04)'], [1, 'rgba(255,255,255,.08)']]); g.fillRect(PX, PY, PW, PH);
   g.restore(); g.strokeStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,.14)']]); g.lineWidth = 1; g.beginPath(); g.roundRect(PX + .5, PY + .5, PW - 1, PH - 1, PR - .5); g.stroke();
-  const L = PX + 22; g.font = `700 10px ${F}`; sp(2.6); g.fillStyle = 'rgba(255,255,255,.72)'; g.fillText(o.hot ? (o.mark || 'NEW BEST') : 'SCORE', L, PY + 30); sp(0);
-  if (o.hot) { g.fillStyle = '#ffd36a'; g.save(); g.translate(L - 10, PY + 26.5); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2 : 4.6; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore(); }
-  const txt = Number(o.score || 0).toLocaleString(); sp(-2.4); const ss = fit(txt, 800, 60, PW - 150, 34); g.fillStyle = '#fff'; g.fillText(txt, L - 2, PY + 30 + ss * .92); const nw = g.measureText(txt).width; sp(0);
-  g.font = `700 11px ${F}`; sp(2); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('POINTS', L + nw + 6, PY + 30 + ss * .92 - 3); sp(0);
+  const L = PX + 22; g.font = `700 10px ${F}`; sp(2.6); g.fillStyle = `rgba(${TX},.72)`; g.fillText(o.hot ? (o.mark || 'NEW BEST') : 'SCORE', L, PY + 30); sp(0);
+  if (o.hot) { g.fillStyle = DK ? '#e07a00' : '#ffd36a'; g.save(); g.translate(L - 10, PY + 26.5); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2 : 4.6; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore(); }
+  const txt = Number(o.score || 0).toLocaleString(); sp(-2.4); const ss = fit(txt, 800, 60, PW - 150, 34); g.fillStyle = `rgb(${TX})`; g.fillText(txt, L - 2, PY + 30 + ss * .92); const nw = g.measureText(txt).width; sp(0);
+  g.font = `700 11px ${F}`; sp(2); g.fillStyle = `rgba(${TX},.7)`; g.fillText('POINTS', L + nw + 6, PY + 30 + ss * .92 - 3); sp(0);
   { const bx = PX + PW - 64, by = PY + 48, br = 11; for (const [i, x] of [[0, bx], [1, bx + 28]]) { const q = g.createRadialGradient(x, by, 0, x, by, br * 3); q.addColorStop(0, `rgba(${PAL[i].rgb},.45)`); q.addColorStop(1, `rgba(${PAL[i].rgb},0)`); g.fillStyle = q; g.fillRect(x - br * 3, by - br * 3, br * 6, br * 6); }
     const keep = ctx; ctx = g; try { drawBall(bx, by, br, PAL[0], -1, 1, 1, .55); drawBall(bx + 28, by, br, PAL[1], 1, 1, 1, .55); } finally { ctx = keep; } } // the pair, as the game draws them
-  g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(L, PY + PH - 44, PW - 44, 1);
-  const who = o.name || 'Player'; g.font = `500 13px ${F}`; g.fillStyle = 'rgba(255,255,255,.72)'; g.fillText('Played by ', L, PY + PH - 19); let lx = L + g.measureText('Played by ').width;
-  g.font = `700 13px ${F}`; g.fillStyle = '#fff'; g.fillText(who, lx, PY + PH - 19); lx += g.measureText(who).width;
+  g.fillStyle = `rgba(${TX},.16)`; g.fillRect(L, PY + PH - 44, PW - 44, 1);
+  const who = o.name || 'Player'; g.font = `500 13px ${F}`; g.fillStyle = `rgba(${TX},.72)`; g.fillText('Played by ', L, PY + PH - 19); let lx = L + g.measureText('Played by ').width;
+  g.font = `700 13px ${F}`; g.fillStyle = `rgb(${TX})`; g.fillText(who, lx, PY + PH - 19); lx += g.measureText(who).width;
   if (o.verified) tick(lx + 10, PY + PH - 23.5, 6.5, '#3b82f6', '#fff');
-  g.font = `600 12px ${F}`; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.72)'; g.fillText(o.colsLine || `${o.cols || 6} columns`, PX + PW - 22, PY + PH - 19); g.textAlign = 'left';
+  g.font = `600 12px ${F}`; g.textAlign = 'right'; g.fillStyle = `rgba(${TX},.72)`; g.fillText(o.colsLine || `${o.cols || 6} columns`, PX + PW - 22, PY + PH - 19); g.textAlign = 'left';
   return c.toDataURL('image/jpeg', o.quality || .93); }
 function scoreCard(o) {
   const S = o.scale || 4, W0 = 360, H0 = 640, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
