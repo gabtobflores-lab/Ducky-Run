@@ -50,7 +50,7 @@ vec4 plume(vec2 P,float asp){                                     /* the eruptio
   float fl=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.),fire=exp(-s/.22)*fl,warm=exp(-s/.55);   // the fire's light climbing the column
   float lit=mix(.5,k.x*k.x*(.55+.45*k.y),.28);                      // the billows' own light, kept broad: painted forms, not photographed smoke
   float top=clamp(dot(n,normalize(vec2(-.45,-.9)))*.6+.4,0.,1.);   // each great mass lit on the side turned up to the sky, shaded beneath
-  float form=smoothstep(.15,.9,top*.75+lit*.35);
+  float form=smoothstep(.12,.92,top*.88+lit*.16);
   vec3 ashS=mix(vec3(.2,.08,.12),vec3(.17,.12,.27),smoothstep(.05,.24,s)),ashL=mix(vec3(.46,.31,.3),vec3(.5,.46,.62),smoothstep(.05,.26,s));   /* two painted tones: deep plum shade, lavender-grey light (warm low down) */
   vec3 col=mix(ashS,ashL,form);   // billows told apart: dark creases, lighter heads, sculpted                                        // billows told apart: dark creases, lighter heads
   col+=vec3(1.,.36,.1)*(lit*(fire*1.15+warm*.32)+rim*down*(fire*.7+warm*.25));   /* lit orange-red from below, the glow reaching far up the column */   // lit orange-red from below

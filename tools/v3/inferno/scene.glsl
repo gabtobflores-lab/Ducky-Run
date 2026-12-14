@@ -189,6 +189,7 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     cn=mix(cn,vec3(.09,.08,.15),.12);                                    /* the body kept cool and clean: a dark violet silhouette, no warm haze muddying it */
     cn=mix(cn,vec3(.36,.27,.4),smoothstep(.56,.635,y)*.55);              /* its foot melting into the violet mist over the sea of cloud, as Fuji's base does */
     cn+=vec3(.11,.035,.02)*exp(-s*6.)*(.5+.5*smoothstep(-.4,.4,v));       // the plume's glow, only on the summit it hangs over
+    cn+=vec3(.95,.34,.1)*exp(-s*3.2)*(.18+.32*lit)+vec3(.6,.16,.06)*exp(-s*1.4)*.12;   /* the eruption lighting the whole upper cone: the volcano glows with its own fire, not a dull dark mass */
     cn=mix(cn,mix(vec3(.24,.24,.4),vec3(.5,.2,.12),exp(-abs(P.x-.5*asp)*3.)),veil*.8);   // the cone dissolving into the sea of cloud, its haze reddened round the fire
     vec2 FD=vec2((x-.5)*asp,y-Y0-.024);float fc=footCore(FD)+.004*(vn(FD*70.)-.5)+.002*(vn(FD*160.+3.)-.5);   // the smoke's foot, a billowing edge
     o=vec4(cn,smoothstep(sk,sk+.0013,y)*smoothstep(-.006,.0,fc));}
