@@ -53,7 +53,9 @@ vec4 lobe(int i,float sd){ /* (centre, half-width, depth, curve) of each hanging
   if(i==3)return vec4((a-.5)*.3+(b<.5?-.3:.3),.2,.64,1.4);return vec4(0.,1.,.16,.7);}
 float profS(float u,float sd){float e=max(1.-abs(u),0.),m=(sd<0.?.2:.34)*pow(e,sd<0.?.5:.3);for(int i=0;i<5;i++){vec4 L=lobe(i,sd);m=max(m,L.z*pow(tri(u,L.x,L.y),L.w));}return m*pow(min(e*7.,1.),.6);}
 float prof(float u,float sd){float e=max(1.-abs(u),0.),m=profS(u,sd);   /* broken edges, more broken the deeper the rock hangs */
-  return max(m+pow(e,.4)*(.07*(ridge(vec2(u*11.,sd+2.),4)-.5)+.03*(ridge(vec2(u*33.,sd+5.),3)-.5))*(.35+m),0.);}
+  m+=pow(e,.4)*(.085*(ridge(vec2(u*11.,sd+2.),4)-.5)+.04*(ridge(vec2(u*33.,sd+5.),3)-.5))*(.35+m);
+  float q=m*11.;m=mix(m,(floor(q)+smoothstep(.15,.55,fract(q)))/11.,.4);   // broken into ledges, as bedded rock breaks
+  return max(m,0.);}
 vec3 rockN(float u,float yd,float sd,out float ao){ /* the rock's normal: each hanging mass a faceted inverted cone, its faces turning round it; a crease where two meet */
   float b1=-9.,b2=-9.,s1=0.,z1=1.;
   for(int i=0;i<5;i++){vec4 L=lobe(i,sd);if(yd>=L.z)continue;float hw=L.y*(1.-pow(yd/L.z,1./L.w));float s=(u-L.x)/max(hw,1e-3),e=1.-abs(s);
@@ -94,12 +96,12 @@ vec3 bShade(vec2 P,vec2 bi,float bk,float y,float bh,float bw,float bid,float bd
      smoothly; roofs in verdigris copper or slate; tiny lancet windows, most of them dark, the lit ones warm and clustered */
   float lx=bi.x;bool rnd=bk>.5&&bk<2.5;vec3 c;
   if(bi.y<.5){
-    float lit=bk>4.5&&bk<5.5?.32:(bk>5.5&&bk<6.5?smoothstep(-.7,-.8,lx):(rnd?smoothstep(.55,-.8,lx):(bk>3.5&&bk<4.5?.18+.7*smoothstep(-.82,-.9,lx):smoothstep(-.12,-.28,lx))));
-    c=mix(vec3(.075,.08,.185),vec3(.34,.36,.62),lit);
+    float lit=bk>4.5&&bk<5.5?.3:(bk>5.5&&bk<6.5?smoothstep(-.7,-.8,lx):(rnd?smoothstep(.3,-.85,lx):(bk>3.5&&bk<4.5?.18+.7*smoothstep(-.82,-.9,lx):smoothstep(-.12,-.28,lx))));
+    c=mix(vec3(.062,.066,.165),vec3(.31,.33,.58),lit);
     c*=.7+.3*smoothstep(.0,.45,y/bh);
-    c+=vec3(.36,.16,.06)*cl*cl*.5*(1.-smoothstep(.0,.03,y));   // the town's warm light on the feet of the walls
+    c+=vec3(.36,.16,.06)*cl*cl*.35*(1.-smoothstep(.0,.02,y));   // the town's warm light on the feet of the walls
     c+=vec3(.22,.12,.13)*smoothstep(.7,1.,lx)*(rnd?.9:.4);      // the afterglow's rim on the far side
-    c+=vec3(.30,.15,.06)*cl*cl*.22;   // a warm wash where the lit windows cluster
+    c+=vec3(.30,.15,.06)*cl*cl*.12*(1.-smoothstep(.0,.035,y));   // a warm wash low on the walls where the lit windows cluster
     float win=0.,on=0.,wh=0.;
     if(bk<3.5||bk>5.5){float rH=.0058,r=floor((y-.004)/rH),fy=fract((y-.004)/rH)*rH;float nc=max(1.,floor(bw*2./.004)),cx=(lx*.5+.5)*nc,ci=floor(cx),dxw=(fract(cx)-.5)*bw*2./nc;
       win=smoothstep(.00055+px*.5,.00055-px*.5,abs(dxw))*smoothstep(.0016+px*.5,.0016-px*.5,abs(fy-.0029))*step(.004,y)*step(y,bh-.004)*step(bd,-.0006)*step(abs(lx),.86);
@@ -217,7 +219,8 @@ vec4 isle(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float haze,
   vec3 c;
   if(bd<=min(min(dr,dt),dg)+px*.0)c=bShade(P,bi,bk,bb-P.y,bh,bw,bid,bd,lights*.8);
   else if(dg<min(dr,dt))c=mix(vec3(.05,.11,.13),vec3(.24,.38,.35),smoothstep(.003,.0,P.y-(tp-tH))*.8);
-  else if(dt<dr){vec3 n=normalize(vec3(clamp(tl,-1.,1.)*.9,.1,sqrt(max(0.,1.-tl*tl*.8))));c=vec3(.29,.265,.32)*rig(n,.3);c*=.9+.25*smoothstep(.1,.0,fract((cy-P.y)/(w*.22)+.3*vn(vec2(tl*2.,sd))));}
+  else if(dt<dr){float hy=(cy-P.y)/w,ph=asin(clamp(tl,-.98,.98)),j=vn(vec2(hy*1.3,sd))*1.2,q=floor(ph/.55+j);ph=mix(ph,(q+.5-j)*.55,.85);   /* the tooth: faceted like the rest of the rock, in beds */
+    vec3 n=normalize(vec3(sin(ph),-.05+.2*(hs(vec2(q,sd))-.5),cos(ph)));c=vec3(.29,.265,.32)*rig(n,.3);float sf=fract(hy*2.2+.4*vn(vec2(tl*2.,sd)));c*=1.+.2*smoothstep(.1,.0,sf)-.2*smoothstep(.1,.3,sf)*smoothstep(.5,.3,sf);}
   else{c=rockC(P,u,(P.y-cy)/dep,.08,sd);float gy=P.y-tp,fr=.0022+.0015*vn(vec2(P.x*300.,sd));c=mix(c,mix(vec3(.07,.16,.17),vec3(.30,.46,.40),smoothstep(fr,.0,gy)),smoothstep(fr,fr-.0008,gy)*step(-.001,gy));
     c=mix(c,vec3(.62,.70,.95),step(-.5*px,-dr)*clamp(dm/px+.5,0.,1.)*.55);}
   c=mix(c,hazeC(P.y),haze);
@@ -239,7 +242,7 @@ vec4 fall4(vec2 P,float x,float y0,float len,float wd,float haze){
   float mist=exp(-pow(dx/(wd*6.+.016*k),2.)-pow((k-.95)/.28,2.))*(.5+.5*fbm3(vec2(dx*260.,P.y*90.)));
   float spray=exp(-pow(dx/(wd*2.5+.006*k),2.))*smoothstep(.2,.7,k)*(1.-smoothstep(.7,1.2,k))*.22;
   vec3 wc=mix(vec3(.80,.86,1.),vec3(.56,.60,.82),haze);
-  return vec4(wc+vec3(.2)*glint*thread,clamp(thread*(.42+glint*.4)+mist*.3+spray,0.,1.)*smoothstep(HZ+.012,HZ-.006,P.y));}
+  return vec4(wc+vec3(.2)*glint*thread,clamp(thread*(.42+glint*.4)+mist*.16+spray*.5,0.,1.)*smoothstep(HZ+.012,HZ-.006,P.y));}
 
 vec4 scene(vec2 uv,vec2 P){
   GX=asp-.075;SX=GX-.50*GW;   /* the city a little in from the right edge, so more of it shows */
@@ -254,10 +257,10 @@ vec4 scene(vec2 uv,vec2 P){
       o=over(o,isle(P,ty,q.x,q.y,q.z,q.w,k.x,k.y,k.z));}
     for(int i=0;i<3;i++){vec4 q=i==0?vec4(.35*asp+.012,.607,.47*asp-.01,.624):i==1?vec4(.15*asp+.036,.580,.35*asp-.008,.606):vec4(.15*asp+.04,.572,GX-.95*GW,GY-.004);
       vec3 k=i==0?vec3(.008,7.,.38):i==1?vec3(.012,9.,.22):vec3(.016,12.,0.);o=over(o,cable4(P,q.xy,q.zw,k.x,k.y,k.z));}
-    return over(o,fall4(P,.15*asp+.03,.588,.05,.0008,.3));}
+    return over(o,fall4(P,.15*asp+.03,.588,.045,.0006,.3));}
   if(P.x<GX-GW-.05||uv.y>.8)return o;   // the great island city
   vec4 L=greatCol(P);
-  float glow=.12*exp(-pow((P.x-X(-.45))/.10,2.)-pow((P.y-(GY-.025))/.035,2.)); // the city's warm light in the air around its core
+  float glow=.12*exp(-pow((P.x-X(-.45))/.10,2.)-pow((P.y-(GY-.025))/.035,2.))+.10*exp(-pow((P.x-X(-.35))/.17,2.)-pow((P.y-(GY-.008))/.014,2.)); // the city's warm light in the air: round its core, and along the town
   o=vec4(1.,.62,.32,glow*(1.-L.a));o=over(o,L);
   o=over(o,puff(P,X(-.80),GY+GD*.42,.042,.020,1.));o=over(o,puff(P,X(-.20),GY+GD*.66,.056,.026,2.));o=over(o,puff(P,X(.24),GY+GD*.38,.040,.018,3.));
   return o;}

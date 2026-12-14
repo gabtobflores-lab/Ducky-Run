@@ -5,7 +5,7 @@
   const Wc = cv.width, Hc = cv.height, asp = Wc / Hc, z = 1 + .04 * camZ(), HZ = .655, MA = a * clamp01(skyE * 1.15);
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
   if (MA > .004) { const R = Wc * .1, mx = Wc * .25, my = Hc * .285; // the game's photographic moon, graded into the blue hour so it belongs to the painted sky
-    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .26 * MA; ctx.drawImage(softBlob('255,206,178'), mx - R * 3.2, my - R * 3.2, R * 6.4, R * 6.4); // a wide warm halo, as moonlight through the afterglow's haze
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .34 * MA; ctx.drawImage(softBlob('255,204,176'), mx - R * 3.4, my - R * 3.4, R * 6.8, R * 6.8); // a wide warm halo, as moonlight through the afterglow's haze
     ctx.globalAlpha = .38 * MA; ctx.drawImage(softBlob('255,238,218'), mx - R * 1.75 + R * .2, my - R * 1.75, R * 3.5, R * 3.5); // and a tighter cream one round its lit side
     const PM = window.__sbMoonP || (MOONG() && moonG ? (window.__sbMoonP = (() => { const m = MOONG(), N = m.width, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
       const s = document.createElement('canvas'); s.width = s.height = N / 4; s.getContext('2d').drawImage(m, 0, 0, N / 4, N / 4); // a soft copy of it, to take the edge off the photo's craters
