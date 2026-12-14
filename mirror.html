@@ -510,7 +510,6 @@
   .sopt{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer}
   /* premium touch feedback: rows and cards respond to a finger with a soft press, buttons settle with a spring */
   button.row,.dpick,.cspk{transition:transform .35s var(--ios),background .25s var(--ease)}
-  button.row:active{background:rgba(255,255,255,.75);transition-duration:.08s}
   .fx,.uclose,.done,.vbtn,.vpcta,.dplay,.evpv{-webkit-tap-highlight-color:transparent}
   .fx:active,.uclose:active{transition:transform .08s} .fx,.uclose{transition:transform .35s var(--ios)}
   .evpv{transition:transform .3s var(--ios),opacity .2s}.evpv:active{transition-duration:.06s}
@@ -754,13 +753,15 @@
   .slist .row{background:none;border:0;border-radius:0;box-shadow:none} .slist>*+.row,.slist>.sopt+.row{border-top:.5px solid var(--hair)}
   .row,.slist{border-radius:18px}
   .row .chev,.chev{font-size:20px;color:rgba(43,45,66,.3)}
+  .slist .row,.slist .ghead,.sopt{transition:background-color .45s var(--ease)} .ghead:active{opacity:1}
+  .slist .row.pressed,.slist .ghead.pressed,.sopt.pressed{background-color:rgba(43,45,66,.05);transition-duration:.08s}
   .row.unl{background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.12) 55%,rgba(255,255,255,0)),linear-gradient(135deg,#fff6e1,#ffe9b8);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 0 0 .5px rgba(200,140,30,.35),inset 0 1px 0 #fff,0 10px 26px rgba(227,173,58,.16),0 2px 6px rgba(43,45,66,.05)}
   .row.unl .av{color:#fff;font-size:17px;background:linear-gradient(160deg,#ffe08a,#f0b43a 55%,#c88a1a);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 8px rgba(200,140,30,.3)}
   .row.unl .nm{color:#5c3c06}
   .row.csrow .av{box-shadow:inset 0 0 0 .5px rgba(200,140,30,.3),inset 0 1px 0 #fff,0 3px 8px rgba(240,143,28,.18)}
   .row.world .av{background:linear-gradient(160deg,#5a6b8c,#2b2d42);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 8px rgba(43,45,66,.2)}
   .row.me{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--teal) 75%,transparent),0 1px 0 rgba(255,255,255,.95) inset,0 10px 26px rgba(46,196,214,.14)}
-  .rk.r0,.rk.r1,.rk.r2{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 6px rgba(43,45,66,.15)}
+  .row .rk{width:26px;flex:none} .rk.r0,.rk.r1,.rk.r2{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 6px rgba(43,45,66,.15)}
   .rk.r0{background:linear-gradient(160deg,#ffd98a,#e9a23b 60%,#c27a12)} .rk.r1{background:linear-gradient(160deg,#e4e8ef,#9aa3b2 60%,#6f7889)} .rk.r2{background:linear-gradient(160deg,#f2c6a0,#c8814a 60%,#93562a)}
   .lbh span{font-size:18px}
   /* segmented controls: a glass track and a glass pill that slides */
@@ -9723,14 +9724,16 @@ srows.addEventListener('click', e => {
 (() => { const SKIP = '.drange';
   const rm = matchMedia('(prefers-reduced-motion: reduce)'); let cur = null, down = null, wait = 0, pend = null;
   const dip = b => { const w = b.getBoundingClientRect().width, k = 1 - Math.min(.06, 7 / Math.max(40, w)); // small controls dip more, wide rows only a touch
-    if (down) down.cancel(); cur = b; cur.__k = k; b.classList.add('pressed'); down = b.animate([{ scale: 1 }, { scale: k }], { duration: 110, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' }); };
+    if (down) down.cancel(); cur = b; cur.__k = k; b.classList.add('pressed'); down = b.matches(FLAT) ? null : b.animate([{ scale: 1 }, { scale: k }], { duration: 110, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' }); };
+  const FLAT = '.slist .row,.slist .ghead,.sopt'; // a row inside a grouped list lights up, as an iOS list cell does, rather than shrinking inside its card
   addEventListener('pointerdown', e => { const b = e.target.closest('button,[role=button],.sopt:not(.sctl),.dplay,.uplan'); if (!b || b.disabled || rm.matches || b.matches(SKIP)) return;
     clearTimeout(wait); pend = null;
     // 1.3: inside a scrolling list the press waits a moment, as iOS does, so a finger that starts a scroll doesn't make every row it lands on flinch
     if (b.closest('.rows,.fsh,.ubody,.upn,.cvev,.icpages')) { pend = { b, x: e.clientX, y: e.clientY }; wait = setTimeout(() => { if (pend && pend.b === b) { pend = null; dip(b); } }, 70); } else dip(b); }, { passive: true, capture: true });
   addEventListener('pointermove', e => { if (pend && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 8) { clearTimeout(wait); pend = null; } }, { passive: true, capture: true });
-  const up = e => { if (pend) { const b = pend.b; clearTimeout(wait); pend = null; if (e.type === 'pointerup') { dip(b); } else return; } // a quick tap still gets its press
-    if (!cur) return; const b = cur, k = b.__k; cur = null; if (down) { down.cancel(); down = null; } b.classList.remove('pressed');
+  const up = e => { let quick = false; if (pend) { const b = pend.b; clearTimeout(wait); pend = null; if (e.type === 'pointerup') { dip(b); quick = true; } else return; } // a quick tap still gets its press
+    if (!cur) return; const b = cur, k = b.__k; cur = null; if (down) { down.cancel(); down = null; }
+    if (b.matches(FLAT)) { setTimeout(() => b.classList.remove('pressed'), quick ? 140 : 0); return; } b.classList.remove('pressed');
     b.animate([{ scale: k }, { scale: 1 + (1 - k) * .25 }, { scale: 1 }], { duration: 460, easing: 'cubic-bezier(.2,.75,.25,1)' }); };
   addEventListener('pointerup', up, { passive: true, capture: true }); addEventListener('pointercancel', up, { passive: true, capture: true }); })();
 let tabT = 0;
