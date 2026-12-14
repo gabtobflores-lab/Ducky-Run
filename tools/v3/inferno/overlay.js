@@ -57,7 +57,7 @@
       ctx.globalAlpha = A * .5 * p; ctx.drawImage(softBlob('255,236,190'), sx - ch * .03, sy - ch * .01, ch * .06, ch * .02);
       ctx.globalAlpha = A * p; ctx.drawImage(softBlob('255,252,240'), sx - ch * .012, sy - ch * .006, ch * .024, ch * .012); } // the vent itself, white-hot: the brightest thing on screen
     // the eruption's light on the sea of cloud round the volcano's foot: a warm salmon pool that follows the crater's breathing a moment later
-    { const p2 = .8 + .14 * Math.sin(T * 2.3 - .8) + .06 * Math.sin(T * 5.7 + .2); ctx.globalAlpha = A * .16 * p2; ctx.drawImage(softBlob('255,140,90'), sx - cw * .55, Y(.6), cw * 1.1, ch * .1); ctx.globalAlpha = A * .1 * p2; ctx.drawImage(softBlob('255,178,130'), sx - cw * .3, Y(.615), cw * .6, ch * .05); }
+    { const p2 = .8 + .14 * Math.sin(T * 2.3 - .8) + .06 * Math.sin(T * 5.7 + .2); ctx.globalAlpha = A * .1 * p2; ctx.drawImage(softBlob('255,140,90'), sx - cw * .55, Y(.615), cw * 1.1, ch * .09); ctx.globalAlpha = A * .1 * p2; ctx.drawImage(softBlob('255,178,130'), sx - cw * .3, Y(.615), cw * .6, ch * .05); }
     // the lava fountain: a jet of molten rock standing over the crater, flickering, its spray falling back round it (the great light of the scene)
     { const jh = ch * (.032 + .008 * Math.sin(T * 3.1) + .005 * Math.sin(T * 7.3)), jw = ch * .016; // (the fountain's light and body are the sky's fire column now: here only the spray, so nothing sits on top of it)
       for (let k = 0; k < 30; k++) { const q = fr(T * (.65 + .35 * hs(k, 3)) + k / 30), vx = (hs(k, 5) - .5) * jw * 5.5, vy = jh * (1. + .6 * hs(k, 7)), x = sx + vx * q * 1.6, y = sy - vy * 4 * q * (1 - q) * 1.15;
@@ -69,7 +69,7 @@
       const sz = (.9 + 1.5 * e.k) * dpr; ctx.globalAlpha = Math.min(1, al * 1.3); ctx.drawImage(hot, x - sz * 1.6, y - sz * 1.6, sz * 3.2, sz * 3.2); ctx.globalAlpha = al * .5; ctx.drawImage(warm, x - sz * 5, y - sz * 5, sz * 10, sz * 10); }
     // and a few embers drifting right past the lens, large and out of focus
     for (const b of BK) { const q = (t * (.012 + .008 * b.k) + b.off) % 1, x = cw * (b.x + .08 * Math.sin(t * .2 + b.f) + .1 * q), y = ch * (1.02 - q * 1.1);
-      const al = A * Math.sin(q * Math.PI) * (.32 + .14 * Math.sin(t * 1.3 + b.f)), r = ch * (.02 + .022 * b.k); if (al < .01) continue;
+      const al = A * Math.sin(q * Math.PI) * (.1 + .05 * Math.sin(t * 1.3 + b.f)) * (y > ch * .55 ? 1 : .3), r = ch * (.014 + .016 * b.k); if (al < .01) continue;
       ctx.globalAlpha = al; ctx.drawImage(warm, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = al * .7; ctx.drawImage(hot, x - r * .55, y - r * .55, r * 1.1, r * 1.1); }
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
