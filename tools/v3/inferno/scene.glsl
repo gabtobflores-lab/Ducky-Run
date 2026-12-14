@@ -105,7 +105,7 @@ float lavaHeat(float v,float h,out float glow){                 /* lava as the p
   /* the crust: plates of cooled rock stretched along the flow, split by glowing cracks (one cellular pass shared by every river) */
   vec2 cq=vec2(th*19.,s*7.);vec2 ci=floor(cq),cf=fract(cq);float F1=8.,F2=8.;
   for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){vec2 o=vec2(float(k),float(j));vec2 r=o+.15+.7*vec2(hs(ci+o+.5),hs(ci+o+9.1))-cf;float dd=dot(r,r);if(dd<F1){F2=F1;F1=dd;}else if(dd<F2)F2=dd;}
-  float plate=smoothstep(.06,.24,sqrt(F2)-sqrt(F1));               // 0 in a crack, 1 on a plate (cracks wide enough to read on a phone)
+  float plate=smoothstep(.1,.3,sqrt(F2)-sqrt(F1));               // 0 in a crack, 1 on a plate (cracks wide enough to read on a phone)
   for(int i=0;i<9;i++){float fi=float(i);bool L=i<6;              // braided threads: six down the left flank, three down the right
     float c0=L?-.5+(hs(vec2(fi,1.))-.5)*.34:.48+(hs(vec2(fi,1.))-.5)*.26;
     float c=c0+.07*sin(s*(9.+5.*hs(vec2(fi,2.)))+fi*2.1)+.05*(vn(vec2(fi*3.,s*7.))-.5)+(L?-.12:.1)*s;   // wandering, braiding together and apart, spreading as they run

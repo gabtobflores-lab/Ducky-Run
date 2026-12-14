@@ -2118,22 +2118,53 @@ function drawSpDeath(i, c, r, P) { // each weather takes the ball in its own sho
         ctx.globalAlpha = life * .8; ctx.drawImage(softBlob(p.lil ? '196,182,240' : '226,220,250'), px - R2, py - R2 * .8, R2 * 2, R2 * 2); ctx.globalAlpha = life * .9; ctx.drawImage(softBlob('255,255,255'), px - R2 * .7, py - R2 * .95, R2 * 1.4, R2 * 1.4); } // each puff billows out, lit on top, lilac underneath
       for (let j = 0; j < 6; j++) { const an = j * 1.05 + .3, d = (40 + j * 9) * dmp * 1.6; star4(x + Math.cos(an) * d, y + Math.sin(an) * d * .8, 2.5 + 2 * Math.max(0, Math.sin(tt * 14 + j)), life * .8 * Math.max(0, Math.sin(tt * 7 + j * 2))); } // a few glints of sunlight in the spray
       ctx.globalAlpha = 1; } }
-  else if (sp === 'lava') { // 1.2 Inferno: caught in the molten rock, the ball glows through, sags, and bursts in a splash of lava that arcs out, cools to dark rock and smokes
-    if (!c.lp) { c.lp = []; for (let j = 0; j < 24; j++) { const an = -Math.PI * (.06 + .88 * R()), v = 110 + R() * 230; c.lp.push({ x: x + Math.cos(an) * r * .5, y: y + Math.sin(an) * r * .4, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 40, s: .5 + R() * .8 }); } }
-    const q = clamp01(k / .3), sq = q * q;
-    if (k < .36) { const fo = 1 - smooth(clamp01((k - .28) / .08)), yy = y + r * .15 * sq, rr = r * (1 + .08 * sq); drawBall(x, yy, rr, P, side, 1 + .2 * sq, 1 - .26 * sq, .6, 0, (1 - q) * fo + .001); drawBall(x, yy, rr, LAVAP, side, 1 + .2 * sq, 1 - .26 * sq, .9, .5 * q, q * fo);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55 * q * fo; ctx.drawImage(softBlob('255,120,30'), x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } // heating through, sagging as it softens
-    if (k > .28) { const tt = k - .28;
-      if (tt < .4) { const fq = Math.sin(clamp01(tt / .4) * Math.PI); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fq * .85; ctx.drawImage(softBlob('255,110,30'), x - r * 4.5, y - r * 4.5, r * 9, r * 9); ctx.globalAlpha = fq * .9; ctx.drawImage(softBlob('255,236,180'), x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6); ctx.globalCompositeOperation = 'source-over'; } // the burst: a hot orange bloom round a white-gold heart
-      { const pq = clamp01(tt / .22), cool = clamp01((tt - .15) / .45), pw = r * (.8 + .9 * ease(pq)), pa = 1 - smooth(clamp01((tt - .55) / .4)); if (pa > 0) { ctx.save(); ctx.globalAlpha = pa; ctx.translate(x, y + r * .75); ctx.scale(1, .32); const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, pw); pg.addColorStop(0, `rgba(${255 - 130 * cool | 0},${200 - 160 * cool | 0},${90 - 70 * cool | 0},.9)`); pg.addColorStop(.55, `rgba(${220 - 160 * cool | 0},${70 - 50 * cool | 0},20,.6)`); pg.addColorStop(1, 'rgba(60,15,5,0)'); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, pw, 0, 7); ctx.fill(); ctx.restore(); } } // a molten pool spreads where it fell, then cools
-      for (const p of c.lp) { const vy = p.vy + 1040 * tt, px = p.x + p.vx * tt, py = p.y + p.vy * tt + 520 * tt * tt, cool = clamp01(tt / 1.3), life = 1 - smooth(clamp01((tt - 1.1) / .4)); if (life <= 0) continue; const sz = r * .26 * p.s * (1 - .3 * cool);   // molten drops, glowing long: white-gold, orange, deep red, then dark
-        if (cool < .9) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = life * (1 - cool) * .85; ctx.drawImage(softBlob('255,120,30'), px - sz * 3.2, py - sz * 3.2, sz * 6.4, sz * 6.4);
-          ctx.globalAlpha = life * (1 - cool) * .5; ctx.strokeStyle = 'rgba(255,170,70,1)'; ctx.lineWidth = sz * .9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px - p.vx * .03, py - vy * .03); ctx.lineTo(px, py); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } // glowing while hot, a trail of light behind it
-        const hc = cool < .35 ? [255, 236 - 120 * cool / .35, 170 - 140 * cool / .35] : cool < .7 ? [255 - 60 * (cool - .35) / .35, 116 - 76 * (cool - .35) / .35, 30] : [195 - 150 * (cool - .7) / .3, 40 - 20 * (cool - .7) / .3, 30 - 10 * (cool - .7) / .3];
-        { const o1 = { vx: p.vx * .55, vy: vy * .55 }, w1 = 1 - smooth(clamp01((cool - .25) / .3)), w3 = smooth(clamp01((cool - .55) / .35)), w2 = Math.max(0, 1 - w1 - w3), d = sz * 1.15; void hc; // each drop a real molten bead drawn out along its arc: white-gold, then a glowing ember, then a dark crust with a last crack of fire
-          if (w1 > .01) drop(px, py, d, { ...o1, st: 'molten', a: life * w1 }); if (w2 > .01) drop(px, py, d, { ...o1, st: 'ember', a: life * w2 }); if (w3 > .01) drop(px, py, d, { ...o1, st: 'crust', a: life * w3 }); } }
-      for (let j = 0; j < 7; j++) { const s2 = tt - .12 - j * .07; if (s2 < 0) continue; const q2 = clamp01(s2 / 1.3), sr = r * (.8 + 2.4 * q2); ctx.globalAlpha = .45 * Math.sin(q2 * Math.PI); ctx.drawImage(softBlob('38,32,34'), x + (j - 3) * r * .4 + Math.sin(s2 * 2 + j) * 10 - sr, y - s2 * 95 - j * 5 - sr, sr * 2, sr * 2); } // a plume of dark smoke curls up off it
-      ctx.globalCompositeOperation = 'lighter'; for (let j = 0; j < 16; j++) { const hj = (Math.sin(j * 91.7 + x) * 43758.5 % 1 + 1) % 1, s2 = tt - .1 - hj * .3; if (s2 < 0 || s2 > 1.2) continue; const ex = x + (hj - .5) * r * 3 + Math.sin(s2 * 6 + j) * 8, ey = y - s2 * (120 + 80 * hj), fl = .5 + .5 * Math.sin(t * 25 + j * 3); ctx.globalAlpha = (1 - s2 / 1.2) * fl; ctx.drawImage(softBlob('255,190,90'), ex - 3, ey - 3, 6, 6); } ctx.globalCompositeOperation = 'source-over'; // sparks rising off the splash, flickering
+  else if (sp === 'lava') { // 1.2 Inferno: caught in the molten rock, the ball heats through and sags, then bursts in a crown of molten rock whose
+    // ligaments break into beads; the beads arc out and cool as they fly (white-gold, orange, deep red, then dark rock with a last ember in it, the small
+    // ones first), sparks streak off, the burst lights the air round it, and a pale wisp of smoke curls up where it was
+    if (!c.lp) { c.lp = []; c.lg = []; c.sk = []; const NL = 11;
+      for (let j = 0; j < NL; j++) { const an = -Math.PI / 2 + 6.283 * (j + (R() - .5) * .5) / NL, up = .5 - .5 * Math.sin(an), L = (.45 + .55 * up) * (.7 + R() * .6); c.lg.push({ an, L, w: .3 + R() * .16, bend: (R() - .5) * .5 });
+        c.lp.push({ an, v: (150 + 170 * L) * (.6 + .4 * up), s: .55 + R() * .45, L, del: .13 + R() * .04 }); } // each finger's tip bead, thrown when it breaks
+      for (let j = 0; j < 26; j++) { const an = -Math.PI * (.02 + .96 * R()), s = .22 + .9 * Math.pow(R(), 2.4); c.lp.push({ an, v: (140 + R() * 300) * (1.15 - .4 * s), s, L: 0, del: R() * .06 }); } // a spray of beads, few large, many small
+      for (let j = 0; j < 12; j++) { const an = -Math.PI * (.12 + .76 * R()); c.sk.push({ an, v: 260 + R() * 300, life: .25 + R() * .3, ph: R() * 7 }); } } // sparks
+    const heatRGB = h => { const S = [[0, 40, 30, 32], [.15, 92, 30, 22], [.32, 196, 48, 16], [.52, 255, 112, 30], [.75, 255, 192, 92], [1, 255, 246, 222]]; // molten rock cooling
+      h = clamp01(h); for (let j = 1; j < S.length; j++) if (h <= S[j][0]) { const a = S[j - 1], b = S[j], f = (h - a[0]) / (b[0] - a[0]); return [0, 1, 2].map(m => a[m + 1] + (b[m + 1] - a[m + 1]) * f | 0); } return [255, 246, 222]; };
+    const q = clamp01(k / .3), sq = q * q, G = 760;
+    if (k < .34) { const fo = 1 - smooth(clamp01((k - .27) / .07)), wob = Math.sin(k * 38) * .04 * q, yy = y + r * .12 * sq, rr = r * (1 + .06 * sq); // heating through, softening, trembling as it gives way
+      drawBall(x, yy, rr, P, side, 1 + .16 * sq + wob, 1 - .2 * sq - wob, .6, 0, (1 - q) * fo + .001); drawBall(x, yy, rr, LAVAP, side, 1 + .16 * sq + wob, 1 - .2 * sq - wob, .9, .5 * q, q * fo);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5 * q * fo; ctx.drawImage(softBlob('255,120,30'), x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+      ctx.globalAlpha = .55 * sq * fo; ctx.drawImage(softBlob('255,236,190'), x - r * .8, yy - r * .8, r * 1.6, r * 1.6); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } // a white-hot heart showing through
+    if (k > .27) { const tt = k - .27;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      { const f1 = Math.exp(-tt / .09), f2 = Math.exp(-tt / .45) * clamp01(tt / .04); // the burst: a white-gold flash, and the warm light it throws on the air round it
+        ctx.globalAlpha = .32 * f1; ctx.drawImage(softBlob('255,206,140'), x - r * 2, y - r * 2, r * 4, r * 4);
+        ctx.globalAlpha = .2 * f2; ctx.drawImage(softBlob('255,96,30'), x - r * 6, y - r * 5, r * 12, r * 10); }
+      // the splash: the ball flung apart into thick molten fingers, curving, tapering, a bead swelling at each tip until it breaks free; then they slump back
+      for (const L of c.lg) { const gq = clamp01(tt / .14), back = smooth(clamp01((tt - .14) / .16)); if (back >= 1) continue; const len = r * L.L * (.3 + 1.2 * ease(gq)) * (1 - .9 * back), w0 = r * L.w * (1 - .6 * back);
+        const ca = Math.cos(L.an), sa = Math.sin(L.an), nx = -sa, ny = ca, bx0 = x + ca * r * .5, by0 = y + sa * r * .5, tx = bx0 + ca * len, ty = by0 + sa * len + r * .4 * back, mx = (bx0 + tx) / 2 + nx * len * L.bend, my = (by0 + ty) / 2 + ny * len * L.bend;
+        const gr = ctx.createLinearGradient(bx0, by0, tx, ty), h0 = heatRGB(.8 - .3 * back), h1 = heatRGB(.58 - .3 * back); gr.addColorStop(0, `rgb(${h0})`); gr.addColorStop(1, `rgb(${h1})`);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = gr; const tw = w0 * .32;
+        ctx.beginPath(); ctx.moveTo(bx0 + nx * w0, by0 + ny * w0); ctx.quadraticCurveTo(mx + nx * w0 * .45, my + ny * w0 * .45, tx + nx * tw, ty + ny * tw); ctx.lineTo(tx - nx * tw, ty - ny * tw); ctx.quadraticCurveTo(mx - nx * w0 * .45, my - ny * w0 * .45, bx0 - nx * w0, by0 - ny * w0); ctx.closePath(); ctx.fill();
+        if (tt < .15) { ctx.fillStyle = `rgb(${heatRGB(.6)})`; ctx.beginPath(); ctx.arc(tx, ty, tw * (1.2 + .8 * gq), 0, 7); ctx.fill(); } // the bead gathering at its tip
+        ctx.fillStyle = `rgba(255,236,180,${.7 * (1 - back)})`; ctx.beginPath(); ctx.ellipse((bx0 * 2 + mx) / 3, (by0 * 2 + my) / 3, w0 * .5, w0 * .25, L.an, 0, 7); ctx.fill(); } // a hot sheen along it
+      { const cq = clamp01(tt / .42); if (cq < 1) { const rr = r * 1.1 * (1 - smooth(cq)); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; { const hg = ctx.createRadialGradient(x - rr * .2, y - rr * .1, 0, x, y + r * .1, rr * 1.15); hg.addColorStop(0, `rgb(${heatRGB(.92 - .3 * cq)})`); hg.addColorStop(.55, `rgb(${heatRGB(.7 - .25 * cq)})`); hg.addColorStop(1, `rgb(${heatRGB(.5 - .2 * cq)})`); ctx.fillStyle = hg; } ctx.beginPath(); // what is left of the ball: a molten heart collapsing, wobbling
+          for (let j = 0; j <= 40; j++) { const a = j / 40 * 6.283, w = 1 + .14 * Math.sin(a * 3 + tt * 40) * (1 - cq) + .08 * Math.sin(a * 5 - tt * 30); j ? ctx.lineTo(x + Math.cos(a) * rr * w, y + r * .1 + Math.sin(a) * rr * w * .9) : ctx.moveTo(x + Math.cos(a) * rr * w, y + r * .1 + Math.sin(a) * rr * w * .9); } ctx.fill(); } }
+      // the beads: arcing out, each drawn as a bright bead with a short streak of its own light behind it, cooling as it flies (the small ones first)
+      for (const p of c.lp) { const t2 = tt - p.del; if (t2 < 0) continue; const v = p.v, vx = Math.cos(p.an) * v, vy0 = Math.sin(p.an) * v - 30, o0 = p.L ? .5 + 1.4 * p.L : .5, ox = x + Math.cos(p.an) * r * o0, oy = y + Math.sin(p.an) * r * o0 * (p.L ? 1 : .8);
+        const px = ox + vx * t2, py = oy + vy0 * t2 + G * .5 * t2 * t2, vy = vy0 + G * t2, h = .82 * Math.pow(clamp01(1 - t2 / (.45 + 1.1 * p.s)), .85), life = 1 - smooth(clamp01((t2 - 1.25) / .35)); if (life <= 0) continue;
+        const rad = r * .2 * p.s * (1 - .15 * (1 - h)), col = heatRGB(h), dt2 = .03, qx = px - vx * dt2, qy = py - vy * dt2;
+        if (h > .2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = life * h * .22; const gl = rad * (2.5 + 2.5 * h); ctx.drawImage(softBlob('255,100,30'), px - gl, py - gl, gl * 2, gl * 2); // its glow
+          ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = life * h * .55; ctx.strokeStyle = `rgb(${heatRGB(h * .7)})`; ctx.lineCap = 'round'; ctx.lineWidth = rad * 1.4; ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke(); } // the streak of its light
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = life; ctx.fillStyle = `rgb(${col})`; ctx.beginPath(); ctx.arc(px, py, rad, 0, 7); ctx.fill();
+        if (h < .35) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = life * (.35 - h) * 2 * (.6 + .4 * Math.sin(t * 9 + p.an * 20)); ctx.fillStyle = 'rgb(255,96,30)'; ctx.beginPath(); ctx.arc(px + rad * .2, py + rad * .25, rad * .38, 0, 7); ctx.fill(); } // a last ember in the cooled rock
+        if (h > .55) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = life * (h - .55) * 2.5; ctx.fillStyle = 'rgb(255,236,180)'; ctx.beginPath(); ctx.arc(px - rad * .25, py - rad * .3, rad * .45, 0, 7); ctx.fill(); } } // its white-hot heart
+      // sparks: fine and fast, streaking off and flickering out
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (const s of c.sk) { const t2 = tt - .01; if (t2 > s.life) continue; const dr = (1 - Math.exp(-t2 * 3)) / 3, px = x + Math.cos(s.an) * s.v * dr, py = y + Math.sin(s.an) * s.v * dr + 120 * t2 * t2, vv = s.v * Math.exp(-t2 * 3), l = Math.min(7, vv * .018);
+        const al = (1 - t2 / s.life) * (.6 + .4 * Math.sin(t * 30 + s.ph)); ctx.globalAlpha = al * .8; ctx.strokeStyle = 'rgb(255,170,80)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px - Math.cos(s.an) * l, py - Math.sin(s.an) * l); ctx.lineTo(px, py); ctx.stroke(); }
+      ctx.restore();
+      // a pale wisp of smoke curling up where it was, warm-lit at first
+      for (let j = 0; j < 6; j++) { const s2 = tt - .1 - j * .07; if (s2 < 0) continue; const q2 = clamp01(s2 / 1.4), sr = r * (.6 + 1.8 * q2), wx2 = x + Math.sin(s2 * 2.2 + j * 1.3) * r * .6 * q2 + (j - 2.5) * r * .15, wy2 = y - s2 * 70 - j * r * .25;
+        const warm = clamp01(1 - s2 / .5); ctx.globalAlpha = .26 * Math.sin(q2 * Math.PI) * (1 - .3 * j / 6); ctx.drawImage(softBlob(warm > .3 ? '150,92,86' : '112,100,122'), wx2 - sr, wy2 - sr, sr * 2, sr * 2); }
       ctx.globalAlpha = 1; } }
   ctx.restore(); ctx.globalAlpha = 1; }
 function drawAlienDeath(i, c, r, P) { // hit by an alien ship: the ball flickers like a hologram losing its signal, then comes apart, top first, into little tiles of tinted glass that drift up, turning through the iridescence, and fade
@@ -4629,7 +4660,7 @@ float lavaHeat(float v,float h,out float glow){                 /* lava as the p
   /* the crust: plates of cooled rock stretched along the flow, split by glowing cracks (one cellular pass shared by every river) */
   vec2 cq=vec2(th*19.,s*7.);vec2 ci=floor(cq),cf=fract(cq);float F1=8.,F2=8.;
   for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){vec2 o=vec2(float(k),float(j));vec2 r=o+.15+.7*vec2(hs(ci+o+.5),hs(ci+o+9.1))-cf;float dd=dot(r,r);if(dd<F1){F2=F1;F1=dd;}else if(dd<F2)F2=dd;}
-  float plate=smoothstep(.06,.24,sqrt(F2)-sqrt(F1));               // 0 in a crack, 1 on a plate (cracks wide enough to read on a phone)
+  float plate=smoothstep(.1,.3,sqrt(F2)-sqrt(F1));               // 0 in a crack, 1 on a plate (cracks wide enough to read on a phone)
   for(int i=0;i<9;i++){float fi=float(i);bool L=i<6;              // braided threads: six down the left flank, three down the right
     float c0=L?-.5+(hs(vec2(fi,1.))-.5)*.34:.48+(hs(vec2(fi,1.))-.5)*.26;
     float c=c0+.07*sin(s*(9.+5.*hs(vec2(fi,2.)))+fi*2.1)+.05*(vn(vec2(fi*3.,s*7.))-.5)+(L?-.12:.1)*s;   // wandering, braiding together and apart, spreading as they run
