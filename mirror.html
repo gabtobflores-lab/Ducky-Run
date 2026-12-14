@@ -9199,7 +9199,7 @@ function renderSheet() {
 // scroll position, decoded pictures, drawn icons, focus and running animations survive, and a class change animates through CSS transitions.
 const MORPH_STATE = new Set(['on', 'open', 'sel', 'got', 'ring', 'cf', 'busy', 'lock', 'me', 'enter', 'tin', 'tout', 'edit', 'pressed']);
 function morphSig(n) { if (n.nodeType !== 1) return '#' + n.nodeType; const c = (n.getAttribute('class') || '').split(/\s+/).filter(x => x && !MORPH_STATE.has(x)).join('.');
-  return n.nodeName + '#' + (n.id || '') + '.' + c + '@' + (n.getAttribute('data-act') || '') + ':' + (n.getAttribute('data-v') || n.getAttribute('data-k') || n.getAttribute('data-i') || n.getAttribute('data-snd') || n.getAttribute('data-sup') || '') + '^' + (n.getAttribute('data-icon') || '') + '$' + (n.getAttribute('data-sec') || ''); }
+  return n.nodeName + '#' + (n.id || '') + '.' + c + '@' + (n.getAttribute('data-act') || '') + ':' + (n.classList.contains('icsw') ? '' : n.getAttribute('data-v') || n.getAttribute('data-k') || n.getAttribute('data-i') || n.getAttribute('data-snd') || n.getAttribute('data-sup') || '') + '^' + (n.getAttribute('data-icon') || '') + '$' + (n.getAttribute('data-sec') || ''); }
 function morph(root, html) { const t = document.createElement('template'); t.innerHTML = html; const added = []; morphKids(root, t.content, added); return added; }
 function morphKids(op, np, added) { let o = op.firstChild; const N = Array.from(np.childNodes), S = N.map(morphSig);
   for (let i = 0; i < N.length; i++) { const n = N[i], s = S[i]; let m = o, k = 0; while (m && k < 12 && morphSig(m) !== s) { m = m.nextSibling; k++; }
@@ -10046,7 +10046,7 @@ function renderDaily() {
   if (dSel && dSel !== today) { const i = dayInfo(dSel), b = bests['daily_' + dSel];
     h += `<div class="dpick"><span class="tx"><b>Day ${i.n} · ${keyDate(dSel).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</b><small>${evMeta(i.feat)[2]} · ${i.per} per side${b ? ` · Best ${b}` : ''}</small></span><button data-dact="play" data-k="${dSel}">${b ? 'Replay' : 'Play'}</button></div>`; }
   h += `<div class="foot">A new challenge every day, the same for everyone: its own columns and an event it is sure to bring. Past days can be played any time; only today's run goes to the world leaderboard.</div>`;
-  drows.innerHTML = h; }
+  const added = morph(drows, h); if (dSheet.classList.contains('open')) riseIn(added.filter(n => n.nodeType === 1 && n.parentNode === drows)); } // 1.3: in place, so picking a day moves the ring instead of redrawing the calendar
 function openDaily() { if (state !== 'menu' && state !== 'dead') return; dMonth = null; dSel = null; renderDaily(); dSheet.classList.add('on'); dSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => dSheet.classList.add('open'))); beep(520, .07, 'sine', .035, 160); }
 function closeDaily() { if (!dSheet.classList.contains('on')) return; dSheet.classList.remove('open'); dSheet.setAttribute('aria-hidden', 'true'); beep(680, .07, 'sine', .03, -160); setTimeout(() => { if (!dSheet.classList.contains('open')) dSheet.classList.remove('on'); }, 380); }
 $('#ddone').onclick = closeDaily; dSheet.querySelector('.bd').onclick = closeDaily;
