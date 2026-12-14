@@ -191,10 +191,10 @@
   .xsh .bd,#sheet .bd{position:absolute;inset:0;background:rgba(20,22,34,.3);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .4s var(--ios)}
   #sheet.open .bd,.xsh.open .bd{opacity:1}
   #sheet .pn,.xsh .pn{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:min(480px,100%);max-height:84vh;max-height:84dvh;display:flex;flex-direction:column;gap:12px;
-    padding:8px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(250,247,242,.97);border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(20,22,34,.2);transform:translateY(100%);transition:transform .5s var(--ios)}
+    padding:8px 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(90deg,rgba(255,226,233,.9),rgba(248,243,237,.92) 48%,rgba(222,242,244,.9));-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(20,22,34,.2),0 1px 0 rgba(255,255,255,.9) inset; /* 1.2: the Home Screen's own tinted paper, frosted: the glass cards stand on it as they do there */transform:translateY(100%);transition:transform .5s var(--ios)}
   #sheet.open .pn,.xsh.open .pn{transform:none}
   /* full-screen panels: Purchase Continues and VIP */
-  .fsh{position:fixed;inset:0;z-index:40;display:none;background:#f7f3ee;overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateY(100%);transition:transform .5s var(--ios)}
+  .fsh{position:fixed;inset:0;z-index:40;display:none;background:linear-gradient(90deg,#fde6eb,#f7f3ee 48%,#e3f3f4);overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateY(100%);transition:transform .5s var(--ios)}
   .fsh.on{display:block}.fsh.open{transform:none}
   .fin{width:min(480px,100%);margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
   .fhd{touch-action:none;display:grid;grid-template-columns:40px 1fr 40px;align-items:center}.fhd b{text-align:center;font-size:17px;font-weight:800}
@@ -664,6 +664,15 @@
   .umsg{font-size:12.5px;font-weight:700;color:var(--pink-lo);text-align:center}
   .umsg:empty{display:none}
   @media (prefers-reduced-motion:reduce){ *{animation-duration:.01ms!important;transition-duration:.01ms!important} }
+  /* 1.2: Liquid Glass through the sheets, as the Home Screen has it: tinted, frosted panels with a bright edge and real depth, and every button pressing with a spring */
+  .slist,.row:not(.unl):not(.csrow),.tsel,.achg,.stat-card{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.66)),linear-gradient(120deg,rgba(255,107,129,.10),rgba(46,196,214,.10));-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border:1px solid rgba(255,255,255,.85);box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 -1px 0 rgba(43,45,66,.04) inset,0 12px 30px rgba(43,45,66,.08),0 2px 6px rgba(43,45,66,.05)}
+  .cvev button{background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.55));-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 0 0 .5px rgba(43,45,66,.1),0 4px 12px rgba(43,45,66,.08)}
+  .cvev button.on{background:linear-gradient(180deg,#2a2a34,#121218);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 16px rgba(18,18,24,.3)}
+  :where(button,.row,[data-act],.sopt,.cvact,.cvpill,.icsw){transition:scale .5s var(--spring),filter .25s var(--ease)}
+  :where(button,.row,[data-act],.cvact,.cvpill,.icsw):active{scale:.955;filter:brightness(.95);transition-duration:.12s,.1s}
+  @keyframes mdRise{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+  #srows.enter>*{animation:mdRise .55s var(--spring) both} #srows.enter>*:nth-child(2){animation-delay:.04s} #srows.enter>*:nth-child(3){animation-delay:.08s} #srows.enter>*:nth-child(4){animation-delay:.12s} #srows.enter>*:nth-child(5){animation-delay:.16s} #srows.enter>*:nth-child(6){animation-delay:.2s} #srows.enter>*:nth-child(n+7){animation-delay:.24s}
+  @media (prefers-reduced-motion:reduce){#srows.enter>*{animation:none}:where(button,.row,[data-act]):active{scale:1}}
 </style>
 </head>
 <body>
@@ -9562,7 +9571,7 @@ function glideHeight(el, h0) { // Apple-style: the sheet resizes with a soft spr
   el.style.height = h0 + 'px'; el.style.overflow = 'hidden'; void el.offsetHeight;
   const a = el.__ga = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' });
   el.style.height = h1 + 'px'; a.onfinish = a.oncancel = () => { if (el.__ga === a) el.__ga = null; el.style.height = ''; el.style.overflow = ''; }; }
-function openSheet(tab = 'p') { if (state !== 'menu') return; sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; renderSheet(); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => pSheet.classList.add('open'))); beep(520, .07, 'sine', .035, 160); }
+function openSheet(tab = 'p') { if (state !== 'menu') return; sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; renderSheet(); srows.classList.add('enter'); clearTimeout(openSheet.t); openSheet.t = setTimeout(() => srows.classList.remove('enter'), 900); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => pSheet.classList.add('open'))); beep(520, .07, 'sine', .035, 160); }
 function sheetDrag(root, panel, handles, close) {
   let y0 = null, x0 = 0, dy = 0, t0 = 0, live = false; const bd = root.querySelector('.bd');
   panel.addEventListener('pointerdown', e => { if (!e.target.closest(handles) || e.target.closest('button:not(.grab),input')) return; y0 = e.clientY; x0 = e.clientX; dy = 0; t0 = performance.now(); live = false; });
