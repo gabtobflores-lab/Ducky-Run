@@ -7731,7 +7731,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
      faint when it coasts), foam at its stern and the bow wave at its front */
   for (const d of L) { const { x, y, w, P, dir } = d, g0 = Math.min(1.5, d.v / d.vm);
     ctx.lineCap = 'round'; for (let k = 0; k < 4; k++) { const ry = y + w * P * (.1 + .17 * k), hw = w * (.3 - .055 * k) * (1 + .06 * S(t * 1.6 + k * 2.1 + d.i)), cx = x + dir * w * (.08 - .03 * k) + w * .025 * S(t * 1.1 + k * 1.7 + d.i); // its reflection, as an anime lake paints one: a few flat strokes of the duck's yellow under it, shorter and fainter deeper down, shimmering as the water moves
-      ctx.globalAlpha = A * (.5 - .1 * k); ctx.strokeStyle = 'rgb(255,226,122)'; ctx.lineWidth = Math.max(1, w * (.034 - .005 * k)); ctx.beginPath(); ctx.moveTo(cx - hw, ry); ctx.lineTo(cx + hw, ry); ctx.stroke(); }
+      ctx.globalAlpha = A * (.58 - .12 * k); ctx.strokeStyle = 'rgb(255,234,156)'; ctx.lineWidth = Math.max(1, w * (.034 - .005 * k)); ctx.beginPath(); ctx.moveTo(cx - hw, ry); ctx.lineTo(cx + hw, ry); ctx.stroke(); }
     ctx.globalAlpha = A * .16; ctx.drawImage(softBlob('20,50,70'), x - w * .5, y - w * .04, w * 1.0, w * .2); // its shadow on the water
     ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(248,253,255,1)';
     for (let k = Math.floor((T + d.i * .53) / 1.7), n = 0; n < 2; k--, n++) { const tk = k * 1.7 - d.i * .53, tau = T - tk, q = tau / 3.4; if (q >= 1) break; const e = at(d.c, d.s, tk), g = Math.min(1.5, e.v / d.vm), r = w * (.34 + .6 * q); // rings, stronger when it is slow
@@ -7766,7 +7766,11 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   const OB = [];
   for (const [x, y, s, ph] of [[.07, .915, 1, .2], [.18, .965, .8, 1.1], [.035, .985, .75, 2.3], [.28, .985, .5, .6], [.9, .94, .95, 3.1], [.975, .905, .6, 1.7], [.83, .98, .75, 4.2]]) OB.push([y, () => { // lily pads in the near water, at the edges, clear of the play
     const w = Wc * .17 * s, h = w * .47, bob = Math.sin(t * 1.3 + ph) * Hc * .0015, px = x * Wc - scPar * Wc * .03 * 1.1, py = y * Hc + bob;
-    ctx.globalAlpha = A * .25; ctx.drawImage(softBlob('10,40,50'), px - w * .55, py - h * .2, w * 1.1, h * .9); ctx.globalAlpha = A; ctx.drawImage(LP, px - w / 2, py - h / 2, w, h); }]);
+    ctx.globalAlpha = A * .25; ctx.drawImage(softBlob('10,40,50'), px - w * .55, py - h * .2, w * 1.1, h * .9);
+    ctx.strokeStyle = 'rgba(244,252,255,1)'; ctx.lineCap = 'round'; const q = ((t + ph * 1.9) / 4.2) % 1, rr = w * (.5 + .32 * q); // a ring slipping out from its rim now and then, and a bright line where its edge meets the water
+    ctx.globalAlpha = A * .3 * Math.pow(1 - q, 1.5) * Math.min(1, q * 6); ctx.lineWidth = Math.max(.7, w * .01); ctx.beginPath(); ctx.ellipse(px, py + h * .04, rr, rr * .42, 0, .2, Math.PI - .2); ctx.stroke();
+    ctx.globalAlpha = A * .45; ctx.lineWidth = Math.max(.8, w * .012); ctx.beginPath(); ctx.ellipse(px, py + h * .06, w * .49, h * .44, 0, .35, Math.PI - .35); ctx.stroke();
+    ctx.globalAlpha = A; ctx.drawImage(LP, px - w / 2, py - h / 2, w, h); }]);
   for (const [x, y, s, ph] of [[.085, .905, 1, .2], [.91, .93, .85, 3.1]]) OB.push([y + .0101, () => { const w = Wc * .075 * s, bob = Math.sin(t * 1.3 + ph) * Hc * .0015; ctx.globalAlpha = A; ctx.drawImage(LF, x * Wc - scPar * Wc * .03 * 1.1 - w / 2, y * Hc + bob - w * .62, w, w * .75); }]); // and a water lily on each side
   for (const d of L) OB.push([d.y / Hc, () => { DS(d.x, d.y, d.w, d.dir, A);
     ctx.globalAlpha = A * .55; ctx.strokeStyle = 'rgba(244,252,255,1)'; ctx.lineWidth = Math.max(.8, d.w * .012); ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(d.x + d.dir * d.w * .09, d.y + d.w * .004, d.w * .26, d.w * .26 * d.P * .55, 0, .35, Math.PI - .35); ctx.stroke(); }]);
@@ -7776,7 +7780,8 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     const sw = Math.sin(t * .9 + j * .8 + sd) * Hc * .006 * (hh / (Hc * .1)), lean = -sd * Hc * .012 * (.3 + h1), tx = bx + lean + sw, ty = by - hh, wd = Wc * (.0045 + .002 * h1);
     const gr = ctx.createLinearGradient(bx, by, tx, ty); gr.addColorStop(0, 'rgb(48,92,58)'); gr.addColorStop(1, j % 3 ? 'rgb(126,170,84)' : 'rgb(150,184,96)'); ctx.fillStyle = gr; ctx.globalAlpha = A;
     ctx.beginPath(); ctx.moveTo(bx - wd, by); ctx.quadraticCurveTo(bx + lean * .3, by - hh * .5, tx, ty); ctx.quadraticCurveTo(bx + lean * .3 + wd * .6, by - hh * .5, bx + wd, by); ctx.fill();
-    if (j % 4 === 1) { const ky = by - hh * .82, kx = bx + (lean + sw) * .82 + lean * .0; ctx.fillStyle = 'rgb(122,78,48)'; ctx.beginPath(); ctx.ellipse(kx, ky, wd * 1.25, hh * .1, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); } } // and a cattail or two
+    ctx.globalAlpha = A * .55; ctx.fillStyle = 'rgb(186,214,120)'; ctx.beginPath(); ctx.moveTo(bx + wd * .1, by); ctx.quadraticCurveTo(bx + lean * .3 + wd * .5, by - hh * .5, tx, ty); ctx.quadraticCurveTo(bx + lean * .3 + wd * .6, by - hh * .5, bx + wd, by); ctx.fill(); ctx.globalAlpha = A; // its sunlit edge, one flat lighter stroke on the sun's side
+    if (j % 4 === 1) { const ky = by - hh * .82, kx = bx + (lean + sw) * .82 + lean * .0; ctx.fillStyle = 'rgb(122,78,48)'; ctx.beginPath(); ctx.ellipse(kx, ky, wd * 1.25, hh * .1, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgb(170,118,74)'; ctx.beginPath(); ctx.ellipse(kx + wd * .4, ky - hh * .015, wd * .45, hh * .07, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); } } // and a cattail or two
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };/*END V3FX*/ /* 1.2: each new event's live details, drawn over its scenery (tools/v3/<event>/overlay.js) */
 setTimeout(() => { try { if (V3FX.duck) V3FX.duck(-1); } catch (e) {} }, 5000); // 1.2: the rubber duck is painted once while the menu is up, so the event never stutters as it begins
 function v3Draw(k, a) { V3[k].layers.forEach((L, i) => { if (L.drift) drawCloudSea(k + i, a, scPar * (L.par || 0), L.drift[0], L.drift[1]); else drawScene(k + i, a, scPar * (L.par || 0), L.bob ? Math.sin(t * L.bob[0] + L.bob[1]) * L.bob[2] : 0); }); /* bob: a floating layer rising and settling, slowly */ if (V3FX[k]) V3FX[k](a); }
