@@ -5,15 +5,14 @@
   const Wc = cv.width, Hc = cv.height, asp = Wc / Hc, z = 1 + .04 * camZ(), HZ = .655, MA = a * clamp01(skyE * 1.15);
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
   if (MA > .004) { const R = Wc * .1, mx = Wc * .25, my = Hc * .285; ctx.globalCompositeOperation = 'screen'; // the moon, wrapped in its soft inner glow; nothing in the scenery reaches it
-    ctx.globalAlpha = .42 * MA; ctx.drawImage(softBlob('240,232,255'), mx - R * 2.2 + R * .3, my - R * 2.2, R * 4.4, R * 4.4);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064);
-    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .6 * MA; ctx.drawImage(MOONG(), mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064); // on a blue-hour sky (not the meteor night's black) the photo is lifted once over itself, so it stays the brightest thing up there
-    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('255,250,255'), mx - R * .9 + R * .35, my - R * 1.1, R * 1.8, R * 2.2); // its bright side blooms
-    // painted into the scene rather than pasted on: its craters softened under a cream wash, a warm halo round it, and a wisp of cloud drifting across its lower edge
-    const PM = window.__sbMoon || (moonG ? (window.__sbMoon = (() => { const m = MOONG(), c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const g = c.getContext('2d'); g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(246,236,222,.34)'; g.fillRect(0, 0, c.width, c.height); return c; })()) : null); // the cream wash, only on its lit part
-    if (PM) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(PM, mx - R * 1.032, my - R * 1.032, R * 2.064, R * 2.064); }
-    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .22 * MA; ctx.drawImage(softBlob('255,226,196'), mx - R * 1.9, my - R * 1.9, R * 3.8, R * 3.8);
-    ctx.globalCompositeOperation = 'source-over'; { const wx0 = mx + R * (.25 * Math.sin(t * .02)), wy = my + R * .55; ctx.globalAlpha = .34 * MA; ctx.drawImage(softBlob('176,182,230'), wx0 - R * 2.2, wy - R * .2, R * 4.4, R * .42); ctx.globalAlpha = .22 * MA; ctx.drawImage(softBlob('214,206,240'), wx0 - R * 1.4 + R * .5, wy - R * .1, R * 2.6, R * .22); } }
+    ctx.globalAlpha = .5 * MA; ctx.drawImage(softBlob('255,240,220'), mx - R * 2.6, my - R * 2.6, R * 5.2, R * 5.2); ctx.globalAlpha = .35 * MA; ctx.drawImage(softBlob('250,246,255'), mx - R * 1.5, my - R * 1.5, R * 3, R * 3); // its warm halo
+    const PM2 = window.__sbMoon2 || (window.__sbMoon2 = (() => { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), h = N / 2, r = N * .46; // the moon, painted to match the scene: a cream gibbous, soft grey-blue seas, a crisp lit limb
+      g.save(); g.beginPath(); g.arc(h, h, r, 0, 7); g.clip(); const bg = g.createRadialGradient(h + r * .25, h - r * .2, r * .1, h, h, r); bg.addColorStop(0, '#fffaf0'); bg.addColorStop(.7, '#f4ead2'); bg.addColorStop(1, '#e2d3b4'); g.fillStyle = bg; g.fillRect(0, 0, N, N);
+      for (const [x, y, rr, a2] of [[-.25, -.2, .3, .16], [.1, -.32, .2, .12], [.22, .05, .26, .14], [-.1, .28, .22, .1], [-.38, .15, .16, .1], [.35, .35, .12, .08]]) { const q = g.createRadialGradient(h + x * r, h + y * r, 0, h + x * r, h + y * r, rr * r); q.addColorStop(0, `rgba(150,160,190,${a2})`); q.addColorStop(1, 'rgba(150,160,190,0)'); g.fillStyle = q; g.fillRect(0, 0, N, N); }
+      g.globalCompositeOperation = 'destination-out'; const sh = g.createRadialGradient(h - r * 1.25, h, r * .7, h - r * 1.25, h, r * 1.15); sh.addColorStop(0, 'rgba(0,0,0,.93)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(0, 0, N, N); g.restore(); // the shadowed side fading into the sky
+      return c; })());
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = MA; ctx.drawImage(PM2, mx - R * 1.1, my - R * 1.1, R * 2.2, R * 2.2);
+    { const wx0 = mx + R * (.25 * Math.sin(t * .02)), wy = my + R * .55; ctx.globalAlpha = .3 * MA; ctx.drawImage(softBlob('176,182,230'), wx0 - R * 2.2, wy - R * .2, R * 4.4, R * .42); } } // a wisp of cloud across it
   const L = SCENE.get('skybound2'); const A = L ? a * Math.min(1, (performance.now() - L.t0) / 450) * clamp01(skyE * 1.15) : 0;
   if (A <= .004) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return; }
   const GX = asp - .075, GW = .22, GY = .505, SX = GX - .5 * GW;

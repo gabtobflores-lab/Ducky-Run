@@ -136,6 +136,7 @@ vec4 greatCol(vec2 P){
     vec4 bt=vec4(1.),b4;float dmd=1.;dm=-1.;
     for(int s=0;s<2;s++){float q=midD(P+off*float(s),base,b4);if(s==0){dmd=q;bt=b4;if(dmd>2.*px||dmd<-3.*px)break;}else dm=q;}
     if(dmd<2.*px){vec3 mc=mix(vec3(.13,.14,.28),vec3(.20,.22,.42),smoothstep(base-.03,base-.2,P.y));
+      float roof=bt.x<-.0002&&(base-P.y)>bt.w+.0006?1.:0.;   /* the towers' roofs and domes in weathered copper, a fantasy citadel rather than grey bars */
       mc+=vec3(.50,.26,.10)*cl*cl*.35*smoothstep(base-.06,base,P.y);
       float y=base-P.y,win=0.;vec3 wcol=winC(.5);
       if(bt.x<-.0005&&y>.006&&y<bt.w-.004){float lx=P.x-bt.y,cx=bt.z>.0045?(lx<0.?-bt.z*.45:bt.z*.45):0.;float r=floor(y/.0062),fy=fract(y/.0062);
@@ -147,6 +148,7 @@ vec4 greatCol(vec2 P){
       mc=mix(mc,moonC,clamp(dm/px+.5,0.,1.)*.55);
       { float lx=abs(P.x-SX)<.009&&bt.x>-.0004?(P.x-SX)/.0055:(P.x-bt.y)/max(bt.z,.001);float n=clamp(lx,-1.,1.);float ml=smoothstep(.22,-.02,n);float rim=smoothstep(.62,.95,n);   /* each tower and dome a round body: a crisp lit side toward the moon, a shadow side, a faint warm rim from the afterglow */
         mc=mix(mc*.78,mix(vec3(.3,.33,.58),vec3(.46,.5,.78),smoothstep(base-.04,base-.25,P.y)),ml*.8)+vec3(.22,.12,.14)*rim*smoothstep(base-.2,base-.02,P.y)*.5; }
+      mc=mix(mc,mix(vec3(.1,.26,.32),vec3(.32,.62,.62),smoothstep(.25,-.05,(P.x-bt.y)/max(bt.z,.001))),roof*.85);   // copper roofs, lit on the moon's side
       mc=mix(mc,mc*.72,smoothstep(base-.05,base,P.y)*.5);   /* deepening toward the town */
       o=over(o,vec4(mc,aa(dmd)));}}
   // the lower town and the rock beneath it, roots trailing from it
@@ -165,6 +167,7 @@ vec4 greatCol(vec2 P){
     float lt=faceL*(.4+.6*smoothstep(.05,.7,abs(sl)));   // turned fully to the light, part-way (a mid-tone), or away
     vec3 litC=mix(vec3(.25,.27,.47),vec3(.18,.19,.36),fr),shC=mix(vec3(.11,.115,.24),vec3(.085,.085,.19),fr);
     c=mix(shC,litC,lt);
+    c*=.86+.14*smoothstep(.3,.7,fract(yy*11.+.5*fbm3(vec2(u*5.,yy*2.))));c*=.9+.18*fbm(P*vec2(70.,110.));   // bedded strata and the grain of the stone, across the faces
     float tq=yy*5.+.6*fbm3(vec2(u*2.5,7.));float tf=fract(tq);c=mix(c,c*.82,smoothstep(.0,.04,tf)*smoothstep(.16,.04,tf)*.4*lt);   // ledges: a thin shadowed seam under each
     float warm=exp(-pow((u+.38)/.9,2.)),low=smoothstep(.3,1.,fr);   // the afterglow from the cloud below reaches up the underside, most under the city's heart (the warm bounce that keeps the rock from going flat purple)
     c=mix(c,mix(vec3(.46,.25,.24),vec3(.66,.38,.31),lt),low*warm*.7);
@@ -286,10 +289,10 @@ vec4 scene(vec2 uv,vec2 P){
           float ox=(g-.5)*(up?1.:1.9)*wd+(hs(vec2(fj,fk))-.5)*wd*.25,env=1.-pow(abs(g-.5)*2.,1.6)*.6;
           float r=wd*(up?.2+.12*hs(vec2(fj,fk+3.)):.24+.2*hs(vec2(fj,fk+3.)))*env;vec2 c0=vec2(cx+ox,by-r*.5-(up?wd*(.28+.12*hs(vec2(fj,fk+5.))):r*.25*hs(vec2(fj,fk+7.))));
           vec2 q=P-c0;float d=length(q)-r*(1.+.07*(vn(vec2(atan(q.y,q.x)*3.+fj*7.,fk))-.5));if(d<dm){dm=d;nb=q/r;}}
-        float edge=.0035*(fbm(P*vec2(220.,260.)+fk*5.)-.5);float m=smoothstep(.004,-.005,dm+edge)*(1.-smoothstep(by-.008,by+.016,P.y));if(m<=0.)continue;   // soft, wispy edges, melting away beneath
+        float edge=.0035*(fbm(P*vec2(220.,260.)+fk*5.)-.5);float m=smoothstep(.009,-.012,dm+edge)*(1.-smoothstep(by-.012,by+.02,P.y));if(m<=0.)continue;   // soft, wispy edges, melting away beneath
         float lit=clamp(dot(normalize(vec3(nb,sqrt(max(0.,1.-dot(nb,nb))))),normalize(vec3(-.3,-.8,.5))),0.,1.);
-        float tex=fbm(P*vec2(140.,160.)+fk*3.);float lv=smoothstep(by+.004,by-wd*.75,P.y);lit=clamp(lit*.35+lv*.7+(tex-.5)*.3+exp(min(dm,0.)/(.004))*.12,0.,1.);   // shaded as one cloud: bright crowns, lavender toward the base, a hint of each puff, a bright edge
+        float tex=fbm(P*vec2(140.,160.)+fk*3.);float lv=smoothstep(by+.004,by-wd*.75,P.y);lit=clamp(lit*.35+lv*.7+(tex-.5)*.14+exp(min(dm,0.)/(.006))*.1,0.,1.);   // shaded as one cloud: bright crowns, lavender toward the base, a hint of each puff, a bright edge
         vec3 cc=mix(vec3(.46,.44,.68),vec3(1.,.87,.82),smoothstep(.1,.9,lit));cc=mix(cc,vec3(1.,.72,.56),exp(-pow((u+.4)/.5,2.))*.28*lit);
-        cc=mix(cc,vec3(.62,.6,.8),.12);o=over(o,vec4(cc,m*.9));} }   // a little into the air, as the cloud sea is
+        cc=mix(cc,vec3(.62,.6,.8),.2);o=over(o,vec4(cc,m*.8));} }   // a little into the air, as the cloud sea is
     return o;}   /* (no waterfall from the great island: it read as a line) */
   return over(o,fall4(P,F.x,F.y,F.z,F.w,fh));}
