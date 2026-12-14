@@ -29,8 +29,8 @@ vec3 colPath(float f){                                             /* the column
   float s=.3*f;float x=.04*s+.95*s*s;float r=.03+.13*s+.25*s*s;
   if(f>.74){float g=(f-.74)/.26;x+=.17*g;s+=.012*sin(g*3.14);r*=1.-.3*g*g;}   // the head spreading away downwind in rounded heaps
   return vec3(x,s,r);}
-vec3 bil(float k,out float r){float f=fract(k/26.+t*.0028);vec3 c=colPath(f);float h1=hs(vec2(k,1.)),h2=hs(vec2(k,2.));
-  r=c.z*(.55+.5*h1)*smoothstep(0.,.06,f)*(1.-smoothstep(.9,1.,f)*.6);return vec3(c.x+(h2-.5)*1.2*c.z,-c.y-(hs(vec2(k,3.))-.5)*.6*c.z,f);}
+vec3 bil(float k,out float r){float f=fract(k/32.+t*.0028);vec3 c=colPath(f);float h1=hs(vec2(k,1.)),h2=hs(vec2(k,2.));
+  r=c.z*(.58+.45*h1)*smoothstep(0.,.06,f)*(1.-smoothstep(.9,1.,f)*.6);return vec3(c.x+(h2-.5)*1.2*c.z,-c.y-(hs(vec2(k,3.))-.5)*.6*c.z,f);}
 /* one billow as a dome: its height and slope, blended into the mass by a soft maximum (a crease where two meet) */
 void dome(vec2 q,float r,float T,inout float W,inout float Hs,inout vec2 G,inout float Rs){
   if(r<.001)return;float h=r*(1.-dot(q,q)/(r*r));float w=exp(clamp(h/T,-30.,30.));W+=w;Hs+=w*h;G+=w*(-2.*q/r);Rs+=w*r;}
@@ -38,7 +38,7 @@ vec4 plume(vec2 P,float asp,out float rimO){rimO=0.;                            
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.024);   /* its foot set down inside the crater, hidden behind the rim, so the column rises out of the volcano itself */
   vec2 D=P-C;if(D.y>.035||D.y<-.37||D.x<-.14||D.x>.46)return vec4(0.);
   float d=1.,W=0.,Hs=0.,Rs=0.;vec2 G=vec2(0.);
-  for(int i=0;i<26;i++){float r;vec3 b=bil(float(i),r);vec2 q=D-b.xy;d=smin(d,length(q)-r,.012+.0075*b.z);dome(q,r,.0016+.005*b.z,W,Hs,G,Rs);}
+  for(int i=0;i<32;i++){float r;vec3 b=bil(float(i),r);vec2 q=D-b.xy;d=smin(d,length(q)-r,.012+.0075*b.z);dome(q,r,.0016+.005*b.z,W,Hs,G,Rs);}
   d=smin(d,footCore(D)-.008,.008);                                 // a broad boiling heap at its foot, over the crater
   dome((D-vec2(-.012,-.014))*vec2(.7,1.),.019,.002,W,Hs,G,Rs);dome(D-vec2(.016,-.015),.019,.002,W,Hs,G,Rs);
   dome(D-vec2(-.036,-.019),.015,.002,W,Hs,G,Rs);dome(D-vec2(.038,-.021),.015,.002,W,Hs,G,Rs);
@@ -63,14 +63,15 @@ vec4 plume(vec2 P,float asp,out float rimO){rimO=0.;                            
   float ao=mix(.4,1.,smoothstep(-.05,.5,H/max(R,.005)));            // deep creases where the billows meet
   float hi=smoothstep(.03,.2,s);
   vec3 alb=mix(vec3(.55,.45,.44),vec3(.5,.48,.58),hi);               // warm grey ash low down, cooler higher up
+  alb*=.92+.1*vn(D*38.+vec2(0.,t*.03))+.06*vn(D*95.+vec2(4.,t*.05));   // a quiet painterly mottling in the ash
   vec3 col=alb*vec3(.11,.08,.21)*ao;                                // shade: deep violet, never black, never brown
   vec3 skyL=mix(vec3(.58,.66,1.),vec3(.92,.64,1.),smoothstep(.08,.26,s));   // the night's cool light: lavender on the column, orchid on the head (never green on the ash: green and fire make mud)
-  col+=alb*skyL*dsky*dsky*ao*(.55+1.*hi);                          // cool light on every top and left face
+  col+=alb*skyL*dsky*dsky*ao*(.55+1.3*hi);                          // cool light on every top and left face
   float fI=dfire*If;vec3 fireC=mix(vec3(.95,.16,.14),vec3(1.,.48,.12),smoothstep(.1,.85,fI));   // weak firelight rose-red, strong firelight orange-gold
   col+=alb*fireC*fI*3.*mix(.5,1.,ao);                               // the fire's light on every underside
-  col+=vec3(1.,.4,.1)*If*(.1+.35*exp(-s/.07))*ao;                  // the glow scattered inside the ash, strongest in the neck
+  col+=vec3(1.,.4,.1)*If*(.08+.3*exp(-s/.07))*ao*(.3+.7*dfire);     // the glow scattered inside the ash, strongest in the neck, on the faces turned to the vent
   col+=skyL*smoothstep(-.008,.004,d)*dsky*hi*.5;                     // the sky catching the upper edges
-  col+=mix(vec3(1.,.75,.4),vec3(1.,.38,.08),smoothstep(.0,.04,s))*exp(-s/.02)*fl*1.1*(.6+.4*dfire);   // gold fire welling up from the vent into the foot
+  col+=mix(vec3(1.,.75,.4),vec3(1.,.38,.08),smoothstep(.0,.04,s))*exp(-s/.014-abs(D.x)/.03)*fl*1.3*(.5+.5*dfire);   // gold fire welling up from the vent into the foot
   rimO=exp(min(d,0.)/.0035)*(.35+.65*dsky)*smoothstep(.04,.12,s);   // back-lit: the sky behind glowing through the thin outline
   float a=smoothstep(.0013,-.0013,d)*smoothstep(-.012,.006,-D.y+.022);
   return vec4(col,a);}

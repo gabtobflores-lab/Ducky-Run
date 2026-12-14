@@ -3239,8 +3239,8 @@ vec3 colPath(float f){                                             /* the column
   float s=.3*f;float x=.04*s+.95*s*s;float r=.03+.13*s+.25*s*s;
   if(f>.74){float g=(f-.74)/.26;x+=.17*g;s+=.012*sin(g*3.14);r*=1.-.3*g*g;}   // the head spreading away downwind in rounded heaps
   return vec3(x,s,r);}
-vec3 bil(float k,out float r){float f=fract(k/26.+t*.0028);vec3 c=colPath(f);float h1=hs(vec2(k,1.)),h2=hs(vec2(k,2.));
-  r=c.z*(.55+.5*h1)*smoothstep(0.,.06,f)*(1.-smoothstep(.9,1.,f)*.6);return vec3(c.x+(h2-.5)*1.2*c.z,-c.y-(hs(vec2(k,3.))-.5)*.6*c.z,f);}
+vec3 bil(float k,out float r){float f=fract(k/32.+t*.0028);vec3 c=colPath(f);float h1=hs(vec2(k,1.)),h2=hs(vec2(k,2.));
+  r=c.z*(.58+.45*h1)*smoothstep(0.,.06,f)*(1.-smoothstep(.9,1.,f)*.6);return vec3(c.x+(h2-.5)*1.2*c.z,-c.y-(hs(vec2(k,3.))-.5)*.6*c.z,f);}
 /* one billow as a dome: its height and slope, blended into the mass by a soft maximum (a crease where two meet) */
 void dome(vec2 q,float r,float T,inout float W,inout float Hs,inout vec2 G,inout float Rs){
   if(r<.001)return;float h=r*(1.-dot(q,q)/(r*r));float w=exp(clamp(h/T,-30.,30.));W+=w;Hs+=w*h;G+=w*(-2.*q/r);Rs+=w*r;}
@@ -3248,7 +3248,7 @@ vec4 plume(vec2 P,float asp,out float rimO){rimO=0.;                            
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.024);   /* its foot set down inside the crater, hidden behind the rim, so the column rises out of the volcano itself */
   vec2 D=P-C;if(D.y>.035||D.y<-.37||D.x<-.14||D.x>.46)return vec4(0.);
   float d=1.,W=0.,Hs=0.,Rs=0.;vec2 G=vec2(0.);
-  for(int i=0;i<26;i++){float r;vec3 b=bil(float(i),r);vec2 q=D-b.xy;d=smin(d,length(q)-r,.012+.0075*b.z);dome(q,r,.0016+.005*b.z,W,Hs,G,Rs);}
+  for(int i=0;i<32;i++){float r;vec3 b=bil(float(i),r);vec2 q=D-b.xy;d=smin(d,length(q)-r,.012+.0075*b.z);dome(q,r,.0016+.005*b.z,W,Hs,G,Rs);}
   d=smin(d,footCore(D)-.008,.008);                                 // a broad boiling heap at its foot, over the crater
   dome((D-vec2(-.012,-.014))*vec2(.7,1.),.019,.002,W,Hs,G,Rs);dome(D-vec2(.016,-.015),.019,.002,W,Hs,G,Rs);
   dome(D-vec2(-.036,-.019),.015,.002,W,Hs,G,Rs);dome(D-vec2(.038,-.021),.015,.002,W,Hs,G,Rs);
@@ -3273,14 +3273,15 @@ vec4 plume(vec2 P,float asp,out float rimO){rimO=0.;                            
   float ao=mix(.4,1.,smoothstep(-.05,.5,H/max(R,.005)));            // deep creases where the billows meet
   float hi=smoothstep(.03,.2,s);
   vec3 alb=mix(vec3(.55,.45,.44),vec3(.5,.48,.58),hi);               // warm grey ash low down, cooler higher up
+  alb*=.92+.1*vn(D*38.+vec2(0.,t*.03))+.06*vn(D*95.+vec2(4.,t*.05));   // a quiet painterly mottling in the ash
   vec3 col=alb*vec3(.11,.08,.21)*ao;                                // shade: deep violet, never black, never brown
   vec3 skyL=mix(vec3(.58,.66,1.),vec3(.92,.64,1.),smoothstep(.08,.26,s));   // the night's cool light: lavender on the column, orchid on the head (never green on the ash: green and fire make mud)
-  col+=alb*skyL*dsky*dsky*ao*(.55+1.*hi);                          // cool light on every top and left face
+  col+=alb*skyL*dsky*dsky*ao*(.55+1.3*hi);                          // cool light on every top and left face
   float fI=dfire*If;vec3 fireC=mix(vec3(.95,.16,.14),vec3(1.,.48,.12),smoothstep(.1,.85,fI));   // weak firelight rose-red, strong firelight orange-gold
   col+=alb*fireC*fI*3.*mix(.5,1.,ao);                               // the fire's light on every underside
-  col+=vec3(1.,.4,.1)*If*(.1+.35*exp(-s/.07))*ao;                  // the glow scattered inside the ash, strongest in the neck
+  col+=vec3(1.,.4,.1)*If*(.08+.3*exp(-s/.07))*ao*(.3+.7*dfire);     // the glow scattered inside the ash, strongest in the neck, on the faces turned to the vent
   col+=skyL*smoothstep(-.008,.004,d)*dsky*hi*.5;                     // the sky catching the upper edges
-  col+=mix(vec3(1.,.75,.4),vec3(1.,.38,.08),smoothstep(.0,.04,s))*exp(-s/.02)*fl*1.1*(.6+.4*dfire);   // gold fire welling up from the vent into the foot
+  col+=mix(vec3(1.,.75,.4),vec3(1.,.38,.08),smoothstep(.0,.04,s))*exp(-s/.014-abs(D.x)/.03)*fl*1.3*(.5+.5*dfire);   // gold fire welling up from the vent into the foot
   rimO=exp(min(d,0.)/.0035)*(.35+.65*dsky)*smoothstep(.04,.12,s);   // back-lit: the sky behind glowing through the thin outline
   float a=smoothstep(.0013,-.0013,d)*smoothstep(-.012,.006,-D.y+.022);
   return vec4(col,a);}
@@ -4485,7 +4486,7 @@ float lavaHeat(float v,float h,out float glow){                 /* lava as the p
     float c=c0+.07*sin(s*(9.+5.*hs(vec2(fi,2.)))+fi*2.1)+.05*(vn(vec2(fi*3.,s*7.))-.5)+(L?-.12:.1)*s;   // wandering, braiding together and apart, spreading as they run
     float len=(L?.62:.36)*(.55+.45*hs(vec2(fi,3.))),s0=.006+.03*hs(vec2(fi,4.));
     float u=(s-s0)/len;if(u<0.||u>1.2)continue;
-    float w=(L?.06:.04)*(.6+.6*hs(vec2(fi,5.)))*(1.-.5*sat(u))+.006;   // narrowing as it runs
+    float w=(L?.085:.055)*(.6+.6*hs(vec2(fi,5.)))*(1.-.5*sat(u))+.006;   // narrowing as it runs
     float d=abs(th-c)/w;
     float along=smoothstep(0.,.05,u)*(1.-smoothstep(.75,1.15,u))*(.75+.25*vn(vec2(fi*5.,s*30.)));   // fading where it cools; a little broken
     float cool=sat(u*1.3+smoothstep(.1,.8,d)*.6-.15+.25*(vn(vec2(th*40.,s*20.+fi))-.5));   // cooler toward its edges and down the run
@@ -4608,8 +4609,8 @@ vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
     vec3 fc=mix(vec3(.045,.038,.075),vec3(.14,.085,.1),lt);
     fc=mix(fc,fc*.7,smoothstep(.55,.62,rfb(vec2(P.x*60.,y*80.)+fr))*.6);   // rough, broken rock
     { float hr=1.-dd/max(ba,.01),snw=smoothstep(.5,.56,hr*.8+.35*g2+.12*(rfb(vec2(P.x*40.,y*30.)+fr*3.)-.5))*smoothstep(-.1,.2,hr);   // snow on their upper slopes and down the gullies, as the volcano wears it
-      fc=mix(fc,mix(vec3(.24,.24,.4),mix(vec3(.58,.58,.76),vec3(.9,.58,.5),.35*exp(-abs(P.x-cx)/asp*2.5)),lt),snw*(1.-.25*(1.-fr))); }
-    fc+=mix(vec3(.25,.38,.46),vec3(1.,.4,.14),faceT)*exp(-dd/.0022)*.55;   // the rim: fire-lit toward the volcano, aurora-lit away from it
+      fc=mix(fc,mix(vec3(.2,.2,.36),mix(vec3(.46,.47,.66),vec3(.8,.5,.46),.35*exp(-abs(P.x-cx)/asp*2.5)),lt),snw*(1.-.25*(1.-fr))); }
+    fc+=mix(vec3(.25,.42,.46),vec3(1.,.4,.14),faceT)*exp(-dd/.0022)*.4;   // the rim: fire-lit toward the volcano, aurora-lit away from it
     fc+=vec3(.55,.15,.04)*exp(-dd/.03)*faceT*.28*exp(-abs(P.x-cx)/asp*2.);   // the volcano's glow on its near faces
     fc=mix(fc,vec3(.3,.23,.38),(1.-fr)*.38);                          // the back row paler in the violet haze
     fc=mix(fc,vec3(.36,.27,.4),smoothstep(.6,.65,y)*.55);              // its foot in the cloud's mist
@@ -4638,9 +4639,9 @@ vec4 floorL(vec2 uv,vec2 P){   /* the sea of cloud, painted as the Ice Halo's is
     float ll=exp(-dd/(A*.7+.004))*(.5+.5*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.6*exp(-dd/(A*1.8+.01)),0.,1.);
     float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.6+.003));ll=mix(ll*.8,max(ll,.55+.4*facing),f2*.75);}
     float calm=smoothstep(.69,.73,uv.y)*smoothstep(.87,.83,uv.y);ll=mix(ll,.38+.3*ll,calm*.5);   // where the balls play: calm, mid-light
-    vec3 shade=mix(vec3(.22,.2,.38),vec3(.11,.11,.27),dep),lit=mix(vec3(.82,.82,.96),vec3(.88,.9,1.),dep),haze=vec3(.3,.28,.46);   /* a luminous floor, as every benchmark has: silvered crowns, violet shade */
+    vec3 shade=mix(vec3(.2,.18,.42),vec3(.09,.1,.3),dep),lit=mix(vec3(.82,.82,.97),vec3(.86,.89,1.),dep),haze=vec3(.31,.27,.5);   /* a luminous floor, as every benchmark has: silvered crowns, violet shade */
     vec3 col=mix(shade,lit,ll);
-    float ew=exp(-abs(P.x-cx)*mix(2.6,1.5,dep))*exp(-dep*1.3);       // the eruption's light: strongest on the clouds nearest the volcano
+    float ew=exp(-abs(P.x-cx)*mix(2.6,1.6,dep))*exp(-dep*2.1);       // the eruption's light: strongest on the clouds nearest the volcano
     col=mix(col,col*vec3(1.4,.72,.5)+vec3(.45,.1,.025),ew*(.4+.6*ll));
     col+=mix(vec3(1.,.5,.25),vec3(.7,.86,.95),smoothstep(.0,.6,dep)*(1.-ew))*exp(-max(dd,0.)/(A*.12+.002))*(.15+.3*facing)*(1.-calm*.4);   // the crowns' rim: fire-lit near the volcano, aurora-lit elsewhere
     col=mix(col,mix(haze,vec3(.5,.2,.12),ew),mix(.42,.0,dep)*(.6+.4*exp(-dd*30.)));   // far rows melting into the haze, reddened round the volcano
@@ -7556,7 +7557,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   const tungH = v => { if (v < TUNG[0][0] || v > TUNG[TUNG.length - 1][0]) return -1; for (let i = 1; i < TUNG.length; i++) if (v <= TUNG[i][0]) { const [a, b] = [TUNG[i - 1], TUNG[i]]; return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]); } return 0; };
   const fr = x => x - Math.floor(x), hs = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = fr(x * .1031); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); }; // the scenery shader's own hash
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
-  const THR = Array.from({ length: 9 }, (_, i) => { const L = i < 6; return { i, L, c0: L ? -.5 + (hs(i, 1) - .5) * .34 : .48 + (hs(i, 1) - .5) * .26, f2: 9 + 5 * hs(i, 2), len: (L ? .62 : .36) * (.55 + .45 * hs(i, 3)), s0: .006 + .03 * hs(i, 4), w: (L ? .06 : .04) * (.6 + .6 * hs(i, 5)) }; }); // the lava rivers, exactly as the scenery paints them
+  const THR = Array.from({ length: 9 }, (_, i) => { const L = i < 6; return { i, L, c0: L ? -.5 + (hs(i, 1) - .5) * .34 : .48 + (hs(i, 1) - .5) * .26, f2: 9 + 5 * hs(i, 2), len: (L ? .62 : .36) * (.55 + .45 * hs(i, 3)), s0: .006 + .03 * hs(i, 4), w: (L ? .085 : .055) * (.6 + .6 * hs(i, 5)) }; }); // the lava rivers, exactly as the scenery paints them
   const flowPt = (T, s, asp) => { const c = T.c0 + .07 * Math.sin(s * T.f2 + T.i * 2.1) + .05 * (vn(T.i * 3, s * 7) - .5) + (T.L ? -.12 : .1) * s, v = c * (.36 + 1.9 * s), h = tungW(v) - s; return [.5 + v * HS / asp, Y0 + (1 - h) * HS, T.w * (.36 + 1.9 * s) * HS / asp]; };
   const BOMB = Array.from({ length: 14 }, () => ({ off: Math.random(), per: 1.6 + Math.random() * 1.8, vx: (Math.random() - .5) * .9, vy: .55 + Math.random() * .55, k: Math.random() })); // the fountain: glowing bombs thrown from the crater
   const DR = Array.from({ length: 46 }, () => ({ x: Math.random(), off: Math.random(), k: Math.random(), f: Math.random() * 7, sw: .5 + Math.random() })); // embers drifting up across the scene from the fire-lit clouds
