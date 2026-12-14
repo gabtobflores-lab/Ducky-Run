@@ -1,30 +1,47 @@
-/* 1.2 Ducks: a clear spring day on a calm lake. Wind's rich, clear blue overhead paling toward the horizon, the sun high on the right, the game's
-   own soft white clouds drifting across; below the far shore the lake mirrors that same live sky (so its clouds drift in the water too), broken by
-   slow ripples, deepening to blue-green toward us as the water stops reflecting, long soft streaks of light and shade, and a glitter path under the
-   sun. The far shore is the scenery layer (bk); the ducks are the overlay's */
+/* 1.2 Ducks: a clear spring day on a calm lake, painted as an anime background. A rich, clear blue overhead paling toward the horizon, the sun high on the
+   right; cel cumulus in three depths (tall towers behind the hills, a smaller row in front of them, thin streaks low on the horizon) drifting slowly; below
+   the far shore the lake mirrors that same live sky, broken by the swell, its blue laid in flat bands from pale far off to deep near us, cat's-paws of
+   breeze darkening patches as they cross, flat streaks of light, and drifting glints in the sun's path. The far shore is the scenery layer (bk); the ducks,
+   their wakes and the shore's reflection are the overlay's */
 uniform vec2 sp,ev;uniform float bk;
 const float HZ=.6;
+/* one cumulus, as the Clip Studio lecture and Shinkai paint it: round lobes heaped on a dome (small ones along the outline, larger ones inside, the body
+   behind), blended smoothly into one cauliflower form with a flat, level base. Lit in two flat tones with a clean hard edge between them: a point is in
+   the light when a step toward the sun takes it out of the cloud, so the light lies in a band along the sunward outline and the shade's edge follows
+   every lobe in crisp arcs; a warm white in the light, one cool
+   grey-blue in shade (a touch lighter high up), a pale bounce of sky light along the shaded outline, a slightly deeper base. rgb, alpha */
+vec4 cumulus(vec2 q,float W,float Hh,float sd,float px,float far){
+  float R=mix(Hh,W,.4);if(abs(q.x)>W*.9+R*.3||q.y>.004||q.y<-Hh*1.35-R*.25)return vec4(0.);
+  float K=1./(R*.03),sw=0.,sl=0.;vec2 Ld=vec2(.5,-.86);
+  for(int j=0;j<21;j++){float fj=float(j),h1=hs(vec2(fj,sd)),h2=hs(vec2(fj,sd+5.));vec2 c0;float r;
+    if(j<12){float th=3.1416*(fj+.3+.4*h2)/12.,sn=sin(th);r=R*(.12+.1*h1)*(.7+.3*sn);c0=vec2(-cos(th)*W*.84,-sn*Hh*(1.05+.15*h1));}        /* small lobes round the outline */
+    else if(j<18){float th=3.1416*(fj-12.+.5+.3*h2)/6.,sn=sin(th);r=R*(.18+.1*h1);c0=vec2(-cos(th)*W*.52,-sn*Hh*.68-Hh*.06);}           /* larger ones inside */
+    else{float g=fj-19.;r=R*(.4-.06*abs(g));c0=vec2(g*W*.5,-r*.5);}                                                                        /* the body */
+    vec2 dq=q-c0;sw+=exp(-(length(dq)-r)*K);vec2 dl2=dq+Ld*R*(.72-.34*smoothstep(-Hh,0.,q.y));sl+=exp(-(length(dl2)-r)*K*.6);}
+  float d=max(-log(max(sw,1e-30))/K,q.y),dl=-log(max(sl,1e-30))/(K*.6);
+  float a=smoothstep(px,-px,d)*smoothstep(.0,-.003-Hh*.03,q.y);                     /* hard top, a softer bottom */
+  if(a<=0.)return vec4(0.);
+  float lit=smoothstep(-px,px,dl)*smoothstep(-Hh*.12,-Hh*.3,q.y);                /* the sunlit caps, one clean edge; low down nearly all shade */
+  vec3 c=mix(mix(vec3(.75,.82,.93),vec3(.66,.74,.87),smoothstep(-Hh*1.1,-Hh*.4,q.y)),mix(vec3(1.,.985,.96),vec3(1.,.96,.9),smoothstep(-Hh*.3,-Hh*.9,q.y)*.5),lit);
+  c=mix(c,vec3(.82,.88,.96),smoothstep(-px*6.,-px*1.5,d)*(1.-lit)*.6);               /* sky light along the shaded outline */
+  c=mix(c,vec3(.58,.67,.81),smoothstep(-Hh*.2,0.,q.y)*(1.-lit)*.6);                 /* its base a shade deeper */
+  c=mix(c,vec3(.8,.89,.98),far);
+  return vec4(c,a);}
 vec3 skyC(vec2 uv,vec2 P,float asp){
-  vec3 c=mix(vec3(.30,.6,.89),vec3(.44,.71,.93),smoothstep(0.,.3,uv.y));   /* the icon's clear spring sky: a rich, even blue, paling to a soft white-blue at the horizon */
-  c=mix(c,vec3(.66,.84,.96),smoothstep(.28,.5,uv.y));c=mix(c,vec3(.88,.95,.99),smoothstep(.5,HZ,uv.y));
+  vec3 c=mix(vec3(.22,.5,.86),vec3(.36,.64,.93),smoothstep(0.,.3,uv.y));   /* a deep, clean anime blue overhead, paling to a soft white-blue at the horizon */
+  c=mix(c,vec3(.62,.82,.97),smoothstep(.26,.5,uv.y));c=mix(c,vec3(.88,.95,.99),smoothstep(.5,HZ,uv.y));
   vec2 S=vec2(sp.x*asp,sp.y);float r=length(P-S);
   c+=vec3(1.,.97,.88)*(exp(-r*6.)*.1+exp(-r*20.)*.25)+vec3(1.)*exp(-r*80.)*.5;   // the sun's glow, small: the sky stays a clean flat blue
-  for(int i=0;i<0;i++){float fi=float(i);vec4 k=skyCloud(P,1.1+fi*.8,.45+fi*.4,fi*3.7+2.,.3+fi*.05,.13);   /* clouds as in the wind, the storm and the spring skies */
-    float band=smoothstep(.0,.1,uv.y)*(1.-smoothstep(.42+fi*.03,.58,uv.y));
-    vec3 cc=mix(vec3(.7,.79,.93),vec3(1.,.995,.98),k.x)+vec3(1.,.95,.85)*exp(-r*3.)*.2*k.x;
-    c=mix(c,cc,k.y*band*(.55+fi*.2));}
-  /* anime cumulus, as the ducks are drawn: clean round billows with crisp edges and flat tones (white crowns lit from the sun's side, a cool blue-grey body,
-     a deeper shade beneath), tall towers rising behind the hills and a few small puffs higher up, drifting very slowly */
-  for(int k=0;k<5;k++){float fk=float(k);vec4 C=k==0?vec4(.12,.555,.16,.13):k==1?vec4(.5,.565,.2,.1):k==2?vec4(.86,.55,.15,.14):k==3?vec4(.3,.24,.06,.035):vec4(.74,.17,.05,.03);   // x (of the width), base, half width, height
-    float cx=(C.x+t*.0012*(1.+fk*.3))*asp,bx=mod(P.x-cx+asp*.6,asp*1.2)-asp*.6;if(abs(bx)>C.z*asp*1.9)continue;
-    float dm=9.,dw=9.;vec2 nb=vec2(0.);
-    for(int j=0;j<9;j++){float fj=float(j);float g=fj/8.,ox=(g-.5)*1.7*C.z*asp,env=1.-pow(abs(g-.5)*2.,1.4)*.65,r=C.w*(.45+.35*hs(vec2(fj,fk+3.)))*env;
-      vec2 c0=vec2(ox,C.y-r*.7-C.w*.55*env*hs(vec2(fj,fk+5.)));vec2 q=vec2(bx,uv.y)-c0;float d=length(q)-r;if(d<dm){dm=d;nb=q/r;}dw=min(dw,length(q-vec2(-.07*r,-.24*r))-.84*r);}   /* each billow's lit crown: the same ball, smaller and raised (as the icon paints it) */
-    float m=smoothstep(.0015,-.0015,dm)*(1.-smoothstep(C.y-.004,C.y+.006,uv.y));if(m<=0.)continue;
-    float lit=dot(normalize(vec3(nb,sqrt(max(0.,1.-dot(nb,nb))))),normalize(vec3(.55,-.75,.4)));float vg=smoothstep(C.y,C.y-C.w*.9,uv.y);
-    vec3 cc=mix(vec3(.77,.84,.93),vec3(1.),smoothstep(.0012,-.0012,dw)*smoothstep(C.y-.006,C.y-.03,uv.y));   // two flat tones, as the icon's clouds: white crowns over one soft blue shade, a clean curved edge between
-    cc=mix(cc,vec3(.75,.85,.96),smoothstep(.0,-.15,P.y-HZ+.02)*0.+.06);
-    c=mix(c,cc,m);}
+  float px=1.4/res.y;
+  { float y0=.575;for(int i=0;i<3;i++){float fi=float(i),yc=y0-fi*.0075-.002*fi*fi,x=P.x+t*.0006*(1.+fi*.5);   /* far streaks low on the horizon, edges level with it */
+      float th=.0028*(1.-fi*.18)*smoothstep(.25,.6,vn(vec2(x*(3.+fi),fi*7.)))*(.6+.4*vn(vec2(x*11.,fi)));float dy=uv.y-yc;
+      float m=smoothstep(th+px,th-px,abs(dy+th*.3)-th*.0);if(m>0.)c=mix(c,mix(vec3(.84,.9,.98),vec3(.98,.98,1.),smoothstep(th*.4,-th,dy)),m*.85);} }
+  for(int k=0;k<8;k++){float fk=float(k);   // x (of the width), base, half width, height: three tall towers behind the hills, a lower row, two small high puffs
+    vec4 Cl=k==0?vec4(.1,.56,.17,.125):k==1?vec4(.52,.565,.19,.09):k==2?vec4(.9,.555,.16,.135):k==3?vec4(.32,.535,.07,.04):k==4?vec4(.7,.54,.06,.035):k==5?vec4(-.1,.53,.08,.05):k==6?vec4(.3,.25,.055,.03):vec4(.7,.18,.045,.025);
+    float far=k<3?.0:k<6?.1:.04;
+    float cx=(Cl.x+t*.0011*(1.+fk*.25))*asp,bx=mod(P.x-cx+asp*.6,asp*1.2)-asp*.6;
+    vec4 cc=cumulus(vec2(bx,uv.y-Cl.y),Cl.z*asp,Cl.w,fk*3.7+1.,px,far);
+    c=mix(c,cc.rgb,cc.a);}
   return c;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);vec3 c;
   if(uv.y<HZ)c=skyC(uv,P,asp);
@@ -32,24 +49,29 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     vec2 G=vec2((P.x-.5*asp)*iz*.9,iz*.55);
     float sw=vn(G*vec2(.5,.8)+vec2(t*.04,t*.3))*.62+vn(G*vec2(1.3,2.1)+vec2(-t*.07,t*.5))*.38;   // the swell: long, low waves rolling in, broken by smaller ones
     float sl=(sw-.5)*(.004+.03*k);
-    vec2 mu=vec2(uv.x+sl*.3,HZ-d-.0015+sl*.6);
-    vec3 rf=skyC(mu,vec2(mu.x*asp,mu.y),asp);                       // the live sky mirrored, clouds drifting in it too
-    vec3 deep=mix(mix(vec3(.5,.75,.9),vec3(.31,.61,.82),smoothstep(0.,.25,k)),vec3(.14,.37,.59),smoothstep(.25,1.,k));   // the icon's lake: light blue far off, deepening to a strong blue toward us
+    float cp=smoothstep(.56,.74,vn(G*vec2(.16,.3)+vec2(-t*.09,t*.03))*.75+vn(G*vec2(.5,.9)+vec2(-t*.16,0.))*.25)*smoothstep(.0,.06,d);   /* cat's-paws: patches where a breath of breeze ruffles the water, drifting across */
+    float kb=k+(.006*sin(P.x*26.+t*.5)+.004*sin(P.x*67.-t*.8))*(.4+k);   /* the lake's blue in flat bands, pale far off to deep near us, their edges wavering gently */
+    float e=.004+.01*k;
+    vec3 deep=mix(vec3(.56,.79,.93),vec3(.41,.69,.88),smoothstep(.1-e,.1+e,kb));deep=mix(deep,vec3(.29,.58,.82),smoothstep(.3-e,.3+e,kb));
+    deep=mix(deep,vec3(.2,.47,.73),smoothstep(.55-e,.55+e,kb));deep=mix(deep,vec3(.15,.39,.65),smoothstep(.82-e,.82+e,kb));
     float aa=.012+.03*(1.-ff);
-    c=mix(deep,deep*vec3(.86,.9,.95),smoothstep(.37,.37-aa,sw)*.75*ff);              // painted as flat cel tones: the shaded backs of the swells one step deeper,
-    c=mix(c,mix(deep,vec3(.78,.92,1.),.2),smoothstep(.63,.63+aa,sw)*.8*ff);          // their lit faces one step lighter
-    float fres=.62*(1.-smoothstep(0.,.17,d));                        // near the far shore the water is a mirror; the swells break it into flat bands as it comes toward us
-    c=mix(c,rf*vec3(.9,.96,1.),fres*mix(.5,1.,smoothstep(.44,.47,sw+.25*(1.-smoothstep(0.,.05,d)))));
-    { float row=floor(uv.y*260./(.25+k));float fy=fract(uv.y*260./(.25+k));float h=hs(vec2(row,3.)),L=(.04+.14*hs(vec2(row,5.)))*(1.3-k),x0=fract(h+t*.004*(1.+hs(vec2(row,7.))))*asp*1.3-.15;   /* flat white streaks of light lying on the water, as the icon draws them */
-      float sx=(P.x-x0)/L;c=mix(c,vec3(1.),smoothstep(.0,.05,sx)*smoothstep(1.,.95,sx)*smoothstep(.5,.2,abs(fy-.5))*step(.55,hs(vec2(row,9.)))*(.25+.35*(1.-k))); }
+    c=mix(deep,deep*vec3(.88,.92,.96),smoothstep(.37,.37-aa,sw)*.55*ff);             // painted as flat cel tones: the shaded backs of the swells one step deeper,
+    c=mix(c,mix(deep,vec3(.78,.92,1.),.18),smoothstep(.63,.63+aa,sw)*.6*ff);          // their lit faces one step lighter
+    float fres=.62*(1.-smoothstep(0.,.17,d))*(1.-.75*cp);                           // near the far shore the water is a mirror (less so where the breeze ruffles it); the swells break it into flat bands
+    if(fres>.001){vec2 mu=vec2(uv.x+sl*.3+.0015*sin(uv.y*900.-t*1.3)*smoothstep(.0,.03,d),HZ-d-.0015+sl*.6);   // the live sky mirrored, clouds drifting in it too, wobbling a little
+      vec3 rf=skyC(mu,vec2(mu.x*asp,mu.y),asp);c=mix(c,rf*vec3(.9,.96,1.),fres*mix(.5,1.,smoothstep(.44,.47,sw+.25*(1.-smoothstep(0.,.05,d)))));}
+    c=mix(c,c*vec3(.84,.9,.96)+vec3(.0,.01,.02),cp*.6);                               // the ruffled patch a shade deeper,
+    { vec2 rq=vec2(G.x*7.,G.y*22.)+vec2(-t*.5,0.);float rr=step(.78,vn(rq))*step(.5,vn(rq*vec2(.3,1.)+3.));c=mix(c,vec3(.82,.93,1.),rr*cp*.35*(.3+.7*k)); }   // shimmering with fine ripples
+    { float row=floor(uv.y*260./(.25+k));float fy=fract(uv.y*260./(.25+k));float h=hs(vec2(row,3.)),L=(.04+.14*hs(vec2(row,5.)))*(1.3-k),x0=fract(h+t*.004*(1.+hs(vec2(row,7.))))*asp*1.3-.15;   /* flat white streaks of light lying on the water */
+      float sx=(P.x-x0)/L;c=mix(c,vec3(1.),smoothstep(.0,.05,sx)*smoothstep(1.,.95,sx)*smoothstep(.5,.2,abs(fy-.5))*step(.55,hs(vec2(row,9.)))*(.22+.3*(1.-k))*(1.-.6*cp)); }
     { vec2 cq=vec2(P.x*9.,uv.y*30./(.3+k))+vec2(t*.15,-t*.1);float cs=0.;for(int i=0;i<2;i++){vec2 wq=vec2(vn(cq+float(i)*5.3+t*.2),vn(cq*1.3-float(i)*2.1-t*.17));cs+=pow(1.-abs(vn(cq+wq*2.)*2.-1.),8.);cq*=1.8;}   /* soft dappled light playing through the shallows near us */
-      c+=vec3(.75,.95,.95)*cs*.045*smoothstep(.2,.9,k); }
+      c+=vec3(.75,.95,.95)*cs*.03*smoothstep(.3,.95,k); }
     float sx=sp.x*asp,col=exp(-pow((P.x-sx)/(.03+.16*d),2.));
-    float gl=pow(vn(vec2(P.x*95.,uv.y*620./(.3+k))+vec2(t*.9,0.)),16.)*col*exp(-d*4.);
+    float gl=pow(vn(vec2(P.x*95.+t*.4,uv.y*620./(.3+k))+vec2(t*.9,0.)),16.)*col*exp(-d*4.);
     c+=vec3(1.,.97,.86)*gl*1.4;                                      // the glitter path under the sun
-    { vec2 cg=G*vec2(11.,16.),id=floor(cg);float h1=hs(id),h2=hs(id+7.3),h3=hs(id+3.1);   /* sparkles: crisp four-point glints winking on the wavelets, thick in the sun's path, a few scattered over the rest */
+    { vec2 cg=G*vec2(11.,16.)+vec2(t*.12,0.),id=floor(cg);float h1=hs(id),h2=hs(id+7.3),h3=hs(id+3.1);   /* sparkles: crisp four-point glints winking on the wavelets as they drift, thick in the sun's path, a few scattered over the rest */
       float dens=.05+.6*col*exp(-d*2.5);
-      if(h1<dens){vec2 cz=(id+.25+.5*vec2(h2,h3))/vec2(11.,16.);float izc=cz.y/.55,cx=cz.x/(.9*izc)+.5*asp,cd=1./izc-.012;
+      if(h1<dens){vec2 cz=(id+.25+.5*vec2(h2,h3)-vec2(t*.12,0.))/vec2(11.,16.);float izc=cz.y/.55,cx=cz.x/(.9*izc)+.5*asp,cd=1./izc-.012;
         vec2 q=(vec2(P.x,d)-vec2(cx,cd))/(.0016+.0055*k);float tw=pow(max(0.,sin(t*(1.6+2.4*h2)+h3*40.)),10.);
         float st=exp(-dot(q,q)*5.)+exp(-abs(q.y)*9.-abs(q.x)*1.7)+.6*exp(-abs(q.x)*9.-abs(q.y)*2.2);
         c=mix(c,vec3(1.,.99,.94),clamp(st*tw,0.,1.)*(.55+.45*col)); } }

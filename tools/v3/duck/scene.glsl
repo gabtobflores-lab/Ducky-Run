@@ -1,7 +1,7 @@
 /* 1.2 Ducks' scenery, rendered once: the far shore of the lake, as a calm anime background paints it. A far range of mountains pale with distance,
    lit on the sun's side (the right) with a clean cel edge running down from each peak; rolling green hills in front, each lit as a rounded form; a
    long wooded shore of rounded crowns in three flat greens (a few tall poplars, now and then a pink blossoming tree), a little white cottage with a red
-   roof among them, a grassy bank with a pale edge at the water; and the whole shore mirrored, softened and darker, in the still water.
+   roof among them, a grassy bank with a pale edge at the water; and the whole shore mirrored (by the overlay), softened and darker, in the still water.
    variant 0. Straight colour + alpha. */
 const float HZ=.6;
 vec4 crowns(vec2 P,float y,float row){ /* one row of the wooded shore: rounded crowns, each lit from the sun's side in three flat greens */
@@ -50,11 +50,6 @@ vec4 land(vec2 uv,vec2 P,float y){vec4 o=vec4(0.);   // everything on the far si
   o=over(o,crowns(P,y,0.));o=over(o,crowns(P,y,1.));o=over(o,cottage(P,y));
   float bk=smoothstep(HZ-.0055,HZ-.0045,y)*step(y,HZ+.0005);o=over(o,vec4(mix(vec3(.24,.47,.33),vec3(.95,.98,1.),smoothstep(HZ-.0022,HZ-.0008,y)),bk));   // a grassy bank, a pale edge at the water
   return o;}
-vec4 shore(vec2 uv,vec2 P){
-  if(uv.y<=HZ)return land(uv,P,uv.y);
-  float d=uv.y-HZ;if(d>.075)return vec4(0.);   // the shore mirrored in the water: darker, a little blurred, broken by the ripples into flat bands
-  float wob=.0016*sin(P.x*40.+uv.y*300.)*smoothstep(0.,.02,d)+.0007*sin(P.x*110.-uv.y*520.);
-  vec4 r=land(uv,vec2(P.x+wob,P.y),HZ-d*1.02-.0008);
-  float fade=1.-smoothstep(.01,.075,d),cut=1.-.55*step(.72,vn(vec2(P.x*30.,d*700.)))*smoothstep(.006,.03,d);
-  return vec4(r.rgb*vec3(.72,.82,.88),r.a*fade*cut*(.82-.25*smoothstep(.0,.06,d)));}
+vec4 shore(vec2 uv,vec2 P){   /* the land only: its mirror image in the lake is the overlay's (the shore flipped and cut into thin strips the water slides about) */
+  return uv.y<=HZ?land(uv,P,uv.y):vec4(0.);}
 vec4 scene(vec2 uv,vec2 P){if(uv.y<.5||uv.y>.7)return vec4(0.);return shore(uv,P);}
