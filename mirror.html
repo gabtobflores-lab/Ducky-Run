@@ -960,6 +960,7 @@ function recordRun(sc) { // this phone's top ten runs for each setting, plus Gam
   if (mode === 'zen' || mode === 'practice') return 0; // Practice keeps nothing: no score, no shards, no stats
   bankRun(); // Zen runs are for relaxing: nothing is ranked
   { const st = prof.st, t = Math.max(0, (performance.now() - runT0) / 1000); if (!runCont && !runExt) { st.runs++; st.diff[bucket()] = (st.diff[bucket()] | 0) + 1; if (mode === 'daily' && sc > 0) st.daily++; } else st.conts++;
+    if (state === 'dead' && wx.kind === 'duck' && wx.a > .3) st.fried = (st.fried | 0) + 1; // 1.2: crashed while the rubber ducks were out
     st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); }
   if (!runCont && !runExt) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
   if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now(), c: runCont };
@@ -8876,6 +8877,7 @@ const ACH = [ // [id, title, how, test, tier, extra]: tier 0 common, 1 rare, 2 e
   ['storm', 'Storm Chaser', 'Ride out 10 storms.', s => (s.ev.storm | 0) >= 10, 1, { icon: 'storm' }],
   ['ecl', 'Totality', 'Play through a solar eclipse.', s => (s.ev.eclipse | 0) >= 1, 1, { icon: 'eclipse' }],
   ['duck', 'J4SHM4SH', 'Play through the rubber ducks on the lake.', s => (s.ev.duck | 0) >= 1, 1, { icon: 'duck', col: '#f5b800' }],
+  ['fried', 'Fried Chicken', 'Crash while the rubber ducks are out on the lake.', s => (s.fried | 0) >= 1, 1, { col: '#e8792b' }],
   ['inf1', 'Firewalker', 'Play through an Inferno.', s => (s.ev.inferno | 0) >= 1, 1], ['sky1', 'Cloud Nine', 'Play through Skybound.', s => (s.ev.skybound | 0) >= 1, 1],
   ['prism1', 'Refracted', 'Play through the Prism.', s => (s.ev.prism | 0) >= 1, 1], ['aur3', 'Northern Lights', 'See the aurora three times.', s => (s.ev.aurora | 0) >= 3, 1],
   ['gold3', 'Golden Light', 'Ride out three golden hours.', s => (s.ev.golden | 0) >= 3, 1], ['ev50', 'Storm Season', 'Ride out 50 events.', s => evTotal(s) >= 50, 1],
