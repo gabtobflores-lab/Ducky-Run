@@ -40,7 +40,7 @@ vec3 ash(vec2 p,vec3 n,float l){                                     /* the ash'
   float s=max(-p.y,0.),hi=smoothstep(.04,.25,s);
   vec3 alb=mix(vec3(.27,.22,.22),vec3(.6,.58,.62),hi);
   alb*=MT;               // dense, dark ash low in the column, paler ash in the tops
-  vec3 Lf=normalize(vec3(-p.x,.016-p.y,.022));float df=length(vec2(p.x,.016-p.y));
+  vec3 Lf=normalize(vec3(-p.x,.016-p.y,.007));float df=length(vec2(p.x,.016-p.y));
   float If=FL*(2.6/(1.+pow(df/.09,2.))+.5*exp(-s/.17)+1.2*exp(-s/.03));
   float dfire=sat1((dot(n,Lf)+.3)/1.3);dfire*=dfire;
   vec3 Ls=normalize(vec3(-.45,-.8,.45));float ks=dot(n,Ls);float dsky=smoothstep(-.15,.75,ks);   // soft two-tone light, as painted
@@ -50,12 +50,12 @@ vec3 ash(vec2 p,vec3 n,float l){                                     /* the ash'
   col+=alb*skyL*smoothstep(.55,1.,l)*smoothstep(.3,.9,dot(normalize(n.xy+1e-5),normalize(Ls.xy)))*(.2+.6*hi);   // a crisp lit edge on the side toward the sky
   float fI=dfire*If;vec3 fireC=mix(vec3(.9,.14,.13),vec3(1.,.5,.14),smoothstep(.1,.9,fI));
   col+=alb*fireC*fI*3.6;                                               // the fire's light on every underside
-  col+=alb*vec3(1.,.3,.12)*If*.5*(1.-hi*.7)*(.5+.5*dfire);                        // and glowing through the dense ash low in the column
-  col+=vec3(1.,.4,.1)*If*(.05+.4*exp(-s/.08))*(.3+.7*dfire);         // the glow scattered inside the ash, strongest in the neck
+  col+=alb*vec3(1.,.3,.12)*If*.55*(1.-hi*.7)*(.4+.6*dfire);                        // and glowing through the dense ash low in the column
+  col+=vec3(1.,.4,.1)*If*(.04+.25*exp(-s/.08))*(.12+.88*dfire);         // the glow scattered inside the ash, strongest in the neck
   return col;}
 void lobe(vec2 p,vec2 c,float r,inout vec4 acc,inout float dU){     /* one lobe laid over what is already there: its soft shadow round it on the lobes behind, then the lobe, lit */
   vec2 q=(p-c)/r;float l=length(q);dU=min(dU,(l-1.)*r);
-  acc.rgb*=1.-.5*exp(-max(l-1.,0.)*r/.005)*acc.a;                    // the crease: a soft shadow on what lies behind
+  { float k=.5*exp(-max(l-1.,0.)*r/.005)*acc.a;float s=max(-p.y,0.);acc.rgb=acc.rgb*(1.-k)+vec3(1.,.36,.08)*k*FL*1.1*exp(-s/.035); }   // the crease: a soft shadow on what lies behind (low down, the fire glowing through the gaps instead)
   if(l<1.){float cov=smoothstep(1.,1.-(.0012+.0025*smoothstep(.12,.3,-p.y))/r,l);vec3 n=normalize(mix(normalize(vec3(q*.85,sqrt(max(1.-l*l,0.))+.12)),NT,.4));acc=acc*(1.-cov)+vec4(ash(p,n,l),1.)*cov;}}
 vec4 plume(vec2 P,float asp,out float rimO){rimO=0.;
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.024);   /* its foot set down inside the crater, hidden behind the rim, so the column rises out of the volcano itself */
@@ -73,8 +73,11 @@ vec4 plume(vec2 P,float asp,out float rimO){rimO=0.;
       float rho=.62+.26*hs(vec2(i,fk+17.));float rk=r*(.3+.24*hs(vec2(i,fk+23.)))*(1.+.07*sin(t*.37+fk*2.1+i));
       lobe(p,c+vec2(cos(a),sin(a))*rho*r,rk,acc,dU);}
     lobe(p,c,r*.86,acc,dU);}                                           // and the billow's body over them
-  for(int k=0;k<4;k++){float fk=float(k);vec2 fc=k==0?vec2(-.035,-.02):k==1?vec2(.037,-.021):k==2?vec2(-.012,-.016):vec2(.016,-.016);   /* the boiling heap over the crater's near rim (scene.glsl opens the cone to it) */
-    float fr=(k>1?.02:.0145)*(1.+.06*sin(t*.5+fk*1.9));lobe(p,fc+vec2(0.,.003*sin(t*.31+fk)),fr,acc,dU);}
+  for(int k=0;k<7;k++){float fk=float(k);float u=(fk-3.)/3.;u=k==0?-.7:k==1?.75:k==2?-.25:k==3?.3:k==4?-.95:k==5?.98:0.;   /* the ash boiling up over the whole crater behind its lip, outer heaps first */
+    float fr=(.011+.006*hs(vec2(fk,41.)))*(1.-.25*abs(u))*(1.+.12*sin(t*.45+fk*1.9));vec2 fc=vec2(u*.05,-.019-.006*(1.-abs(u))+.004*sin(t*.33+fk*2.3));
+    if(dot(p-fc,p-fc)>fr*fr*5.)continue;
+    for(int j=0;j<3;j++){float fj=float(j);float a=-1.5708+(fj-1.)*1.1+.3*sin(t*.2+fk+fj)+(hs(vec2(fk,fj+50.))-.5)*.6;lobe(p,fc+vec2(cos(a),sin(a))*fr*.75,fr*(.38+.18*hs(vec2(fk,fj+60.))),acc,dU);}
+    lobe(p,fc,fr,acc,dU);}
   if(acc.a<.001)return vec4(0.);
   acc.rgb+=mix(vec3(1.,.75,.4),vec3(1.,.38,.08),smoothstep(.0,.04,s))*exp(-s/.014-abs(D.x)/.03)*FL*1.2*acc.a;   // gold fire welling up from the vent into the foot
   rimO=exp(min(dU,0.)/.0035)*smoothstep(.04,.12,s);
