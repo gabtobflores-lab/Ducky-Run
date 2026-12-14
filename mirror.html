@@ -8395,8 +8395,9 @@ mat3 R;
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
 float sdf(vec3 p){p=R*p;float e=fract(sd*.37);vec3 q=p/vec3(1.1,.66+.12*e,.8);float d=(length(q)-1.)*.75;
   vec3 c2=vec3(.72+.2*e,.2,-.05);d=smin(d,(length((p-c2)/vec3(.72,.58,.62))-1.)*.55,.32);   // two lobes, as real asteroids are
-  d+=.26*(fb(p*1.1+sd*3.1)-.5)+.08*(fb(p*3.2+sd*7.)-.5)+.02*(fb(p*9.+sd)-.5);
-  for(int k=0;k<3;k++){float fk=float(k);vec3 c=normalize(vec3(h3(vec3(sd,fk,1.))-.5,h3(vec3(sd,fk,2.))-.5,h3(vec3(sd,fk,3.))-.5))*1.02;float r=.22+.18*h3(vec3(sd,fk,4.));
+  d+=.14*(fb(p*1.1+sd*3.1)-.5)+.025*(fb(p*3.2+sd*7.)-.5);
+  for(int k=0;k<7;k++){float fk=float(k);vec3 nk=normalize(vec3(h3(vec3(sd,fk,21.))-.5,h3(vec3(sd,fk,22.))-.5,h3(vec3(sd,fk,23.))-.5));d=max(d,(dot(p,nk)-(.55+.3*h3(vec3(sd,fk,24.))))*.9);}   // cut into flat facets, as a chiselled nugget of titanium
+  for(int k=0;k<0;k++){float fk=float(k);vec3 c=normalize(vec3(h3(vec3(sd,fk,1.))-.5,h3(vec3(sd,fk,2.))-.5,h3(vec3(sd,fk,3.))-.5))*1.02;float r=.22+.18*h3(vec3(sd,fk,4.));
     float cr=length(p-c)-r;float hh=clamp(.5-.5*(-cr-d)/.08,0.,1.);d=mix(-cr,d,hh)+.08*hh*(1.-hh);}   // craters, carved smoothly
   return d*.42;}
 vec3 nor(vec3 p){vec2 e=vec2(.002,0.);return normalize(vec3(sdf(p+e.xyy)-sdf(p-e.xyy),sdf(p+e.yxy)-sdf(p-e.yxy),sdf(p+e.yyx)-sdf(p-e.yyx)));}
@@ -8410,12 +8411,13 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
   vec3 po=R*p;float br=fb(vec3(po.x*2.,po.y*2.,po.z*60.)*vec3(1.,1.,1.))*.5+.75;   // brushed grain, drawn out in one direction across the metal
   float pits=fb(po*9.+sd)*.5+fb(po*22.)*.5;
   float kd=max(dot(n,L),0.),rl=max(dot(r,L),0.);
-  float rough=.38+.2*pits;float spec=pow(rl,2./(rough*rough))*(1.+1./(rough*4.));
+  float rough=.2+.1*pits;float spec=pow(rl,2./(rough*rough))*(1.+1./(rough*4.));   // polished titanium: tight, bright highlights
+  vec3 Tb=normalize(cross(n,vec3(.3,1.,.2)));float an=pow(max(0.,1.-pow(dot(normalize(L+v),Tb),2.)),60.)*pow(max(dot(n,normalize(L+v)),0.),2.)*.9;   // and a long brushed streak across the grain
   vec3 env=vec3(.07,.075,.09)+vec3(.14,.3,.65)*smoothstep(-.05,-.85,r.y)*.6+vec3(.55,.6,.7)*pow(max(dot(r,normalize(vec3(.75,.2,-.6))),0.),4.)*.7+vec3(.9,.86,.8)*pow(max(dot(r,normalize(vec3(-.3,.85,.4))),0.),3.)*.35;   // dark space, the Earth's blue below, a cool light behind, a soft light above   // dark space, the Earth's blue below, a cool light behind
   float fres=.25+.75*pow(1.-max(dot(n,v),0.),5.);
-  vec3 col=tint*(vec3(1.08,.97,.84)*kd*1.05*(.75+.25*pits)+.05)+(tint*.7+.3)*(spec*vec3(1.,.93,.82)*1.25*br+env*fres*1.6);   // a warm sun as the key
+  vec3 col=tint*(vec3(1.08,.97,.84)*kd*.8*(.8+.2*pits)+.05)+(tint*.75+.25)*((spec*1.5+an)*vec3(1.,.93,.82)*br+env*fres*2.3);   // a warm sun as the key
   col+=tint*vec3(.2,.42,.9)*max(-n.y,0.)*.5*(.6+.4*pits);   // and the Earth's blue light from below on every underside, as Gravity lit its metal
-  col+=vec3(1.,.95,.85)*pow(1.-max(dot(n,v),0.),3.)*smoothstep(.0,.6,dot(n,L))*.55;   // a crisp bright rim where the sun grazes its edge
+  col+=vec3(1.,.93,.8)*pow(1.-max(dot(n,v),0.),3.)*smoothstep(.0,.6,dot(n,L))*.95;   // a crisp, warm rim where the sun grazes its edge   // a crisp bright rim where the sun grazes its edge
   col*=ao*(.75+.25*pits);
   if(core>.5){float cr2=1.-abs(fb(po*2.6+sd*5.)*2.-1.);float vein=smoothstep(.94,.985,cr2);col=mix(col*.7,cc*1.7+vec3(.3),vein);col+=cc*smoothstep(.82,.98,cr2)*.18;}   // a burning core, glowing through its cracks
   float a=smoothstep(.0,.02,-dm+.02);
@@ -8425,7 +8427,7 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
   const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
   const U = n => gl.getUniformLocation(pr, n); gl.viewport(0, 0, S2, S2); gl.uniform1f(U('T'), S2);
   const B = { atlas: [], N, T, cols, seeds, done: false, s: 0, f: 0 }; // made a few frames at a time (step), never in one long pause
-  const TINTS = [[.86, .83, .78], [.6, .7, .84], [.76, .76, .79], [.52, .53, .57]], CC = [[1, .25, .15], [.2, 1, .45], [.3, .55, 1]];
+  const TINTS = [[.9, .85, .76], [.52, .66, .86], [.82, .82, .84], [.42, .43, .48]], CC = [[1, .25, .15], [.2, 1, .45], [.3, .55, 1]];
   B.step = n => { for (let q = 0; q < n && !B.done; q++) { const s2 = B.s, core = s2 >= seeds;
       if (B.f === 0) { const c = document.createElement('canvas'); c.width = cols * T; c.height = rows * T; B.atlas.push(c);
         gl.uniform1f(U('sd'), 1.3 + s2 * 2.17); gl.uniform3fv(U('tint'), core ? [.3, .3, .32] : TINTS[s2 % 4]); gl.uniform1f(U('core'), core ? 1 : 0); gl.uniform3fv(U('cc'), CC[((s2 - seeds) % 3 + 3) % 3]); }
