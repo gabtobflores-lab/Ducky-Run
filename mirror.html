@@ -3093,7 +3093,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
   float sideL=smoothstep(1.,.0,P.x/asp+.15);
   c+=vec3(.25,.95,.5)*exp(-pow((ed-.012)/.003,2.))*.3*smoothstep(.25,.7,P.x/asp)*step(-.01,ed);   // the airglow: a thin green line above the night side's air, as photographed from orbit
   c+=vec3(1.,.55,.25)*exp(-abs(ed)/.006)*exp(-length(P-vec2(.06*asp,.83))*5.)*.6*step(-.008,ed);   // the low warm band of air under the sun
-  c+=(vec3(.42,.7,1.)*exp(-abs(ed)/.004)*1.1+vec3(.18,.42,.95)*exp(-max(ed,0.)/.022)*.6+vec3(.06,.14,.4)*exp(-max(ed,0.)/.09)*.35)*(.3+1.3*sideL)*step(-.006,ed);   // the thin blue line of atmosphere, brightest toward the sun
+  c+=(vec3(.42,.7,1.)*exp(-abs(ed)/.004)*1.1+vec3(.18,.42,.95)*exp(-max(ed,0.)/.022)*.6+vec3(.06,.14,.4)*exp(-max(ed,0.)/.07)*.22)*(.3+1.3*sideL)*step(-.006,ed);   // the thin blue line of atmosphere, brightest toward the sun
   /* the crown: a wide, tilted ring of raw titanium fragments round the field, the near arc in front, the far arc behind, a dust band glowing through it */
   /* the camera's journey across the event (Z, as crownBelt's): from far away, the belt a wide open ring of glittering titanium dust, closing in
      toward the ring's plane until it is a river of large fragments streaming across the sky */
@@ -3102,13 +3102,13 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
   float dE=(rho-1.)*rho/max(length(vec2(e.x/ra,e.y/rb)),1e-4),bw=.022+.55*th,prof=exp(-dE*dE/(bw*bw));   // distance from the ring's line, and the belt's profile across it
   float sl=length(P-SUN),lane=1.-.8*exp(-pow(max(0.,abs(uv.x-.5)-.2),2.)/.002-pow(uv.y-.79,2.)/.0025);
   float dust=prof*(.5+.5*fbm3(vec2(Lp.x*30.,dE*90.)+t*.01))+exp(-dE*dE/(bw*bw*6.))*.25;   /* the ring of dust: a bright core and a wide soft haze */
-  c+=mix(vec3(.46,.46,.5),vec3(1.,.82,.6),exp(-sl*5.))*dust*(.075+.04*zz)*(1.+G*.4)*(1.+1.6*exp(-sl*4.))*lane;   // warm-grey, a little gold toward the sun (lit from behind, it scatters forward)
+  c+=mix(vec3(.46,.46,.5),vec3(1.,.82,.6),exp(-sl*5.))*dust*(.075+.04*zz)*(1.+G*.4)*(1.+1.2*exp(-sl*4.))*lane;   // warm-grey, a little gold toward the sun (lit from behind, it scatters forward)
   float gA=(1.-smoothstep(.45,.85,Z))*smoothstep(.0,.06,prof);if(gA>0.){   /* countless specks of titanium glittering along the belt, as the film's wide shot: fine and dense, a few brighter flecks, twinkling; seen nearer, they spread and grow */
-    float gz=.55+1.6*Z;vec2 q=Lp/gz-vec2(t*.004,0.);float acc=0.;
-    for(int l=0;l<2;l++){float fl=float(l),cs=l==0?.0045:.011,rad=(l==0?.0007:.0011)/gz*(1.+.6*Z),dn=prof*(l==0?.9:.6);vec2 gi=floor(q/cs);
+    float gz=.55+1.6*Z;vec2 q=Lp/gz-vec2(t*.004,0.);float acc=0.,clump=.45+.9*smoothstep(.3,.7,fbm(q*7.+3.));
+    for(int l=0;l<2;l++){float fl=float(l),cs=l==0?.0045:.011,rad=(l==0?.0007:.0011)/gz*(1.+.6*Z),dn=prof*clump*(l==0?.85:.55);vec2 gi=floor(q/cs);
       for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 id=gi+vec2(float(i),float(j));float h1=hs(id+fl*7.3),h2=hs(id+fl*7.3+17.),h3=hs(id+fl*7.3+31.);if(h3>dn)continue;
         vec2 pt=(id+vec2(h1,h2))*cs;vec2 dq=(q-pt);float br=.35+2.2*pow(hs(id+fl*7.3+43.),7.),tw=.45+.55*pow(.5+.5*sin(t*(.7+2.5*h1)+h2*40.),3.);
-        acc+=exp(-dot(dq,dq)/(rad*rad))*br*tw;}}
+        acc+=(exp(-dot(dq,dq)/(rad*rad))+(exp(-abs(dq.x)/(rad*3.)-dq.y*dq.y/(rad*rad*.12))+exp(-abs(dq.y)/(rad*3.)-dq.x*dq.x/(rad*rad*.12)))*.35*step(1.2,br))*br*tw;}}   // the brightest flecks twinkle as tiny stars
     c+=mix(vec3(.85,.86,.9),vec3(1.,.9,.75),exp(-sl*4.))*acc*gA*.9*lane; }
   /* (the fragments themselves are real 3D rocks, drawn over the sky by crownBelt) */
   { float per=9.,u=t/per,cy=floor(u),ph=fract(u);if(ph<.4){float q=ph/.4,h=hs(vec2(cy,1.));   /* now and then a small fragment breaks away and streaks down the left of the sky, burning, well clear of the play */
@@ -8418,7 +8418,8 @@ float poly(vec3 p,float s,vec3 ra){float d=(length(p/ra)-1.)*min(ra.x,min(ra.y,r
   return d;}
 float sdf(vec3 p){p=R*p;float e=fract(sd*.37);
   float d=poly(p,sd,vec3(.95,.6+.12*e,.72));   // the fragment: a main crystal with others grown into it at their own angles, meeting in sharp creases
-  vec3 p2=p-vec3(.5+.25*e,.22,-.08);p2=vec3(p2.x*.8+p2.z*.6,p2.y*.9-p2.x*.3,-p2.x*.6+p2.z*.8);d=min(d,poly(p2,sd+3.7,vec3(.52,.46,.5)));
+  vec3 p2=p-vec3(.5+.25*e,.22,-.08);p2=vec3(p2.x*.8+p2.z*.6,p2.y*.9-p2.x*.3,-p2.x*.6+p2.z*.8);d=min(d,poly(p2,sd+3.7,vec3(.52,.46,.5)*(1.-.3*heat)));   // (the hero's smaller: its fire reads as one body)
+ 
   vec3 p3=p-vec3(-.55,-.18,.22);p3=vec3(p3.x*.9-p3.y*.4,p3.y*.9+p3.x*.4,p3.z);d=min(d,poly(p3,sd+7.1,vec3(.4,.34,.42)*(.7+.5*e)));
   for(int k=0;k<5;k++){float fk=float(k);vec3 c=rn(vec3(sd,fk,31.))*vec3(.85,.6,.7);vec3 a1=rn(vec3(sd,fk,34.)),a2=normalize(rn(vec3(sd,fk,37.))-a1*.5);   // chipped: a wedge knocked out here and there, sharp re-entrant steps
     d=max(d,-max(max(dot(p-c,a1),dot(p-c,a2)),length(p-c)-.26)*.9);}
@@ -8430,7 +8431,7 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
   vec3 ro=vec3(uv*1.8,4.),rd=vec3(0.,0.,-1.);float t=0.;bool hit=false;
   for(int i=0;i<150;i++){float d=sdf(ro+rd*t);if(d<.0005){hit=true;break;}t+=d;if(t>8.)break;}
   if(!hit){gl_FragColor=vec4(0.);return;}
-  vec3 p=ro+rd*t,n=nor(p),v=-rd,L=normalize(vec3(-.66,.6,.46)),po=R*p;
+  vec3 p=ro+rd*t,n=nor(p),v=-rd,L=normalize(vec3(-.72,.6,.32)),po=R*p;   // the key a little behind the rock, as Apple lights metal: bright edges, darker faces
   float sh=1.;{float s=.012;for(int i=0;i<36;i++){float h=sdf(p+L*s);sh=min(sh,10.*h/s);s+=clamp(h,.008,.12);if(sh<.002||s>2.5)break;}sh=smoothstep(0.,1.,clamp(sh,0.,1.));}   // the rock's own crisp shadows
   float ao=clamp(sdf(p+n*.1)/.042*.6+.4,0.,1.)*clamp(sdf(p+n*.25)/.105*.5+.5,0.,1.);
   vec3 c1=cell(po*15.+sd),c2=cell(po*34.+sd*2.);   /* the crystalline grain: the surface broken into small flat facets, each tilted its own way */
@@ -8446,7 +8447,7 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
   col+=vec3(1.,.95,.86)*pow(1.-max(dot(n,v),0.),2.5)*smoothstep(.15,.7,ndl)*sh*.55;   // the sunlit edges flare
   if(core>.5){float cr2=1.-abs(fb(po*2.6+sd*5.)*2.-1.);float vein=smoothstep(.93,.985,cr2);col=mix(col*.7,cc*1.7+vec3(.3),vein);col+=cc*smoothstep(.8,.98,cr2)*.2;}   // a burning core, glowing through its cracks
   if(heat>0.){vec3 D=normalize(vec3(-.36,-.93,.05));float hf=smoothstep(.0,.85,dot(n,D)),ht=hf*hf;   /* the hero, burning as it falls: its leading face incandescent, white-hot at the front, orange, then the metal behind glowing dull red */
-    col=col*(1.-.7*ht)+(mix(vec3(.9,.2,.03),vec3(1.,.6,.25),ht)*ht*2.2+vec3(1.,.92,.8)*pow(hf,4.)*2.4)*heat;}
+    col+=tint*vec3(.55,.24,.1)*heat*.3*(.6+.4*max(dot(n,vec3(0.,-1.,0.)),0.));col=col*(1.-.7*ht)+(mix(vec3(.9,.2,.03),vec3(1.,.6,.25),ht)*ht*2.2+vec3(1.,.92,.8)*pow(hf,4.)*2.4)*heat;}
   gl_FragColor=vec4(pow(col,vec3(1./1.6)),1.);}`;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.log('rock shader', gl.getShaderInfoLog(o)); return o; };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
@@ -8466,10 +8467,10 @@ let rocksC, rocksT = 0; const ROCKS = () => { if (rocksC === undefined) { try { 
   if (!rocksC.done) { const n = performance.now(); if (n - rocksT > 12) { rocksT = n; try { rocksC.step(1); } catch (e) { rocksC = null; return null; } } return null; } return rocksC; };
 function rockSprite(R, s, ang, x, y, d, al, A0) { // a rock from the atlases (or A0, its out-of-focus copy), turned to the given angle: the two nearest frames cross-faded, so the tumble is smooth (the smallest need only one)
   const A = A0 || R.atlas[s], T = A.T2 || R.T, f = ((ang / 6.2832) % 1 + 1) % 1 * R.N, f0 = Math.floor(f) % R.N, f1 = (f0 + 1) % R.N, k = f - Math.floor(f), cx = q => (q % R.cols) * T, cy = q => Math.floor(q / R.cols) * T;
-  ctx.globalAlpha = al; ctx.drawImage(A, cx(f0), cy(f0), T, T, x - d / 2, y - d / 2, d, d); if (k > .02 && d > 16) { ctx.globalAlpha = al * k; ctx.drawImage(A, cx(f1), cy(f1), T, T, x - d / 2, y - d / 2, d, d); } }
+  ctx.globalAlpha = al; ctx.drawImage(A, cx(f0), cy(f0), T, T, x - d / 2, y - d / 2, d, d); if (k > .02 && d > 22) { ctx.globalAlpha = al * k; ctx.drawImage(A, cx(f1), cy(f1), T, T, x - d / 2, y - d / 2, d, d); } }
 function rockBlur(R, s) { // a rock's atlas drawn down to a quarter, once: scaled back up it is the soft, out-of-focus fragment close to the lens
   if (!R.bl) R.bl = []; if (R.bl[s]) return R.bl[s]; const A = R.atlas[s], T = A.T2 || R.T; let src = A;
-  for (const k of [2, 4]) { const c = document.createElement('canvas'); c.width = A.width / k; c.height = A.height / k; c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); c.T2 = T / k; src = c; }
+  for (const k of [2, 3]) { const c = document.createElement('canvas'); c.width = A.width / k; c.height = A.height / k; c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); c.T2 = T / k; src = c; }
   return (R.bl[s] = src); }
 function crownBelt(a) { // 1.2 Crown: the belt itself, after the river of titanium in Apple's "Titanium" film: a wide, tilted ring of real 3D fragments streaming round the field, dense with dust and small chips, a few large ones; the far arc small and hazy behind, the near arc large and crisp; two great fragments drift past close to the lens, out of focus; specks glitter as they catch the sun
   const RK = ROCKS(); if (!RK || a < .01) return; const Wc = cv.width, Hc = cv.height, asp = Wc / Hc, G = crP(), om = t * .035, L = [], SX = .2 * asp, SY = .15;
@@ -8495,16 +8496,16 @@ function crownBelt(a) { // 1.2 Crown: the belt itself, after the river of titani
       const tw = .35 + .65 * Math.max(0, Math.sin(t * (.8 + h(3) * 2.5) + h(4) * 30)) ** 3, s = (.6 + h(5) * 1.1) * (1 + .5 * Math.max(0, z)) * Hc / 844;
       ctx.globalAlpha = a * tw * (.25 + .55 * (z + 1) / 2) * lane(px, py) * smooth((Z - .3) / .3); ctx.fillRect(px / asp * Wc - s / 2, py * Hc - s / 2, s, s); }
     ctx.globalCompositeOperation = 'source-over'; }
-  const fa = a * smooth((Z - .6) / .3); if (fa > .01) for (const [s2, u0, v0, ds, sp] of [[1, -.06, .6, .21, .9], [3, 1.05, .1, .24, -.7]]) { // near the end, two great fragments close to the lens: soft, out of focus, drifting along the belt, smeared a little by their motion
+  const fa = a * smooth((Z - .6) / .3); if (fa > .01) for (const [s2, u0, v0, ds, sp] of [[3, .0, .64, .3, .9], [2, 1.07, .0, .3, -.7]]) { // near the end, two great fragments close to the lens: soft, out of focus, drifting along the belt, smeared a little by their motion
     const Bl = rockBlur(RK, s2), ph = Math.sin(t * .05 * sp + s2), x = (u0 + .02 * ph) * Wc, y = (v0 - .02 * ph * .6) * Hc, d = ds * Hc, ang = t * .08 * sp + s2;
-    rockSprite(RK, s2, ang, x, y, d, fa * .92, Bl); for (const m of [-1, 1]) rockSprite(RK, s2, ang, x + m * d * .03, y - m * d * .014, d, fa * .22, Bl); }
+    rockSprite(RK, s2, ang, x, y, d, fa * .96, Bl); for (const m of [-1, 1]) rockSprite(RK, s2, ang, x + m * d * .03, y - m * d * .014, d, fa * .22, Bl); }
   { /* the hero, as Apple's Titanium film frames it: one raw fragment of titanium burning as it falls toward the Earth, its leading face white-hot,
        a sheath of plasma wrapped round its front, sparks shed into its wake (the sky draws the long trail from the same point) */
     const q = .05 + .9 * smooth(G), dx = -.36, dy = 1, dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl, hx = .84 * asp + ux * .3 * q, hy = .1 + uy * .3 * q, x = hx / asp * Wc, y = hy * Hc, d = Hc * .052, an = Math.atan2(uy, ux);
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .55; ctx.drawImage(softBlob('255,110,40'), x - d * 1.5 + ux * d * .2, y - d * 1.5 + uy * d * .2, d * 3, d * 3); ctx.globalCompositeOperation = 'source-over'; // the heat round it
     rockSprite(RK, RK.hero, t * .22 + 1, x, y, d * 2.2, a); // the fragment itself, tumbling slowly
-    ctx.globalCompositeOperation = 'lighter'; ctx.save(); ctx.translate(x + ux * d * .42, y + uy * d * .42); ctx.rotate(an);
-    ctx.globalAlpha = a * .75; ctx.drawImage(softBlob('255,190,110'), -d * .35, -d * .8, d * .7, d * 1.6); ctx.globalAlpha = a * .9; ctx.drawImage(softBlob('255,245,225'), -d * .14, -d * .42, d * .28, d * .84); ctx.restore(); // the plasma cap on its leading face, flattened as a bow shock
+    ctx.globalCompositeOperation = 'lighter'; ctx.save(); ctx.translate(x + ux * d * .34, y + uy * d * .34); ctx.rotate(an);
+    ctx.globalAlpha = a * .5; ctx.drawImage(softBlob('255,170,90'), -d * .3, -d * .75, d * .6, d * 1.5); ctx.globalAlpha = a * .45; ctx.drawImage(softBlob('255,240,215'), -d * .1, -d * .45, d * .2, d * .9); ctx.restore(); // the plasma cap on its leading face, flattened as a bow shock
     for (let k = 0; k < 16; k++) { const ph = (t * .6 + k / 16) % 1, r0 = d * (.5 + ph * 3.2), sx = x - ux * r0 + uy * d * (hash(k) - .5) * 1.2 * ph, sy = y - uy * r0 - ux * d * (hash(k) - .5) * 1.2 * ph, sr = Hc * .0018 * (1 - ph * .6);
       ctx.globalAlpha = a * (1 - ph) * .9; ctx.drawImage(softBlob(ph < .35 ? '255,232,180' : '255,130,50'), sx - sr * 3, sy - sr * 3, sr * 6, sr * 6); } // sparks shed into its wake
     ctx.globalCompositeOperation = 'source-over'; }
