@@ -3093,6 +3093,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
   float sideL=smoothstep(1.,.0,P.x/asp+.15);
   c+=vec3(.25,.95,.5)*exp(-pow((ed-.012)/.003,2.))*.3*smoothstep(.25,.7,P.x/asp)*step(-.01,ed);   // the airglow: a thin green line above the night side's air, as photographed from orbit
   c+=vec3(1.,.55,.25)*exp(-abs(ed)/.006)*exp(-length(P-vec2(.06*asp,.83))*5.)*.6*step(-.008,ed);   // the low warm band of air under the sun
+  c+=vec3(1.,.42,.14)*exp(-pow((ed-.0012)/.0022,2.))*.55*exp(-P.x/asp*2.2);   // the orbital sunrise: a thin orange-red troposphere under the blue, brightest toward the sun's side
   c+=(vec3(.42,.7,1.)*exp(-abs(ed)/.004)*1.1+vec3(.18,.42,.95)*exp(-max(ed,0.)/.022)*.6+vec3(.06,.14,.4)*exp(-max(ed,0.)/.07)*.22)*(.3+1.3*sideL)*step(-.006,ed);   // the thin blue line of atmosphere, brightest toward the sun
   /* the crown: a wide, tilted ring of raw titanium fragments round the field, the near arc in front, the far arc behind, a dust band glowing through it */
   /* the camera's journey across the event (Z, as crownBelt's): from far away, the belt a wide open ring of glittering titanium dust, closing in
@@ -3108,7 +3109,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
     for(int l=0;l<2;l++){float fl=float(l),cs=l==0?.0045:.011,rad=(l==0?.0007:.0011)/gz*(1.+.6*Z),dn=prof*clump*(l==0?.85:.55);vec2 gi=floor(q/cs);
       for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 id=gi+vec2(float(i),float(j));float h1=hs(id+fl*7.3),h2=hs(id+fl*7.3+17.),h3=hs(id+fl*7.3+31.);if(h3>dn)continue;
         vec2 pt=(id+vec2(h1,h2))*cs;vec2 dq=(q-pt);float br=.35+2.2*pow(hs(id+fl*7.3+43.),7.),tw=.45+.55*pow(.5+.5*sin(t*(.7+2.5*h1)+h2*40.),3.);
-        acc+=(exp(-dot(dq,dq)/(rad*rad))+(exp(-abs(dq.x)/(rad*3.)-dq.y*dq.y/(rad*rad*.12))+exp(-abs(dq.y)/(rad*3.)-dq.x*dq.x/(rad*rad*.12)))*.35*step(1.2,br))*br*tw;}}   // the brightest flecks twinkle as tiny stars
+        acc+=(exp(-dot(dq,dq)/(rad*rad))+(exp(-abs(dq.x)/(rad*2.2)-dq.y*dq.y/(rad*rad*.1))+exp(-abs(dq.y)/(rad*2.2)-dq.x*dq.x/(rad*rad*.1)))*.3*step(1.9,br))*br*tw;}}   // the brightest flecks twinkle as tiny stars
     c+=mix(vec3(.85,.86,.9),vec3(1.,.9,.75),exp(-sl*4.))*acc*gA*.9*lane; }
   /* (the fragments themselves are real 3D rocks, drawn over the sky by crownBelt) */
   { float per=9.,u=t/per,cy=floor(u),ph=fract(u);if(ph<.4){float q=ph/.4,h=hs(vec2(cy,1.));   /* now and then a small fragment breaks away and streaks down the left of the sky, burning, well clear of the play */
