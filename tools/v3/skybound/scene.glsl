@@ -109,6 +109,9 @@ vec3 bShade(vec2 P,vec2 bi,float bk,float y,float bh,float bw,float bid,float bd
       if(bk>6.5){float lan=step(.1895,y)*step(y,.2035);win=max(win*step(y,.14),lan*smoothstep(.62,.5,abs(lx))*smoothstep(.0,.15,abs(lx)));on=max(on,lan);}}   // the lantern under the needle, lit
     else{float sp=bk<4.5?.003:.0036,ax=fract(P.x/sp),ay=(y-.003)/(bk<4.5?.007:.0075);   // arcades along the terrace walls, tall arched windows in the halls
       win=step(length(vec2((ax-.5)/.24,max(ay-.62,0.)/.38)),1.)*step(.0,ay)*step(y,bh-.0035)*step(bd,-.0006);on=smoothstep(.25,.55,cl+.25*hs(vec2(floor(P.x/sp),bid)));wh=hs(vec2(floor(P.x/sp),2.));}
+    if(bk>5.5&&bk<6.5){float ax=fract(P.x/.0042),ay=(y-.009)/.016,gi=floor(P.x/.0042);   // the keep's great hall: a row of tall lancets, most of them lit
+      float gw=step(length(vec2((ax-.5)/.2,max(ay-.78,0.)/.22)),1.)*step(.0,ay)*step(abs(lx),.8)*step(bd,-.0008);win=max(win*step(.028,y),gw);on=gw>0.?step(.28,hs(vec2(gi,5.))):on;wh=gw>0.?.35+.5*hs(vec2(gi,6.)):wh;
+      c+=vec3(.20,.10,.05)*smoothstep(.04,.0,abs(y-.017))*.5;}
     c=mix(c,winC(wh),win*on);c=mix(c,c*.55,win*(1.-on)*lit);
   } else {
     float cu=hs(vec2(bid,9.));bool cop=(bk>1.5&&bk<2.5)||cu<.45;
@@ -190,9 +193,9 @@ vec4 puff(vec2 P,float cx,float by,float wd,float A,float fi){ /* cumulus huggin
   float fb=fbm3(vec2(xx/(wd*.35),P.y/(A*.35)+fi*3.))-.5;float m=smoothstep(top-soft*.4,top+soft,P.y+fl*soft*1.6)*smoothstep(bt+A*.3,bt-A*.6,P.y+fb*A*.7)*smoothstep(1.,.75,abs(x));if(m<=0.)return vec4(0.);
   float dd=P.y-top,e=s1*.22,bsl=(bankH(xx+e,fi+20.,s1)-bankH(xx-e,fi+20.,s1))/(2.*e)*s1,facing=clamp(.5-.6*bsl,0.,1.);
   float t2=by-A*.15-A*.5*env*bankH(xx*1.07+.37,fi+20.5,s1),d2=P.y-t2;float ll=exp(-dd/(A*.32+.002))*(.45+.55*facing);if(d2>0.)ll=mix(ll*.8,max(ll,.5+.4*facing),exp(-d2/(A*.4+.002))*.7);float tex=fbm(vec2(xx,P.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.5*exp(-dd/(A*.9+.01)),0.,1.);
-  vec3 col=mix(vec3(.47,.45,.69),vec3(.95,.94,1.),smoothstep(.05,.95,ll))+vec3(1.,.84,.76)*exp(-max(dd,0.)/(A*.1+.002))*(.12+.25*facing);
+  vec3 col=mix(vec3(.45,.43,.67),vec3(.88,.88,.98),smoothstep(.05,.95,ll))+vec3(1.,.84,.76)*exp(-max(dd,0.)/(A*.1+.002))*(.12+.25*facing);
   col=mix(col,vec3(.86,.70,.76),smoothstep(by-A*.6,bt+A*.2,P.y)*.45);
-  return vec4(col,m*.94);}
+  return vec4(col,m*.88);}
 
 // ---------------------------------------------------------------- the archipelago
 vec4 isle(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float haze,float lights){
