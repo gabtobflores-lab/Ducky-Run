@@ -8,24 +8,25 @@ const float HZ=.6;
 /* one cumulus, as the Clip Studio lecture and Shinkai paint it: round lobes heaped on a dome (small ones along the outline, larger ones inside, the body
    behind), blended smoothly into one cauliflower form with a flat, level base. Lit in two flat tones with a clean hard edge between them: a point is in
    the light when a step toward the sun takes it out of the cloud, so the light lies in a band along the sunward outline and the shade's edge follows
-   every lobe in crisp arcs; a warm white in the light, one cool
-   grey-blue in shade (a touch lighter high up), a pale bounce of sky light along the shaded outline, a slightly deeper base. rgb, alpha */
+   every lobe in crisp arcs; a warm white in the light, one light
+   lavender-blue in shade, attached under the lumps that cast it, a pale bounce of sky light along the shaded outline, a slightly deeper base. rgb, alpha */
 vec4 cumulus(vec2 q,float W,float Hh,float sd,float px,float far){
   float R=mix(Hh,W,.4);if(abs(q.x)>W*.9+R*.3||q.y>.004||q.y<-Hh*1.35-R*.25)return vec4(0.);
-  float K=1./(R*.03),sw=0.,sl=0.;vec2 Ld=vec2(.5,-.86);
+  float K=1./(R*.03),sw=0.,sl=0.,cr=0.;vec2 Ld=vec2(.5,-.86);
   for(int j=0;j<25;j++){float fj=float(j),h1=hs(vec2(fj,sd)),h2=hs(vec2(fj,sd+5.));vec2 c0;float r;
     if(j<16){float th=3.1416*(fj+.3+.4*h2)/16.,sn=sin(th);r=R*(.11+.09*h1)*(.7+.3*sn);c0=vec2(-cos(th)*W*.84,-sn*Hh*(1.05+.15*h1));}        /* small lobes round the outline */
     else if(j<22){float th=3.1416*(fj-16.+.5+.3*h2)/6.,sn=sin(th);r=R*(.23+.1*h1);c0=vec2(-cos(th)*W*.52,-sn*Hh*.68-Hh*.06);}           /* larger ones inside */
     else{float g=fj-23.;r=R*(.4-.06*abs(g));c0=vec2(g*W*.5,-r*.5);}                                                                        /* the body */
-    vec2 dq=q-c0;sw+=exp(-(length(dq)-r)*K);vec2 dl2=dq+Ld*R*(.9-.42*smoothstep(-Hh,0.,q.y));sl+=exp(-(length(dl2)-r)*K*.7);}
-  { vec2 eq=(q-vec2(0.,-Hh*.36))/vec2(W*.6,Hh*.5);float de=(length(eq)-1.)*min(W*.6,Hh*.5);sw+=exp(-de*K);vec2 el=(q+Ld*R*.6-vec2(0.,-Hh*.3))/vec2(W*.5,Hh*.38);sl+=exp(-(length(el)-1.)*min(W*.5,Hh*.38)*K*.7); }   /* its core, filled */
+    vec2 dq=q-c0;sw+=exp(-(length(dq)-r)*K);if(j<16&&c0.x<W*.25&&h2>.3)cr=max(cr,smoothstep(px,-px,length(dq)-r)*smoothstep(-px,px,length(dq-Ld*r*.24)-r*.9)*smoothstep(-Hh*1.25,-Hh*.6,c0.y));   /* the shaded underside of some lumps on the shadow side: a thin crescent under each */
+    vec2 dl2=dq+Ld*R*(1.35-.65*smoothstep(-Hh,0.,q.y));sl+=exp(-(length(dl2)-r)*K*.7);}
+  { vec2 eq=(q-vec2(0.,-Hh*.4))/vec2(W*.68,Hh*.6);float de=(length(eq)-1.)*min(W*.68,Hh*.6);sw+=exp(-de*K);vec2 el=(q+Ld*R*.6-vec2(0.,-Hh*.3))/vec2(W*.5,Hh*.38);sl+=exp(-(length(el)-1.)*min(W*.5,Hh*.38)*K*.7); }   /* its core, filled */
   float d=max(-log(max(sw,1e-30))/K,q.y),dl=-log(max(sl,1e-30))/(K*.7);
   float a=smoothstep(px,-px,d)*smoothstep(.0,-.003-Hh*.03,q.y);                     /* hard top, a softer bottom */
   if(a<=0.)return vec4(0.);
-  float lit=smoothstep(-px,px,dl)*smoothstep(-Hh*.12,-Hh*.3,q.y);                /* the sunlit caps, one clean edge; low down nearly all shade */
-  vec3 c=mix(mix(vec3(.77,.84,.94),vec3(.65,.73,.87),smoothstep(-Hh*1.,-Hh*.25,q.y)),mix(vec3(1.,.985,.96),vec3(1.,.96,.9),smoothstep(-Hh*.3,-Hh*.9,q.y)*.5),lit);
-  c=mix(c,vec3(.82,.88,.96),smoothstep(-px*6.,-px*1.5,d)*(1.-lit)*.6);               /* sky light along the shaded outline */
-  c=mix(c,vec3(.58,.67,.81),smoothstep(-Hh*.2,0.,q.y)*(1.-lit)*.6);                 /* its base a shade deeper */
+  float lit=smoothstep(-px,px,dl)*(1.-cr);                                                  /* the sunlit caps: one clean, lumpy edge */
+  vec3 c=mix(mix(vec3(.88,.9,.98),vec3(.8,.83,.95),smoothstep(-Hh*.9,-Hh*.1,q.y)),mix(vec3(1.,.997,.99),vec3(1.,.965,.89),smoothstep(-Hh*.75,-Hh*1.25,q.y)*.55),lit);   // mostly bright white, warm cream on the sunlit tops; the shade a light lavender-blue
+  c=mix(c,vec3(.93,.95,1.),smoothstep(-px*6.,-px*1.5,d)*(1.-lit)*.5);               /* sky light along the shaded outline */
+  c=mix(c,vec3(.74,.77,.91),smoothstep(-Hh*.15,0.,q.y)*(1.-lit)*.5);                 /* its base a shade deeper */
   c=mix(c,vec3(.8,.89,.98),far);
   return vec4(c,a);}
 vec3 skyC(vec2 uv,vec2 P,float asp){

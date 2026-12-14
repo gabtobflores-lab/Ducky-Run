@@ -79,14 +79,14 @@
   const SIM = window.__duckSim3 || (window.__duckSim3 = (() => {
     const DT = 1 / 30, TA = -24, TB = 66, N = Math.ceil((TB - TA) / DT) + 1, AR = 2.16, pfv = y => .3 + .24 * (y - .6) / .4;
     const ss = (p, q, x) => { const u = Math.min(1, Math.max(0, (x - p) / (q - p))); return u * u * (3 - 2 * u); }, bump = (p, q, r0, r1, x) => ss(p, p + r0, x) * (1 - ss(q - r1, q, x));
-    const MP = s => [.02 + .031 * s, .735 + .009 * Math.sin(.16 * s + .4) + .004 * Math.sin(.41 * s + 2)], FPp = s => [.76 - .0118 * s, .667 + .003 * Math.sin(.21 * s + 1) + .0015 * Math.sin(.6 * s)],
+    const MP = s => [.33 + .027 * s, .735 + .009 * Math.sin(.16 * s + .4) + .004 * Math.sin(.41 * s + 2)], FPp = s => [.76 - .0118 * s, .667 + .003 * Math.sin(.21 * s + 1) + .0015 * Math.sin(.6 * s)],
       CP = s => [.2 + .028 * s, .905 - .028 * (1 - Math.cos(.075 * s)) + .004 * Math.sin(.3 * s)];
     const idM = T => bump(6.6, 9.6, 1.1, 1.3, T) + bump(15.6, 18.2, 1., 1.2, T), idC = T => .8 * bump(11, 14, 1.2, 1.2, T);
     const D = [ // [path, lead, size, speed(T), look(T), idle(T)] for leaders; followers: gap, stroke period, drag, eagerness, min gap, sway
       { P: MP, sz: 1, sg: T => (1 + .16 * Math.sin(1.9 * T) + .08 * Math.sin(.73 * T + 1.3)) * (1 - idM(T)), lk: T => PI * bump(7.4, 9., .5, .5, T) - .8 * bump(16.1, 16.9, .35, .3, T) + .55 * bump(17., 17.75, .3, .3, T), id: idM },
-      { P: MP, L: 0, pv: 0, sz: .52, gap: 3.4, p: .62, c: 2.2, kp: .9, mg: 3.1, lat: T => .006 * Math.sin(.31 * T + 2.1) + .003 * Math.sin(.83 * T + 1) },
-      { P: MP, L: 0, pv: 1, sz: .5, gap: 5.8, p: .55, c: 2.3, kp: .8, mg: 1.9, lat: T => .006 * Math.sin(.29 * T + 4.2) + .003 * Math.sin(.77 * T + 2) },
-      { P: MP, L: 0, pv: 2, sz: .54, gap: 8.5, p: .68, c: 2.1, kp: .85, mg: 1.9, lat: T => .007 * Math.sin(.27 * T + 6.3) + .003 * Math.sin(.9 * T + 3) },
+      { P: MP, L: 0, pv: 0, sz: .52, gap: 3.4, p: .62, c: 2.2, kp: .9, mg: 3.3, lat: T => .006 * Math.sin(.31 * T + 2.1) + .003 * Math.sin(.83 * T + 1) },
+      { P: MP, L: 0, pv: 1, sz: .5, gap: 5.9, p: .55, c: 2.3, kp: .8, mg: 2.1, lat: T => .006 * Math.sin(.29 * T + 4.2) + .003 * Math.sin(.77 * T + 2) },
+      { P: MP, L: 0, pv: 2, sz: .54, gap: 8.5, p: .68, c: 2.1, kp: .85, mg: 2.1, lat: T => .007 * Math.sin(.27 * T + 6.3) + .003 * Math.sin(.9 * T + 3) },
       { P: FPp, sz: .66, sg: T => 1 + .2 * Math.sin(.8 * T + 1) + .1 * Math.sin(2.1 * T), lk: () => 0, id: () => 0 },
       { P: FPp, L: 4, pv: 4, sz: .62, gap: 4.4, p: 1.1, c: .8, kp: .5, mg: 3, lat: T => .03 + .008 * Math.sin(.27 * T) },
       { P: CP, sz: 1.15, sg: T => (1 + .28 * Math.sin(1.25 * T) + .1 * Math.sin(2.9 * T + 1)) * (1 - idC(T)), lk: T => .55 * bump(11.9, 13.2, .45, .45, T), id: idC }];
@@ -170,7 +170,7 @@
     for (const [t0, s0, age] of RS) { const q = age / 3.2, ep = G(o, t0), [cx, cy] = scr(ep), r = w * (.3 + 1.05 * q), Pc = pf(ep.y); // rings
       ctx.globalAlpha = A * .34 * s0 * Math.pow(1 - q, 1.6) * Math.min(1, age / .25); ctx.lineWidth = Math.max(.7, w * .013 * (1 - .5 * q));
       for (let j = 0; j < 3; j++) { const a0 = j * 2.094 + hs1(t0 * 7 + j) * 1.3; ctx.beginPath(); ctx.ellipse(cx, cy + d.bob * .5, r, r * Pc, 0, a0, a0 + 1.35 + .4 * q); ctx.stroke(); } }
-    const tm = Math.min(15, Math.max(3.2, 2.5 * w / (d.nom * Wc))), nS = 18, dt = tm / nS, k1 = Math.floor(T / dt), arm = [[], []], tr = [];
+    const tm = Math.min(15, Math.max(3.2, 2.5 * w / (d.nom * Wc))), nS = 11, dt = tm / nS, k1 = Math.floor(T / dt), arm = [[], []], tr = [];
     const bow = (ep, ex, ey) => { const c = C(ep.yw), s = S(ep.yw), Pe = pf(ep.y); return [ex + c * w * .26, ey + s * w * .26 * Pe, c, s, Pe]; };
     const [bx0, by0, c0, s0, P0] = bow(e, x, d.y0);
     for (let k = k1 + 1; k > k1 - nS; k--) { const tk = k > k1 ? T : k * dt, tau = T - tk, q = tau / tm; if (q >= 1) break;
@@ -178,21 +178,19 @@
       const fade = Math.pow(1 - q, 1.4) * (.25 + .75 * Math.min(1, g));
       for (const sd of [0, 1]) { const sg = sd ? 1 : -1; arm[sd].push([bx - s * sg * of, by + c * sg * of * Pe, fade, c, s, q, Pe]); }
       if (k % 2 === 0 && q > .1 && tau > dt) tr.push([bx, by, c, s, of, fade, Pe]); }
-    ctx.globalAlpha = A * .045; ctx.fillStyle = 'rgba(235,250,255,1)'; if (arm[0].length > 2) { ctx.beginPath(); arm[0].forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); for (let k = arm[1].length - 1; k >= 0; k--) ctx.lineTo(arm[1][k][0], arm[1][k][1]); ctx.fill(); } // the stirred water inside the V, a shade lighter
-    for (const sd of [0, 1]) { const sg = sd ? 1 : -1, pts = arm[sd];
-      for (let k = 1; k < pts.length; k++) { const [ax, ay, fade, , , q] = pts[k], [px, py] = pts[k - 1], th = Math.max(.9, w * (.044 - .033 * q)), dash = k < 4 ? 1 : .8;
-        const mx = px + (ax - px) * dash, my = py + (ay - py) * dash, bend = sg * th * .8;
-        ctx.globalAlpha = A * .4 * fade; ctx.strokeStyle = 'rgba(24,74,124,.6)'; ctx.lineWidth = th * 1.1; ctx.beginPath(); ctx.moveTo(px, py + th * .9); ctx.quadraticCurveTo((px + mx) / 2, (py + my) / 2 + th * .9 + bend, mx, my + th * .9); ctx.stroke(); // its trough, a darker line under the crest
-        ctx.globalAlpha = A * Math.min(1, 1.1 * fade); ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo((px + mx) / 2, (py + my) / 2 + bend, mx, my); ctx.stroke();
-        if (k > 1 && k % 2 === 0) { const ux = (ax - px), uy = (ay - py), ul = Math.hypot(ux, uy) || 1, nx = -uy / ul * sg, ny = ux / ul * sg, fl = w * (.05 + .07 * q); // a short feather crest off the arm, outward and back (the Kelvin echelon)
-          ctx.globalAlpha = A * .5 * fade; ctx.lineWidth = th * .6; ctx.beginPath(); ctx.moveTo(px + ux * .3, py + uy * .3); ctx.lineTo(px + ux * .3 + (ux / ul * .7 + nx * .55) * fl, py + uy * .3 + (uy / ul * .7 + ny * .55) * fl); ctx.stroke(); } } }
+    ctx.globalAlpha = A * .035; ctx.fillStyle = 'rgba(235,250,255,1)'; if (arm[0].length > 2) { ctx.beginPath(); arm[0].forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); for (let k = arm[1].length - 1; k >= 0; k--) ctx.lineTo(arm[1][k][0], arm[1][k][1]); ctx.fill(); } // the stirred water inside the V, a shade lighter
+    for (const sd of [0, 1]) { const sg = sd ? 1 : -1, pts = arm[sd]; // each arm: a row of short, separate crests, curved like a bracket opening into the V, thick and bright near the bow, thinning and fading behind
+      for (let k = 1; k < pts.length; k++) { const [ax, ay, fade, , , q] = pts[k], [px, py] = pts[k - 1], ux = ax - px, uy = ay - py, ul = Math.hypot(ux, uy) || 1, nx = -uy / ul * sg, ny = ux / ul * sg;
+        const L = Math.min(ul * .7, w * (.09 + .08 * q)), th = Math.max(.8, w * (.034 - .026 * q)), cx = (ax + px) / 2, cy = (ay + py) / 2, ca = .82, sa = .57 * sg, dxu = (ux / ul * ca - uy / ul * sa), dyu = (uy / ul * ca + ux / ul * sa), ex = dxu * L / 2, ey = dyu * L / 2, bo = L * .18; // turned outward a little off the arm, as the Kelvin crests stand in echelon
+        ctx.globalAlpha = A * .22 * fade; ctx.strokeStyle = 'rgba(24,74,124,1)'; ctx.lineWidth = th * .8; ctx.beginPath(); ctx.moveTo(cx - ex, cy - ey + th); ctx.quadraticCurveTo(cx + nx * bo, cy + ny * bo + th, cx + ex, cy + ey + th); ctx.stroke(); // a faint trough under it
+        ctx.globalAlpha = A * Math.min(1, 1.05 * fade); ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(cx - ex, cy - ey); ctx.quadraticCurveTo(cx + nx * bo, cy + ny * bo, cx + ex, cy + ey); ctx.stroke(); } }
     ctx.strokeStyle = 'rgba(248,253,255,1)';
     for (const [sx, sy, c, s, of, fade, Pe] of tr) { const lx = sx - s * of * .7, ly = sy + c * of * .7 * Pe, rx = sx + s * of * .7, ry = sy - c * of * .7 * Pe; // transverse waves across the V, their middles lagging behind
-      ctx.globalAlpha = A * .3 * fade; ctx.lineWidth = Math.max(.7, w * .009); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(sx - c * of * .45, sy - s * of * .45 * Pe, rx, ry); ctx.stroke(); }
+      ctx.globalAlpha = A * .22 * fade; ctx.lineWidth = Math.max(.7, w * .008); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(sx - c * of * .45, sy - s * of * .45 * Pe, rx, ry); ctx.stroke(); }
     ctx.setLineDash([]); ctx.fillStyle = 'rgba(250,254,255,1)';
-    for (let k = Math.floor(T / .1), n = 0; n < 10; k--, n++) { const tau = T - k * .1, q = tau / .95; if (q >= 1) break; const ep = G(o, k * .1), [ex, ey] = scr(ep), c = C(ep.yw), s = S(ep.yw), Pe = pf(ep.y), g = Math.min(1.3, ep.sp / d.nom) * (d.kid ? .55 + .9 * ep.th : 1), h1 = hs1(k + d.i * 91), h2 = hs1(k * 1.7 + d.i * 13); // foam at the stern, left behind and breaking up (a duckling's kicks churn it)
-      const lo = (h1 - .5) * w * .2 * (1 + q), fx = ex - c * w * (.22 + .05 * h2) - s * lo, fy = ey - s * w * .22 * Pe + c * lo * Pe, r0 = w * (.016 + .02 * h2) * (1 - q * .5) * (.5 + .5 * Math.min(1, g));
-      ctx.globalAlpha = A * .8 * Math.pow(1 - q, 1.2) * Math.min(1, g); ctx.beginPath(); ctx.ellipse(fx, fy, r0, r0 * .45, 0, 0, 7); ctx.fill(); }
+    for (let k = Math.floor(T / .14), n = 0; n < 5; k--, n++) { const tau = T - k * .14, q = tau / .7; if (q >= 1) break; const ep = G(o, k * .14), [ex, ey] = scr(ep), c = C(ep.yw), s = S(ep.yw), Pe = pf(ep.y), g = Math.min(1.3, ep.sp / d.nom) * (d.kid ? .55 + .9 * ep.th : 1), h1 = hs1(k + d.i * 91), h2 = hs1(k * 1.7 + d.i * 13); // foam at the stern, left behind and breaking up (a duckling's kicks churn it)
+      const lo = (h1 - .5) * w * .3 * (1 + q), fx = ex - c * w * (.22 + .05 * h2) - s * lo, fy = ey - s * w * .22 * Pe + c * lo * Pe, r0 = w * (.016 + .02 * h2) * (1 - q * .5) * (.5 + .5 * Math.min(1, g));
+      ctx.globalAlpha = A * .5 * Math.pow(1 - q, 1.5) * Math.min(1, g); ctx.beginPath(); ctx.ellipse(fx, fy, r0 * .8, r0 * .36, 0, 0, 7); ctx.fill(); }
     { const gb = Math.min(1.3, d.g), pu = 1 + .1 * S(T * 5.5 + d.i * 2); ctx.save(); ctx.translate(bx0, by0 + d.bob * .6); ctx.transform(c0, s0 * P0, -s0, c0 * P0, 0, 0); // the bow wave, in the water's own plane: a bright crescent pushed up ahead of the bill, pulsing as it paddles
       ctx.globalCompositeOperation = 'screen'; ctx.strokeStyle = 'rgba(240,255,252,.95)'; const rb = w * .09 * (.7 + .3 * gb) * pu;
       ctx.globalAlpha = A * .85 * Math.min(1, .25 + .75 * gb); ctx.lineWidth = Math.max(1.2, w * .024 * (.6 + .4 * gb)); ctx.beginPath(); ctx.arc(-rb * .6, 0, rb, -1.25, 1.25); ctx.stroke();
