@@ -955,7 +955,7 @@ const QDPR = [3, 2, 1.5]; let qLevel = 0; // always the top quality, the same as
 let skyQ = 1, skyQs = 1, skyHalf = false, skyTick = false; // the event skies' own resolution, adapting smoothly to the phone without ever lowering the rest of the game
 if (window.__mdSim) qLevel = 0; // Xcode's simulator draws on the Mac's CPU and GPU: 2x opens and runs much faster there (real iPhones keep 3x)
 let qEma = 16.7, qSlow = 0, qFast = 0, qRaised = false, qBase = 16.7, qN = 0, qJank = 0;
-const HEAVYK = ['aurora', 'bhole', 'crown', 'alien', 'eclipse', 'halo', 'golden', 'blossom', 'firefly'], heavySky = () => skyE > .2 && HEAVYK.includes(wx.kind);
+const HEAVYK = ['aurora', 'bhole', 'crown', 'alien', 'eclipse', 'halo', 'golden', 'blossom', 'firefly', 'duck'], heavySky = () => skyE > .2 && HEAVYK.includes(wx.kind);
 function qTune(ms) { if (state !== 'play' || document.hidden || ms > 250) return; if (!heavySky()) return; // the game itself stays at top quality; only the three heavy skies may trim their resolution a little, never below the screenshot quality
   if (heavySky()) { if (wx.phase !== 'on' || wx.a > .85) return; /* the sky settles its sharpness while it is still fading in, then holds it: no visible resolution pops mid-event */ const slow = ms > qBase * 1.3;  /* only lasting slowness counts: a lone hitch fades away again */ /* first the sky repaints every other frame at full sharpness (its canvas keeps the last picture); only if that is still not enough does it soften */ skyQ = Math.max(.7, Math.min(1, skyQ + (slow ? -.02 : 0))); const st = Math.round(skyQ * 20) / 20; if (Math.abs(st - skyQs) >= .05) skyQs = st; return; } // during the heavy skies only the sky adapts
   qEma += (ms - qEma) * .05;
@@ -3494,16 +3494,17 @@ const float HZ=.6;
 vec4 cumulus(vec2 q,float W,float Hh,float sd,float px,float far){
   float R=mix(Hh,W,.4);if(abs(q.x)>W*.9+R*.3||q.y>.004||q.y<-Hh*1.35-R*.25)return vec4(0.);
   float K=1./(R*.03),sw=0.,sl=0.;vec2 Ld=vec2(.5,-.86);
-  for(int j=0;j<21;j++){float fj=float(j),h1=hs(vec2(fj,sd)),h2=hs(vec2(fj,sd+5.));vec2 c0;float r;
-    if(j<12){float th=3.1416*(fj+.3+.4*h2)/12.,sn=sin(th);r=R*(.12+.1*h1)*(.7+.3*sn);c0=vec2(-cos(th)*W*.84,-sn*Hh*(1.05+.15*h1));}        /* small lobes round the outline */
-    else if(j<18){float th=3.1416*(fj-12.+.5+.3*h2)/6.,sn=sin(th);r=R*(.18+.1*h1);c0=vec2(-cos(th)*W*.52,-sn*Hh*.68-Hh*.06);}           /* larger ones inside */
-    else{float g=fj-19.;r=R*(.4-.06*abs(g));c0=vec2(g*W*.5,-r*.5);}                                                                        /* the body */
-    vec2 dq=q-c0;sw+=exp(-(length(dq)-r)*K);vec2 dl2=dq+Ld*R*(.72-.34*smoothstep(-Hh,0.,q.y));sl+=exp(-(length(dl2)-r)*K*.6);}
-  float d=max(-log(max(sw,1e-30))/K,q.y),dl=-log(max(sl,1e-30))/(K*.6);
+  for(int j=0;j<25;j++){float fj=float(j),h1=hs(vec2(fj,sd)),h2=hs(vec2(fj,sd+5.));vec2 c0;float r;
+    if(j<16){float th=3.1416*(fj+.3+.4*h2)/16.,sn=sin(th);r=R*(.11+.09*h1)*(.7+.3*sn);c0=vec2(-cos(th)*W*.84,-sn*Hh*(1.05+.15*h1));}        /* small lobes round the outline */
+    else if(j<22){float th=3.1416*(fj-16.+.5+.3*h2)/6.,sn=sin(th);r=R*(.23+.1*h1);c0=vec2(-cos(th)*W*.52,-sn*Hh*.68-Hh*.06);}           /* larger ones inside */
+    else{float g=fj-23.;r=R*(.4-.06*abs(g));c0=vec2(g*W*.5,-r*.5);}                                                                        /* the body */
+    vec2 dq=q-c0;sw+=exp(-(length(dq)-r)*K);vec2 dl2=dq+Ld*R*(.9-.42*smoothstep(-Hh,0.,q.y));sl+=exp(-(length(dl2)-r)*K*.7);}
+  { vec2 eq=(q-vec2(0.,-Hh*.36))/vec2(W*.6,Hh*.5);float de=(length(eq)-1.)*min(W*.6,Hh*.5);sw+=exp(-de*K);vec2 el=(q+Ld*R*.6-vec2(0.,-Hh*.3))/vec2(W*.5,Hh*.38);sl+=exp(-(length(el)-1.)*min(W*.5,Hh*.38)*K*.7); }   /* its core, filled */
+  float d=max(-log(max(sw,1e-30))/K,q.y),dl=-log(max(sl,1e-30))/(K*.7);
   float a=smoothstep(px,-px,d)*smoothstep(.0,-.003-Hh*.03,q.y);                     /* hard top, a softer bottom */
   if(a<=0.)return vec4(0.);
   float lit=smoothstep(-px,px,dl)*smoothstep(-Hh*.12,-Hh*.3,q.y);                /* the sunlit caps, one clean edge; low down nearly all shade */
-  vec3 c=mix(mix(vec3(.75,.82,.93),vec3(.66,.74,.87),smoothstep(-Hh*1.1,-Hh*.4,q.y)),mix(vec3(1.,.985,.96),vec3(1.,.96,.9),smoothstep(-Hh*.3,-Hh*.9,q.y)*.5),lit);
+  vec3 c=mix(mix(vec3(.77,.84,.94),vec3(.65,.73,.87),smoothstep(-Hh*1.,-Hh*.25,q.y)),mix(vec3(1.,.985,.96),vec3(1.,.96,.9),smoothstep(-Hh*.3,-Hh*.9,q.y)*.5),lit);
   c=mix(c,vec3(.82,.88,.96),smoothstep(-px*6.,-px*1.5,d)*(1.-lit)*.6);               /* sky light along the shaded outline */
   c=mix(c,vec3(.58,.67,.81),smoothstep(-Hh*.2,0.,q.y)*(1.-lit)*.6);                 /* its base a shade deeper */
   c=mix(c,vec3(.8,.89,.98),far);
@@ -3621,7 +3622,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     ok, warm() { if (!ok()) return; const names = Object.keys(FS); names.forEach(startProg); moonTex(); VA.get(); // every sky is prepared while the menu is up, one a moment, never all at once
       const step = () => { if (!names.length || failed || !gl) return; const n = names[0]; if (!progReady(n)) { setTimeout(step, 60); return; } names.shift(); const pg = prog(n); if (!pg) failed = true; else try { warmDraw(pg); } catch (e) {} setTimeout(step, 70); }; step(); },
     aurora, bhole, draw(name, U) { if (!ok()) return false; const pg = prog(name); if (!pg) { failed = true; return false; }
-      const sc = Math.min(devicePixelRatio || 1, 2) * (name === 'bhole' || name === 'alien' || name === 'prism' || name === 'crown' ? 1.0 * skyQs : name === 'halo' || name === 'v3inferno' ? .95 * skyQs : name === 'eclipse' || name === 'golden' || name === 'sakura' ? .88 * skyQs : qLevel ? .55 : .8) /* the heavy skies are soft light: drawn at about 1.4x and scaled up, the phone stays smooth */, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
+      const sc = Math.min(devicePixelRatio || 1, 2) * (name === 'bhole' || name === 'alien' || name === 'prism' || name === 'crown' ? 1.0 * skyQs : name === 'halo' || name === 'v3inferno' || name === 'v3duck' ? .95 * skyQs : name === 'eclipse' || name === 'golden' || name === 'sakura' ? .88 * skyQs : qLevel ? .55 : .8) /* the heavy skies are soft light: drawn at about 1.4x and scaled up, the phone stays smooth */, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
       if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } gl.viewport(0, 0, w, h); gl.useProgram(pg.pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(pg.a); gl.vertexAttribPointer(pg.a, 2, gl.FLOAT, false, 0, 0);
       const L = n => pg.loc[n] !== undefined ? pg.loc[n] : (pg.loc[n] = gl.getUniformLocation(pg.pr, n));
@@ -4821,11 +4822,12 @@ vec4 scene(vec2 uv,vec2 P){
    variant 0. Straight colour + alpha. */
 const float HZ=.6;
 vec4 crowns(vec2 P,float y,float row){ /* one row of the wooded shore: rounded crowns, each lit from the sun's side in three flat greens */
-  vec4 o=vec4(0.);float fr=row;float sp=fr<.5?.0125:.016,base=HZ-.0045-(1.-fr)*.0025;
+  vec4 o=vec4(0.);float fr=row;bool nr=fr>1.5;float sp=nr?.021:fr<.5?.0125:.016,base=nr?HZ-.0028:HZ-.0045-(1.-fr)*.0025;
   float id0=floor(P.x/sp);
   for(int k=-2;k<=2;k++){float id=id0+float(k);float h1=hs(vec2(id,fr+1.)),h2=hs(vec2(id,fr+3.)),h3=hs(vec2(id,fr+5.)),ty=hs(vec2(id,fr+9.));
     float tall=step(.93,hs(vec2(id,fr+13.)))*step(.5,fr);   // now and then a tall poplar
-    float r=sp*(.55+.55*h1)*(fr<.5?.9:1.);vec2 c=vec2((id+.5+(h2-.5)*.6)*sp,base-r*(.5+.45*h3)-tall*r*.45);
+    float ex=(id+.5)*sp/asp,env=nr?max(1.-smoothstep(.06,.17,ex),smoothstep(.8,.93,ex)):1.;if(env<.15)continue;   // the nearer wood only on the two points of land, tallest at the edges
+    float r=sp*(.55+.55*h1)*(fr<.5?.9:1.)*(nr?.55+.75*env:1.);vec2 c=vec2((id+.5+(h2-.5)*.6)*sp,base-r*(.5+.45*h3)-tall*r*.45);
     vec2 q=(vec2(P.x,y)-c)/r;q.y*=mix(1.06,.68,tall);float d=length(q);
     vec2 q2=q-vec2(-.45+.2*h2,-.5),q3=q-vec2(.42-.2*h3,-.45),q4=q-vec2(.05,-.85);float d2=length(q2)/.6,d3=length(q3)/.56,d4=length(q4)/.45;   // leafy lobes: a crown, not a ball
     float dm=min(min(d,d4),min(d2,d3));vec2 nq=q;if(dm==d2)nq=q2/.6;else if(dm==d3)nq=q3/.56;else if(dm==d4)nq=q4/.45;
@@ -4838,10 +4840,12 @@ vec4 crowns(vec2 P,float y,float row){ /* one row of the wooded shore: rounded c
       if(ty<.05){dk=vec3(.83,.56,.67);md=vec3(.93,.7,.79);lt=vec3(.99,.86,.9);}                // a pink blossom
       else if(ty<.22){dk=vec3(.3,.53,.32);md=vec3(.45,.68,.38);lt=vec3(.66,.82,.48);}          // a fresher spring green
       else{dk=vec3(.2,.43,.33);md=vec3(.31,.58,.4);lt=vec3(.5,.72,.45);}                       // the wood's own greens
+      if(nr){dk=vec3(.12,.34,.3);md=vec3(.22,.5,.38);lt=vec3(.46,.7,.4);}                       // the nearer wood deeper and richer, out of the haze
       vec3 col=lam>.62?lt:lam>.3?md:dk;
       col=mix(col,dk*.82,smoothstep(base-r*.5,base,y)*.8);                                   // in shade low down, under the canopy
       if(trunk>0.&&edge>-.02)col=vec3(.36,.28,.24);
-      col=mix(col,vec3(.62,.76,.88),fr<.5?.3:.05);                                           // the back row blue with air
+      col=mix(col,vec3(.62,.76,.88),fr<.5?.3:nr?0.:.05);                                     // the back row blue with air
+      if(nr&&lam>.62&&edge>-.09)col=mix(col,vec3(.78,.9,.55),.65);                              // the near crowns' sunlit rims, crisp
       o=over(o,vec4(col,a));}}
   return o;}
 vec4 cottage(vec2 P,float y){ /* a little white cottage with a red roof, half among the trees */
@@ -4863,7 +4867,7 @@ vec4 land(vec2 uv,vec2 P,float y){vec4 o=vec4(0.);   // everything on the far si
     float u=(P.x-xi)/wi;if(abs(u)<1.){float nz=sqrt(1.-u*u),top=HZ-.01-hi*nz;if(y>top-px){float v=(y-top)/(hi*nz+.001);
       float lam=u*.8+nz*.35-.45*v;vec3 c=lam>.2?vec3(.56,.75,.6):vec3(.41,.62,.58);c=mix(c,vec3(.7,.82,.88),.2+.06*mod(fi,2.));
       o=over(o,vec4(c,smoothstep(top-px,top+px,y)));}}}
-  o=over(o,crowns(P,y,0.));o=over(o,crowns(P,y,1.));o=over(o,cottage(P,y));
+  o=over(o,crowns(P,y,0.));o=over(o,crowns(P,y,1.));o=over(o,cottage(P,y));o=over(o,crowns(P,y,2.));   // the far wood in two rows, the cottage, and a nearer wood on the points of land either side
   float bk=smoothstep(HZ-.0055,HZ-.0045,y)*step(y,HZ+.0005);o=over(o,vec4(mix(vec3(.24,.47,.33),vec3(.95,.98,1.),smoothstep(HZ-.0022,HZ-.0008,y)),bk));   // a grassy bank, a pale edge at the water
   return o;}
 vec4 shore(vec2 uv,vec2 P){   /* the land only: its mirror image in the lake is the overlay's (the shore flipped and cut into thin strips the water slides about) */
@@ -7885,11 +7889,11 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     const DT = 1 / 30, TA = -24, TB = 66, N = Math.ceil((TB - TA) / DT) + 1, AR = 2.16, pfv = y => .3 + .24 * (y - .6) / .4;
     const ss = (p, q, x) => { const u = Math.min(1, Math.max(0, (x - p) / (q - p))); return u * u * (3 - 2 * u); }, bump = (p, q, r0, r1, x) => ss(p, p + r0, x) * (1 - ss(q - r1, q, x));
     const MP = s => [.02 + .031 * s, .735 + .009 * Math.sin(.16 * s + .4) + .004 * Math.sin(.41 * s + 2)], FPp = s => [.76 - .0118 * s, .667 + .003 * Math.sin(.21 * s + 1) + .0015 * Math.sin(.6 * s)],
-      CP = s => [.13 + .029 * s, .905 - .028 * (1 - Math.cos(.075 * s)) + .004 * Math.sin(.3 * s)];
+      CP = s => [.2 + .028 * s, .905 - .028 * (1 - Math.cos(.075 * s)) + .004 * Math.sin(.3 * s)];
     const idM = T => bump(6.6, 9.6, 1.1, 1.3, T) + bump(15.6, 18.2, 1., 1.2, T), idC = T => .8 * bump(11, 14, 1.2, 1.2, T);
     const D = [ // [path, lead, size, speed(T), look(T), idle(T)] for leaders; followers: gap, stroke period, drag, eagerness, min gap, sway
       { P: MP, sz: 1, sg: T => (1 + .16 * Math.sin(1.9 * T) + .08 * Math.sin(.73 * T + 1.3)) * (1 - idM(T)), lk: T => PI * bump(7.4, 9., .5, .5, T) - .8 * bump(16.1, 16.9, .35, .3, T) + .55 * bump(17., 17.75, .3, .3, T), id: idM },
-      { P: MP, L: 0, pv: 0, sz: .52, gap: 3.2, p: .62, c: 2.2, kp: .9, mg: 2.7, lat: T => .006 * Math.sin(.31 * T + 2.1) + .003 * Math.sin(.83 * T + 1) },
+      { P: MP, L: 0, pv: 0, sz: .52, gap: 3.4, p: .62, c: 2.2, kp: .9, mg: 3.1, lat: T => .006 * Math.sin(.31 * T + 2.1) + .003 * Math.sin(.83 * T + 1) },
       { P: MP, L: 0, pv: 1, sz: .5, gap: 5.8, p: .55, c: 2.3, kp: .8, mg: 1.9, lat: T => .006 * Math.sin(.29 * T + 4.2) + .003 * Math.sin(.77 * T + 2) },
       { P: MP, L: 0, pv: 2, sz: .54, gap: 8.5, p: .68, c: 2.1, kp: .85, mg: 1.9, lat: T => .007 * Math.sin(.27 * T + 6.3) + .003 * Math.sin(.9 * T + 3) },
       { P: FPp, sz: .66, sg: T => 1 + .2 * Math.sin(.8 * T + 1) + .1 * Math.sin(2.1 * T), lk: () => 0, id: () => 0 },
@@ -7902,7 +7906,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     for (let n = 0; n < N; n++) { const T = TA + n * DT;
       D.forEach((d, i) => { const q = st[i], o = O[i]; let l = 0, th = 0;
         if (d.L === undefined) { q.sg = d.sg(T); if (n) q.s += q.sg * DT; }
-        else { const ld = st[d.L], J0 = d.c * d.p, g = d.gap * (1 + .07 * Math.sin(.37 * T + 2 * i)) * (.62 + .38 * (1 - D[d.L].id(T - .25 * i)));
+        else { const ld = st[d.L], J0 = d.c * d.p, g = d.gap * (1 + .07 * Math.sin(.37 * T + 2 * i)) * (.7 + .3 * (1 - D[d.L].id(T - .25 * i)));
           if (T >= q.ns) { const err = ld.s - g - q.s; q.J = cl(J0 * (ld.sg + d.kp * err), 0, J0 * 3.2); q.s0 = T; q.ns = T + d.p * (.82 + .36 * hs1(i * 37 + q.k++)); if (q.J > J0 * .3 && n) o.R.push([T, Math.min(1, q.J / (J0 * 1.6)) * .7]); }
           const u = T - q.s0, dl = .17, f = u < dl ? q.J * (1 - Math.cos(2 * PI * u / dl)) / dl : 0;
           q.v = Math.max(0, q.v + (f - d.c * q.v) * DT); q.s += q.v * DT; const lim = st[d.pv].s - d.mg; if (q.s > lim) { q.s = lim; q.v = Math.min(q.v, ld.sg); }
@@ -7985,7 +7989,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
       if (k % 2 === 0 && q > .1 && tau > dt) tr.push([bx, by, c, s, of, fade, Pe]); }
     ctx.globalAlpha = A * .045; ctx.fillStyle = 'rgba(235,250,255,1)'; if (arm[0].length > 2) { ctx.beginPath(); arm[0].forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); for (let k = arm[1].length - 1; k >= 0; k--) ctx.lineTo(arm[1][k][0], arm[1][k][1]); ctx.fill(); } // the stirred water inside the V, a shade lighter
     for (const sd of [0, 1]) { const sg = sd ? 1 : -1, pts = arm[sd];
-      for (let k = 1; k < pts.length; k++) { const [ax, ay, fade, , , q] = pts[k], [px, py] = pts[k - 1], th = Math.max(.8, w * (.032 - .024 * q)), dash = k < 4 ? 1 : .8;
+      for (let k = 1; k < pts.length; k++) { const [ax, ay, fade, , , q] = pts[k], [px, py] = pts[k - 1], th = Math.max(.9, w * (.044 - .033 * q)), dash = k < 4 ? 1 : .8;
         const mx = px + (ax - px) * dash, my = py + (ay - py) * dash, bend = sg * th * .8;
         ctx.globalAlpha = A * .4 * fade; ctx.strokeStyle = 'rgba(24,74,124,.6)'; ctx.lineWidth = th * 1.1; ctx.beginPath(); ctx.moveTo(px, py + th * .9); ctx.quadraticCurveTo((px + mx) / 2, (py + my) / 2 + th * .9 + bend, mx, my + th * .9); ctx.stroke(); // its trough, a darker line under the crest
         ctx.globalAlpha = A * Math.min(1, 1.1 * fade); ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo((px + mx) / 2, (py + my) / 2 + bend, mx, my); ctx.stroke();

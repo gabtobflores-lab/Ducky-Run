@@ -13,16 +13,17 @@ const float HZ=.6;
 vec4 cumulus(vec2 q,float W,float Hh,float sd,float px,float far){
   float R=mix(Hh,W,.4);if(abs(q.x)>W*.9+R*.3||q.y>.004||q.y<-Hh*1.35-R*.25)return vec4(0.);
   float K=1./(R*.03),sw=0.,sl=0.;vec2 Ld=vec2(.5,-.86);
-  for(int j=0;j<21;j++){float fj=float(j),h1=hs(vec2(fj,sd)),h2=hs(vec2(fj,sd+5.));vec2 c0;float r;
-    if(j<12){float th=3.1416*(fj+.3+.4*h2)/12.,sn=sin(th);r=R*(.12+.1*h1)*(.7+.3*sn);c0=vec2(-cos(th)*W*.84,-sn*Hh*(1.05+.15*h1));}        /* small lobes round the outline */
-    else if(j<18){float th=3.1416*(fj-12.+.5+.3*h2)/6.,sn=sin(th);r=R*(.18+.1*h1);c0=vec2(-cos(th)*W*.52,-sn*Hh*.68-Hh*.06);}           /* larger ones inside */
-    else{float g=fj-19.;r=R*(.4-.06*abs(g));c0=vec2(g*W*.5,-r*.5);}                                                                        /* the body */
-    vec2 dq=q-c0;sw+=exp(-(length(dq)-r)*K);vec2 dl2=dq+Ld*R*(.72-.34*smoothstep(-Hh,0.,q.y));sl+=exp(-(length(dl2)-r)*K*.6);}
-  float d=max(-log(max(sw,1e-30))/K,q.y),dl=-log(max(sl,1e-30))/(K*.6);
+  for(int j=0;j<25;j++){float fj=float(j),h1=hs(vec2(fj,sd)),h2=hs(vec2(fj,sd+5.));vec2 c0;float r;
+    if(j<16){float th=3.1416*(fj+.3+.4*h2)/16.,sn=sin(th);r=R*(.11+.09*h1)*(.7+.3*sn);c0=vec2(-cos(th)*W*.84,-sn*Hh*(1.05+.15*h1));}        /* small lobes round the outline */
+    else if(j<22){float th=3.1416*(fj-16.+.5+.3*h2)/6.,sn=sin(th);r=R*(.23+.1*h1);c0=vec2(-cos(th)*W*.52,-sn*Hh*.68-Hh*.06);}           /* larger ones inside */
+    else{float g=fj-23.;r=R*(.4-.06*abs(g));c0=vec2(g*W*.5,-r*.5);}                                                                        /* the body */
+    vec2 dq=q-c0;sw+=exp(-(length(dq)-r)*K);vec2 dl2=dq+Ld*R*(.9-.42*smoothstep(-Hh,0.,q.y));sl+=exp(-(length(dl2)-r)*K*.7);}
+  { vec2 eq=(q-vec2(0.,-Hh*.36))/vec2(W*.6,Hh*.5);float de=(length(eq)-1.)*min(W*.6,Hh*.5);sw+=exp(-de*K);vec2 el=(q+Ld*R*.6-vec2(0.,-Hh*.3))/vec2(W*.5,Hh*.38);sl+=exp(-(length(el)-1.)*min(W*.5,Hh*.38)*K*.7); }   /* its core, filled */
+  float d=max(-log(max(sw,1e-30))/K,q.y),dl=-log(max(sl,1e-30))/(K*.7);
   float a=smoothstep(px,-px,d)*smoothstep(.0,-.003-Hh*.03,q.y);                     /* hard top, a softer bottom */
   if(a<=0.)return vec4(0.);
   float lit=smoothstep(-px,px,dl)*smoothstep(-Hh*.12,-Hh*.3,q.y);                /* the sunlit caps, one clean edge; low down nearly all shade */
-  vec3 c=mix(mix(vec3(.75,.82,.93),vec3(.66,.74,.87),smoothstep(-Hh*1.1,-Hh*.4,q.y)),mix(vec3(1.,.985,.96),vec3(1.,.96,.9),smoothstep(-Hh*.3,-Hh*.9,q.y)*.5),lit);
+  vec3 c=mix(mix(vec3(.77,.84,.94),vec3(.65,.73,.87),smoothstep(-Hh*1.,-Hh*.25,q.y)),mix(vec3(1.,.985,.96),vec3(1.,.96,.9),smoothstep(-Hh*.3,-Hh*.9,q.y)*.5),lit);
   c=mix(c,vec3(.82,.88,.96),smoothstep(-px*6.,-px*1.5,d)*(1.-lit)*.6);               /* sky light along the shaded outline */
   c=mix(c,vec3(.58,.67,.81),smoothstep(-Hh*.2,0.,q.y)*(1.-lit)*.6);                 /* its base a shade deeper */
   c=mix(c,vec3(.8,.89,.98),far);

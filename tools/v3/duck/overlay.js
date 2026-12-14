@@ -80,11 +80,11 @@
     const DT = 1 / 30, TA = -24, TB = 66, N = Math.ceil((TB - TA) / DT) + 1, AR = 2.16, pfv = y => .3 + .24 * (y - .6) / .4;
     const ss = (p, q, x) => { const u = Math.min(1, Math.max(0, (x - p) / (q - p))); return u * u * (3 - 2 * u); }, bump = (p, q, r0, r1, x) => ss(p, p + r0, x) * (1 - ss(q - r1, q, x));
     const MP = s => [.02 + .031 * s, .735 + .009 * Math.sin(.16 * s + .4) + .004 * Math.sin(.41 * s + 2)], FPp = s => [.76 - .0118 * s, .667 + .003 * Math.sin(.21 * s + 1) + .0015 * Math.sin(.6 * s)],
-      CP = s => [.13 + .029 * s, .905 - .028 * (1 - Math.cos(.075 * s)) + .004 * Math.sin(.3 * s)];
+      CP = s => [.2 + .028 * s, .905 - .028 * (1 - Math.cos(.075 * s)) + .004 * Math.sin(.3 * s)];
     const idM = T => bump(6.6, 9.6, 1.1, 1.3, T) + bump(15.6, 18.2, 1., 1.2, T), idC = T => .8 * bump(11, 14, 1.2, 1.2, T);
     const D = [ // [path, lead, size, speed(T), look(T), idle(T)] for leaders; followers: gap, stroke period, drag, eagerness, min gap, sway
       { P: MP, sz: 1, sg: T => (1 + .16 * Math.sin(1.9 * T) + .08 * Math.sin(.73 * T + 1.3)) * (1 - idM(T)), lk: T => PI * bump(7.4, 9., .5, .5, T) - .8 * bump(16.1, 16.9, .35, .3, T) + .55 * bump(17., 17.75, .3, .3, T), id: idM },
-      { P: MP, L: 0, pv: 0, sz: .52, gap: 3.2, p: .62, c: 2.2, kp: .9, mg: 2.7, lat: T => .006 * Math.sin(.31 * T + 2.1) + .003 * Math.sin(.83 * T + 1) },
+      { P: MP, L: 0, pv: 0, sz: .52, gap: 3.4, p: .62, c: 2.2, kp: .9, mg: 3.1, lat: T => .006 * Math.sin(.31 * T + 2.1) + .003 * Math.sin(.83 * T + 1) },
       { P: MP, L: 0, pv: 1, sz: .5, gap: 5.8, p: .55, c: 2.3, kp: .8, mg: 1.9, lat: T => .006 * Math.sin(.29 * T + 4.2) + .003 * Math.sin(.77 * T + 2) },
       { P: MP, L: 0, pv: 2, sz: .54, gap: 8.5, p: .68, c: 2.1, kp: .85, mg: 1.9, lat: T => .007 * Math.sin(.27 * T + 6.3) + .003 * Math.sin(.9 * T + 3) },
       { P: FPp, sz: .66, sg: T => 1 + .2 * Math.sin(.8 * T + 1) + .1 * Math.sin(2.1 * T), lk: () => 0, id: () => 0 },
@@ -97,7 +97,7 @@
     for (let n = 0; n < N; n++) { const T = TA + n * DT;
       D.forEach((d, i) => { const q = st[i], o = O[i]; let l = 0, th = 0;
         if (d.L === undefined) { q.sg = d.sg(T); if (n) q.s += q.sg * DT; }
-        else { const ld = st[d.L], J0 = d.c * d.p, g = d.gap * (1 + .07 * Math.sin(.37 * T + 2 * i)) * (.62 + .38 * (1 - D[d.L].id(T - .25 * i)));
+        else { const ld = st[d.L], J0 = d.c * d.p, g = d.gap * (1 + .07 * Math.sin(.37 * T + 2 * i)) * (.7 + .3 * (1 - D[d.L].id(T - .25 * i)));
           if (T >= q.ns) { const err = ld.s - g - q.s; q.J = cl(J0 * (ld.sg + d.kp * err), 0, J0 * 3.2); q.s0 = T; q.ns = T + d.p * (.82 + .36 * hs1(i * 37 + q.k++)); if (q.J > J0 * .3 && n) o.R.push([T, Math.min(1, q.J / (J0 * 1.6)) * .7]); }
           const u = T - q.s0, dl = .17, f = u < dl ? q.J * (1 - Math.cos(2 * PI * u / dl)) / dl : 0;
           q.v = Math.max(0, q.v + (f - d.c * q.v) * DT); q.s += q.v * DT; const lim = st[d.pv].s - d.mg; if (q.s > lim) { q.s = lim; q.v = Math.min(q.v, ld.sg); }
@@ -180,7 +180,7 @@
       if (k % 2 === 0 && q > .1 && tau > dt) tr.push([bx, by, c, s, of, fade, Pe]); }
     ctx.globalAlpha = A * .045; ctx.fillStyle = 'rgba(235,250,255,1)'; if (arm[0].length > 2) { ctx.beginPath(); arm[0].forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); for (let k = arm[1].length - 1; k >= 0; k--) ctx.lineTo(arm[1][k][0], arm[1][k][1]); ctx.fill(); } // the stirred water inside the V, a shade lighter
     for (const sd of [0, 1]) { const sg = sd ? 1 : -1, pts = arm[sd];
-      for (let k = 1; k < pts.length; k++) { const [ax, ay, fade, , , q] = pts[k], [px, py] = pts[k - 1], th = Math.max(.8, w * (.032 - .024 * q)), dash = k < 4 ? 1 : .8;
+      for (let k = 1; k < pts.length; k++) { const [ax, ay, fade, , , q] = pts[k], [px, py] = pts[k - 1], th = Math.max(.9, w * (.044 - .033 * q)), dash = k < 4 ? 1 : .8;
         const mx = px + (ax - px) * dash, my = py + (ay - py) * dash, bend = sg * th * .8;
         ctx.globalAlpha = A * .4 * fade; ctx.strokeStyle = 'rgba(24,74,124,.6)'; ctx.lineWidth = th * 1.1; ctx.beginPath(); ctx.moveTo(px, py + th * .9); ctx.quadraticCurveTo((px + mx) / 2, (py + my) / 2 + th * .9 + bend, mx, my + th * .9); ctx.stroke(); // its trough, a darker line under the crest
         ctx.globalAlpha = A * Math.min(1, 1.1 * fade); ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo((px + mx) / 2, (py + my) / 2 + bend, mx, my); ctx.stroke();

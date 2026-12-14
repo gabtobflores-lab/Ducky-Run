@@ -5,11 +5,12 @@
    variant 0. Straight colour + alpha. */
 const float HZ=.6;
 vec4 crowns(vec2 P,float y,float row){ /* one row of the wooded shore: rounded crowns, each lit from the sun's side in three flat greens */
-  vec4 o=vec4(0.);float fr=row;float sp=fr<.5?.0125:.016,base=HZ-.0045-(1.-fr)*.0025;
+  vec4 o=vec4(0.);float fr=row;bool nr=fr>1.5;float sp=nr?.021:fr<.5?.0125:.016,base=nr?HZ-.0028:HZ-.0045-(1.-fr)*.0025;
   float id0=floor(P.x/sp);
   for(int k=-2;k<=2;k++){float id=id0+float(k);float h1=hs(vec2(id,fr+1.)),h2=hs(vec2(id,fr+3.)),h3=hs(vec2(id,fr+5.)),ty=hs(vec2(id,fr+9.));
     float tall=step(.93,hs(vec2(id,fr+13.)))*step(.5,fr);   // now and then a tall poplar
-    float r=sp*(.55+.55*h1)*(fr<.5?.9:1.);vec2 c=vec2((id+.5+(h2-.5)*.6)*sp,base-r*(.5+.45*h3)-tall*r*.45);
+    float ex=(id+.5)*sp/asp,env=nr?max(1.-smoothstep(.06,.17,ex),smoothstep(.8,.93,ex)):1.;if(env<.15)continue;   // the nearer wood only on the two points of land, tallest at the edges
+    float r=sp*(.55+.55*h1)*(fr<.5?.9:1.)*(nr?.55+.75*env:1.);vec2 c=vec2((id+.5+(h2-.5)*.6)*sp,base-r*(.5+.45*h3)-tall*r*.45);
     vec2 q=(vec2(P.x,y)-c)/r;q.y*=mix(1.06,.68,tall);float d=length(q);
     vec2 q2=q-vec2(-.45+.2*h2,-.5),q3=q-vec2(.42-.2*h3,-.45),q4=q-vec2(.05,-.85);float d2=length(q2)/.6,d3=length(q3)/.56,d4=length(q4)/.45;   // leafy lobes: a crown, not a ball
     float dm=min(min(d,d4),min(d2,d3));vec2 nq=q;if(dm==d2)nq=q2/.6;else if(dm==d3)nq=q3/.56;else if(dm==d4)nq=q4/.45;
@@ -22,10 +23,12 @@ vec4 crowns(vec2 P,float y,float row){ /* one row of the wooded shore: rounded c
       if(ty<.05){dk=vec3(.83,.56,.67);md=vec3(.93,.7,.79);lt=vec3(.99,.86,.9);}                // a pink blossom
       else if(ty<.22){dk=vec3(.3,.53,.32);md=vec3(.45,.68,.38);lt=vec3(.66,.82,.48);}          // a fresher spring green
       else{dk=vec3(.2,.43,.33);md=vec3(.31,.58,.4);lt=vec3(.5,.72,.45);}                       // the wood's own greens
+      if(nr){dk=vec3(.12,.34,.3);md=vec3(.22,.5,.38);lt=vec3(.46,.7,.4);}                       // the nearer wood deeper and richer, out of the haze
       vec3 col=lam>.62?lt:lam>.3?md:dk;
       col=mix(col,dk*.82,smoothstep(base-r*.5,base,y)*.8);                                   // in shade low down, under the canopy
       if(trunk>0.&&edge>-.02)col=vec3(.36,.28,.24);
-      col=mix(col,vec3(.62,.76,.88),fr<.5?.3:.05);                                           // the back row blue with air
+      col=mix(col,vec3(.62,.76,.88),fr<.5?.3:nr?0.:.05);                                     // the back row blue with air
+      if(nr&&lam>.62&&edge>-.09)col=mix(col,vec3(.78,.9,.55),.65);                              // the near crowns' sunlit rims, crisp
       o=over(o,vec4(col,a));}}
   return o;}
 vec4 cottage(vec2 P,float y){ /* a little white cottage with a red roof, half among the trees */
@@ -47,7 +50,7 @@ vec4 land(vec2 uv,vec2 P,float y){vec4 o=vec4(0.);   // everything on the far si
     float u=(P.x-xi)/wi;if(abs(u)<1.){float nz=sqrt(1.-u*u),top=HZ-.01-hi*nz;if(y>top-px){float v=(y-top)/(hi*nz+.001);
       float lam=u*.8+nz*.35-.45*v;vec3 c=lam>.2?vec3(.56,.75,.6):vec3(.41,.62,.58);c=mix(c,vec3(.7,.82,.88),.2+.06*mod(fi,2.));
       o=over(o,vec4(c,smoothstep(top-px,top+px,y)));}}}
-  o=over(o,crowns(P,y,0.));o=over(o,crowns(P,y,1.));o=over(o,cottage(P,y));
+  o=over(o,crowns(P,y,0.));o=over(o,crowns(P,y,1.));o=over(o,cottage(P,y));o=over(o,crowns(P,y,2.));   // the far wood in two rows, the cottage, and a nearer wood on the points of land either side
   float bk=smoothstep(HZ-.0055,HZ-.0045,y)*step(y,HZ+.0005);o=over(o,vec4(mix(vec3(.24,.47,.33),vec3(.95,.98,1.),smoothstep(HZ-.0022,HZ-.0008,y)),bk));   // a grassy bank, a pale edge at the water
   return o;}
 vec4 shore(vec2 uv,vec2 P){   /* the land only: its mirror image in the lake is the overlay's (the shore flipped and cut into thin strips the water slides about) */
