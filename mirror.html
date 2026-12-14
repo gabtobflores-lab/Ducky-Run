@@ -3334,22 +3334,31 @@ vec3 skyC(vec2 uv,vec2 P,float asp){
   return c;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);vec3 c;
   if(uv.y<HZ)c=skyC(uv,P,asp);
-  else{float d=uv.y-HZ,k=d/(1.-HZ);float pz=.04/(d+.04);            /* the lake: perspective, so the swells are fine far off and broad close by */
-    float w1=sin(P.x*7.*pz+uv.y*0.+t*.9+sin(uv.y*40.)*1.)*.5,w2=vn(vec2(P.x*16.*pz,(1./(d+.02))*.9-t*.35));   /* gentle swells travelling toward us, broken by small ripples */
-    float sl=(w2-.5)*(.012+.05*k)+w1*.004*(.3+k);
-    vec2 mu=vec2(uv.x+sl*.35,HZ-d-.002+sl);
+  else{float d=uv.y-HZ,k=d/(1.-HZ),iz=1./(d+.012),ff=smoothstep(.0,.12,k);   /* the lake, laid out in perspective on its own plane: G runs across it and away from us */
+    vec2 G=vec2((P.x-.5*asp)*iz*.9,iz*.55);
+    float sw=vn(G*vec2(.5,.8)+vec2(t*.04,t*.3))*.62+vn(G*vec2(1.3,2.1)+vec2(-t*.07,t*.5))*.38;   // the swell: long, low waves rolling in, broken by smaller ones
+    float sl=(sw-.5)*(.004+.03*k);
+    vec2 mu=vec2(uv.x+sl*.3,HZ-d-.0015+sl*.6);
     vec3 rf=skyC(mu,vec2(mu.x*asp,mu.y),asp);                       // the live sky mirrored, clouds drifting in it too
-    float fres=mix(.5,.08,smoothstep(0.,.25,d));                     // a soft mirror near the far shore, then the lake's own blue
     vec3 deep=mix(mix(vec3(.5,.75,.9),vec3(.31,.61,.82),smoothstep(0.,.25,k)),vec3(.14,.37,.59),smoothstep(.25,1.,k));   // the icon's lake: light blue far off, deepening to a strong blue toward us
-    c=mix(deep,rf*vec3(.88,.95,1.),fres);
+    float aa=.012+.03*(1.-ff);
+    c=mix(deep,deep*vec3(.86,.9,.95),smoothstep(.37,.37-aa,sw)*.75*ff);              // painted as flat cel tones: the shaded backs of the swells one step deeper,
+    c=mix(c,mix(deep,vec3(.78,.92,1.),.2),smoothstep(.63,.63+aa,sw)*.8*ff);          // their lit faces one step lighter
+    float fres=.62*(1.-smoothstep(0.,.17,d));                        // near the far shore the water is a mirror; the swells break it into flat bands as it comes toward us
+    c=mix(c,rf*vec3(.9,.96,1.),fres*mix(.5,1.,smoothstep(.44,.47,sw+.25*(1.-smoothstep(0.,.05,d)))));
     { float row=floor(uv.y*260./(.25+k));float fy=fract(uv.y*260./(.25+k));float h=hs(vec2(row,3.)),L=(.04+.14*hs(vec2(row,5.)))*(1.3-k),x0=fract(h+t*.004*(1.+hs(vec2(row,7.))))*asp*1.3-.15;   /* flat white streaks of light lying on the water, as the icon draws them */
       float sx=(P.x-x0)/L;c=mix(c,vec3(1.),smoothstep(.0,.05,sx)*smoothstep(1.,.95,sx)*smoothstep(.5,.2,abs(fy-.5))*step(.55,hs(vec2(row,9.)))*(.25+.35*(1.-k))); }
-    c+=vec3(.9,1.,1.)*smoothstep(.62,.95,w2)*.06*(.4+k);             // the lit faces of the ripples
-    c*=1.-smoothstep(.55,.05,w2)*.06*(.4+k);                        // and their shaded backs
     { vec2 cq=vec2(P.x*9.,uv.y*30./(.3+k))+vec2(t*.15,-t*.1);float cs=0.;for(int i=0;i<2;i++){vec2 wq=vec2(vn(cq+float(i)*5.3+t*.2),vn(cq*1.3-float(i)*2.1-t*.17));cs+=pow(1.-abs(vn(cq+wq*2.)*2.-1.),8.);cq*=1.8;}   /* soft dappled light playing through the shallows near us */
-      c+=vec3(.75,.95,.95)*cs*.05*smoothstep(.2,.9,k); }
-    float sx=sp.x*asp,gl=pow(vn(vec2(P.x*95.,uv.y*620./(.3+k))+vec2(t*.9,0.)),16.)*exp(-pow((P.x-sx)/(.025+.12*d),2.))*exp(-d*5.);
-    c+=vec3(1.,.97,.86)*gl*1.6;                                      // the glitter path under the sun
+      c+=vec3(.75,.95,.95)*cs*.045*smoothstep(.2,.9,k); }
+    float sx=sp.x*asp,col=exp(-pow((P.x-sx)/(.03+.16*d),2.));
+    float gl=pow(vn(vec2(P.x*95.,uv.y*620./(.3+k))+vec2(t*.9,0.)),16.)*col*exp(-d*4.);
+    c+=vec3(1.,.97,.86)*gl*1.4;                                      // the glitter path under the sun
+    { vec2 cg=G*vec2(11.,16.),id=floor(cg);float h1=hs(id),h2=hs(id+7.3),h3=hs(id+3.1);   /* sparkles: crisp four-point glints winking on the wavelets, thick in the sun's path, a few scattered over the rest */
+      float dens=.05+.6*col*exp(-d*2.5);
+      if(h1<dens){vec2 cz=(id+.25+.5*vec2(h2,h3))/vec2(11.,16.);float izc=cz.y/.55,cx=cz.x/(.9*izc)+.5*asp,cd=1./izc-.012;
+        vec2 q=(vec2(P.x,d)-vec2(cx,cd))/(.0016+.0055*k);float tw=pow(max(0.,sin(t*(1.6+2.4*h2)+h3*40.)),10.);
+        float st=exp(-dot(q,q)*5.)+exp(-abs(q.y)*9.-abs(q.x)*1.7)+.6*exp(-abs(q.x)*9.-abs(q.y)*2.2);
+        c=mix(c,vec3(1.,.99,.94),clamp(st*tw,0.,1.)*(.55+.45*col)); } }
     c=mix(c,vec3(.84,.92,.99),exp(-d/.004)*.45);}                     // the bright seam where the water meets the far shore
   gl_FragColor=vec4(c+dith(),1.);}
 `,
@@ -4626,44 +4635,65 @@ vec4 scene(vec2 uv,vec2 P){
   if(variant<1.5)return wrapL(uv,P);
   return floorL(uv,P);}
 `,
-  v3duck: `/* 1.2 Ducks' scenery, rendered once: the far shore of the lake. Low hills soft and blue with distance, a long wooded shore with rounded crowns,
-   lit on the sun's side (the right), a pale strip of shore at the water, and the whole shore mirrored, softened and darker, in the still water.
+  v3duck: `/* 1.2 Ducks' scenery, rendered once: the far shore of the lake, as a calm anime background paints it. A far range of mountains pale with distance,
+   lit on the sun's side (the right) with a clean cel edge running down from each peak; rolling green hills in front, each lit as a rounded form; a
+   long wooded shore of rounded crowns in three flat greens (a few tall poplars, now and then a pink blossoming tree), a little white cottage with a red
+   roof among them, a grassy bank with a pale edge at the water; and the whole shore mirrored, softened and darker, in the still water.
    variant 0. Straight colour + alpha. */
 const float HZ=.6;
-float farH(float x){return HZ-.028-.014*sin(x*2.1+1.3)-.01*sin(x*4.7+.4);}   // a low, soft ridge, as in the icon   // the far hills' skyline
-float midH(float x){return HZ-.026-.016*sin(x*3.3+2.)-.01*sin(x*7.9)-.004*fbm3(vec2(x*14.,3.));}       // the nearer hills
-vec4 crowns(vec2 P,float y,out float top){ /* the wooded shore: a row of rounded tree crowns, each a ball lit from the sun's side (the right), in spring greens,
-                                              now and then a pale yellow-green or a white blossoming tree; smaller crowns behind fill the gaps */
-  vec4 o=vec4(0.);top=1.;
-  for(int row=0;row<2;row++){float fr=float(row);float sp=fr<.5?.016:.011,base=HZ-.004-fr*.004;
-    float id0=floor(P.x/sp);
-    for(int k=-1;k<=1;k++){float id=id0+float(k);float h1=hs(vec2(id,fr+1.)),h2=hs(vec2(id,fr+3.)),h3=hs(vec2(id,fr+5.));
-      float r=sp*(.5+.6*h1)*(fr<.5?1.:.85);vec2 c=vec2((id+.5+(h2-.5)*.5)*sp,base-r*(.55+.5*h3)-fr*.004);
-      vec2 q=(vec2(P.x,y)-c)/r;q.y*=1.08;float d=length(q);
-      vec2 q2=q-vec2(-.42+.2*h2,-.55),q3=q-vec2(.4-.2*h3,-.48);float d2=length(q2)/.62,d3=length(q3)/.58;   // three leafy lobes: a crown, not a ball
-      float dm=min(d,min(d2,d3));if(dm==d2){q=q2/.62;d=d2;}else if(dm==d3){q=q3/.58;d=d3;}
-      float edge=dm-1.-.08*(vn(vec2(atan(q.y,q.x)*4.+id,id))-.5);   // a leafy, slightly broken outline
-      if(edge<.02&&y<base+.001){float a=smoothstep(.02,-.02,edge);
-        vec3 n=normalize(vec3(q,sqrt(max(0.,1.-min(d*d,1.)))));float lam=clamp(dot(n,normalize(vec3(.65,-.55,.55))),0.,1.);
-        float ty=hs(vec2(id,fr+9.));vec3 dk=ty<.05?vec3(.86,.6,.7):ty<.25?vec3(.3,.56,.34):vec3(.24,.5,.35),lt=ty<.05?vec3(.97,.82,.87):ty<.25?vec3(.5,.72,.42):vec3(.35,.63,.42);   // the icon's trees: two flat greens (now and then a fresher one, rarely a pink blossom)
-        vec3 col=lam>.42?lt:dk;   // flat cel tones, a crisp edge between them
-        col=mix(col,vec3(.62,.76,.86),.08+fr*.14);   // a touch of air
-        o=over(o,vec4(col,a));top=min(top,c.y-r);}}}
+vec4 crowns(vec2 P,float y,float row){ /* one row of the wooded shore: rounded crowns, each lit from the sun's side in three flat greens */
+  vec4 o=vec4(0.);float fr=row;float sp=fr<.5?.0125:.016,base=HZ-.0045-(1.-fr)*.0025;
+  float id0=floor(P.x/sp);
+  for(int k=-2;k<=2;k++){float id=id0+float(k);float h1=hs(vec2(id,fr+1.)),h2=hs(vec2(id,fr+3.)),h3=hs(vec2(id,fr+5.)),ty=hs(vec2(id,fr+9.));
+    float tall=step(.93,hs(vec2(id,fr+13.)))*step(.5,fr);   // now and then a tall poplar
+    float r=sp*(.55+.55*h1)*(fr<.5?.9:1.);vec2 c=vec2((id+.5+(h2-.5)*.6)*sp,base-r*(.5+.45*h3)-tall*r*.45);
+    vec2 q=(vec2(P.x,y)-c)/r;q.y*=mix(1.06,.68,tall);float d=length(q);
+    vec2 q2=q-vec2(-.45+.2*h2,-.5),q3=q-vec2(.42-.2*h3,-.45),q4=q-vec2(.05,-.85);float d2=length(q2)/.6,d3=length(q3)/.56,d4=length(q4)/.45;   // leafy lobes: a crown, not a ball
+    float dm=min(min(d,d4),min(d2,d3));vec2 nq=q;if(dm==d2)nq=q2/.6;else if(dm==d3)nq=q3/.56;else if(dm==d4)nq=q4/.45;
+    float edge=dm-1.-.07*(vn(vec2(atan(nq.y,nq.x)*4.+id,id))-.5);
+    float trunk=step(abs(P.x-c.x),r*.07)*step(c.y,y)*step(y,base)*(1.-step(.2,h3));   // a trunk showing under a few of them
+    if((edge<.03&&y<base+.001)||trunk>0.){float a=max(smoothstep(.03,-.03,edge)*step(y,base+.001),trunk);
+      vec3 n=normalize(vec3(nq,sqrt(max(0.,1.-min(dot(nq,nq),1.)))));vec3 n0=normalize(vec3(q,sqrt(max(0.,1.-min(d*d,1.)))));
+      float lam=clamp(dot(normalize(n+n0*.6),normalize(vec3(.7,-.6,.5))),0.,1.);
+      vec3 dk,md,lt;
+      if(ty<.05){dk=vec3(.83,.56,.67);md=vec3(.93,.7,.79);lt=vec3(.99,.86,.9);}                // a pink blossom
+      else if(ty<.22){dk=vec3(.3,.53,.32);md=vec3(.45,.68,.38);lt=vec3(.66,.82,.48);}          // a fresher spring green
+      else{dk=vec3(.2,.43,.33);md=vec3(.31,.58,.4);lt=vec3(.5,.72,.45);}                       // the wood's own greens
+      vec3 col=lam>.62?lt:lam>.3?md:dk;
+      col=mix(col,dk*.82,smoothstep(base-r*.5,base,y)*.8);                                   // in shade low down, under the canopy
+      if(trunk>0.&&edge>-.02)col=vec3(.36,.28,.24);
+      col=mix(col,vec3(.62,.76,.88),fr<.5?.3:.05);                                           // the back row blue with air
+      o=over(o,vec4(col,a));}}
+  return o;}
+vec4 cottage(vec2 P,float y){ /* a little white cottage with a red roof, half among the trees */
+  vec2 c=vec2(.2*asp,HZ-.0045);float x=P.x-c.x,w=.0085,hw=.0062,rh=.0068;vec4 o=vec4(0.);
+  if(abs(x)<w&&y<c.y&&y>c.y-hw){vec3 col=x>w*.15?vec3(.97,.95,.89):vec3(.8,.8,.82);   // its walls, the sunny gable end lit
+    if(abs(x-w*.55)<w*.14&&y>c.y-hw*.7&&y<c.y-hw*.3)col=vec3(.35,.45,.55);                  // a window
+    if(abs(x+w*.4)<w*.16&&y>c.y-hw*.75)col=vec3(.5,.36,.28);                                  // the door
+    o=vec4(col,1.);}
+  float ry=c.y-hw-y;if(ry>-.0006&&ry<rh&&abs(x)<(w*1.18)*(1.-ry/rh)+.0004){vec3 col=x>-w*.1+ry*.6?vec3(.86,.38,.32):vec3(.66,.25,.24);   // the roof, lit on the sun's side
+    o=vec4(ry<.0006?vec3(.5,.2,.2):col,1.);}
+  if(abs(x-w*.5)<.0012&&ry>rh*.35&&ry<rh*1.05)o=vec4(.62,.42,.36,1.);                         // its chimney
   return o;}
 vec4 land(vec2 uv,vec2 P,float y){vec4 o=vec4(0.);   // everything on the far side, at height y (used again, mirrored, for the reflection)
-  float f=farH(P.x);if(y>f-px){vec3 c=mix(vec3(.62,.77,.86),vec3(.7,.83,.9),smoothstep(f,HZ-.01,y));o=over(o,vec4(c,smoothstep(f-px,f+px,y)));}   // far hills, blue in the haze, a touch warmer where they face the sun
-  float m=midH(P.x);if(y>m-px){float sl=(midH(P.x+.006)-midH(P.x-.006));vec3 c=vec3(.47,.66,.7);c=mix(c,vec3(.55,.73,.72),step(.0005,-sl)*.6);   // flat blue-green, the sunward slopes one flat step lighter
-    o=over(o,vec4(c,smoothstep(m-px,m+px,y)));}
-  float tp;vec4 cw=crowns(P,y,tp);o=over(o,cw);
-  float bk=smoothstep(HZ-.0055,HZ-.0045,y)*step(y,HZ+.0005);o=over(o,vec4(mix(vec3(.24,.5,.35),vec3(.95,.98,1.),smoothstep(HZ-.0022,HZ-.0008,y)),bk));   // a grassy bank, a pale edge at the water
+  for(int i=0;i<6;i++){float fi=float(i);float xi=(fi*.19+.05+.06*hs(vec2(fi,1.)))*2.6-.2,hi=.024+.028*hs(vec2(fi,2.)),wi=.16+.12*hs(vec2(fi,3.));   // the far range: peaks one behind another, each with a clean cel edge running down from its top
+    float u=min(abs(P.x-xi)/wi,1.),pr=(exp(-u*u*3.2)-.04)/.96,top=HZ-.024-hi*pr-hi*.06*(vn(vec2(P.x*30.,fi))-.5)*pr;
+    if(u<1.&&y>top-px){bool lit=P.x-xi>-(y-HZ+.024+hi)*.45+.004*(vn(vec2(y*160.,fi))-.5);vec3 c=lit?vec3(.72,.82,.94):vec3(.58,.7,.87);
+      c=mix(c,vec3(.8,.89,.97),smoothstep(HZ-.05,HZ-.01,y)*.6+fi*.03);o=over(o,vec4(c,smoothstep(top-px,top+px,y)));}}
+  for(int i=0;i<7;i++){float fi=float(i);float xi=fi*.17-.15+.08*hs(vec2(fi,11.)),wi=.13+.09*hs(vec2(fi,12.)),hi=.016+.016*hs(vec2(fi,13.));   // the green hills, each a rounded form lit from the right, the nearer over the farther
+    float u=(P.x-xi)/wi;if(abs(u)<1.){float nz=sqrt(1.-u*u),top=HZ-.01-hi*nz;if(y>top-px){float v=(y-top)/(hi*nz+.001);
+      float lam=u*.8+nz*.35-.45*v;vec3 c=lam>.2?vec3(.56,.75,.6):vec3(.41,.62,.58);c=mix(c,vec3(.7,.82,.88),.2+.06*mod(fi,2.));
+      o=over(o,vec4(c,smoothstep(top-px,top+px,y)));}}}
+  o=over(o,crowns(P,y,0.));o=over(o,crowns(P,y,1.));o=over(o,cottage(P,y));
+  float bk=smoothstep(HZ-.0055,HZ-.0045,y)*step(y,HZ+.0005);o=over(o,vec4(mix(vec3(.24,.47,.33),vec3(.95,.98,1.),smoothstep(HZ-.0022,HZ-.0008,y)),bk));   // a grassy bank, a pale edge at the water
   return o;}
 vec4 shore(vec2 uv,vec2 P){
   if(uv.y<=HZ)return land(uv,P,uv.y);
-  float d=uv.y-HZ;if(d>.075)return vec4(0.);   // the shore mirrored in the water: darker, a little blurred, broken by the ripples
+  float d=uv.y-HZ;if(d>.075)return vec4(0.);   // the shore mirrored in the water: darker, a little blurred, broken by the ripples into flat bands
   float wob=.0016*sin(P.x*40.+uv.y*300.)*smoothstep(0.,.02,d)+.0007*sin(P.x*110.-uv.y*520.);
   vec4 r=land(uv,vec2(P.x+wob,P.y),HZ-d*1.02-.0008);
-  float fade=1.-smoothstep(.01,.075,d);
-  return vec4(r.rgb*vec3(.72,.82,.88),r.a*fade*(.82-.25*smoothstep(.0,.06,d))*(.95+.05*sin(uv.y*900.+P.x*30.)));}
+  float fade=1.-smoothstep(.01,.075,d),cut=1.-.55*step(.72,vn(vec2(P.x*30.,d*700.)))*smoothstep(.006,.03,d);
+  return vec4(r.rgb*vec3(.72,.82,.88),r.a*fade*cut*(.82-.25*smoothstep(.0,.06,d)));}
 vec4 scene(vec2 uv,vec2 P){if(uv.y<.5||uv.y>.7)return vec4(0.);return shore(uv,P);}
 `,
   /*END V3SFS*/ /* 1.2: the new events' scenery, rendered once on the phone like the ice halo's (tools/v3/<event>/scene.glsl) */
@@ -7592,9 +7622,9 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
       ctx.globalAlpha = al; ctx.drawImage(warm, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = al * .7; ctx.drawImage(hot, x - r * .55, y - r * .55, r * 1.1, r * 1.1); }
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
-})(); V3FX.duck = (a) => { /* the ducks: rubber ducks swimming on the lake, clean and simple: a mother leading three ducklings across, a pair far off going the other
-   way, one close by. Each bobs and rocks on the swell, with a soft reflection wobbling beneath it, a meniscus of light at the waterline, a faint
-   wake opening behind it and rings spreading round it. The duck itself is drawn once, in detail (glossy yellow vinyl, an orange bill, a bright eye) */
+})(); V3FX.duck = (a) => { /* the ducks: rubber ducks swimming on the lake: a mother leading three ducklings across, a pair far off going the other way, one
+   close by. The ducks themselves never bob or rock: they glide on smooth courses timed to the event, and the water shows their motion (a V of
+   wake left where they went, foam at the stern, a bow wave, rings when they slow, a shimmering reflection). The duck is drawn once, in detail */
   if (a <= .004 && a !== -1) return; // (-1: only build the duck, while the menu is up)
   const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .6;
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
@@ -7662,10 +7692,23 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   const DK = sprite('duck13', 870, 720, g => { g.scale(2, 2); g.translate(-80, -50); drawDuck(g, 'rgb(18,56,76)'); });
   if (a === -1) return;
   const A = a * clamp01(skyE * 1.15); if (A <= .004) return;
-  const DS = (px, py, w, dir, al, refl) => { const h = w * 360 / 435, wl = h * 302 / 360; ctx.save(); ctx.translate(px, py); ctx.scale(dir, refl ? -.82 : 1); ctx.globalAlpha = al;
+  const DS = (px, py, w, dir, al) => { const h = w * 360 / 435, wl = h * 302 / 360; ctx.save(); ctx.translate(px, py); ctx.scale(dir, 1); ctx.globalAlpha = al;
     ctx.drawImage(DK, -w * .444, -wl, w, h); ctx.restore(); }; // the waterline at py, the body centred on px
-  const D = [[.78, .022, 1, .1, 1], [.78, .022, 1, .1 - .085, .55], [.78, .022, 1, .1 - .15, .5], [.78, .022, 1, .1 - .205, .52], [.665, .009, -1, .55, .66], [.675, .009, -1, .64, .62], [.92, .007, 1, .9, 1.15]]; // [where on the water, speed, direction, start, size]: a mother and three ducklings, a far pair, one close by
-  const L = D.map((d, i) => { const [y, sp, dir, x0, s] = d, f = (y - HZ) / (1 - HZ); let u = ((x0 + t * sp * dir) % 1.5 + 1.5) % 1.5 - .25; return { i, y, dir, s, u, f }; }).sort((p, q) => p.y - q.y);
+  /* how they move. Each has a course across the lake as a smooth function of the event's own time (so nothing ever jumps): a base speed with gentle
+     surges as it paddles (integrated, so the speed eases up and down, never steps) and a slow meander nearer and farther. Followers trace their
+     leader's own course a few seconds behind it, the lag breathing (they fall back, then catch up) and drifting a little to either side of its line. */
+  const EW = WX.duck, T = wx.kind === 'duck' ? (wx.phase === 'warn' ? wx.t : wx.phase === 'on' ? EW.warn + wx.t : EW.warn + EW.dur + wx.t) : t % 30;
+  const S = Math.sin, C = Math.cos, fq = y => (y - HZ) / (1 - HZ), pf = y => .3 + .24 * fq(y); // pf: how much a distance across the water shrinks into the screen at that depth
+  const course = (x0, v, dir, y0, s1, s2, m1, m2) => T => [x0 + dir * v * (T - s1[0] / s1[1] * C(s1[1] * T + s1[2]) - s2[0] / s2[1] * C(s2[1] * T + s2[2])), y0 + m1[0] * S(m1[1] * T + m1[2]) + m2[0] * S(m2[1] * T + m2[2])];
+  const follow = (lead, lag, la, lw, lp, off, oa, ow, op) => T => { const T2 = T - lag - la * S(lw * T + lp), p = lead(T2), q = lead(T2 - .1), P = pf(p[1]), dx = (p[0] - q[0]) * Wc, dz = (p[1] - q[1]) * Hc / P, l = Math.hypot(dx, dz) || 1, o = (off + oa * S(ow * T + op)) * Wc;
+    return [p[0] - dz / l * o / Wc, p[1] + dx / l * o * P / Hc]; };
+  const MO = course(.06, .03, 1, .735, [.14, 1.9, 0], [.08, .73, 1.3], [.006, .19, .5], [.003, .47, 2]), FP = course(.72, .0115, -1, .667, [.18, .8, 1], [.1, 2.1, 0], [.003, .21, 1], [.0015, .6, 0]);
+  const DD = [[MO, 1, 1, .03, .735], [follow(MO, 3.5, .22, .55, 0, 0, .03, .31, 1), .52, 1, .03, .735], [follow(MO, 6.1, .25, .43, 2, .008, .028, .27, 3.5), .5, 1, .03, .735], [follow(MO, 8.8, .28, .5, 4, -.008, .034, .23, 5), .54, 1, .03, .735],
+    [FP, .66, -1, .0115, .667], [follow(FP, 6.2, 1.4, .17, 1, .05, .02, .13, 2), .62, -1, .0115, .667],
+    [course(.2, .03, 1, .885, [.3, 1.25, 0], [.1, 2.9, 1], [.015, .068, 1.57], [.002, .41, 1]), 1.15, 1, .03, .89]]; // [course, size, facing, base speed, lane]: a mother and three ducklings, a far pair, one close by
+  const at = (c, s, T) => { const p = c(T), q = c(T - .1), f = fq(p[1]), P = .3 + .24 * f, dx = (p[0] - q[0]) * Wc * 10, dz = (p[1] - q[1]) * Hc * 10 / P, v = Math.hypot(dx, dz) || 1e-3; // where a duck is at a moment, which way it heads (across the water) and how fast
+    return { x: p[0] * Wc - scPar * Wc * .03 * (.4 + .8 * f), y: p[1] * Hc, hx: dx / v, hz: dz / v, v, P, w: Wc * (.05 + .2 * f) * s }; };
+  const L = DD.map(([c, s, dir, v0, y0], i) => { const e = at(c, s, T), w0 = Wc * (.05 + .2 * fq(y0)) * s, vm = v0 * Wc, tm = Math.min(16, Math.max(3, 2.6 * w0 / vm)); return Object.assign(e, { i, c, s, dir, vm, tm, dt: tm / 12 }); }).sort((p, q) => p.y - q.y);
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
   const LP = window.__duckLily2 || (window.__duckLily2 = (() => { // a lily pad, drawn once in the ducks' cel style: seen low across the water, a clean two-tone green (lit near side, shaded far side), a bright rim, its notch and a few veins
     const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), cx = 160, cy = 72;
@@ -7683,43 +7726,63 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
       g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wd, -len * .55, 0, -len); g.quadraticCurveTo(-wd, -len * .55, 0, 0); g.fill(); g.restore(); };
     for (const an of [-1.25, 1.25, -.85, .85]) petal(an, 56, 20, '#f6c3d4', '#fff3f7'); for (const an of [-.5, .5, -.2, .2, 0]) petal(an, 62, 18, '#f3a8c2', '#fff6f9');
     g.fillStyle = '#ffd45a'; g.beginPath(); g.ellipse(cx, cy - 10, 11, 6, 0, 0, 6.3); g.fill(); return c; })());
-  { const pads = [[.07, .905, 1, .2], [.18, .955, .8, 1.1], [.035, .975, .75, 2.3], [.25, .89, .55, .6], [.9, .935, .95, 3.1], [.965, .885, .6, 1.7], [.83, .975, .75, 4.2]]; // lily pads floating in the near water, at the edges, clear of the play
-    for (const [x, y, s, ph] of pads) { const w = Wc * .17 * s, h = w * .47, bob = Math.sin(t * 1.3 + ph) * Hc * .0015, px = x * Wc - scPar * Wc * .03 * 1.1, py = y * Hc + bob;
-      ctx.globalAlpha = A * .25; ctx.drawImage(softBlob('10,40,50'), px - w * .55, py - h * .2, w * 1.1, h * .9); ctx.globalAlpha = A; ctx.drawImage(LP, px - w / 2, py - h / 2, w, h); }
-    for (const [x, y, s, ph] of [[.085, .895, 1, .2], [.91, .925, .85, 3.1]]) { const w = Wc * .075 * s, bob = Math.sin(t * 1.3 + ph) * Hc * .0015; ctx.globalAlpha = A; ctx.drawImage(LF, x * Wc - scPar * Wc * .03 * 1.1 - w / 2, y * Hc + bob - w * .62, w, w * .75); } } // and a water lily on each side
-  for (const d of L) { const w = Wc * (.05 + .2 * d.f) * d.s, px = d.u * Wc - scPar * Wc * .03 * (.4 + .8 * d.f), py = d.y * Hc, per = .2 + .16 * d.f; // the duck holds still: the water shows it moving
-    ctx.globalAlpha = A * .16; ctx.drawImage(softBlob('20,50,70'), px - w * .55, py - w * .05, w * 1.1, w * .2); /* its shadow on the water */
-    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.lineCap = 'round';
-    const sx = px - d.dir * w * .42, sy = py + w * .015, Lw = w * 3.2, tn = .36; // the wake: two arms of wavelets spreading back from its tail at about 20 degrees, travelling out and fading (a Kelvin wake), in perspective on the water
-    ctx.globalCompositeOperation = 'source-over'; const dr = d.dir, Lw2 = w * 2.5, DV = [Math.cos(.52), Math.sin(.52)]; // the wake, as the icon and an anime background paint it: crisp, tapered crests riding out along the two arms of a Kelvin V (about 19.5 degrees), each with a shadowed trough under it, curved waves across the V behind, broken foam at the stern
-    const crest = (x, y, cx, cy, len, th, al) => { // one wave crest: a short tapered crescent; its trough a darker line just below
-      const x0 = x - cx * len * .45, y0 = y - cy * len * .45, x1 = x + cx * len * .55, y1 = y + cy * len * .55, mx = x + dr * len * .16, my = y; // bowed forward, toward the duck
-      ctx.globalAlpha = al * .5; ctx.strokeStyle = 'rgba(22,70,118,.55)'; ctx.lineWidth = th * 1.15; ctx.beginPath(); ctx.moveTo(x0, y0 + th * .9); ctx.quadraticCurveTo(mx, my + th * .9, x1, y1 + th * .9); ctx.stroke();
-      ctx.globalAlpha = al; ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
-      ctx.lineWidth = th * .45; ctx.globalAlpha = al * .8; ctx.beginPath(); ctx.moveTo(x0 - cx * len * .25, y0 - cy * len * .25); ctx.lineTo(x0, y0); ctx.stroke(); }; // its thin, fading tip
-    const N = 10, ph = (t * (.32 + .1 * d.f) + d.i * .37) % 1;
-    for (const sd of [-1, 1]) { const ex = sx - dr * Lw2, ey = sy + sd * Lw2 * .354 * per * 1.5, gl = ctx.createLinearGradient(sx, sy, ex, ey); gl.addColorStop(0, 'rgba(248,253,255,.55)'); gl.addColorStop(.6, 'rgba(248,253,255,.18)'); gl.addColorStop(1, 'rgba(248,253,255,0)'); // the arm itself: a fine line the crests ride along
-      ctx.globalAlpha = A; ctx.strokeStyle = gl; ctx.lineWidth = Math.max(.7, w * .008); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); }
-    for (const sd of [-1, 1]) for (let k = 0; k < N; k++) { const q = (k + ph) / N, s0 = q * Lw2, x = sx - dr * s0, y = sy + sd * s0 * .354 * per * 1.5; // along the arm, travelling out and fading
-      const fade = Math.min(1, q / .08) * Math.pow(1 - q, 1.4), cx = -dr * DV[0], cy = sd * DV[1] * per * 1.5, cl = Math.hypot(cx, cy); if (fade < .02) continue;
-      crest(x, y, cx / cl, cy / cl, w * (.08 + .12 * q), Math.max(.8, w * (.022 - .01 * q)), A * .95 * fade); }
-    for (let k = 0; k < 4; k++) { const q = (k + ph) / 4, s0 = q * Lw2 * .62, x = sx - dr * (s0 + w * .1), hw = s0 * .354 * per * 1.5 * .72, fade = Math.min(1, q / .15) * Math.pow(1 - q, 1.6); if (fade < .02 || hw < 1) continue; // transverse waves curving across the V
-      ctx.globalAlpha = A * .5 * fade; ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = Math.max(.8, w * .011); ctx.beginPath(); ctx.moveTo(x - dr * hw * .25, sy - hw); ctx.quadraticCurveTo(x + dr * hw * .3, sy, x - dr * hw * .25, sy + hw); ctx.stroke(); }
-    for (let k = 0; k < 7; k++) { const q = ((t * .9 + k / 7 + d.i * .3) % 1), fx = sx - dr * q * w * .7, fy = sy + Math.sin(k * 2.3 + d.i) * w * .05 * q * per * 1.5, r0 = w * (.028 + .02 * ((k * 37) % 5) / 5) * (1 - q * .6); // foam at the stern: little flat white flecks breaking up as they drift back
-      ctx.globalAlpha = A * .9 * (1 - q); ctx.fillStyle = 'rgba(250,254,255,1)'; ctx.beginPath(); ctx.ellipse(fx, fy, r0, r0 * .45, 0, 0, 7); ctx.fill(); }
-    ctx.globalCompositeOperation = 'screen';
-    const bx = px + d.dir * w * .38, fl = .8 + .2 * Math.sin(t * 5 + d.i); // the bow wave, a bright crescent pushed up at its front
-    ctx.globalAlpha = A * .8 * fl; ctx.strokeStyle = 'rgba(240,255,252,.95)'; ctx.lineWidth = Math.max(1.2, w * .022);
-    ctx.beginPath(); ctx.ellipse(bx - d.dir * w * .04, sy, w * .12, w * .12 * per * 2.2, 0, d.dir > 0 ? -1.3 : Math.PI - 1.3 + 2.6 - 2.6, d.dir > 0 ? 1.3 : Math.PI + 1.3); ctx.stroke();
-    ctx.globalAlpha = A * .35; ctx.lineWidth = Math.max(1, w * .012); ctx.beginPath(); ctx.ellipse(bx + d.dir * w * .05, sy, w * .2, w * .2 * per * 2.2, 0, d.dir > 0 ? -1.1 : Math.PI - 1.1, d.dir > 0 ? 1.1 : Math.PI + 1.1); ctx.stroke(); // and a softer ripple ahead of it
-    ctx.restore();
-    DS(px, py, w, d.dir, A, false); }
+  const hs1 = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  /* the water first, for every duck: its reflection and shadow, rings from its paddling, the wake (each crest left where the duck was, spreading out
+     to either side as the duck moves on, so the V trails the duck's real path, curving where it curved, long and strong when it hurries, short and
+     faint when it coasts), foam at its stern and the bow wave at its front */
+  for (const d of L) { const { x, y, w, P, dir } = d, g0 = Math.min(1.5, d.v / d.vm);
+    ctx.lineCap = 'round'; for (let k = 0; k < 4; k++) { const ry = y + w * P * (.1 + .17 * k), hw = w * (.3 - .055 * k) * (1 + .06 * S(t * 1.6 + k * 2.1 + d.i)), cx = x + dir * w * (.08 - .03 * k) + w * .025 * S(t * 1.1 + k * 1.7 + d.i); // its reflection, as an anime lake paints one: a few flat strokes of the duck's yellow under it, shorter and fainter deeper down, shimmering as the water moves
+      ctx.globalAlpha = A * (.58 - .12 * k); ctx.strokeStyle = 'rgb(255,234,156)'; ctx.lineWidth = Math.max(1, w * (.034 - .005 * k)); ctx.beginPath(); ctx.moveTo(cx - hw, ry); ctx.lineTo(cx + hw, ry); ctx.stroke(); }
+    ctx.globalAlpha = A * .16; ctx.drawImage(softBlob('20,50,70'), x - w * .5, y - w * .04, w * 1.0, w * .2); // its shadow on the water
+    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(248,253,255,1)';
+    for (let k = Math.floor((T + d.i * .53) / 1.7), n = 0; n < 2; k--, n++) { const tk = k * 1.7 - d.i * .53, tau = T - tk, q = tau / 3.4; if (q >= 1) break; const e = at(d.c, d.s, tk), g = Math.min(1.5, e.v / d.vm), r = w * (.34 + .6 * q); // rings, stronger when it is slow
+      ctx.globalAlpha = A * .2 * Math.pow(1 - q, 1.5) * Math.min(1, tau / .4) * clamp01(1.3 - g) * (.4 + .6 * fq(e.y / Hc)); ctx.lineWidth = Math.max(.7, w * .009); for (let j = 0; j < 3; j++) { const a0 = j * 2.094 + hs1(k * 3 + j + d.i * 7) * 1.2; ctx.beginPath(); ctx.ellipse(e.x + dir * w * .08, e.y, r, r * P, 0, a0, a0 + 1.25 + .5 * q); ctx.stroke(); } }
+    const k1 = Math.floor(T / d.dt), arm = [[], []], tr = [];
+    for (let k = k1; k > k1 - 13; k--) { const tk = k * d.dt, tau = T - tk, q = tau / d.tm; if (q >= 1) break; const e = at(d.c, d.s, tk), g = Math.min(1.5, e.v / d.vm), sx = e.x - e.hx * w * .22, sy = e.y - e.hz * w * .22 * P;
+      const fade = Math.min(1, tau / (d.dt * 1.6)) * Math.pow(1 - q, 1.3) * (.35 + .65 * Math.min(1, g)), o = w * .13 + .354 * e.v * tau;
+      for (const sd of [0, 1]) { const sg = sd ? 1 : -1; arm[sd].push([sx - e.hz * sg * o, sy + e.hx * sg * o * P, fade, e.hx, e.hz, q, g]); }
+      if (k % 2 === 0 && q > .12) tr.push([sx, sy, e.hx, e.hz, o, fade]); }
+    const sx0 = x - d.hx * w * .22, sy0 = y - d.hz * w * .22 * P;
+    for (const sd of [0, 1]) { const sg = sd ? 1 : -1, pts = arm[sd]; let px = sx0 - d.hz * sg * w * .13, py = sy0 + d.hx * sg * w * .13 * P; // the arm itself: a fine line through its crests, fading out
+      ctx.lineWidth = Math.max(.7, w * .008); for (const p of pts) { ctx.globalAlpha = A * .5 * p[2]; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(p[0], p[1]); ctx.stroke(); px = p[0]; py = p[1]; }
+      for (const [ax, ay, fade, hx, hz, q, g] of pts) { if (fade < .02) continue; // each crest: a short tapered crescent angled back off the arm, its trough a darker line under it
+        const cx0 = -hx * .6 - hz * sg * .8, cz0 = -hz * .6 + hx * sg * .8, cx = cx0, cy = cz0 * P, cl = Math.hypot(cx, cy), ux = cx / cl, uy = cy / cl, len = w * (.07 + .13 * q) * (.7 + .3 * Math.min(1, g)), th = Math.max(.8, w * (.025 - .012 * q)) * (.8 + .2 * Math.min(1, g));
+        const x0 = ax - ux * len * .45, y0 = ay - uy * len * .45, x1 = ax + ux * len * .55, y1 = ay + uy * len * .55, mx = ax + hx * len * .3, my = ay + hz * len * .3 * P;
+        ctx.globalAlpha = A * .5 * fade; ctx.strokeStyle = 'rgba(22,70,118,.55)'; ctx.lineWidth = th * 1.15; ctx.beginPath(); ctx.moveTo(x0, y0 + th * .9); ctx.quadraticCurveTo(mx, my + th * .9, x1, y1 + th * .9); ctx.stroke();
+        ctx.globalAlpha = A * .95 * fade; ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+        ctx.lineWidth = th * .45; ctx.globalAlpha = A * .75 * fade; ctx.beginPath(); ctx.moveTo(x0 - ux * len * .25, y0 - uy * len * .25); ctx.lineTo(x0, y0); ctx.stroke(); } }
+    ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = Math.max(.8, w * .011);
+    for (const [sx, sy, hx, hz, o, fade] of tr) { const lx = sx + hz * o * .72, ly = sy - hx * o * .72 * P, rx = sx - hz * o * .72, ry = sy + hx * o * .72 * P; // transverse waves across the V, their middles lagging behind
+      ctx.globalAlpha = A * .42 * fade; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(sx - hx * o * .5, sy - hz * o * .5 * P, rx, ry); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(250,254,255,1)';
+    for (let k = Math.floor(T / .1), n = 0; n < 10; k--, n++) { const tau = T - k * .1, q = tau / .95; if (q >= 1) break; const e = at(d.c, d.s, k * .1), g = Math.min(1.3, e.v / d.vm), h1 = hs1(k + d.i * 91), h2 = hs1(k * 1.7 + d.i * 13), // foam at the stern, left behind as it goes, breaking up
+        lo = (h1 - .5) * w * .2 * (1 + q), fx = e.x - e.hx * w * (.2 + .05 * h2) - e.hz * lo, fy = e.y - e.hz * w * .2 * P + e.hx * lo * P, r0 = w * (.018 + .02 * h2) * (1 - q * .5) * (.5 + .5 * g);
+      ctx.globalAlpha = A * .85 * Math.pow(1 - q, 1.2) * Math.min(1, g); ctx.beginPath(); ctx.ellipse(fx, fy, r0, r0 * .45, 0, 0, 7); ctx.fill(); }
+    ctx.globalCompositeOperation = 'screen'; const bx = x + dir * w * .34, gb = Math.min(1.3, g0); // the bow wave: a bright crescent pushed up at its front, bigger as it pushes harder
+    ctx.globalAlpha = A * .8 * Math.min(1, .3 + .7 * gb); ctx.strokeStyle = 'rgba(240,255,252,.95)'; ctx.lineWidth = Math.max(1.2, w * .02 * (.6 + .4 * gb));
+    ctx.beginPath(); ctx.ellipse(bx - dir * w * .04, y, w * .1 * (.7 + .3 * gb), w * .1 * (.7 + .3 * gb) * P * 1.5, 0, dir > 0 ? -1.3 : Math.PI - 1.3, dir > 0 ? 1.3 : Math.PI + 1.3); ctx.stroke();
+    ctx.globalAlpha = A * .35 * gb; ctx.lineWidth = Math.max(1, w * .011); ctx.beginPath(); ctx.ellipse(bx + dir * w * .04, y, w * .18, w * .18 * P * 1.5, 0, dir > 0 ? -1.1 : Math.PI - 1.1, dir > 0 ? 1.1 : Math.PI + 1.1); ctx.stroke(); // and a softer ripple ahead of it
+    ctx.globalCompositeOperation = 'source-over'; }
+  /* then what floats, nearest last: lily pads, the water lilies and the ducks; a thin bright line where each duck's hull meets the water at the front */
+  const OB = [];
+  for (const [x, y, s, ph] of [[.07, .915, 1, .2], [.18, .965, .8, 1.1], [.035, .985, .75, 2.3], [.28, .985, .5, .6], [.9, .94, .95, 3.1], [.975, .905, .6, 1.7], [.83, .98, .75, 4.2]]) OB.push([y, () => { // lily pads in the near water, at the edges, clear of the play
+    const w = Wc * .17 * s, h = w * .47, bob = Math.sin(t * 1.3 + ph) * Hc * .0015, px = x * Wc - scPar * Wc * .03 * 1.1, py = y * Hc + bob;
+    ctx.globalAlpha = A * .25; ctx.drawImage(softBlob('10,40,50'), px - w * .55, py - h * .2, w * 1.1, h * .9);
+    ctx.strokeStyle = 'rgba(244,252,255,1)'; ctx.lineCap = 'round'; const q = ((t + ph * 1.9) / 4.2) % 1, rr = w * (.5 + .32 * q); // a ring slipping out from its rim now and then, and a bright line where its edge meets the water
+    ctx.globalAlpha = A * .3 * Math.pow(1 - q, 1.5) * Math.min(1, q * 6); ctx.lineWidth = Math.max(.7, w * .01); ctx.beginPath(); ctx.ellipse(px, py + h * .04, rr, rr * .42, 0, .2, Math.PI - .2); ctx.stroke();
+    ctx.globalAlpha = A * .45; ctx.lineWidth = Math.max(.8, w * .012); ctx.beginPath(); ctx.ellipse(px, py + h * .06, w * .49, h * .44, 0, .35, Math.PI - .35); ctx.stroke();
+    ctx.globalAlpha = A; ctx.drawImage(LP, px - w / 2, py - h / 2, w, h); }]);
+  for (const [x, y, s, ph] of [[.085, .905, 1, .2], [.91, .93, .85, 3.1]]) OB.push([y + .0101, () => { const w = Wc * .075 * s, bob = Math.sin(t * 1.3 + ph) * Hc * .0015; ctx.globalAlpha = A; ctx.drawImage(LF, x * Wc - scPar * Wc * .03 * 1.1 - w / 2, y * Hc + bob - w * .62, w, w * .75); }]); // and a water lily on each side
+  for (const d of L) OB.push([d.y / Hc, () => { DS(d.x, d.y, d.w, d.dir, A);
+    ctx.globalAlpha = A * .55; ctx.strokeStyle = 'rgba(244,252,255,1)'; ctx.lineWidth = Math.max(.8, d.w * .012); ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(d.x + d.dir * d.w * .09, d.y + d.w * .004, d.w * .26, d.w * .26 * d.P * .55, 0, .35, Math.PI - .35); ctx.stroke(); }]);
+  OB.sort((p, q) => p[0] - q[0]); for (const o of OB) o[1]();
   for (const sd of [-1, 1]) for (let j = 0; j < 9; j++) { // reeds at the water's edge in the near corners, swaying (their tops stay below the balls)
     const h1 = (Math.sin(j * 12.9898 + sd * 7) * 43758.5453 % 1 + 1) % 1, bx = (sd < 0 ? .01 + j * .012 : .99 - j * .012) * Wc - scPar * Wc * .03 * 1.3, hh = Hc * (.07 + .07 * h1) * (1 - j * .05), by = Hc * 1.01;
     const sw = Math.sin(t * .9 + j * .8 + sd) * Hc * .006 * (hh / (Hc * .1)), lean = -sd * Hc * .012 * (.3 + h1), tx = bx + lean + sw, ty = by - hh, wd = Wc * (.0045 + .002 * h1);
     const gr = ctx.createLinearGradient(bx, by, tx, ty); gr.addColorStop(0, 'rgb(48,92,58)'); gr.addColorStop(1, j % 3 ? 'rgb(126,170,84)' : 'rgb(150,184,96)'); ctx.fillStyle = gr; ctx.globalAlpha = A;
     ctx.beginPath(); ctx.moveTo(bx - wd, by); ctx.quadraticCurveTo(bx + lean * .3, by - hh * .5, tx, ty); ctx.quadraticCurveTo(bx + lean * .3 + wd * .6, by - hh * .5, bx + wd, by); ctx.fill();
-    if (j % 4 === 1) { const ky = by - hh * .82, kx = bx + (lean + sw) * .82 + lean * .0; ctx.fillStyle = 'rgb(122,78,48)'; ctx.beginPath(); ctx.ellipse(kx, ky, wd * 1.25, hh * .1, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); } } // and a cattail or two
+    ctx.globalAlpha = A * .55; ctx.fillStyle = 'rgb(186,214,120)'; ctx.beginPath(); ctx.moveTo(bx + wd * .1, by); ctx.quadraticCurveTo(bx + lean * .3 + wd * .5, by - hh * .5, tx, ty); ctx.quadraticCurveTo(bx + lean * .3 + wd * .6, by - hh * .5, bx + wd, by); ctx.fill(); ctx.globalAlpha = A; // its sunlit edge, one flat lighter stroke on the sun's side
+    if (j % 4 === 1) { const ky = by - hh * .82, kx = bx + (lean + sw) * .82 + lean * .0; ctx.fillStyle = 'rgb(122,78,48)'; ctx.beginPath(); ctx.ellipse(kx, ky, wd * 1.25, hh * .1, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgb(170,118,74)'; ctx.beginPath(); ctx.ellipse(kx + wd * .4, ky - hh * .015, wd * .45, hh * .07, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); } } // and a cattail or two
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };/*END V3FX*/ /* 1.2: each new event's live details, drawn over its scenery (tools/v3/<event>/overlay.js) */
 setTimeout(() => { try { if (V3FX.duck) V3FX.duck(-1); } catch (e) {} }, 5000); // 1.2: the rubber duck is painted once while the menu is up, so the event never stutters as it begins
 function v3Draw(k, a) { V3[k].layers.forEach((L, i) => { if (L.drift) drawCloudSea(k + i, a, scPar * (L.par || 0), L.drift[0], L.drift[1]); else drawScene(k + i, a, scPar * (L.par || 0), L.bob ? Math.sin(t * L.bob[0] + L.bob[1]) * L.bob[2] : 0); }); /* bob: a floating layer rising and settling, slowly */ if (V3FX[k]) V3FX[k](a); }
