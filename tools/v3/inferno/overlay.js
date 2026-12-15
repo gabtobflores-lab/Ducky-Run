@@ -1,5 +1,5 @@
-(() => { // Inferno, live, over the traced Tungurahua: the lava strands twinkling, glowing blocks rolling down the two fans, the crater breathing,
-  // sparks and embers thrown up into the ash column (the column itself billows in the sky shader) and swept up and to the right on the wind
+(() => { // Inferno, live, over the traced cone: the lava strands twinkling, glowing blocks rolling down the two fans, the crater lip breathing,
+  // sparks thrown up into the ash column, ballistic bombs arcing out of the fountain (the fountain and the column themselves are ray-marched in the sky shader)
   const Y0 = .445, HS = .16; // the cone's summit and height on screen (as the scenery shader has them)
   const sky = v => v < -.36 ? .99 - (-.36 - v) * .47 : v > .4 ? .98 - (v - .4) * .66 : .96; // the traced skyline, coarsely
   const fanPt = (th, s, asp) => { const v = th * (.36 + 1.9 * s); return [.5 + v * HS / asp, Y0 + (1 - sky(v) + s) * HS]; }; // a point on the lava fans (as the scenery shader lays them out)

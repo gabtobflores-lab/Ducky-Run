@@ -1,9 +1,9 @@
-/* 1.2 Inferno, built like the Ice Halo: Tungurahua erupting at blue hour, its skyline traced column by column from a photograph (only the
-   point list is kept). Rendered once on the phone, in three layers:
-   variant 0: the cone, deep navy-black, laced with fine strands of incandescent lava in two fans as in the photograph, the crater glowing
-              from within (the ash column and its fire are live, in the sky)
-   variant 1: luminous blue-grey stratus wrapping the cone's flanks, wisps crossing it, the billow tops nearest the lava warmed
-   variant 2: the calm sea of cloud through the ball band, mid-dark blue, baked wide so it drifts */
+/* 1.2 Inferno, a night eruption as it is photographed: a stratovolcano (its skyline traced from Tungurahua; only the point list is kept)
+   standing out of a sea of cloud. Rendered once on the phone, in three layers:
+   variant 0: the cone: dark basalt and scoria under the aurora's cool light, old snow in the upper gullies, the eruption's light on the upper
+              flanks, lava rivers white-gold at the vent cooling to dull red under a breaking crust (the fountain and the ash column are live, in the sky)
+   variant 1: thin stratus wisps across the cone's foot
+   variant 2: the sea of cloud through the ball band, night-dark, its crowns faintly teal under the aurora and warmed near the volcano, baked wide so it drifts */
 vec3 lavaC(float h){h=clamp(h,0.,1.);vec3 c=mix(vec3(.05,.018,.016),vec3(.42,.04,.012),smoothstep(0.,.3,h));
  c=mix(c,vec3(.95,.3,.04),smoothstep(.25,.6,h));c=mix(c,vec3(1.,.72,.28),smoothstep(.55,.85,h));return mix(c,vec3(1.,.95,.82),smoothstep(.85,1.,h));}
 float sat(float x){return clamp(x,0.,1.);}
