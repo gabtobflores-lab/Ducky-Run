@@ -52,10 +52,13 @@ vec3 ash(vec2 p,vec3 n,float l){                                     /* the ash'
   col+=alb*fireC*fI*3.6;                                               // the fire's light on every underside
   col+=alb*vec3(1.,.3,.12)*If*.55*(1.-hi*.7)*(.4+.6*dfire);                        // and glowing through the dense ash low in the column
   col+=vec3(1.,.4,.1)*If*(.04+.25*exp(-s/.08))*(.12+.88*dfire);         // the glow scattered inside the ash, strongest in the neck
+  float lo=exp(-s/.085);vec3 hotC=mix(vec3(.75,.07,.06),vec3(1.,.5,.12),exp(-s/.05));   /* the eruption's underlight on the lower third: hot orange low, deep red higher, fading out with height */
+  float und=sat1(n.y*1.2+.25);col+=hotC*lo*FL*(.35+1.5*und*und);
+  vec2 vd=normalize(vec2(-p.x,.016-p.y));col+=mix(vec3(1.,.3,.08),vec3(1.,.62,.25),lo)*smoothstep(.5,1.,l)*smoothstep(.2,.9,dot(normalize(n.xy+1e-5),vd))*(.12+1.3*lo)*FL;   // a warm rim on every lobe's edge turned to the vent
   return col;}
 void lobe(vec2 p,vec2 c,float r,inout vec4 acc,inout float dU){     /* one lobe laid over what is already there: its soft shadow round it on the lobes behind, then the lobe, lit */
   vec2 q=(p-c)/r;float l=length(q);dU=min(dU,(l-1.)*r);
-  { float k=.5*exp(-max(l-1.,0.)*r/.005)*acc.a;float s=max(-p.y,0.);acc.rgb=acc.rgb*(1.-k)+vec3(1.,.36,.08)*k*FL*1.1*exp(-s/.035); }   // the crease: a soft shadow on what lies behind (low down, the fire glowing through the gaps instead)
+  { float k=.5*exp(-max(l-1.,0.)*r/.005)*acc.a;float s=max(-p.y,0.);acc.rgb=acc.rgb*(1.-k)+mix(vec3(.8,.08,.05),vec3(1.,.42,.08),exp(-s/.05))*k*FL*2.*exp(-s/.09); }   // the crease: a soft shadow on what lies behind (low down, the fire glowing through the gaps instead)
   if(l<1.){float cov=smoothstep(1.,1.-(.0012+.0025*smoothstep(.12,.3,-p.y))/r,l);vec3 n=normalize(mix(normalize(vec3(q*.85,sqrt(max(1.-l*l,0.))+.12)),NT,.4));acc=acc*(1.-cov)+vec4(ash(p,n,l),1.)*cov;}}
 vec4 plume(vec2 P,float asp,out float rimO){rimO=0.;
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.024);   /* its foot set down inside the crater, hidden behind the rim, so the column rises out of the volcano itself */
@@ -79,7 +82,7 @@ vec4 plume(vec2 P,float asp,out float rimO){rimO=0.;
     for(int j=0;j<3;j++){float fj=float(j);float a=-1.5708+(fj-1.)*1.1+.3*sin(t*.2+fk+fj)+(hs(vec2(fk,fj+50.))-.5)*.6;lobe(p,fc+vec2(cos(a),sin(a))*fr*.75,fr*(.38+.18*hs(vec2(fk,fj+60.))),acc,dU);}
     lobe(p,fc,fr,acc,dU);}
   if(acc.a<.001)return vec4(0.);
-  acc.rgb+=mix(vec3(1.,.75,.4),vec3(1.,.38,.08),smoothstep(.0,.04,s))*exp(-s/.014-abs(D.x)/.03)*FL*1.2*acc.a;   // gold fire welling up from the vent into the foot
+  acc.rgb+=mix(vec3(1.,.75,.4),vec3(1.,.38,.08),smoothstep(.0,.04,s))*exp(-s/.026-abs(D.x)/.045)*FL*1.9*acc.a;   // gold fire welling up from the vent into the foot
   rimO=exp(min(dU,0.)/.0035)*smoothstep(.04,.12,s);
   float a=acc.a*smoothstep(-.012,.006,-D.y+.022);
   return vec4(acc.rgb/acc.a,a);}
