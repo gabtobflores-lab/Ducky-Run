@@ -845,6 +845,7 @@
   .cvic{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.66));box-shadow:inset 0 0 0 .5px rgba(43,45,66,.1),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(43,45,66,.04),0 6px 16px rgba(43,45,66,.09),0 1px 2px rgba(43,45,66,.05)}
   .cvev button{-webkit-backdrop-filter:none;backdrop-filter:none} /* a blur over a flat page only costs frames while the strip scrolls */
   .cvev button:not(.on){background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.62))}
+  .pick .sw button{background:radial-gradient(120% 120% at 30% 16%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 82%,#1a1c2c))} /* the colour swatches are glossy beads, like the symbols below them, not flat discs */
   .cvdots i{background:rgba(43,45,66,.2)} .cvdots i.on{background:var(--ink)}
   /* the achievement toast in its tier's colour */
   #wxnote.ach .ic{background:linear-gradient(160deg,color-mix(in srgb,var(--tc,#e9a23b) 55%,#fff),var(--tc,#e9a23b));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 8px color-mix(in srgb,var(--tc,#e9a23b) 32%,transparent)}
@@ -9299,7 +9300,7 @@ function renderSheet(instant) {
     h += `<button class="sharebtn" data-act="share"${bestNow() ? '' : ' disabled title="Finish a run to share your best"'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>${shareNote || 'Share best score'}</button>`;
     h += `</div>`;
     if (editPic) {
-      h += `<div class="pick"><div class="sw">${PCOL.map((c, i) => `<button data-act="col" data-i="${i}" style="background:${c}" class="${!prof.photo && !(prof.useGc && gc.photo) && i === prof.c ? 'on' : ''}" aria-label="Colour ${i + 1}"></button>`).join('')}</div>
+      h += `<div class="pick"><div class="sw">${PCOL.map((c, i) => `<button data-act="col" data-i="${i}" style="--c:${c}" class="${!prof.photo && !(prof.useGc && gc.photo) && i === prof.c ? 'on' : ''}" aria-label="Colour ${i + 1}"></button>`).join('')}</div>
         <div class="sy">${AVSYM.map((y, i) => `<button data-act="sym" data-i="${i}" class="${!prof.photo && !(prof.useGc && gc.photo) && i === prof.sym ? 'on' : ''}" style="--c:${PCOL[prof.c]}">${esc(y || initial(shownName()))}</button>`).join('')}</div>
         <div class="pbtns"><button class="mini alt" data-act="photo">Choose photo</button>${gc.ok && gc.photo ? `<button class="mini alt" data-act="gcpic">Game Center picture</button>` : ''}</div></div>`;
     }
