@@ -17,7 +17,7 @@ const EV = { inferno: 8, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden:
       if (k === 'bhole') { BH.st = 'app'; BH.T = 6; BH.z = .6; }
       setInterval(() => { BY = H + 900; hudDY = -4000; speed = 300; if (wx.phase === 'on') wx.t = wt; wx.a = 1; things = []; nextY = -1e9; trail[0] = []; trail[1] = []; if (k === 'bhole') { BH.st = 'app'; BH.T = 6; } if (k === 'storm') wx.nextBolt = 99; }, 20);
     }, [k, EV[k]]);
-    await p.waitForTimeout(k === 'crown' ? 60000 : 150000);
+    await p.waitForTimeout(+process.env.WAIT || (k === 'crown' ? 60000 : 150000)); // WAIT=ms for scenes whose painted layers take longer under software GL
     if (k === 'storm') { await p.evaluate(() => lightning()); await p.waitForTimeout(500); }
     await p.screenshot({ path: path.join(out, k + '.png'), timeout: 600000 }); await b.close(); console.log('done', k);
   };
