@@ -2866,19 +2866,28 @@ vec3 diskC(vec3 pp,vec3 vel,float clk){float r=length(pp.xz),ph=atan(pp.z,pp.x);
   I*=(.15+1.6*smoothstep(.2,.85,s))*(1.+1.6*hs2);
   float k=clamp(.98-(r-2.4)/5.5+.4*(g-1.)+.3*hs2,0.,1.);                                          /* and whiter; the receding side deeper and redder */
   return bbody(k)*I;}
-vec3 stars(vec3 dv){vec3 c=vec3(0.);float u=atan(dv.x,dv.z)/6.2832+.5,v=asin(clamp(dv.y,-1.,1.))/6.2832,px=1.15/res.y;   /* stars on a grid that wraps the sky: no seam; sized to the pixel */
-  for(int l=0;l<2;l++){float N=l==0?260.:620.,th=l==0?.9:.955;vec2 g=vec2(u,v)*N,id=floor(g);id.x=mod(id.x,N);float h=h12(id+float(l)*37.);
-    if(h>th){vec2 o=vec2(h12(id+7.1),h12(id+3.3))-.5,f=(fract(g)-.5-o*.6)*6.2832/N;float m=pow((h-th)/(1.-th),4.)*(l==0?2.6:.9)+.06,tc=h12(id+11.);
-      float sg=px*(.55+.5*m);c+=mix(vec3(1.,.76,.52),vec3(.72,.84,1.),tc)*m*m*.012*exp(-sqrt(dot(f,f))/(px*5.));c+=mix(vec3(1.,.76,.52),vec3(.72,.84,1.),tc)*m*exp(-dot(f,f)/(sg*sg))*(.85+.15*sin(t*(1.+3.*tc)+h*40.));}}
-  return c;}
-vec3 bhSky(vec3 dv){vec3 c=stars(dv);   /* the sky behind: crisp stars of every temperature and a faint band of the galaxy passing behind the hole, lensed into arcs */
-  vec3 n=normalize(vec3(-.87,.5,.1));float lat=dot(dv,n),gb=exp(-lat*lat/.014);
-  if(gb>.01){vec3 e1=normalize(cross(n,vec3(0.,0.,1.))),e2=cross(n,e1);float lo=atan(dot(dv,e2),dot(dv,e1))/6.2832;
-    float d1=vnp(vec2(lo*14.,lat*20.),14.)*.55+vnp(vec2(lo*37.,lat*52.),37.)*.45;
-    vec2 g=vec2(lo*1400.,lat*220.),id=floor(g);float h=h12(id+71.);vec2 f=(fract(g)-.5)*6.2832/1400.*vec2(1.,1.013);   /* the galaxy's own dust of faint stars */
-    float px=1.15/res.y;c+=vec3(.85,.88,1.)*step(1.-.1*gb*d1*d1,h)*exp(-dot(f,f)/(px*px*.45))*(.12+.3*h12(id+5.));
-    c+=mix(vec3(.1,.12,.2),vec3(.3,.24,.2),smoothstep(.45,.8,d1))*d1*d1*gb*.09;}
-  return c;}
+vec3 LA;vec2 LM;float PX;   /* set per pixel: the hole's axis, the lensing's local stretch (radial, round) away from the hole, a pixel's angle */
+vec3 star1(vec2 uv,float N,float th,float sd,float br,mat3 B,float cl){   /* one layer of stars on a grid that wraps the sky (no seam), each placed anywhere in its cell (no rows) */
+  vec2 g=uv*N,id=floor(g);id.x=mod(id.x,N);float h=h12(id+sd);if(h<th)return vec3(0.);
+  vec2 o=vec2(h12(id+sd+7.1),h12(id+sd+3.3))-.5,f=(fract(g)-.5-o*.78)*6.2832/N;
+  vec3 P=B[0]*(f.x*cl)+B[1]*f.y,R=B[2],T=cross(LA,R);float pr=dot(P,R)*LM.x,pt=dot(P,T)*LM.y;   /* measured as it lands on the screen: a pinpoint, however far the lens pulls the sky round it */
+  vec2 q=(pr*vec2(dot(R,B[0]),dot(R,B[1]))+pt*vec2(dot(T,B[0]),dot(T,B[1])))/PX;float d2=dot(q,q);
+  float m=pow((h-th)/(1.-th),3.)*br,tc=h12(id+sd+11.);
+  float I=exp(-d2*2.2)*1.1+.045*exp(-sqrt(d2)*.7);                                  /* a crisp core a pixel or two across and the faintest halo */
+  if(m>.9)I+=(m-.9)*.09*(exp(-q.y*q.y*3.)*exp(-abs(q.x)*.32)+exp(-q.x*q.x*3.)*exp(-abs(q.y)*.32));   /* the brightest few: fine diffraction spikes */
+  return mix(vec3(1.,.8,.6),vec3(.78,.86,1.),tc)*m*I;}
+vec3 bhSky(vec3 dv){   /* the sky behind: crisp stars of every temperature, and a faint Milky Way crossing behind the hole, all lensed into arcs close to it */
+  float cl=max(length(dv.xz),1e-3),u=atan(dv.x,dv.z)/6.2832+.5,v=asin(clamp(dv.y,-1.,1.))/6.2832;
+  vec3 E=vec3(dv.z,0.,-dv.x)/cl,Nn=vec3(-dv.x*dv.y/cl,cl,-dv.z*dv.y/cl),R=dv-LA*dot(dv,LA);R=length(R)>1e-5?normalize(R):E;mat3 B=mat3(E,Nn,R);
+  vec3 c=star1(vec2(u,v),240.,.86,0.,1.9,B,cl)+star1(vec2(u,v),560.,.93,37.,.75,B,cl);
+  vec3 n=normalize(vec3(-.87,.5,.1));float lat=dot(dv,n),gb=exp(-lat*lat/.03);   /* the galaxy: a soft band of fine star dust, darker dust lanes winding through it */
+  if(gb>.02){vec3 e1=normalize(cross(n,vec3(0.,0.,1.))),e2=cross(n,e1);float lo=atan(dot(dv,e2),dot(dv,e1))/6.2832;
+    float dd=vnp(vec2(lo*12.,lat*16.),12.)*.55+vnp(vec2(lo*31.,lat*42.),31.)*.3+vnp(vec2(lo*73.,lat*95.),73.)*.15;
+    float lane=smoothstep(.5,.78,vnp(vec2(lo*23.,lat*34.+2.),23.)*.65+vnp(vec2(lo*61.,lat*80.),61.)*.35)*exp(-lat*lat/.012);
+    float dens=gb*smoothstep(.25,.85,dd)*(1.-.85*lane);
+    c+=star1(vec2(u,v),1150.,1.-.5*dens,71.,.22,B,cl)*vec3(.9,.95,1.08)*step(.02,dens);
+    c+=vec3(.26,.26,.27)*gb*(.3+.7*smoothstep(.3,.85,dd))*(1.-.7*lane)*.12;}
+  return c*vec3(.93,1.,1.2);}   /* (balancing the warm grade, which is meant for the disk: the starlight stays neutral) */
 float bF(float s,float b){float q=b*b+s*s;return s*(2.*s*s+3.*b*b)/(2.*q*sqrt(q));}
 vec3 bend(vec3 x,vec3 v,float s1){float s0=dot(x,v);vec3 pn=x-s0*v;float b=max(length(pn),1e-3);   /* a ray's bending far out, in closed form (2/b in all, with the next order), from here to s1 along it */
   float al=(bF(s1,b)-bF(s0,b))*(1.+1.4726/b)/b;return normalize(v*cos(al)-pn/b*sin(al));}
@@ -2908,7 +2917,8 @@ void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01),clk=vg.y;
       if(al>.97)break;}
     if(!esc&&!fell&&length(x)<4.)fell=true;                                       /* still circling the photon sphere: it never gets out */
     if(esc)vel=bend(x,normalize(vel),1e4);}
-  if(!fell)col+=(1.-al)*bhSky(normalize(vel));
+  if(!fell){LA=th;PX=1.25/res.y;float te=2./D,ct=acos(clamp(dot(d,th),-1.,1.)),be=max(ct-te/max(ct,1e-3),1e-3);   /* the point lens: theta_E^2 = 2/D */
+    LM=mix(vec2(1.),vec2(1./(1.+te/(ct*ct)),ct/be),smoothstep(1.05,1.9,ct/sqrt(te)));col+=(1.-al)*bhSky(normalize(vel));}
   col+=glo*(fell?.03:.11);
   { float b=bI,sd=dot(normalize(d-fw*dot(d,fw)),rR),fl=vg.x;                      /* the photon ring, by each ray's impact parameter: a crisp line hugging the shadow, */
     float rw=max(.016,D*1.1/res.y),ring=exp(-pow((b-2.612)/rw,2.))*.55*min(1.,.025/rw+.4)+exp(-pow((b-2.66)/.07,2.))*.09+fl*(exp(-pow((b-2.62)/max(rw*2.5,.05),2.))*2.4+exp(-max(b-2.6,0.)/.45)*step(2.598,b)*.9+exp(-pow((b-2.6)/.04,2.))*.6);   /* the approaching side a touch brighter */
