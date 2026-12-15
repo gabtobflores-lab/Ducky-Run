@@ -5024,8 +5024,10 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
         const pr = prog(n); if (pr) try { gl.viewport(0, 0, 1, 1); gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, buf); const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); } catch (e) {}
         setTimeout(step, 90); }; step(); },
     // ask for a layer: name of the scene shader, a variant number, the top of the band it covers (screen fraction), and the sun's position
-    want(key, name, variant, top, sun, ovw) { const sk = cv.width + 'x' + cv.height; if (sk !== sizeKey) { sizeKey = sk; for (const k in done) delete done[k]; job = null; }
-      if (done[key] || (job && job.key === key) || failed) return; if (job) { (this.q = this.q || []).some(q => q.key === key) || this.q.push({ key, name, variant, top, sun, ovw }); return; }
+    want(key, name, variant, top, sun, ovw) { const sk = cv.width + 'x' + cv.height; if (sk !== sizeKey) { const was = sizeKey.split('x'); sizeKey = sk; job = null;
+        for (const k in done) { const L = done[k], r = (cv.width / cv.height) / (was[0] / was[1]); if (!(Math.abs(r - 1) < .15)) { delete done[k]; continue; } /* a new size (Split View, the toolbar, a return from the background): the layer is stretched to fit at once */
+          const c = document.createElement('canvas'); c.width = Math.round(cv.width * L.ov); c.height = Math.round(cv.height * (1 - L.top)); c.getContext('2d').drawImage(L.c, 0, 0, c.width, c.height); done[k] = { c, top: L.top, ov: L.ov, t0: L.t0, old: 1 }; } } /* and stays on screen while the sharp one is drawn: the scenery never vanishes and fades back in */
+      if ((done[key] && !done[key].old) || (job && job.key === key) || failed) return; if (job) { (this.q = this.q || []).some(q => q.key === key) || this.q.push({ key, name, variant, top, sun, ovw }); return; }
       if (!init()) return; const pr = prog(name); if (!pr) { failed = true; return; }
       const ov = ovw || 1.08, w = Math.round(cv.width * ov), h = Math.round(cv.height * (1 - top)); cvs.width = w; cvs.height = h;
       const T = TILE; /* the 3D landscapes are heavier: smaller tiles, one a frame, so drawing them never costs a frame */
@@ -5039,7 +5041,7 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
       gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST);
       for (let i = 0; i < (job.heavy ? 1 : n) && job.tiles.length; i++) { const [x, y] = job.tiles.shift(); gl.scissor(x, y, job.T, job.T); gl.drawArrays(gl.TRIANGLES, 0, 3); }
       gl.disable(gl.SCISSOR_TEST);
-      if (!job.tiles.length) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(cvs, 0, 0); done[job.key] = { c, top: job.top, ov: job.ov, t0: performance.now() }; job = null; } },
+      if (!job.tiles.length) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(cvs, 0, 0); const pv = done[job.key]; done[job.key] = { c, top: job.top, ov: job.ov, t0: pv && pv.old ? pv.t0 : performance.now() }; job = null; } }, /* (a re-drawn layer replaces its stretched copy in place, with no new fade) */
     // forget the layers of other events, so only the current one is kept in memory
     keepOnly(prefix) { for (const k in done) if (!k.startsWith(prefix)) delete done[k]; if (job && !job.key.startsWith(prefix)) job = null; if (this.q) this.q = this.q.filter(q => q.key.startsWith(prefix)); },
     busy: () => !!job,
