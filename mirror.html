@@ -850,6 +850,12 @@
   /* the achievement toast in its tier's colour */
   #wxnote.ach .ic{background:linear-gradient(160deg,color-mix(in srgb,var(--tc,#e9a23b) 55%,#fff),var(--tc,#e9a23b));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 8px color-mix(in srgb,var(--tc,#e9a23b) 32%,transparent)}
   #wxnote.ach svg{fill:#fff} #wxnote.ach small{color:color-mix(in srgb,var(--tc,#e9a23b) 80%,#1a1c2c)}
+  /* ---------- 3.0: swipe as well as tap: every segmented control's pill can be dragged, and shrinks a touch under the finger, as on iOS ---------- */
+  .seg .pill,.tabs .pill,.sseg .pill{transition:transform .5s var(--spring),scale .45s var(--spring);will-change:transform}
+  .seg button,.tabs button,.sseg button{transition:color .3s var(--ease),opacity .3s var(--ease)} .seg button.hl,.tabs button.hl,.sseg button.hl{opacity:.45;transition-duration:.1s}
+  html.segnt .pill{transition:none!important}
+  .dcalw{overflow:hidden;position:relative}
+  #sheet .pn{overflow:hidden} /* pages slide in from the sheet's edge, never past it */
 </style>
 </head>
 <body>
@@ -10035,7 +10041,7 @@ async function shareScore(run, fromEl, vsName, vsScore) { // run: the score just
   } catch (e) { if (IS_NATIVE) capCall('App', 'log', { msg: 'share failed: ' + (e && e.message || e) }).catch(() => {}); } // a share that fails simply doesn't open; the reason goes to the app's start-up log, not the console
   finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
 srows.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, i = +b.dataset.i;
+  const b = e.target.closest('[data-act]'); if (!b) return; pgSettle(); const a = b.dataset.act, i = +b.dataset.i;
   if (a === 'friends') { frOpen = !frOpen; if (frOpen) loadFriends(); b.closest('.sgrp').classList.toggle('open'); haptic('selection'); return; }
   if (a === 'frpro') { frPro = frPro === b.dataset.n ? '' : b.dataset.n; haptic('selection'); renderSheet(); return; }
   if (a === 'fradd') { capCall('GameCenter', 'addFriend').catch(() => {}); return; }
@@ -10070,16 +10076,17 @@ srows.addEventListener('click', e => {
       [srows.querySelector('.lbh span'), ...Array.from(srows.children).slice(1)].forEach((el, j) => el && el.animate([{ opacity: 0, translate: `${d * 22}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: Math.min(j, 6) * 18, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' })); } }
 });
 // every control answers a finger like an iOS control: it dips the moment it is touched and springs back on release
-(() => { const SKIP = '.drange';
+(() => { const SKIP = '.drange,.seg button,.sseg button,.tabs button'; // 3.0: a segmented control answers with its own sliding pill, not a dip
   const rm = matchMedia('(prefers-reduced-motion: reduce)'); let cur = null, down = null, wait = 0, pend = null;
   const dip = b => { const w = b.getBoundingClientRect().width, k = 1 - Math.min(.06, 7 / Math.max(40, w)); // small controls dip more, wide rows only a touch
-    if (down) down.cancel(); cur = b; cur.__k = k; b.classList.add('pressed'); down = b.matches(FLAT) ? null : b.animate([{ scale: 1 }, { scale: k }], { duration: 110, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' }); };
+    if (down) down.cancel(); cur = b; cur.__k = k; b.__p0 = dip.at; b.classList.add('pressed'); down = b.matches(FLAT) ? null : b.animate([{ scale: 1 }, { scale: k }], { duration: 110, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' }); };
   const FLAT = '.slist .row,.slist .ghead,.sopt'; // a row inside a grouped list lights up, as an iOS list cell does, rather than shrinking inside its card
   addEventListener('pointerdown', e => { const b = e.target.closest('button,[role=button],.sopt:not(.sctl),.dplay,.uplan,a[href],a.cvact,.icsw'); if (!b || b.disabled || rm.matches || b.matches(SKIP)) return;
-    clearTimeout(wait); pend = null;
+    clearTimeout(wait); pend = null; dip.at = [e.clientX, e.clientY];
     // 1.3: inside a scrolling list the press waits a moment, as iOS does, so a finger that starts a scroll doesn't make every row it lands on flinch
     if (b.closest('.rows,.fsh,.ubody,.upn,.cvev,.icpages')) { pend = { b, x: e.clientX, y: e.clientY }; wait = setTimeout(() => { if (pend && pend.b === b) { pend = null; dip(b); } }, 70); } else dip(b); }, { passive: true, capture: true });
-  addEventListener('pointermove', e => { if (pend && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 8) { clearTimeout(wait); pend = null; } }, { passive: true, capture: true });
+  addEventListener('pointermove', e => { if (pend && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 8) { clearTimeout(wait); pend = null; }
+    else if (cur && cur.__p0 && Math.hypot(e.clientX - cur.__p0[0], e.clientY - cur.__p0[1]) > 10) up({ type: 'pointercancel' }); }, { passive: true, capture: true }); // 3.0: a finger that starts to drag lets go of what it pressed, as on iOS
   const up = e => { let quick = false; if (pend) { const b = pend.b; clearTimeout(wait); pend = null; if (e.type === 'pointerup') { dip(b); quick = true; } else return; } // a quick tap still gets its press
     if (!cur) return; const b = cur, k = b.__k; cur = null; if (down) { down.cancel(); down = null; }
     if (b.matches(FLAT)) { setTimeout(() => b.classList.remove('pressed'), quick ? 140 : 0); return; } b.classList.remove('pressed');
@@ -10091,6 +10098,7 @@ stabs.addEventListener('click', e => { const b = e.target.closest('button'); if 
 // 1.4 Profile <-> Leaderboard: the sheet keeps its height (a large-detent sheet, as in iOS) and the two pages cross-fade with a short slide,
 // the old one leaving as a still copy on top while the new one is already in place underneath: no blank frame, no resize
 function switchTab(dx) {
+  pgSettle();
   const pn = pSheet.querySelector('.pn'); stabs.dataset.t = sTab; stabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === sTab));
   if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel());
   let g = null;
@@ -10115,12 +10123,12 @@ function glideHeight(el, h0) { // Apple-style: the sheet resizes with a soft spr
   const a = el.__ga = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' });
   el.style.height = h1 + 'px'; a.onfinish = a.oncancel = () => { if (el.__ga === a) el.__ga = null; el.style.height = ''; el.style.overflow = ''; }; }
 function openSheet(tab = 'p') { if (state !== 'menu') return; if (pSheet._want) { if (tab !== sTab) { sTab = tab; lbSect = null; switchTab(tab === 'l' ? 1 : -1); } return; } // 1.4: a second tap while it opens does not restart it
-  pSheet._want = true; pSheet._at = performance.now(); clearTimeout(closeSheet.t); if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel()); sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; clearTimeout(tabT); srows.classList.remove('tin', 'tout', 'enter'); void srows.offsetWidth; srows.classList.add('enter'); renderSheet(); srows.scrollTop = 0; clearTimeout(openSheet.t); openSheet.t = setTimeout(() => srows.classList.remove('enter'), 900); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (pSheet._want) pSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); pSheet._at = performance.now(); }
+  pgSettle(); pSheet._want = true; pSheet._at = performance.now(); clearTimeout(closeSheet.t); if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel()); sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; clearTimeout(tabT); srows.classList.remove('tin', 'tout', 'enter'); void srows.offsetWidth; srows.classList.add('enter'); renderSheet(); srows.scrollTop = 0; clearTimeout(openSheet.t); openSheet.t = setTimeout(() => srows.classList.remove('enter'), 900); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (pSheet._want) pSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); pSheet._at = performance.now(); }
 function sheetDrag(root, panel, handles, close) {
   let y0 = null, x0 = 0, dy = 0, t0 = 0, live = false; const bd = root.querySelector('.bd');
   panel.addEventListener('pointerdown', e => { if (!e.target.closest(handles) || e.target.closest('button:not(.grab),input')) return; y0 = e.clientY; x0 = e.clientX; dy = 0; t0 = performance.now(); live = false; });
   addEventListener('pointermove', e => { if (y0 === null) return; const d = e.clientY - y0;
-    if (!live) { if (Math.abs(d) < 6 || Math.abs(e.clientX - x0) > Math.abs(d)) return; live = true; root._drag = true; panel.style.transition = 'none'; if (bd) bd.style.transition = 'none'; }
+    if (!live) { if (Math.abs(d) < 6 || Math.abs(e.clientX - x0) > Math.abs(d) || hLive) return; live = true; root._drag = true; panel.style.transition = 'none'; if (bd) bd.style.transition = 'none'; }
     dy = d > 0 ? d : d * .15; panel.style.transform = `translateY(${dy}px)`; if (bd) bd.style.opacity = String(Math.max(0, 1 - Math.max(0, dy) / (panel.offsetHeight || 600))); });
   const end = () => { if (y0 === null) return; y0 = null; if (!live) return; live = false; root._drag = false;
     const v = dy / Math.max(1, performance.now() - t0), shut = dy > 120 || (v > .45 && dy > 30);
@@ -10134,6 +10142,107 @@ $('#sdone').addEventListener('click', bdGuard(pSheet, closeSheet)); pSheet.query
 addEventListener('online', flushGc);
 addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) { haptic('selection'); beep(1760, .03, 'sine', .012); } }, { passive: true, capture: true }); // every button answers with a light tick
 syncPfp();
+// ---------- 3.0: everything that switches can be tapped or swiped, as on iOS ----------
+// One small gesture engine: the axis is decided first (a vertical scroll is never taken over), the thing under the finger follows it 1:1,
+// it rubber-bands past the ends, and on release it settles with a real spring that carries the finger's speed. A drag never becomes a tap.
+let hLive = null, swallowUntil = 0;
+addEventListener('click', e => { if (e.isTrusted && performance.now() < swallowUntil) { e.stopPropagation(); e.preventDefault(); } }, true); // the click a drag would leave behind
+const rubber = (x, d) => Math.sign(x) * (1 - 1 / (Math.abs(x) * .55 / d + 1)) * d; // iOS's rubber band: the further past the end, the harder it pulls
+function springKF(x0, x1, v0, resp = .42, damp = .86) { // a damped spring from x0 to x1, starting at v0 px/ms, as evenly spaced frames (it then runs off the main thread)
+  if (reduceMo()) return { xs: [x1, x1], ms: 1 };
+  const k = (2 * Math.PI / resp) ** 2, c = 2 * damp * Math.sqrt(k); let x = x0 - x1, v = v0 * 1000, t = 0; const xs = [x0];
+  while (t < 1.6) { for (let i = 0; i < 4; i++) { v += (-k * x - c * v) / 240; x += v / 240; } t += 1 / 60; xs.push(x1 + x); if (Math.abs(x) < .3 && Math.abs(v) < 8) break; }
+  xs[xs.length - 1] = x1; return { xs, ms: Math.max(16, Math.round(t * 1000)) }; }
+const sheetPulling = () => !!(pSheet._drag || dSheet._drag);
+function hDrag(el, o) { let s = null; // o: ok(e), down(e), up(), start(dir, e), move(dx, e), end(dx, v)
+  const stop = () => { if (s && s.live) hLive = null; s = null; };
+  el.addEventListener('pointerdown', e => { if (s || hLive || e.button > 0 || !o.ok(e)) return; s = { id: e.pointerId, x: e.clientX, y: e.clientY, live: false, P: [[e.timeStamp, e.clientX]] }; o.down && o.down(e); });
+  addEventListener('pointermove', e => { if (!s || e.pointerId !== s.id) return; const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.live) { if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { o.up && o.up(); stop(); return; } // a vertical drag: scrolling, or pulling the sheet down
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      if (hLive || sheetPulling() || o.start(dx > 0 ? -1 : 1, e) === false) { o.up && o.up(); stop(); return; }
+      s.live = true; s.lx = e.clientX; hLive = el; try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+    s.P.push([e.timeStamp, e.clientX]); if (s.P.length > 8) s.P.shift(); o.move(e.clientX - s.lx, e); }, { passive: true });
+  const fin = e => { if (!s || e.pointerId !== s.id) return; const st = s; stop(); if (!st.live) { o.up && o.up(); return; } swallowUntil = performance.now() + 450;
+    const P = st.P.filter(p => e.timeStamp - p[0] < 110), a = P[0] || [0, 0], b = P[P.length - 1] || a, dt = b[0] - a[0];
+    const v = e.type === 'pointerup' && P.length > 1 && dt > 8 && e.timeStamp - b[0] < 60 ? Math.max(-4, Math.min(4, (b[1] - a[1]) / dt)) : 0;
+    o.end(e.clientX - st.lx, v); };
+  addEventListener('pointerup', fin, { passive: true }); addEventListener('pointercancel', fin, { passive: true }); }
+// a segmented control: the pill follows the finger, the label under it lights up, and on release it springs to the nearest segment (or the next one, with a flick)
+function segSwipe(track, o) { // o: btns(), idx(), pick(i), sync()
+  let step = 0, n = 0, base = 0, grab = 0, off = 0, want = 0, pos = 0, lit = -1, raf = 0, hl = null;
+  const pill = () => track.querySelector('.pill'), clamp = i => Math.max(0, Math.min(n - 1, i));
+  const visX = p => { const r = p.getBoundingClientRect(), t = track.getBoundingClientRect(); return (r.left + r.right) / 2 - t.left - base; };
+  const put = x => { const p = pill(); p.style.transition = 'none'; p.style.transform = `translateX(${x}px)`; };
+  const light = i => { if (i === lit) return; if (lit >= 0) haptic('selection'); lit = i; o.btns().forEach((b, j) => b.classList.toggle('on', j === i)); };
+  const loose = () => { if (hl) hl.classList.remove('hl'); hl = null; const p = pill(); if (p) p.style.scale = ''; };
+  const frame = () => { off *= .72; if (Math.abs(off) < .3) off = 0; pos = want + off; put(pos); light(clamp(Math.round(pos / step))); raf = hLive === track ? requestAnimationFrame(frame) : 0; };
+  hDrag(track, {
+    ok: e => { const b = e.target.closest('button'); return !!(b && track.contains(b) && !b.disabled && track.offsetWidth); },
+    down: e => { const b = e.target.closest('button'), i = o.btns().indexOf(b); loose(); if (i === o.idx()) pill().style.scale = '.94'; else { hl = b; b.classList.add('hl'); } }, // iOS: the selected segment's pill shrinks under the finger, another segment dims
+    up: loose,
+    start: (dir, e) => { const p = pill(); n = o.btns().length; step = p.offsetWidth; base = p.offsetLeft + step / 2; if (!step) return false;
+      const x = visX(p); p.getAnimations().forEach(a => a.cancel()); if (hl) { hl.classList.remove('hl'); hl = null; } p.style.scale = '.94';
+      const fx = e.clientX - track.getBoundingClientRect().left - base; grab = Math.abs(fx - x) < step * .55 ? fx - x : 0; off = x - (fx - grab); want = fx - grab; lit = o.idx(); pos = x; put(x); raf = requestAnimationFrame(frame); },
+    move: (d, e) => { const fx = e.clientX - track.getBoundingClientRect().left - base - grab, max = (n - 1) * step; const g = Math.min(9, step * .08); want = fx < 0 ? rubber(fx, g) : fx > max ? max + rubber(fx - max, g) : fx; }, // past the ends the pill only gives a little: it never leaves its track
+    end: (d, v) => { cancelAnimationFrame(raf); raf = 0; const p = pill(), was = o.idx(); let i = clamp(Math.round((pos + v * 120) / step));
+      if (Math.abs(i - Math.round(pos / step)) > 1) i = clamp(Math.round(pos / step) + Math.sign(i - Math.round(pos / step))); // a flick moves one segment, never skips one
+      document.documentElement.classList.add('segnt'); if (i !== was) o.pick(i); if (o.idx() === was) o.sync();
+      p.style.transition = ''; p.style.transform = ''; void getComputedStyle(p).transform; document.documentElement.classList.remove('segnt'); void getComputedStyle(p).transform; p.style.scale = '';
+      const { xs, ms } = springKF(pos, o.idx() * step, v, .38, .78); p.animate(xs.map(x => ({ transform: `translateX(${x}px)` })), { duration: ms, easing: 'linear' }); lit = -1; } }); }
+{ const segC = $('#menu .seg:not(#mode)'), segM = $('#mode');
+  segSwipe(segC, { btns: () => [...segC.querySelectorAll('button')], idx: () => per - 2, pick: i => segC.querySelectorAll('button')[i].click(), sync: syncDiffUI });
+  segSwipe(segM, { btns: () => [...segM.querySelectorAll('button')], idx: () => ['normal', 'infinite', 'zen'].indexOf(segM.dataset.mode), pick: i => segM.querySelectorAll('button')[i].click(), sync: syncDiffUI });
+  segSwipe(stabs, { btns: () => [...stabs.querySelectorAll('button')], idx: () => sTab === 'l' ? 1 : 0, pick: i => stabs.querySelectorAll('button')[i].click(), sync: () => stabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === sTab)) });
+  const ctlSeg = () => srows.querySelector('.sseg');
+  srows.addEventListener('pointerdown', e => { const t = e.target.closest('.sseg'); if (t && !t.__sw) { t.__sw = 1; // the Controls switch lives inside the sheet, which is rebuilt in place: wire it the first time it is touched (this runs before its own listener)
+    segSwipe(t, { btns: () => [...t.querySelectorAll('button')], idx: () => ctl === 'slide' ? 1 : 0, pick: i => t.querySelectorAll('button')[i].click(), sync: () => t.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'slide') === (ctl === 'slide'))) });
+  } }, true); void ctlSeg; }
+// the Profile sheet's pages: swipe the content itself, as with an iOS page view. Profile sits left of the Leaderboard; on the Leaderboard a swipe
+// steps through the difficulties (the ‹ › pager), and past the easiest one it hands back to Profile, as nested pagers do on iOS.
+function ghostOf(rows) { const pn = rows.parentNode, g = document.createElement('div'); g.className = 'sghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  Object.assign(g.style, { top: rows.offsetTop + 'px', left: rows.offsetLeft + 'px', width: rows.offsetWidth + 'px', height: rows.clientHeight + 'px' });
+  const top = rows.scrollTop, H = rows.clientHeight;
+  for (const c of rows.children) { if (c.__lv) continue; const y = c.offsetTop - top, h = c.offsetHeight; if (y + h < -30 || y > H + 30) continue; // only what is on screen is copied
+    const k = c.cloneNode(true); k.removeAttribute('id'); k.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+    const src = c.querySelectorAll('canvas'), dst = k.querySelectorAll('canvas'); src.forEach((cv, i) => { try { dst[i].getContext('2d').drawImage(cv, 0, 0); } catch (e) {} }); // a copied canvas starts blank
+    Object.assign(k.style, { position: 'absolute', top: y + 'px', left: c.offsetLeft + 'px', width: c.offsetWidth + 'px', margin: '0' }); g.appendChild(k); }
+  pn.appendChild(g); return g; }
+const pg = { st: null };
+function pgNext(dir) { // the page one over in this direction, or null at the end of the strip
+  if (sTab === 'p') return dir > 0 ? { tab: 1, go: () => { sTab = 'l'; lbSect = null; editPic = false; } } : null;
+  const sc = lbSect === null ? bucket() : lbSect;
+  if (dir > 0) return sc < 5 ? { go: () => { lbSect = sc + 1; } } : null;
+  return sc > 0 ? { go: () => { lbSect = sc - 1; } } : { tab: 0, go: () => { sTab = 'p'; lbSect = null; } }; }
+function pgSettle() { const st = pg.st; if (!st) return; pg.st = null; (st.anims || []).forEach(a => { a.onfinish = null; a.cancel(); }); st.done && st.done(); }
+{ const pn = pSheet.querySelector('.pn'), tp = () => stabs.querySelector('.pill');
+  const tabTo = (f, t, x) => { const P = tp(), w = P.offsetWidth; P.style.transition = 'none'; P.style.transform = `translateX(${(f + (t - f) * x) * w}px)`;
+    const on = x > .5 ? t : f; stabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === on)); $('#stitle').textContent = on ? 'Leaderboard' : 'Profile'; };
+  hDrag(srows, {
+    ok: e => pSheet.classList.contains('open') && !editName && !pSheet._drag && !e.target.closest('.sseg,.icpages,input,.pick,.cvev'),
+    start: () => { pgSettle(); if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel()); pg.st = { W: pn.clientWidth, dir: 0, p: 0, top: srows.scrollTop, was: { sTab, lbSect, editPic } }; },
+    move: d => { const st = pg.st; if (!st) return; const W = st.W;
+      if (!st.dir) { const dir = d < 0 ? 1 : -1, nb = pgNext(dir);
+        if (!nb) { st.p = rubber(d, W * .5); srows.style.translate = `${st.p}px 0`; return; } // the end of the strip: the page stretches and springs back
+        srows.style.translate = ''; st.dir = dir; st.tab = nb.tab; st.g = ghostOf(srows); const ti = sTab === 'l' ? 1 : 0;
+        document.documentElement.classList.add('segnt'); nb.go(); srows.__sw = true; renderSheet(true); srows.scrollTop = 0; srows.__sw = false;
+        if (st.tab !== undefined) tabTo(ti, st.tab, 0); void getComputedStyle(tp()).transform; document.documentElement.classList.remove('segnt'); st.ti = ti; }
+      const dir = st.dir; let p = d; // the page sits between 0 and one page over; past either end it stretches
+      if (dir > 0) p = p > 0 ? rubber(p, W * .5) : p < -W ? -W + rubber(p + W, W * .5) : p; else p = p < 0 ? rubber(p, W * .5) : p > W ? W + rubber(p - W, W * .5) : p;
+      st.p = p; st.g.style.translate = `${p}px 0`; srows.style.translate = `${p + dir * W}px 0`; if (st.tab !== undefined) tabTo(st.ti, st.tab, Math.max(0, Math.min(1, -p * dir / W))); },
+    end: (d, v) => { const st = pg.st; if (!st) return; const W = st.W, dir = st.dir;
+      if (!dir) { const { xs, ms } = springKF(st.p, 0, v, .45, .9); srows.style.translate = ''; st.anims = [srows.animate(xs.map(x => ({ translate: `${x}px 0` })), { duration: ms, easing: 'linear' })]; st.done = () => {}; st.anims[0].onfinish = () => { if (pg.st === st) pg.st = null; }; return; }
+      const go = Math.abs(st.p) > W * .33 ? Math.sign(-st.p) === dir && v * -dir > -.25 : v * -dir > .3 && Math.sign(-st.p) === dir; // far enough, or flicked that way
+      const to = go ? -dir * W : 0, { xs, ms } = springKF(st.p, to, v, .42, .9); haptic('selection');
+      st.g.style.translate = `${to}px 0`; srows.style.translate = `${to + dir * W}px 0`;
+      st.anims = [st.g.animate(xs.map(x => ({ translate: `${x}px 0` })), { duration: ms, easing: 'linear' }), srows.animate(xs.map(x => ({ translate: `${x + dir * W}px 0` })), { duration: ms, easing: 'linear' })];
+      if (st.tab !== undefined) { const P = tp(), w = P.offsetWidth, f = st.ti, t = st.tab, x0 = Math.max(0, Math.min(1, -st.p * dir / W)), k = springKF(x0, go ? 1 : 0, -v * dir / W, .42, .9);
+        tabTo(f, t, go ? 1 : 0); st.anims.push(P.animate(k.xs.map(x => ({ transform: `translateX(${(f + (t - f) * x) * w}px)` })), { duration: k.ms, easing: 'linear' })); }
+      st.done = () => { if (!go) { sTab = st.was.sTab; lbSect = st.was.lbSect; editPic = st.was.editPic; } // springing back: the page that was there is put back exactly, scroll and all
+        document.documentElement.classList.add('segnt'); const P = tp(); P.style.transition = P.style.transform = '';
+        if (!go) { srows.__sw = true; renderSheet(true); srows.scrollTop = st.top; srows.__sw = false; } else renderSheet(true);
+        void getComputedStyle(P).transform; document.documentElement.classList.remove('segnt'); srows.style.translate = ''; st.g.remove(); };
+      st.anims[0].onfinish = () => { if (pg.st === st) { pg.st = null; st.done(); } }; } }); }
 // ---------- the purchase sheet ----------
 const PLANS = [
   { t: 1, name: 'Plus', sub: 'Chill and Zen', price: '$0.99', cls: 'plus' },
@@ -10422,6 +10531,16 @@ drows.addEventListener('click', e => { const b = e.target.closest('[data-dact]')
   else if (a === 'day') { dSel = b.dataset.k === dayKey() ? null : b.dataset.k; renderDaily(); }
   else if (a === 'play') { const k = b.dataset.k; closeDaily(); setTimeout(() => { if (state === 'dead') { show('#over', false); endDaily(); state = 'menu'; } dailyFor = k === dayKey() ? null : k; startDaily(); }, 200); } });
 sheetDrag(pSheet, pSheet.querySelector('.pn'), '.grab,.shd,.tabs', closeSheet); sheetDrag(cshop, cshop, '.fhd', () => closeFsh(cshop)); sheetDrag(vipsh, vipsh, '.fhd', () => closeFsh(vipsh)); /* full-screen panels pull down to close, like an iOS page sheet */ sheetDrag(dSheet, dSheet.querySelector('.pn'), '.grab,.shd', closeDaily); sheetDrag(unl, unl.querySelector('.upn'), '.uhero', closeUnlock);
+// the Daily calendar's months: the grid follows the finger and a swipe turns the month, as the ‹ › buttons do
+hDrag(drows, {
+  ok: e => !!e.target.closest('.dgrid,.dmh') && dSheet.classList.contains('open'),
+  start: dir => { const g = drows.querySelector('.dgrid'); if (!g) return false; g.getAnimations().forEach(a => a.cancel()); drows.__cal = { g, p: 0 }; },
+  move: d => { const c = drows.__cal, b = drows.querySelector(`.dmh button[data-dact=${d < 0 ? 'next' : 'prev'}]`), W = c.g.offsetWidth; c.p = b && !b.disabled ? (Math.abs(d) < W ? d : Math.sign(d) * (W + rubber(Math.abs(d) - W, W * .4))) : rubber(d, W * .4);
+    c.g.style.translate = `${c.p}px 0`; c.g.style.opacity = String(1 - Math.min(.6, Math.abs(c.p) / W)); },
+  end: (d, v) => { const c = drows.__cal; drows.__cal = null; const g = c.g, W = g.offsetWidth, dir = c.p < 0 ? 1 : -1, b = drows.querySelector(`.dmh button[data-dact=${dir > 0 ? 'next' : 'prev'}]`);
+    const go = b && !b.disabled && (Math.abs(c.p) > W * .3 || (v * -dir > .3 && Math.abs(c.p) > 12)); g.style.translate = ''; g.style.opacity = '';
+    if (go) { b.click(); const g2 = drows.querySelector('.dgrid'); if (g2 && !reduceMo()) { g2.getAnimations().forEach(a => a.cancel()); const { xs, ms } = springKF(c.p + dir * W, 0, v, .42, .9); g2.animate(xs.map((x, i) => ({ translate: `${x}px 0`, opacity: Math.min(1, .4 + .6 * i / Math.max(1, xs.length * .5)) })), { duration: ms, easing: 'linear' }); } }
+    else { const { xs, ms } = springKF(c.p, 0, v, .4, .85); g.animate(xs.map(x => ({ translate: `${x}px 0`, opacity: 1 - Math.min(.6, Math.abs(x) / W) })), { duration: ms, easing: 'linear' }); } } });
 $('#uclose').onclick = closeUnlock; $('#unot').onclick = closeUnlock; unl.querySelector('.bd').onclick = bdGuard(unl, closeUnlock);
 $('#uplans').addEventListener('click', e => { const b = e.target.closest('.uplan'); if (!b || +b.dataset.t <= ent) return; unlSel = +b.dataset.t; unlT0 = performance.now(); unlGold = 0; unlBurst = -1; unlDust = []; haptic('selection'); renderUnlock(); });
 $('#ucta').onclick = () => { if (storeBusy() || ent >= 4 || !IS_NATIVE) return; const pr = planPrice(PLANS[unlSel - 1]); unlBusy = true; $('#umsg').textContent = ''; renderUnlock();
