@@ -3579,13 +3579,12 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
     float hw=.045*sin(q.x*13.+t*.22)+.022*sin(q.x*29.-t*.17+1.3)+.01*sin(q.x*61.+t*.3);
     acc=sheetsA(q+vec2(.02*sin(t*.11),hw),.3+.035*sin(t*.06)+.012*sin(t*.17),0.)*cut;
     if(y<.42)acc+=sheetsA(q+vec2(-.42+.02*sin(t*.09),.05+hw*.6),.85+.03*sin(t*.05),3.)*smoothstep(.42,.2,y)*.32;}
-  /* the night itself: deep indigo overhead, blue-violet lower */
-  vec3 sky=mix(vec3(.05,.06,.19),vec3(.012,.016,.07),smoothstep(.42,0.,y));
-  sky+=vec3(.04,.1,.2)*smoothstep(.3,.58,y)+vec3(.05,.11,.17)*smoothstep(.48,.64,y);
-  sky+=vec3(.1,.05,.14)*smoothstep(.36,.58,y)*(1.-smoothstep(.62,.7,y));
+  vec3 sky=mix(vec3(.012,.012,.05),vec3(.07,.04,.16),smoothstep(0.,1.,1.-y));   /* a deep night, so the aurora and the fire burn against it */   /* a luminous violet night (the scene glows, as the benchmarks do), deepest high up */   /* a deep violet night, never black */
+  sky+=vec3(.09,.2,.4)*smoothstep(.28,.6,y)+vec3(.05,.1,.16)*smoothstep(.5,.66,y);   /* blue hour toward the horizon, so the cone's skyline reads */
+  sky+=vec3(.2,.1,.24)*smoothstep(.38,.6,y)*(1.-smoothstep(.62,.7,y));   /* a soft rose-violet glow low behind the volcano, in the sea of cloud's own colours: the cone stands against light, a clean dark silhouette, as Fuji does */
   acc*=2.7;
   float L=dot(acc,vec3(.33));acc*=smoothstep(.018,.075,L)*.8+.2;
-  { float La=dot(acc,vec3(.33));vec3 hem=vec3(.25,1.35,.6),crown=vec3(1.2,.35,1.05);float m=smoothstep(.36,.16,y);acc=mix(acc,La*mix(hem,crown,m)*(1.-1.6*m*(1.-m))*1.25,.8); }   /* vivid: emerald at the hem, magenta at the crown */
+  { float La=dot(acc,vec3(.33));vec3 hem=vec3(.25,1.35,.6),crown=vec3(1.2,.35,1.05);acc=mix(acc,La*mix(hem,crown,smoothstep(.4,.1,y))*1.25,.8); }   /* vivid: emerald at the hem, magenta at the crown, clashing with the fire's orange */   /* graded to the scene: green-teal at the hem (against the fire's orange), rose-violet higher up (with the sea of cloud and the red glow) */
   vec3 col=sky*(.75+.25*smoothstep(.01,.08,L))+acc*acc*7.5+acc*.75+pow(acc,vec3(3.))*18.;
   { float hi=smoothstep(.06,.22,L),spot=smoothstep(.36,.7,vn(vec2(x*asp*2.2+t*.015,y*1.3-t*.01)+7.));
     float xr=x*asp*38.+sin(y*4.+t*.35)*1.2;float rib=pow(smoothstep(.45,.95,vn(vec2(xr,y*1.8-t*.1))),1.5)*(.55+.45*vn(vec2(xr*.35,y*.7+t*.05)));
@@ -3594,8 +3593,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   { float dk=1.-smoothstep(.02,.3,dot(acc,vec3(.4)));col+=(starfield(P,1.)*1.3+starfield(vec2(x*asp*1.7+3.1,y*1.7),.8)*.55)*dk*(1.-smoothstep(.3,.5,y)); }
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.01);float fl=.9+.06*sin(t*1.1)+.04*sin(t*2.6+1.);
   { vec2 g2=(P-C-vec2(.04,-.08))*vec2(1.,.8);col+=vec3(.42,.11,.12)*.2/(1.+pow(length(g2)/.16,2.))*fl; }   /* a wide low red glow in the air round the column */
-  col=1.-exp(-col*1.25);col*=auroraCalm(UV().y);
-  { float up=1.-smoothstep(.3,.55,UV().y);col=max(mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.+.3*up),0.); }
+  col=1.-exp(-col*1.25);col*=auroraCalm(UV().y);col=max(mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.22),0.);   // richer colour throughout
   if(bk<.5){float v=(x-.5)*asp/HS;v*=1.+.85*exp(-v*v*2.2);float h=v<-.36?.99-(-.36-v)*.47:v>.4?.98-(v-.4)*.66:.96;float sk=Y0+(1.-h)*HS;   /* a plain cone and cloud until the painted ones are ready */
     if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.56,.64,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.008)/.006,2.))*.4;}}
   vec4 fo2=fallout(P,asp);col=mix(col,fo2.rgb,fo2.a);
