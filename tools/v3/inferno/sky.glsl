@@ -32,20 +32,21 @@ vec3 axisP(float f){                                               /* the column
   float h=.43*(1.-pow(1.-f,1.85));float x=.02*f+.46*pow(f,2.6);
   return vec3(x,h,.024+.22*pow(h,.95)+.02*smoothstep(.55,1.,f));}
 float PS,PR,PH;vec2 PT,PN;                                         /* the pixel's place along the column: S (in radii along the axis), radius, height; tangent and normal */
+float KF=1.;                                                       /* the drifting plume flattened: thinner up and down than across the view */
 const mat3 M3=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);          /* each octave turned, so the lattice never shows */
 float densA(vec3 w,out float lo){                                  /* the ash's density at w = (across, along in radii, depth) given in the column's own frame */
-  float r=length(vec2(w.x,w.z));float base=1.-r-1.5*max(r-1.,0.);   // steeper outside, so the march can be bounded
+  float r=length(vec2(w.x*KF,w.z));float base=1.-r-1.5*max(r-1.,0.);   // steeper outside, so the march can be bounded
   vec3 q=vec3(w.x*1.5,w.y*1.5-t*.13,w.z*1.5);                    // the noise rides up the column with the ash
   float n1=vn3(q);lo=base+(n1-.5)*1.1;
   if(lo<-.7||lo>.8)return lo>.8?1.:0.;                          // far inside or far outside: the fine octaves cannot change it
   vec3 q2=q*2.07+vec3(3.1,-t*.06,1.7);float n2=vn3(q2);
   vec3 q3=M3*q2*2.11+vec3(1.3,-t*.09,5.2);float n3=vn3(q3);
   vec3 q4=M3*q3*2.03+vec3(7.7,-t*.12,2.9);float n4=vn3(q4);
-  float d=lo+(n2-.5)*.62+(abs(n3*2.-1.)-.36)*.4+(n4-.5)*.24;   // the third octave billowed: small rounded heads split by sharp creases, as ash boils
+  float d=lo+(n2-.5)*.62+(abs(n3*2.-1.)-.36)*.28+(n3-.5)*.14+(n4-.5)*.26;   // the third octave billowed: small rounded heads split by sharp creases, as ash boils
   if(abs(d)<.12){vec3 q5=M3*q4*2.09+vec3(4.4,-t*.16,8.1);d+=(vn3(q5)-.5)*.16;}   // the finest octave, only where it can move the edge
   return sat1(d*8.);}
-float dCo(vec3 w){float r=length(w.xz);return sat1((1.-r-1.5*max(r-1.,0.)+(vn3(vec3(w.x*1.5,w.y*1.5-t*.13,w.z*1.5))-.5)*1.1)*3.2);}   /* the coarse density, for the shadow samples */
-float dC2(vec3 w){float r=length(w.xz);vec3 q=vec3(w.x*1.5,w.y*1.5-t*.13,w.z*1.5);return sat1((1.-r-1.5*max(r-1.,0.)+(vn3(q)-.5)*1.1+(vn3(q*2.07+vec3(3.1,-t*.06,1.7))-.5)*.62)*4.);}   /* two octaves, for the sky's shading: lobes, not blotches */
+float dCo(vec3 w){float r=length(vec2(w.x*KF,w.z));return sat1((1.-r-1.5*max(r-1.,0.)+(vn3(vec3(w.x*1.5,w.y*1.5-t*.13,w.z*1.5))-.5)*1.1)*3.2);}   /* the coarse density, for the shadow samples */
+float dC2(vec3 w){float r=length(vec2(w.x*KF,w.z));vec3 q=vec3(w.x*1.5,w.y*1.5-t*.13,w.z*1.5);return sat1((1.-r-1.5*max(r-1.,0.)+(vn3(q)-.5)*1.1+(vn3(q*2.07+vec3(3.1,-t*.06,1.7))-.5)*.62)*4.);}   /* two octaves, for the sky's shading: lobes, not blotches */
 vec4 plume(vec2 P,float asp,vec3 bg){                               /* returns light scattered toward the eye (rgb) and transmittance (a) */
   vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;
   if(D.y>.012||D.y<-.66||D.x<-.24||D.x>.8)return vec4(0.,0.,0.,1.);
@@ -56,8 +57,11 @@ vec4 plume(vec2 P,float asp,vec3 bg){                               /* returns l
     float wk=exp(-dk*5.);sw+=wk;sS+=wk*(S0+sl*u+dot(D-c,tk)/Rk);sN+=wk*dot(D-c,nk)/Rk;sR+=wk*Rk;
     if(dk<mn){mn=dk;bd=dd;PT=tk;PN=nk;PH=-c.y;}
     S0+=sl;a0=a1;R0=A.z;}
-  if(mn>1.45)return vec4(0.,0.,0.,1.);
-  PS=sS/sw;PR=sR/sw;float bn=sN/sw*PR;bd=abs(bn);
+  if(mn>1.85)return vec4(0.,0.,0.,1.);
+  PS=sS/sw;PR=sR/sw;float bn=sN/sw*PR;
+  { float sa=(PS-t*.087);                                            /* the column's outline breathing at the largest scale: bulging and narrowing, wandering side to side, carried up with the ash */
+    PR*=1.+.34*(vn(vec2(sa*.42,1.7))-.5);bn-=PR*.32*(vn(vec2(sa*.28,5.3))-.5);KF=1.+.35*smoothstep(.3,.42,PH); }
+  bd=abs(bn);
   float Rm=PR*1.45;if(bd>Rm)return vec4(0.,0.,0.,1.);
   float ch=sqrt(Rm*Rm-bd*bd);float dz=2.*ch/26.;
   float z=-ch+dz*h12(gl_FragCoord.xy);                               // a fixed per-pixel jitter of the first step: no banding, no shimmer
@@ -97,7 +101,7 @@ vec4 fallout(vec2 P,float asp){                                     /* fine ash 
   float drift=smoothstep(.04,.2,D.x);                                // only where the plume has bent downwind
   float sx=D.x+under*.55;                                            // falling while the wind carries it: slanting curtains
   float cur=vn(vec2(sx*38.,under*3.-t*.05))*.65+vn(vec2(sx*95.+3.,under*6.-t*.09))*.35;
-  float a=smoothstep(.35,.85,cur)*exp(-max(under,0.)/.09)*smoothstep(-.02,.02,under)*drift*.6;
+  float a=smoothstep(.3,.85,cur)*exp(-max(under,0.)/.1)*smoothstep(-.02,.02,under)*drift*.75*smoothstep(-.05,-.14,D.y);   // thinning out before it reaches the cone
   return vec4(vec3(.05,.04,.04)+vec3(.12,.035,.015)*exp(-(-D.y)/.18),a);}
 vec3 fountain(vec2 P,float asp){                                    /* the lava fountain: a jet of incandescent clots out of the crater, white-gold in its core, orange, then red where they cool at its ragged, spreading top */
   vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;float h=-D.y;if(h<0.||h>.13||abs(D.x)>.08)return vec3(0.);
