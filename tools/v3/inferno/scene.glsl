@@ -234,15 +234,17 @@ vec4 floorL(vec2 uv,vec2 P){   /* the sea of cloud, painted as the Ice Halo's is
     float hh=bankH(x,fi,dep);float fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5;float top=base-A*hh;float soft=A*mix(.18,.1,dep);
     float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)continue;float dd=uv.y-top;
     float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl,0.,1.);   // swells turned up and to the left, toward the aurora
-    float ll=exp(-dd/(A*.7+.004))*(.5+.5*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.6*exp(-dd/(A*1.8+.01)),0.,1.);
+    float ll=exp(-dd/(A*.7+.004))*(.5+.5*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);   // billows riding on each swell
     float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.6+.003));ll=mix(ll*.8,max(ll,.55+.4*facing),f2*.75);}
     float calm=smoothstep(.69,.73,uv.y)*smoothstep(.87,.83,uv.y);ll=mix(ll,.38+.3*ll,calm*.5);   // where the balls play: calm, mid-light
-    vec3 shade=mix(vec3(.045,.06,.12),vec3(.035,.05,.1),dep),lit=mix(vec3(.33,.5,.52),vec3(.38,.54,.6),dep),haze=vec3(.09,.13,.19);   /* crowns faintly green-teal under the aurora */   /* night cloud: dim, cool, its crowns catching the aurora */   /* a luminous floor, as every benchmark has: silvered crowns, violet shade */
-    vec3 col=mix(shade,lit,ll);
+    /* night cloud lit from above by the aurora: teal-green on the crowns, blue in the half-light, deep blue-violet in the folds */
+    vec3 deep=vec3(.04,.035,.11),mid=mix(vec3(.08,.11,.27),vec3(.07,.1,.25),dep),crown=mix(vec3(.3,.64,.6),vec3(.34,.7,.62),dep),haze=vec3(.08,.08,.2);
+    float L=ll*ll*(3.-2.*ll);
+    vec3 col=mix(mix(deep,mid,smoothstep(0.,.5,L)),crown,smoothstep(.42,1.,L));
     float ew=exp(-abs(P.x-cx)*mix(2.6,1.6,dep))*exp(-dep*2.1);       // the eruption's light: strongest on the clouds nearest the volcano
-    col=mix(col,col*vec3(1.7,.6,.28)+vec3(.55,.14,.03),ew*(.35+.65*ll));   /* the eruption's light on the tops nearest it */
-    col+=mix(vec3(1.,.45,.18),vec3(.32,.5,.5),smoothstep(.0,.6,dep)*(1.-ew))*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing)*(1.-calm*.4);   // the crowns' rim: fire-lit near the volcano, aurora-lit elsewhere
-    col=mix(col,mix(haze,vec3(.42,.15,.08),ew),mix(.42,.0,dep)*(.6+.4*exp(-dd*30.)));   // far rows melting into the haze, reddened round the volcano
+    col=mix(col,col*vec3(1.4,.5,.2)+vec3(.62,.17,.035)*(.3+.7*ll),ew*(.45+.55*ll));   /* the eruption's light on the tops nearest it */
+    col+=mix(vec3(1.,.45,.18),vec3(.35,.8,.66),smoothstep(.0,.6,dep)*(1.-ew))*exp(-max(dd,0.)/(A*.12+.002))*(.14+.3*facing)*(1.-calm*.4);   // the crowns' rim: fire-lit near the volcano, aurora-lit elsewhere
+    col=mix(col,mix(haze,vec3(.45,.15,.07),ew),mix(.38,.0,dep)*(.6+.4*exp(-dd*30.)));   // far rows melting into the haze, reddened round the volcano
     acc+=rem*m*col;rem*=1.-m;if(rem<.004)break;}
   float a=1.-rem;return a>1e-4?vec4(acc/a,a):vec4(0.);}
 vec4 scene(vec2 uv,vec2 P){
