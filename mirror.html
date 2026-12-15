@@ -2911,7 +2911,7 @@ void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01),clk=vg.y;
   if(!fell)col+=(1.-al)*bhSky(normalize(vel));
   col+=glo*(fell?.03:.11);
   { float b=bI,sd=dot(normalize(d-fw*dot(d,fw)),rR),fl=vg.x;                      /* the photon ring, by each ray's impact parameter: a crisp line hugging the shadow, */
-    float rw=max(.016,D*1.1/res.y),ring=exp(-pow((b-2.612)/rw,2.))*.55*min(1.,.025/rw+.4)+exp(-pow((b-2.66)/.07,2.))*.09+fl*(exp(-pow((b-2.615)/max(rw*1.8,.035),2.))*1.1+exp(-max(b-2.6,0.)/.3)*step(2.598,b)*.35);   /* the approaching side a touch brighter */
+    float rw=max(.016,D*1.1/res.y),ring=exp(-pow((b-2.612)/rw,2.))*.55*min(1.,.025/rw+.4)+exp(-pow((b-2.66)/.07,2.))*.09+fl*(exp(-pow((b-2.62)/max(rw*2.5,.05),2.))*2.4+exp(-max(b-2.6,0.)/.45)*step(2.598,b)*.9+exp(-pow((b-2.6)/.04,2.))*.6);   /* the approaching side a touch brighter */
     col+=mix(vec3(1.,.8,.58),vec3(1.,.93,.84),.5-.5*sd)*ring*(1.-.25*sd)*(fell?.75:1.);
     col+=vec3(1.,.6,.3)*(exp(-max(b-2.6,0.)*1.4)*.03+exp(-max(b-2.6,0.)*.35)*.012)*step(2.6,b)*(1.-.3*sd); }            /* and a soft bloom round it */
   if(abs(vf.y)>.01){vec2 dd=vec2((p0.x-vh.x)*sa,p0.y-vh.y);float r=length(dd),f=atan(dd.y,dd.x)*7.639+24.,id=floor(f),h=hs(vec2(id,3.)),hh=hs(vec2(id,7.));   /* the slingshot: light streaming past as you are flung clear (or pouring in as you fall) */
