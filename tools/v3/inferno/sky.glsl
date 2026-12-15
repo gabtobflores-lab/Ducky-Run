@@ -1,7 +1,9 @@
-/* 1.2 Inferno's live sky, one night lit by two lights. The aurora: the game's own volumetric curtains (the Aurora event's layers), graded
-   vivid, emerald at the hem to magenta at the crown, clashing with the fire's orange, over a deep indigo night. And the eruption:
-   the ash column rising out of the crater behind its glowing lip, a cauliflower of lobes at several scales laid back to front (see plume),
-   dense and fire-lit low, pale and sky-lit at its tops, its glow warming the air round it.
+/* 1.2 Inferno's live sky: a night eruption as it is photographed (Etna's 2021 paroxysms, Fuego, Sakurajima), under a vivid aurora.
+   The aurora: the game's own volumetric curtains (the Aurora event's layers), graded emerald at the hem to magenta at the crown, clashing
+   with the fire's orange, over a deep indigo night. The eruption: an incandescent lava fountain standing in the crater, and above it a
+   ray-marched column of ash: a bounded volume of turbulent 3D noise rising along a bent axis, absorbing by Beer-Lambert, lit from below by
+   the fountain (with a few shadow samples toward it, so the lobes shadow one another) and dimly from above by the night sky; its edges
+   catch the aurora behind them.
    bk: 1 while the scenery layers are drawn (the sky then leaves its own plain cone out). cam.x: the parallax, so the column stays on the
    crater as the cone layer shifts. */
 uniform vec2 sp,ev;uniform float bk;
@@ -21,102 +23,142 @@ vec3 sheetsA(vec2 q,float hd,float sd){vec3 ro=vec3(sd*1.7+t*.028,0.,-6.7+t*.012
       vec3 c2=pal(fi/40.)*n;avg=mix(avg,c2,.5);acc+=avg*exp2(-fi*.065-2.5)*smoothstep(0.,5.,fi)*1.2;}
     acc*=smoothstep(0.,.2,rd.y);}
   return acc;}
-/* the eruption column, painted the way a painter builds cumulus: a cauliflower of rounded lobes at several scales, laid from the back to the
-   front. Billows ride up a path out of the crater (bending away downwind at the top), each carrying smaller rounded heads that roll outward as
-   it rises. The higher lobes are laid first and the lower ones over them, so each shows its rounded top with a crisp lit edge, and each casts
-   a soft shadow round itself onto the lobes behind: the creases. Lit orange from below by the fire, lavender from above by the night sky */
-vec3 axisP(float f){                                                /* the column's path by f (0 in the crater, 1 far downwind): x, height, radius */
-  float s=.285*(1.-pow(1.-f,2.2));float x=.025*f+.33*pow(max(f-.42,0.)/.58,1.6);
-  float R=.026+.06*smoothstep(0.,.6,f)+.012*smoothstep(.55,.85,f)-.016*smoothstep(.82,1.,f);return vec3(x,s,R);}
-const float NB=34.;
-void billow(float i,out vec2 c,out float r,out float rl){   /* billow i: centre, radius, its roll */
-  float f=fract(i/NB+t*.0042);
-  vec3 A=axisP(f),A2=axisP(f+.01);vec2 tg=normalize(vec2(A2.x-A.x,A.y-A2.y)+vec2(0.,-1e-4)),nr=vec2(-tg.y,tg.x);   // tangent (screen, y down) and the column's cross direction
-  float m=mod(i,3.);float th=(m<.5?1.2+.75*hs(vec2(i,2.)):m<1.5?.1+.55*hs(vec2(i,2.)):2.5+.55*hs(vec2(i,2.)))+.15*sin(t*.11+i*1.7);   // front, left edge, right edge in turn
-  c=vec2(A.x,-A.y)+nr*cos(th)*A.z*.5;
-  r=A.z*(.5+.36*hs(vec2(i,5.)))*(.92+.08*sin(t*.23+i*2.3))*smoothstep(0.,.05,f)*(1.+.5*(1.-smoothstep(.05,.35,f)));rl=.1*cos(th)+.015;}
-float FL,MT;vec3 NT;
-vec3 ash(vec2 p,vec3 n,float l){                                     /* the ash's colour at p, turned to n (l: how near its own lobe's edge) */
-  float s=max(-p.y,0.),hi=smoothstep(.04,.25,s);
-  vec3 alb=mix(vec3(.27,.22,.22),vec3(.6,.58,.62),hi);
-  alb*=MT;               // dense, dark ash low in the column, paler ash in the tops
-  vec3 Lf=normalize(vec3(-p.x,.016-p.y,.007));float df=length(vec2(p.x,.016-p.y));
-  float If=FL*(2.6/(1.+pow(df/.09,2.))+.5*exp(-s/.17)+1.2*exp(-s/.03));
-  float dfire=sat1((dot(n,Lf)+.3)/1.3);dfire*=dfire;
-  vec3 Ls=normalize(vec3(-.45,-.8,.45));float ks=dot(n,Ls);float dsky=smoothstep(-.15,.75,ks);   // soft two-tone light, as painted
-  vec3 col=alb*vec3(.1,.075,.19);                                     // shade: deep violet, never black
-  vec3 skyL=mix(vec3(.6,.66,.95),vec3(.92,.7,.95),smoothstep(.1,.28,s));
-  col+=alb*skyL*dsky*(.3+1.4*hi*hi);                                  // the night's cool light on every top and left face
-  col+=alb*skyL*smoothstep(.55,1.,l)*smoothstep(.3,.9,dot(normalize(n.xy+1e-5),normalize(Ls.xy)))*(.2+.6*hi);   // a crisp lit edge on the side toward the sky
-  float fI=dfire*If;vec3 fireC=mix(vec3(.9,.14,.13),vec3(1.,.5,.14),smoothstep(.1,.9,fI));
-  col+=alb*fireC*fI*3.6;                                               // the fire's light on every underside
-  col+=alb*vec3(1.,.3,.12)*If*.55*(1.-hi*.7)*(.4+.6*dfire);                        // and glowing through the dense ash low in the column
-  col+=vec3(1.,.4,.1)*If*(.04+.25*exp(-s/.08))*(.12+.88*dfire);         // the glow scattered inside the ash, strongest in the neck
-  float lo=exp(-s/.115);vec3 hotC=mix(vec3(.75,.07,.06),vec3(1.,.5,.12),exp(-s/.05));   /* the eruption's underlight on the lower third: hot orange low, deep red higher, fading out with height */
-  float und=sat1(n.y*1.2+.25);col+=hotC*lo*FL*(.75+3.2*und*und);
-  vec2 vd=normalize(vec2(-p.x,.016-p.y));col+=mix(vec3(1.,.3,.08),vec3(1.,.62,.25),lo)*smoothstep(.5,1.,l)*smoothstep(.2,.9,dot(normalize(n.xy+1e-5),vd))*(.15+1.9*lo)*FL;   // a warm rim on every lobe's edge turned to the vent
-  return col;}
-void lobe(vec2 p,vec2 c,float r,inout vec4 acc,inout float dU){     /* one lobe laid over what is already there: its soft shadow round it on the lobes behind, then the lobe, lit */
-  vec2 q=(p-c)/r;float l=length(q);dU=min(dU,(l-1.)*r);
-  { float k=.5*exp(-max(l-1.,0.)*r/.005)*acc.a;float s=max(-p.y,0.);acc.rgb=acc.rgb*(1.-k)+mix(vec3(.8,.08,.05),vec3(1.,.42,.08),exp(-s/.05))*k*FL*3.*exp(-s/.12); }   // the crease: a soft shadow on what lies behind (low down, the fire glowing through the gaps instead)
-  if(l<1.){float cov=smoothstep(1.,1.-(.0012+.0025*smoothstep(.12,.3,-p.y))/r,l);vec3 n=normalize(mix(normalize(vec3(q*.85,sqrt(max(1.-l*l,0.))+.12)),NT,.4));acc=acc*(1.-cov)+vec4(ash(p,n,l),1.)*cov;}}
-vec4 plume(vec2 P,float asp,out float rimO){rimO=0.;
-  vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.024);   /* its foot set down inside the crater, hidden behind the rim, so the column rises out of the volcano itself */
-  vec2 D=P-C;if(D.y>.04||D.y<-.42||D.x<-.16||D.x>.5)return vec4(0.);
-  float s=max(-D.y,0.);MT=.9+.2*vn(D*vec2(50.,34.)+vec2(0.,t*.05))*(.6+.4*vn(D*140.+vec2(3.,t*.08)));FL=.86+.09*sin(t*1.1)+.06*sin(t*2.6+1.);
-  vec2 p=D+(.0025+.0035*smoothstep(.1,.3,s))*(vec2(vn(vec2(D.x,D.y+t*.004)*70.),vn(vec2(D.x,D.y+t*.004)*70.+5.))-.5)*smoothstep(.0,.05,s);   // a little turbulence in every outline
-  vec4 acc=vec4(0.);float dU=1.;
-  { vec2 a0=vec2(0.,.02);float r0=.02;float bd=1.,bR=.02;vec2 bc=a0;           /* the dense body of the column, behind its lobes: a tube along its path */
-    for(int k=1;k<=9;k++){vec3 A=axisP(float(k)/9.);vec2 a1=vec2(A.x,-A.y);vec2 ab=a1-a0;float u=clamp(dot(p-a0,ab)/dot(ab,ab),0.,1.);vec2 cc=a0+ab*u;float dd=length(p-cc);if(dd<bd){bd=dd;bR=mix(r0,A.z,u);bc=cc;}a0=a1;r0=A.z;}
-    float l=bd/(bR*.8);dU=(l-1.)*bR*.8;{vec2 tq=(p-bc)/(bR*1.4);NT=vec3(tq,sqrt(max(1.-dot(tq,tq),.05)));NT=normalize(NT);}if(l<1.){vec3 n=NT;float cov=smoothstep(1.,1.-.0012/bR,l);acc=vec4(ash(p,n,l)*.8,1.)*cov;} }
-  float tf=fract(t*.0042),i0=ceil(NB*(1.-tf))-1.;                    // the highest billow first, the lowest last (nearest)
-  for(int kk=0;kk<34;kk++){float i=mod(i0-float(kk)+NB,NB);vec2 c;float r,rl;billow(i,c,r,rl);if(r<.002)continue;
-    vec2 q=p-c;if(dot(q,q)>r*r*4.)continue;
-    for(int k=0;k<5;k++){float fk=float(k);float a=6.2832*(fk+.35*hs(vec2(i,fk+11.)))/5.+i*2.3+rl*t;   // its heads, breaking its outline, rolling outward as it rises
-      float rho=.62+.26*hs(vec2(i,fk+17.));float rk=r*(.3+.24*hs(vec2(i,fk+23.)))*(1.+.07*sin(t*.37+fk*2.1+i));
-      lobe(p,c+vec2(cos(a),sin(a))*rho*r,rk,acc,dU);}
-    lobe(p,c,r*.86,acc,dU);}                                           // and the billow's body over them
-  for(int k=0;k<7;k++){float fk=float(k);float u=(fk-3.)/3.;u=k==0?-.7:k==1?.75:k==2?-.25:k==3?.3:k==4?-.95:k==5?.98:0.;   /* the ash boiling up over the whole crater behind its lip, outer heaps first */
-    float fr=(.011+.006*hs(vec2(fk,41.)))*(1.-.25*abs(u))*(1.+.12*sin(t*.45+fk*1.9));vec2 fc=vec2(u*.05,-.019-.006*(1.-abs(u))+.004*sin(t*.33+fk*2.3));
-    if(dot(p-fc,p-fc)>fr*fr*5.)continue;
-    for(int j=0;j<3;j++){float fj=float(j);float a=-1.5708+(fj-1.)*1.1+.3*sin(t*.2+fk+fj)+(hs(vec2(fk,fj+50.))-.5)*.6;lobe(p,fc+vec2(cos(a),sin(a))*fr*.75,fr*(.38+.18*hs(vec2(fk,fj+60.))),acc,dU);}
-    lobe(p,fc,fr,acc,dU);}
-  if(acc.a<.001)return vec4(0.);
-  acc.rgb+=mix(vec3(1.,.75,.4),vec3(1.,.38,.08),smoothstep(.0,.04,s))*exp(-s/.026-abs(D.x)/.045)*FL*1.9*acc.a;   // gold fire welling up from the vent into the foot
-  rimO=exp(min(dU,0.)/.0035)*smoothstep(.04,.12,s);
-  float a=acc.a*smoothstep(-.012,.006,-D.y+.022);
-  return vec4(acc.rgb/acc.a,a);}
+
+/* ---- the ash column ---- */
+vec4 h4v(vec4 n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}            /* four hashes at once, no sin() (stays even on phone GPUs) */
+float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);float n=i.x+i.y*57.+i.z*113.;   /* 3D value noise: two vec4 hashes, seven mixes */
+  vec4 a=h4v(n+vec4(0.,1.,57.,58.)),b=h4v(n+vec4(113.,114.,170.,171.));vec4 m=mix(a,b,f.z);vec2 m2=mix(m.xz,m.yw,f.x);return mix(m2.x,m2.y,f.y);}
+vec3 axisP(float f){                                               /* the column's axis by f (0 at the vent, 1 far downwind): x, height, radius (screen units) */
+  /* a convective column rising near-vertically and widening in proportion to its height, swaying slowly; near the top it turns over
+     (never tighter than its own width) into a broad, flattened umbrella drifting away downwind; heights and sway breathe over time */
+  float Hb=.15+.01*sin(t*.043+1.),Rb=.155+.008*sin(t*.07),sw=.03*sin(t*.061+.7)+.012*sin(t*.13+2.);
+  float R=.018+.5*Hb;
+  if(f<.34){float g=f/.34;float h=-.05+(Hb+.05)*g;return vec3(.006*g+sw*g*g+.006*g*sin(g*6.-t*.09),h,.018+.5*max(h,0.));}   // (starting below the vent, hidden in the crater)
+  float x0=.006+sw+.006*sin(6.-t*.09);
+  if(f<.6){float th=(f-.34)/.26*1.5708;return vec3(x0+Rb*(1.-cos(th)),Hb+Rb*sin(th),R+.04*(th/1.5708));}
+  float g=(f-.6)/.4;return vec3(x0+Rb+.52*g,Hb+Rb-.01*g,R+.05+.09*g);}
+float PS,PR,PH;vec2 PT,PN;                                         /* the pixel's place along the column: S (in radii along the axis), radius, height; tangent and normal */
+float KF=1.,NF=1.5,FINE=0.;                                         /* the umbrella flattened (thinner up and down than across the view), and its billows finer; how far the fine billows push the surface out */
+const mat3 M3=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);          /* each octave turned, so the lattice never shows */
+float densA(vec3 w,out float lo){                                  /* the ash's density at w = (across, along in radii, depth) given in the column's own frame */
+  float r=length(vec2(w.x*KF,w.z));float base=1.-r-1.5*max(r-1.,0.);   // steeper outside, so the march can be bounded
+  vec3 q=vec3(w.x*NF,w.y*NF-t*.13,w.z*NF);                        // the noise rides up the column with the ash
+  float n1=vn3(q);lo=base+(n1-.5)*1.1;
+  if(lo<-.66||lo>.66)return lo>.66?1.:0.;                          // far inside or far outside: the fine octaves cannot change it
+  vec3 q2=q*2.07+vec3(3.1,-t*.06,1.7);float n2=vn3(q2);
+  vec3 q3=M3*q2*2.11+vec3(1.3,-t*.09,5.2);float n3=vn3(q3);
+  vec3 q4=M3*q3*2.03+vec3(7.7,-t*.12,2.9);float n4=vn3(q4);
+  /* billowed octaves: rounded heads split by sharp creases, heads on heads, as a convecting ash column boils (cauliflower at every scale) */
+  float d=lo+(abs(n2*2.-1.)-.36)*.5+(n2-.5)*.22+(abs(n3*2.-1.)-.36)*.34+(abs(n4*2.-1.)-.36)*.2;
+  if(abs(d)<.1){vec3 q5=M3*q4*2.09+vec3(4.4,-t*.16,8.1);d+=(abs(vn3(q5)*2.-1.)-.36)*.13;}   // the finest octave, only where it can move the edge
+  FINE=d-lo;
+  return sat1(d*14.);}
+float dCo(vec3 w){float r=length(vec2(w.x*KF,w.z));return sat1((1.-r-1.5*max(r-1.,0.)+(vn3(vec3(w.x*NF,w.y*NF-t*.13,w.z*NF))-.5)*1.1)*3.2);}   /* the coarse density, for the shadow samples */
+float dC2(vec3 w){float r=length(vec2(w.x*KF,w.z));vec3 q=vec3(w.x*NF,w.y*NF-t*.13,w.z*NF);float n2=vn3(q*2.07+vec3(3.1,-t*.06,1.7));return sat1((1.-r-1.5*max(r-1.,0.)+(vn3(q)-.5)*1.1+(abs(n2*2.-1.)-.36)*.5+(n2-.5)*.22)*5.);}   /* two octaves, for the sky's shading: lobes, not blotches */
+vec4 plume(vec2 P,float asp,vec3 bg){                               /* returns light scattered toward the eye (rgb) and transmittance (a) */
+  vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;
+  if(D.y>.012||D.y<-.66||D.x<-.24||D.x>.8)return vec4(0.,0.,0.,1.);
+  float bd=1e3;vec2 a0=vec2(0.);float S0=0.,R0=axisP(0.).z;PH=0.;PT=vec2(0.,-1.);PN=vec2(1.,0.);
+  float sw=0.,sS=0.,sN=0.,sR=0.,sF=0.,mn=1e3;                            // the column's frame, blended softly between neighbouring segments (no crease at the bends)
+  for(int k=1;k<=12;k++){vec3 A=axisP(float(k)/12.);vec2 a1=vec2(A.x,-A.y),ab=a1-a0;float u=clamp(dot(D-a0,ab)/dot(ab,ab),0.,1.);vec2 c=a0+ab*u;float dd=length(D-c);
+    float sl=length(ab)/(.5*(R0+A.z));float Rk=mix(R0,A.z,u);vec2 tk=ab/length(ab),nk=vec2(-tk.y,tk.x);float dk=dd/Rk;
+    float wk=exp(-dd/.012);sw+=wk;sS+=wk*(S0+sl*u+dot(D-c,tk)/Rk);sN+=wk*dot(D-c,nk)/Rk;sR+=wk*Rk;sF+=wk*(float(k)-1.+u)/12.;
+    if(dk<mn){mn=dk;bd=dd;PT=tk;PN=nk;PH=-c.y;}
+    S0+=sl;a0=a1;R0=A.z;}
+  if(mn>1.85)return vec4(0.,0.,0.,1.);
+  PS=sS/sw;PR=sR/sw;if(-D.y<.2)PR=min(PR,.018+.5*max(-D.y,0.));float bn=sN/sw*PR;   /* (low in the column its width follows its height exactly) */ float U=smoothstep(.36,.62,sF/sw);   // U: 0 in the column, 1 in the umbrella
+  { float sa=(PS-t*.087);                                            /* the outline breathing at the largest scale: bulging and narrowing, wandering side to side, carried up with the ash */
+    PR*=1.+.34*(vn(vec2(sa*.42,1.7))-.5);bn-=PR*.3*(vn(vec2(sa*.28,5.3))-.5);KF=1.+.6*U; }
+  bd=abs(bn);
+  float Rm=PR*1.45;if(bd>Rm)return vec4(0.,0.,0.,1.);
+  float ch=sqrt(Rm*Rm-bd*bd);float dz=2.*ch/26.;
+  float z=-ch+dz*h12(gl_FragCoord.xy);                               // a fixed per-pixel jitter of the first step: no banding, no shimmer
+  vec3 Lacc=vec3(0.),Lp=vec3(0.);float T=1.,nl=0.;bool fine=false;
+  vec3 F=vec3(0.,-.022,-.035);                                       /* the fountain's heart, the column's light: in front of the column's foot, as it stands */
+  const float SIG=230.;
+  for(int i=0;i<32;i++){if(z>ch)break;
+    vec3 w=vec3(bn/PR,PS,z/PR);float lo;float de=densA(w,lo)*smoothstep(-.004,-.02,D.y);   // (nothing below the vent)
+    if(de>.004&&!fine){fine=true;z-=dz*.7;dz*=.4;continue;}            // the ash found: step back and go on in fine steps, so its surface is placed exactly
+    if(de>.004&&nl>=4.){float a=1.-exp(-SIG*de*dz);Lacc+=T*Lp*a;T*=1.-a;Lp*=.85;if(T<.015)break;}   // deep inside: the light found near the surface, dimming (no new shadow samples)
+    else if(de>.004){nl+=T<.6?1.:.5;
+      vec3 pw=vec3(D,z);float hgt=max(-pw.y,0.);F.y=-.012-min(hgt*.45,.03);vec3 tf=F-pw;float df=length(tf);vec3 ld=tf/df;   /* the nearest part of the fountain */
+      /* shadow toward the fire: three steps, the coarse octave only */
+      float Ef=0.;
+      float Td=0.,cav=smoothstep(-.32,.12,FINE);                     /* cav: 0 deep in a crevice between billows, 1 on a billow's head */
+      if(df<.42){float od=0.,sl=0.;                                   /* (beyond this the fire's light is spent: no shadow samples up there) */
+        for(int j=0;j<3;j++){float st=j==0?.005:j==1?.011:.024;sl+=st;vec3 o=ld*min(sl,df);od+=dCo(w+vec3(dot(o.xy,PN),dot(o.xy,PT),o.z)/PR)*st;}
+        float to=SIG*od*mix(.45,1.,smoothstep(.01,.12,hgt));Td=exp(-to);float Tf=Td+.22*exp(-to*.2)+.05*exp(-to*.04);   /* with a little multiple scattering: the dense ash glows through, softly */
+        Ef=(1./(1.+pow(df/.075,2.))+.12*exp(-hgt/.16))*Tf*smoothstep(.42,.3,df);Td*=Ef;}   /* the fountain's and the lava's light, climbing the lower column and fading with height */
+      vec3 fireC=mix(vec3(1.,.36,.08),vec3(.85,.12,.03),smoothstep(.015,.14,df));
+      vec2 sb=vec2(0.,.012);float Ebel=(.16*exp(-hgt/.08)+.03*exp(-length(pw.xy)/.3))*exp(-SIG*.012*dCo(w+vec3(dot(sb,PN),dot(sb,PT),0.)/PR));   /* (and, dim red, the drifting plume's underside) */   /* the lava flows round the foot light the lower column from beneath */
+      vec2 su=vec2(-.005,-.011);float eo=SIG*.014*dC2(w+vec3(dot(su,PN),dot(su,PT),-.004)/PR);float Es=exp(-eo)+.45*exp(-eo*.25)+.3*exp(-eo*.05);   /* the night sky's dim light, from up and a little left */
+      vec3 alb=vec3(.42,.37,.33);
+      vec3 aurC=mix(vec3(.2,.95,.6),vec3(.95,.3,.9),smoothstep(.3,.12,P.y));   /* the aurora's light: emerald lower, magenta higher */
+      vec3 Lin=alb*(fireC*Ef*3.4+vec3(.9,.25,.07)*Ebel+vec3(.15,.14,.16)*Es*(.35+.65*smoothstep(.05,.3,hgt))+vec3(.1,.035,.02)*exp(-hgt/.12));
+      Lin*=.3+.7*cav;                                                 // dark crevices between the billows
+      Lin+=alb*fireC*Td*3.2*cav*cav*exp(-hgt/.13);                                  // bright rims on the heads facing the fire
+      Lin+=alb*aurC*exp(-eo)*.16*cav*cav*smoothstep(.12,.26,hgt);          // and, higher up, a faint cool aurora rim on the heads facing the sky
+      Lin+=vec3(1.,.3,.06)*.8*exp(-hgt/.015)*exp(-abs(pw.x)/.015)+vec3(.9,.2,.05)*.5*exp(-hgt/.045)*de;   /* the gas thrust over the vent, and incandescent clasts carried up in the ash, glowing from within */
+      float a=1.-exp(-SIG*de*dz);Lacc+=T*Lin*a;T*=1.-a;Lp=Lin;
+      if(T<.015)break;}
+    z+=dz;}
+  /* the aurora behind, scattered forward through the thin edges */
+  Lacc+=bg*(1.-T)*T*.35;
+  float ft=smoothstep(.0,.075,P.y);T=mix(1.,T,ft);Lacc*=ft;          // whatever of the umbrella reaches the top of the screen fades softly there
+  return vec4(Lacc,T);}
+vec4 fallout(vec2 P,float asp){                                     /* fine ash falling out of the drifting plume: thin curtains hanging under it, slanting with the wind, thinning as they fall */
+  vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;if(D.x<.03||D.x>.8||D.y<-.5||D.y>-.05)return vec4(0.);
+  vec2 a0=vec2(0.);float R0=axisP(0.).z,yb=1.,Rb=0.;
+  for(int k=1;k<=12;k++){vec3 A=axisP(float(k)/12.);vec2 a1=vec2(A.x,-A.y);if(D.x>=a0.x&&D.x<a1.x){float u=(D.x-a0.x)/(a1.x-a0.x);yb=mix(a0.y,a1.y,u);Rb=mix(R0,A.z,u);}a0=a1;R0=A.z;}
+  if(yb>.5)return vec4(0.);
+  float under=D.y-(yb+Rb*.5);if(under<-.02)return vec4(0.);        // below the plume's underside
+  float drift=smoothstep(.04,.2,D.x);                                // only where the plume has bent downwind
+  float sx=D.x+under*.55;                                            // falling while the wind carries it: slanting curtains
+  float cur=vn(vec2(sx*38.,under*3.-t*.05))*.65+vn(vec2(sx*95.+3.,under*6.-t*.09))*.35;
+  float a=smoothstep(.3,.85,cur)*exp(-max(under,0.)/.1)*smoothstep(-.02,.02,under)*drift*.75*smoothstep(-.05,-.14,D.y);   // thinning out before it reaches the cone
+  return vec4(vec3(.05,.04,.04)+vec3(.12,.035,.015)*exp(-(-D.y)/.18),a);}
+vec3 fountain(vec2 P,float asp){                                    /* the lava fountain: a jet of incandescent clots out of the crater, white-gold in its core, orange, then red where they cool at its ragged, spreading top */
+  vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;float h=-D.y;if(h<0.||h>.13||abs(D.x)>.08)return vec3(0.);
+  float Hf=.085*(.86+.08*sin(t*1.3)+.05*sin(t*3.1+1.)+.04*sin(t*7.3));
+  float wd=.0035+h*.2+h*h*2.2;                                       // narrow at the vent, fanning out toward the top
+  float ang=(D.x-.004*sin(h*40.-t*2.))/wd;
+  float lh=log(h+.003);
+  float st=vn(vec2(ang*5.,lh*4.-t*2.6))*.5+vn(vec2(ang*13.+3.,lh*8.-t*4.5))*.32+vn(vec2(ang*31.+7.,lh*14.-t*7.))*.18;   // streaks of clots racing up
+  float prof=exp(-ang*ang*1.3);
+  float top=Hf*(.7+.5*vn(vec2(ang*2.5+t*.5,t*.8)));
+  float hf=smoothstep(top,top*.45,h)*smoothstep(0.,.005,h);
+  float I=prof*hf*(.25+1.5*st*st)*(1.+2.2*exp(-h/.012))*(1.-.45*smoothstep(.2*Hf,Hf,h));
+  vec3 c=mix(vec3(.45,.04,.01),vec3(1.,.3,.04),smoothstep(.05,.35,I));c=mix(c,vec3(1.,.66,.22),smoothstep(.35,.8,I));c=mix(c,vec3(1.,.95,.8),smoothstep(.85,1.6,I));
+  return c*I*1.5;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P=vec2(x*asp,y);
   float cut=1.-smoothstep(.46,.64,y);                              /* the aurora fades out toward the horizon, behind the cone and the cloud */
   vec3 acc=vec3(0.);
-  if(cut>.001){vec2 q=vec2((x-.5)*asp,(1.-y)-.32);   /* the display lowered a little, so its curtains stand behind the summit */              /* the ray march is skipped entirely below, where the scenery covers the sky */
+  if(cut>.001){vec2 q=vec2((x-.5)*asp,(1.-y)-.32);
     float hw=.045*sin(q.x*13.+t*.22)+.022*sin(q.x*29.-t*.17+1.3)+.01*sin(q.x*61.+t*.3);
-    acc=sheetsA(q+vec2(.02*sin(t*.11),hw),.3+.035*sin(t*.06)+.012*sin(t*.17),0.)*cut;   /* held steadily across the upper sky, behind the volcano */
-    if(y<.42)acc+=sheetsA(q+vec2(-.42+.02*sin(t*.09),.05+hw*.6),.85+.03*sin(t*.05),3.)*smoothstep(.42,.2,y)*.32;}   /* and a fainter second display across the upper right, so the sky above is never empty */
-  /* the night itself: deep indigo overhead, blue-violet lower, the blue hour's last teal along the horizon behind the cone (the aurora brings the colour) */
+    acc=sheetsA(q+vec2(.02*sin(t*.11),hw),.3+.035*sin(t*.06)+.012*sin(t*.17),0.)*cut;
+    if(y<.42)acc+=sheetsA(q+vec2(-.42+.02*sin(t*.09),.05+hw*.6),.85+.03*sin(t*.05),3.)*smoothstep(.42,.2,y)*.32;}
+  /* the night itself: deep indigo overhead, blue-violet lower */
   vec3 sky=mix(vec3(.05,.06,.19),vec3(.012,.016,.07),smoothstep(.42,0.,y));
   sky+=vec3(.04,.1,.2)*smoothstep(.3,.58,y)+vec3(.05,.11,.17)*smoothstep(.48,.64,y);
-  sky+=vec3(.1,.05,.14)*smoothstep(.36,.58,y)*(1.-smoothstep(.62,.7,y));   /* a soft violet band low behind the volcano, so its skyline reads against light */
-  /* the aurora, as asked for: emerald at the hem, magenta at the crown, clashing with the fire's orange */
-  acc*=2.7;   /* a fuller display: the scene's own source of light and colour in the night sky */
+  sky+=vec3(.1,.05,.14)*smoothstep(.36,.58,y)*(1.-smoothstep(.62,.7,y));
+  acc*=2.7;
   float L=dot(acc,vec3(.33));acc*=smoothstep(.018,.075,L)*.8+.2;
-  { float fx=x*asp*130.+sin(y*3.1+t*.28)*1.6+7.*vn(vec2(x*asp*2.6,y*1.7+t*.04));
-    float fil=.6*vn(vec2(fx,y*2.2-t*.16))+.4*vn(vec2(fx*2.3+3.,y*3.1-t*.22));float pat=smoothstep(.3,.75,vn(vec2(x*asp*4.+t*.02,y*1.4-t*.03)+3.));
-    acc*=mix(1.,mix(.93,1.08,smoothstep(.25,.8,fil)),smoothstep(.015,.11,L)*(.35+.65*pat)*0.); }   // (no fine rays here: in this painted scene they read as scan lines)
-  { float La=dot(acc,vec3(.33));vec3 hem=vec3(.25,1.35,.6),crown=vec3(1.2,.35,1.05);float m=smoothstep(.36,.16,y);acc=mix(acc,La*mix(hem,crown,m)*(1.-1.6*m*(1.-m))*1.25,.8); }   /* the two colours meet in a narrow, dimmer seam, never a grey-white wash */   /* vivid: emerald at the hem, magenta at the crown, clashing with the fire's orange */   /* graded to the scene: green-teal at the hem (against the fire's orange), rose-violet higher up (with the sea of cloud and the red glow) */
+  { float La=dot(acc,vec3(.33));vec3 hem=vec3(.25,1.35,.6),crown=vec3(1.2,.35,1.05);float m=smoothstep(.36,.16,y);acc=mix(acc,La*mix(hem,crown,m)*(1.-1.6*m*(1.-m))*1.25,.8); }   /* vivid: emerald at the hem, magenta at the crown */
   vec3 col=sky*(.75+.25*smoothstep(.01,.08,L))+acc*acc*7.5+acc*.75+pow(acc,vec3(3.))*18.;
   { float hi=smoothstep(.06,.22,L),spot=smoothstep(.36,.7,vn(vec2(x*asp*2.2+t*.015,y*1.3-t*.01)+7.));
     float xr=x*asp*38.+sin(y*4.+t*.35)*1.2;float rib=pow(smoothstep(.45,.95,vn(vec2(xr,y*1.8-t*.1))),1.5)*(.55+.45*vn(vec2(xr*.35,y*.7+t*.05)));
     col+=(acc*2.4+vec3(.24,.42,.47))*rib*hi*spot*.06; }
   col+=vec3(.05,.12,.35)*smoothstep(.05,.6,dot(acc,vec3(.33)))*.5;
   { float dk=1.-smoothstep(.02,.3,dot(acc,vec3(.4)));col+=(starfield(P,1.)*1.3+starfield(vec2(x*asp*1.7+3.1,y*1.7),.8)*.55)*dk*(1.-smoothstep(.3,.5,y)); }
-  /* the eruption's light in the air: a tight warm halo round the crater, a wide low rose glow over the sky round the column */
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.01);float fl=.9+.06*sin(t*1.1)+.04*sin(t*2.6+1.);
-  { vec2 g=(P-C)*vec2(1.,1.4);col+=vec3(1.,.35,.1)*.3/(1.+pow(length(g)/.035,2.))*fl;
-    vec2 g2=(P-C-vec2(.06,-.12))*vec2(1.,.8);col+=vec3(.42,.11,.12)*.32/(1.+pow(length(g2)/.18,2.))*fl; }
+  { vec2 g2=(P-C-vec2(.04,-.08))*vec2(1.,.8);col+=vec3(.42,.11,.12)*.2/(1.+pow(length(g2)/.16,2.))*fl; }   /* a wide low red glow in the air round the column */
   col=1.-exp(-col*1.25);col*=auroraCalm(UV().y);
-  { float up=1.-smoothstep(.3,.55,UV().y);col=max(mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.+.3*up),0.); }   /* the aurora kept vivid (no grey wash), the cloud sea left cool */
+  { float up=1.-smoothstep(.3,.55,UV().y);col=max(mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.+.3*up),0.); }
   if(bk<.5){float v=(x-.5)*asp/HS;v*=1.+.85*exp(-v*v*2.2);float h=v<-.36?.99-(-.36-v)*.47:v>.4?.98-(v-.4)*.66:.96;float sk=Y0+(1.-h)*HS;   /* a plain cone and cloud until the painted ones are ready */
     if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.56,.64,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.008)/.006,2.))*.4;}}
-  float rim;vec4 pc=plume(P,asp,rim);vec3 bg=col;col=mix(col,1.-exp(-pc.rgb*1.3),pc.a);col+=bg*bg*rim*pc.a*.9;      // the column lit in the same light, tone-mapped the same way
+  vec4 fo2=fallout(P,asp);col=mix(col,fo2.rgb,fo2.a);
+  vec4 pc=plume(P,asp,col);
+  col=col*pc.a+(1.-exp(-pc.rgb*1.4));                                /* the column over the sky: the sky dimmed by what the ash lets through, plus the light it scatters */
+  vec3 fo=fountain(P,asp);col=1.-(1.-col)*exp(-fo*1.6);              /* the fountain in front of the column's foot */
+  { vec2 g=(P-C)*vec2(1.,1.25);float r=length(g);col+=vec3(1.,.36,.1)*(.14/(1.+pow(r/.016,2.))+.05/(1.+pow(r/.07,2.)))*fl; }   /* its light in the air: a tight hot halo and a wider one */
   gl_FragColor=vec4(col+dith(),1.);}
