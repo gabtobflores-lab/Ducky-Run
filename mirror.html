@@ -3516,18 +3516,20 @@ vec3 axisP(float f){                                               /* the column
   float h=.43*(1.-pow(1.-f,1.85));float x=.02*f+.46*pow(f,2.6);
   return vec3(x,h,.024+.22*pow(h,.95)+.02*smoothstep(.55,1.,f));}
 float PS,PR,PH;vec2 PT,PN;                                         /* the pixel's place along the column: S (in radii along the axis), radius, height; tangent and normal */
+const mat3 M3=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);          /* each octave turned, so the lattice never shows */
 float densA(vec3 w,out float lo){                                  /* the ash's density at w = (across, along in radii, depth) given in the column's own frame */
   float r=length(vec2(w.x,w.z));float base=1.-r-1.5*max(r-1.,0.);   // steeper outside, so the march can be bounded
-  vec3 q=vec3(w.x*1.5,w.y*1.5-t*.18,w.z*1.5);                    // the noise rides up the column with the ash
+  vec3 q=vec3(w.x*1.5,w.y*1.5-t*.13,w.z*1.5);                    // the noise rides up the column with the ash
   float n1=vn3(q);lo=base+(n1-.5)*1.1;
-  if(lo<-.62||lo>.74)return lo>.74?1.:0.;                          // far inside or far outside: the fine octaves cannot change it
+  if(lo<-.7||lo>.8)return lo>.8?1.:0.;                          // far inside or far outside: the fine octaves cannot change it
   vec3 q2=q*2.07+vec3(3.1,-t*.06,1.7);float n2=vn3(q2);
-  vec3 q3=q2*2.11+vec3(1.3,-t*.09,5.2);float n3=vn3(q3);
-  vec3 q4=q3*2.03+vec3(7.7,-t*.12,2.9);float n4=vn3(q4);
-  float d=lo+(n2-.5)*.62+(n3-.5)*.36+(n4-.5)*.24;
-  if(abs(d)<.12){vec3 q5=q4*2.09+vec3(4.4,-t*.16,8.1);d+=(vn3(q5)-.5)*.16;}   // the finest octave, only where it can move the edge
+  vec3 q3=M3*q2*2.11+vec3(1.3,-t*.09,5.2);float n3=vn3(q3);
+  vec3 q4=M3*q3*2.03+vec3(7.7,-t*.12,2.9);float n4=vn3(q4);
+  float d=lo+(n2-.5)*.62+(abs(n3*2.-1.)-.36)*.4+(n4-.5)*.24;   // the third octave billowed: small rounded heads split by sharp creases, as ash boils
+  if(abs(d)<.12){vec3 q5=M3*q4*2.09+vec3(4.4,-t*.16,8.1);d+=(vn3(q5)-.5)*.16;}   // the finest octave, only where it can move the edge
   return sat1(d*8.);}
-float dCo(vec3 w){float r=length(w.xz);return sat1((1.-r-1.5*max(r-1.,0.)+(vn3(vec3(w.x*1.5,w.y*1.5-t*.18,w.z*1.5))-.5)*1.1)*3.2);}   /* the coarse density, for the shadow samples */
+float dCo(vec3 w){float r=length(w.xz);return sat1((1.-r-1.5*max(r-1.,0.)+(vn3(vec3(w.x*1.5,w.y*1.5-t*.13,w.z*1.5))-.5)*1.1)*3.2);}   /* the coarse density, for the shadow samples */
+float dC2(vec3 w){float r=length(w.xz);vec3 q=vec3(w.x*1.5,w.y*1.5-t*.13,w.z*1.5);return sat1((1.-r-1.5*max(r-1.,0.)+(vn3(q)-.5)*1.1+(vn3(q*2.07+vec3(3.1,-t*.06,1.7))-.5)*.62)*4.);}   /* two octaves, for the sky's shading: lobes, not blotches */
 vec4 plume(vec2 P,float asp,vec3 bg){                               /* returns light scattered toward the eye (rgb) and transmittance (a) */
   vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;
   if(D.y>.012||D.y<-.66||D.x<-.24||D.x>.8)return vec4(0.,0.,0.,1.);
@@ -3543,26 +3545,28 @@ vec4 plume(vec2 P,float asp,vec3 bg){                               /* returns l
   float Rm=PR*1.45;if(bd>Rm)return vec4(0.,0.,0.,1.);
   float ch=sqrt(Rm*Rm-bd*bd);float dz=2.*ch/26.;
   float z=-ch+dz*h12(gl_FragCoord.xy);                               // a fixed per-pixel jitter of the first step: no banding, no shimmer
-  vec3 Lacc=vec3(0.);float T=1.;bool fine=false;
+  vec3 Lacc=vec3(0.),Lp=vec3(0.);float T=1.,nl=0.;bool fine=false;
   vec3 F=vec3(0.,-.022,-.035);                                       /* the fountain's heart, the column's light: in front of the column's foot, as it stands */
   const float SIG=230.;
   for(int i=0;i<32;i++){if(z>ch)break;
     vec3 w=vec3(bn/PR,PS,z/PR);float lo;float de=densA(w,lo);
     if(de>.004&&!fine){fine=true;z-=dz*.7;dz*=.4;continue;}            // the ash found: step back and go on in fine steps, so its surface is placed exactly
-    if(de>.004){
+    if(de>.004&&nl>=4.){float a=1.-exp(-SIG*de*dz);Lacc+=T*Lp*a;T*=1.-a;Lp*=.85;if(T<.015)break;}   // deep inside: the light found near the surface, dimming (no new shadow samples)
+    else if(de>.004){nl+=T<.6?1.:.5;
       vec3 pw=vec3(D,z);float hgt=max(-pw.y,0.);F.y=-.012-min(hgt*.45,.03);vec3 tf=F-pw;float df=length(tf);vec3 ld=tf/df;   /* the nearest part of the fountain */
       /* shadow toward the fire: three steps, the coarse octave only */
-      float od=0.,sl=0.;
-      for(int j=0;j<3;j++){float st=j==0?.005:j==1?.011:.024;sl+=st;vec3 o=ld*min(sl,df);od+=dCo(w+vec3(dot(o.xy,PN),dot(o.xy,PT),o.z)/PR)*st;}
-      float to=SIG*od*mix(.45,1.,smoothstep(.01,.12,hgt));float Tf=exp(-to)+.22*exp(-to*.2)+.05*exp(-to*.04);   /* with a little multiple scattering: the dense ash glows through, softly */
-      float Ef=1./(1.+pow(df/.05,2.))*Tf;                          /* the fountain's light, falling off fast with distance */
+      float Ef=0.;
+      if(df<.3){float od=0.,sl=0.;                                   /* (beyond this the fire's light is spent: no shadow samples up there) */
+        for(int j=0;j<3;j++){float st=j==0?.005:j==1?.011:.024;sl+=st;vec3 o=ld*min(sl,df);od+=dCo(w+vec3(dot(o.xy,PN),dot(o.xy,PT),o.z)/PR)*st;}
+        float to=SIG*od*mix(.45,1.,smoothstep(.01,.12,hgt));float Tf=exp(-to)+.22*exp(-to*.2)+.05*exp(-to*.04);   /* with a little multiple scattering: the dense ash glows through, softly */
+        Ef=1./(1.+pow(df/.05,2.))*Tf*smoothstep(.3,.2,df);}          /* the fountain's light, falling off fast with distance */
       vec3 fireC=mix(vec3(1.,.34,.08),vec3(.75,.11,.03),smoothstep(.015,.1,df));
-      vec2 sb=vec2(0.,.012);float Ebel=.16*exp(-hgt/.07)*exp(-SIG*.012*dCo(w+vec3(dot(sb,PN),dot(sb,PT),0.)/PR));   /* the lava flows round the foot light the lower column from beneath */
-      vec2 su=vec2(-.009,-.018);float eo=SIG*.02*dCo(w+vec3(dot(su,PN),dot(su,PT),-.006)/PR);float Es=exp(-eo)+.4*exp(-eo*.25)+.3*exp(-eo*.05);   /* the night sky's dim light, from up and a little left */
+      vec2 sb=vec2(0.,.012);float Ebel=hgt<.24?.16*exp(-hgt/.07)*exp(-SIG*.012*dCo(w+vec3(dot(sb,PN),dot(sb,PT),0.)/PR)):0.;   /* the lava flows round the foot light the lower column from beneath */
+      vec2 su=vec2(-.005,-.011);float eo=SIG*.014*dC2(w+vec3(dot(su,PN),dot(su,PT),-.004)/PR);float Es=exp(-eo)+.45*exp(-eo*.25)+.3*exp(-eo*.05);   /* the night sky's dim light, from up and a little left */
       vec3 alb=vec3(.42,.37,.33);
-      vec3 Lin=alb*(fireC*Ef*3.4+vec3(.9,.25,.07)*Ebel+vec3(.13,.12,.135)*Es*(.35+.65*smoothstep(.05,.3,hgt))+vec3(.1,.035,.02)*exp(-hgt/.12));
+      vec3 Lin=alb*(fireC*Ef*3.4+vec3(.9,.25,.07)*Ebel+vec3(.15,.14,.16)*Es*(.35+.65*smoothstep(.05,.3,hgt))+vec3(.1,.035,.02)*exp(-hgt/.12));
       Lin+=vec3(1.,.3,.06)*.8*exp(-hgt/.015)*exp(-abs(pw.x)/.015)+vec3(.9,.2,.05)*.5*exp(-hgt/.045)*de;   /* the gas thrust over the vent, and incandescent clasts carried up in the ash, glowing from within */
-      float a=1.-exp(-SIG*de*dz);Lacc+=T*Lin*a;T*=1.-a;
+      float a=1.-exp(-SIG*de*dz);Lacc+=T*Lin*a;T*=1.-a;Lp=Lin;
       if(T<.015)break;}
     z+=dz;}
   /* the aurora behind, scattered forward through the thin edges */
@@ -3769,7 +3773,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     ok, warm() { if (!ok()) return; const names = Object.keys(FS); names.forEach(startProg); moonTex(); VA.get(); // every sky is prepared while the menu is up, one a moment, never all at once
       const step = () => { if (!names.length || failed || !gl) return; const n = names[0]; if (!progReady(n)) { setTimeout(step, 60); return; } names.shift(); const pg = prog(n); if (!pg) failed = true; else try { warmDraw(pg); } catch (e) {} setTimeout(step, 70); }; step(); },
     aurora, bhole, draw(name, U) { if (!ok()) return false; const pg = prog(name); if (!pg) { failed = true; return false; }
-      const sc = Math.min(devicePixelRatio || 1, 2) * (name === 'bhole' || name === 'alien' || name === 'prism' || name === 'crown' ? 1.0 * skyQs : name === 'halo' || name === 'v3inferno' || name === 'v3duck' ? .95 * skyQs : name === 'eclipse' || name === 'golden' || name === 'sakura' ? .88 * skyQs : qLevel ? .55 : .8) /* the heavy skies are soft light: drawn at about 1.4x and scaled up, the phone stays smooth */, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
+      const sc = Math.min(devicePixelRatio || 1, 2) * (name === 'bhole' || name === 'alien' || name === 'prism' || name === 'crown' ? 1.0 * skyQs : name === 'v3inferno' ? .8 * skyQs /* its ash column is ray-marched: drawn at about 1.6x */ : name === 'halo' || name === 'v3duck' ? .95 * skyQs : name === 'eclipse' || name === 'golden' || name === 'sakura' ? .88 * skyQs : qLevel ? .55 : .8) /* the heavy skies are soft light: drawn at about 1.4x and scaled up, the phone stays smooth */, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
       if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } gl.viewport(0, 0, w, h); gl.useProgram(pg.pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(pg.a); gl.vertexAttribPointer(pg.a, 2, gl.FLOAT, false, 0, 0);
       const L = n => pg.loc[n] !== undefined ? pg.loc[n] : (pg.loc[n] = gl.getUniformLocation(pg.pr, n));
