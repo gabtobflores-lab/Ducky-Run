@@ -14,8 +14,7 @@
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
   const THR = Array.from({ length: 9 }, (_, i) => { const L = i < 6; return { i, L, c0: L ? -.5 + (hs(i, 1) - .5) * .34 : .48 + (hs(i, 1) - .5) * .26, f2: 9 + 5 * hs(i, 2), len: (L ? .62 : .36) * (.55 + .45 * hs(i, 3)), s0: .006 + .03 * hs(i, 4), w: (L ? .085 : .055) * (.6 + .6 * hs(i, 5)) }; }); // the lava rivers, exactly as the scenery paints them
   const flowPt = (T, s, asp) => { const c = T.c0 + .07 * Math.sin(s * T.f2 + T.i * 2.1) + .05 * (vn(T.i * 3, s * 7) - .5) + (T.L ? -.12 : .1) * s, v = c * (.36 + 1.9 * s), h = tungW(v) - s; return [.5 + v * HS / asp, Y0 + (1 - h) * HS, T.w * (.36 + 1.9 * s) * HS / asp]; };
-  const BOMB = Array.from({ length: 14 }, () => ({ off: Math.random(), per: 1.6 + Math.random() * 1.8, vx: (Math.random() - .5) * .9, vy: .55 + Math.random() * .55, k: Math.random() })); // the fountain: glowing bombs thrown from the crater
-  const DR = Array.from({ length: 46 }, () => ({ x: Math.random(), off: Math.random(), k: Math.random(), f: Math.random() * 7, sw: .5 + Math.random() })); // embers drifting up across the scene from the fire-lit clouds
+  const BOMB = Array.from({ length: 26 }, () => ({ off: Math.random(), per: 1.6 + Math.random() * 1.8, vx: (Math.random() - .5) * 1.1, vy: .6 + Math.random() * .6, k: Math.random() })); // ballistic bombs: glowing clots thrown out of the fountain in arcs, as a long exposure streaks them // the fountain: glowing bombs thrown from the crater
   const BK = Array.from({ length: 6 }, (_, i) => ({ x: (i + .5) / 6 + (Math.random() - .5) * .12, off: Math.random(), k: Math.random(), f: Math.random() * 7 })); // a few close to the lens, out of focus
   return (a) => {
     const L = SCENE.get('inferno0'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450), A = a * fin * clamp01(skyE * 1.15);
@@ -54,24 +53,18 @@
     for (const b of BOMB) { const q = fr(T / b.per + b.off), tt = q * b.per * .9, gx = b.vx * .07, gy = -b.vy * .15, g = .17;
       const pos = T2 => [.5 + gx * T2, Y0 + .006 + gy * T2 + g * T2 * T2 * .5]; const [bx, by] = pos(tt); const vv = (bx - .5) * asp / HS, sy = Y0 + (1 - tungW(vv)) * HS;
       if (by > sy + .004 && tt > .2) continue; const al = A * Math.min(1, q * 10) * (1 - q * .6); if (al < .01) continue;
-      ctx.lineCap = 'round'; ctx.strokeStyle = b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'; ctx.lineWidth = (.6 + .6 * b.k) * dpr; const [px, py] = pos(Math.max(0, tt - .09)), tg = ctx.createLinearGradient(X(px), Y(py), X(bx), Y(by)); tg.addColorStop(0, 'rgba(255,140,50,0)'); tg.addColorStop(1, b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'); ctx.strokeStyle = tg; ctx.globalAlpha = al * .6;
+      ctx.lineCap = 'round'; ctx.strokeStyle = b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'; ctx.lineWidth = (.6 + .6 * b.k) * dpr; const [px, py] = pos(Math.max(0, tt - .2)), tg = ctx.createLinearGradient(X(px), Y(py), X(bx), Y(by)); tg.addColorStop(0, 'rgba(255,140,50,0)'); tg.addColorStop(1, b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'); ctx.strokeStyle = tg; ctx.globalAlpha = al * .6;
       ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(bx), Y(by)); ctx.stroke(); // a trail fading behind it, never an arrow
       ctx.globalAlpha = al; const r = (.8 + .9 * b.k) * dpr; ctx.drawImage(hot, X(bx) - r * 2, Y(by) - r * 2, r * 4, r * 4); }
     // the crater blazing: a white-gold heart and a broad glow that pulses with the eruption
     { const p = .78 + .14 * Math.sin(T * 2.3) + .08 * Math.sin(T * 5.7 + 1); ctx.globalAlpha = A * .3 * p; ctx.drawImage(warm, sx - ch * .07, sy - ch * .03, ch * .14, ch * .05);
-      ctx.globalAlpha = A * .5 * p; ctx.drawImage(softBlob('255,236,190'), sx - ch * .03, sy - ch * .01, ch * .06, ch * .02);
-      ctx.globalAlpha = A * p; ctx.drawImage(softBlob('255,252,240'), sx - ch * .012, sy - ch * .006, ch * .024, ch * .012); } // the vent itself, white-hot: the brightest thing on screen
+      ctx.globalAlpha = A * .3 * p; ctx.drawImage(softBlob('255,226,170'), sx - ch * .03, sy - ch * .008, ch * .06, ch * .016); } // the crater lip lit by the fountain standing in it (the fountain itself is in the sky)
     // the eruption's light on the sea of cloud round the volcano's foot: a warm salmon pool that follows the crater's breathing a moment later
     { const p2 = .8 + .14 * Math.sin(T * 2.3 - .8) + .06 * Math.sin(T * 5.7 + .2); ctx.globalAlpha = A * .1 * p2; ctx.drawImage(softBlob('255,140,90'), sx - cw * .55, Y(.615), cw * 1.1, ch * .09); ctx.globalAlpha = A * .1 * p2; ctx.drawImage(softBlob('255,178,130'), sx - cw * .3, Y(.615), cw * .6, ch * .05); }
     // the lava fountain: a jet of molten rock standing over the crater, flickering, its spray falling back round it (the great light of the scene)
     { const jh = ch * (.032 + .008 * Math.sin(T * 3.1) + .005 * Math.sin(T * 7.3)), jw = ch * .016; // (the fountain's light and body are the sky's fire column now: here only the spray, so nothing sits on top of it)
       for (let k = 0; k < 30; k++) { const q = fr(T * (.65 + .35 * hs(k, 3)) + k / 30), vx = (hs(k, 5) - .5) * jw * 5.5, vy = jh * (1. + .6 * hs(k, 7)), x = sx + vx * q * 1.6, y = sy - vy * 4 * q * (1 - q) * 1.15;
         const al = A * (1 - q * .8) * .85, r = (.8 + 1.1 * hs(k, 9)) * dpr; ctx.globalAlpha = al; ctx.drawImage(hot, x - r * 1.5, y - r * 1.5, r * 3, r * 3); } } // its spray arcing out and falling back
-    // embers rising from the fire-lit sea of cloud, carried up and to the right, flickering, thinning out as they climb (denser near the volcano)
-    for (const e of DR) { const q = (t * (.011 + .012 * e.k) + e.off) % 1, x0 = (e.x - .5) * (.5 + .9 * e.k) + .5, near = Math.exp(-Math.abs(x0 - .5) * 2.4);
-      const x = X(x0) + cw * (.12 * q * q + .015 * Math.sin(t * .7 * e.sw + e.f)) , y = Y(.66 - q * (.42 + .2 * e.k));
-      const fl = .5 + .5 * Math.sin(t * (2.2 + 1.8 * e.k) + e.f * 3), al = A * Math.min(1, q / .08) * Math.pow(1 - q, 1.3) * (.35 + .65 * near) * (.45 + .55 * fl); if (al < .01) continue;
-      const sz = (.9 + 1.5 * e.k) * dpr; ctx.globalAlpha = Math.min(1, al * 1.3); ctx.drawImage(hot, x - sz * 1.6, y - sz * 1.6, sz * 3.2, sz * 3.2); ctx.globalAlpha = al * .5; ctx.drawImage(warm, x - sz * 5, y - sz * 5, sz * 10, sz * 10); }
     // and a few embers drifting right past the lens, large and out of focus
     for (const b of BK) { const q = (t * (.012 + .008 * b.k) + b.off) % 1, x = cw * (b.x + .08 * Math.sin(t * .2 + b.f) + .1 * q), y = ch * (1.02 - q * 1.1);
       const al = A * Math.sin(q * Math.PI) * (.1 + .05 * Math.sin(t * 1.3 + b.f)) * (y > ch * .55 ? 1 : .3), r = ch * (.014 + .016 * b.k); if (al < .01) continue;

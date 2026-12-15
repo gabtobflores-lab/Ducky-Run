@@ -72,31 +72,42 @@ vec4 plume(vec2 P,float asp,vec3 bg){                               /* returns l
       for(int j=0;j<3;j++){float st=j==0?.005:j==1?.011:.024;sl+=st;vec3 o=ld*min(sl,df);od+=dCo(w+vec3(dot(o.xy,PN),dot(o.xy,PT),o.z)/PR)*st;}
       float to=SIG*od*mix(.45,1.,smoothstep(.01,.12,hgt));float Tf=exp(-to)+.22*exp(-to*.2)+.05*exp(-to*.04);   /* with a little multiple scattering: the dense ash glows through, softly */
       float Ef=1./(1.+pow(df/.05,2.))*Tf;                          /* the fountain's light, falling off fast with distance */
-      vec3 fireC=mix(vec3(1.,.4,.11),vec3(.8,.13,.04),smoothstep(.015,.1,df));
+      vec3 fireC=mix(vec3(1.,.34,.08),vec3(.75,.11,.03),smoothstep(.015,.1,df));
       vec2 sb=vec2(0.,.012);float Ebel=.16*exp(-hgt/.07)*exp(-SIG*.012*dCo(w+vec3(dot(sb,PN),dot(sb,PT),0.)/PR));   /* the lava flows round the foot light the lower column from beneath */
-      vec2 su=vec2(-.009,-.018);float eo=SIG*.02*dCo(w+vec3(dot(su,PN),dot(su,PT),-.006)/PR);float Es=exp(-eo)+.4*exp(-eo*.25)+.2*exp(-eo*.06);   /* the night sky's dim light, from up and a little left */
+      vec2 su=vec2(-.009,-.018);float eo=SIG*.02*dCo(w+vec3(dot(su,PN),dot(su,PT),-.006)/PR);float Es=exp(-eo)+.4*exp(-eo*.25)+.3*exp(-eo*.05);   /* the night sky's dim light, from up and a little left */
       vec3 alb=vec3(.42,.37,.33);
-      vec3 Lin=alb*(fireC*Ef*4.5+vec3(.9,.25,.07)*Ebel+vec3(.13,.12,.135)*Es*(.35+.65*smoothstep(.05,.3,hgt))+vec3(.1,.035,.02)*exp(-hgt/.12));
-      Lin+=vec3(1.,.36,.08)*2.2*exp(-hgt/.012)*exp(-abs(pw.x)/.012)+vec3(.9,.2,.05)*.5*exp(-hgt/.045)*de;   /* the gas thrust over the vent, and incandescent clasts carried up in the ash, glowing from within */
+      vec3 Lin=alb*(fireC*Ef*3.4+vec3(.9,.25,.07)*Ebel+vec3(.13,.12,.135)*Es*(.35+.65*smoothstep(.05,.3,hgt))+vec3(.1,.035,.02)*exp(-hgt/.12));
+      Lin+=vec3(1.,.3,.06)*.8*exp(-hgt/.015)*exp(-abs(pw.x)/.015)+vec3(.9,.2,.05)*.5*exp(-hgt/.045)*de;   /* the gas thrust over the vent, and incandescent clasts carried up in the ash, glowing from within */
       float a=1.-exp(-SIG*de*dz);Lacc+=T*Lin*a;T*=1.-a;
       if(T<.015)break;}
     z+=dz;}
   /* the aurora behind, scattered forward through the thin edges */
   Lacc+=bg*(1.-T)*T*.6;
   return vec4(Lacc,T);}
-vec3 fountain(vec2 P,float asp){                                    /* the lava fountain: a fan of incandescent streaks out of the crater, white-gold at its root, orange, then red where the clots cool at its ragged top */
-  vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;float h=-D.y;if(h<0.||h>.11||abs(D.x)>.07)return vec3(0.);
-  float Hf=.07*(.88+.08*sin(t*1.3)+.05*sin(t*3.1+1.)+.03*sin(t*7.3));
-  float ang=D.x/(h*.5+.004);
-  float lh=log(h+.002);
-  float st=vn(vec2(ang*7.,lh*5.-t*3.2))*.6+vn(vec2(ang*17.+3.,lh*9.-t*5.))*.4;   // the streaks of individual clots, racing upward
-  float prof=exp(-ang*ang*1.6);
-  float top=Hf*(.75+.45*vn(vec2(ang*3.+t*.4,t*.7)));
-  float hf=smoothstep(top,top*.35,h)*smoothstep(0.,.006,h);
-  float I=prof*hf*(.35+1.1*st*st);
-  I*=1.+1.6*exp(-h/.008);                                          // the root, white-hot
-  vec3 c=mix(vec3(.6,.06,.02),vec3(1.,.38,.06),smoothstep(.05,.4,I));c=mix(c,vec3(1.,.72,.3),smoothstep(.35,.8,I));c=mix(c,vec3(1.,.96,.82),smoothstep(.75,1.4,I));
-  return c*I*1.3;}
+vec4 fallout(vec2 P,float asp){                                     /* fine ash falling out of the drifting plume: thin curtains hanging under it, slanting with the wind, thinning as they fall */
+  vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;if(D.x<.03||D.x>.8||D.y<-.5||D.y>-.05)return vec4(0.);
+  vec2 a0=vec2(0.);float R0=axisP(0.).z,yb=1.,Rb=0.;
+  for(int k=1;k<=12;k++){vec3 A=axisP(float(k)/12.);vec2 a1=vec2(A.x,-A.y);if(D.x>=a0.x&&D.x<a1.x){float u=(D.x-a0.x)/(a1.x-a0.x);yb=mix(a0.y,a1.y,u);Rb=mix(R0,A.z,u);}a0=a1;R0=A.z;}
+  if(yb>.5)return vec4(0.);
+  float under=D.y-(yb+Rb*.95);if(under<-.02)return vec4(0.);        // below the plume's underside
+  float drift=smoothstep(.04,.2,D.x);                                // only where the plume has bent downwind
+  float sx=D.x+under*.55;                                            // falling while the wind carries it: slanting curtains
+  float cur=vn(vec2(sx*38.,under*3.-t*.05))*.65+vn(vec2(sx*95.+3.,under*6.-t*.09))*.35;
+  float a=smoothstep(.35,.85,cur)*exp(-max(under,0.)/.09)*smoothstep(-.02,.02,under)*drift*.6;
+  return vec4(vec3(.05,.04,.04)+vec3(.12,.035,.015)*exp(-(-D.y)/.18),a);}
+vec3 fountain(vec2 P,float asp){                                    /* the lava fountain: a jet of incandescent clots out of the crater, white-gold in its core, orange, then red where they cool at its ragged, spreading top */
+  vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;float h=-D.y;if(h<0.||h>.13||abs(D.x)>.08)return vec3(0.);
+  float Hf=.085*(.86+.08*sin(t*1.3)+.05*sin(t*3.1+1.)+.04*sin(t*7.3));
+  float wd=.0035+h*.2+h*h*2.2;                                       // narrow at the vent, fanning out toward the top
+  float ang=(D.x-.004*sin(h*40.-t*2.))/wd;
+  float lh=log(h+.003);
+  float st=vn(vec2(ang*5.,lh*4.-t*2.6))*.5+vn(vec2(ang*13.+3.,lh*8.-t*4.5))*.32+vn(vec2(ang*31.+7.,lh*14.-t*7.))*.18;   // streaks of clots racing up
+  float prof=exp(-ang*ang*1.3);
+  float top=Hf*(.7+.5*vn(vec2(ang*2.5+t*.5,t*.8)));
+  float hf=smoothstep(top,top*.45,h)*smoothstep(0.,.005,h);
+  float I=prof*hf*(.25+1.5*st*st)*(1.+2.2*exp(-h/.012))*(1.-.45*smoothstep(.2*Hf,Hf,h));
+  vec3 c=mix(vec3(.45,.04,.01),vec3(1.,.3,.04),smoothstep(.05,.35,I));c=mix(c,vec3(1.,.66,.22),smoothstep(.35,.8,I));c=mix(c,vec3(1.,.95,.8),smoothstep(.85,1.6,I));
+  return c*I*1.5;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P=vec2(x*asp,y);
   float cut=1.-smoothstep(.46,.64,y);                              /* the aurora fades out toward the horizon, behind the cone and the cloud */
   vec3 acc=vec3(0.);
@@ -123,8 +134,9 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   { float up=1.-smoothstep(.3,.55,UV().y);col=max(mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.+.3*up),0.); }
   if(bk<.5){float v=(x-.5)*asp/HS;v*=1.+.85*exp(-v*v*2.2);float h=v<-.36?.99-(-.36-v)*.47:v>.4?.98-(v-.4)*.66:.96;float sk=Y0+(1.-h)*HS;   /* a plain cone and cloud until the painted ones are ready */
     if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.56,.64,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.008)/.006,2.))*.4;}}
+  vec4 fo2=fallout(P,asp);col=mix(col,fo2.rgb,fo2.a);
   vec4 pc=plume(P,asp,col);
   col=col*pc.a+(1.-exp(-pc.rgb*1.4));                                /* the column over the sky: the sky dimmed by what the ash lets through, plus the light it scatters */
   vec3 fo=fountain(P,asp);col=1.-(1.-col)*exp(-fo*1.6);              /* the fountain in front of the column's foot */
-  { vec2 g=(P-C)*vec2(1.,1.25);float r=length(g);col+=vec3(1.,.36,.1)*(.22/(1.+pow(r/.02,2.))+.06/(1.+pow(r/.07,2.)))*fl; }   /* its light in the air: a tight hot halo and a wider one */
+  { vec2 g=(P-C)*vec2(1.,1.25);float r=length(g);col+=vec3(1.,.36,.1)*(.14/(1.+pow(r/.016,2.))+.05/(1.+pow(r/.07,2.)))*fl; }   /* its light in the air: a tight hot halo and a wider one */
   gl_FragColor=vec4(col+dith(),1.);}

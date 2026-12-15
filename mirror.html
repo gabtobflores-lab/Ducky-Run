@@ -3556,31 +3556,42 @@ vec4 plume(vec2 P,float asp,vec3 bg){                               /* returns l
       for(int j=0;j<3;j++){float st=j==0?.005:j==1?.011:.024;sl+=st;vec3 o=ld*min(sl,df);od+=dCo(w+vec3(dot(o.xy,PN),dot(o.xy,PT),o.z)/PR)*st;}
       float to=SIG*od*mix(.45,1.,smoothstep(.01,.12,hgt));float Tf=exp(-to)+.22*exp(-to*.2)+.05*exp(-to*.04);   /* with a little multiple scattering: the dense ash glows through, softly */
       float Ef=1./(1.+pow(df/.05,2.))*Tf;                          /* the fountain's light, falling off fast with distance */
-      vec3 fireC=mix(vec3(1.,.4,.11),vec3(.8,.13,.04),smoothstep(.015,.1,df));
+      vec3 fireC=mix(vec3(1.,.34,.08),vec3(.75,.11,.03),smoothstep(.015,.1,df));
       vec2 sb=vec2(0.,.012);float Ebel=.16*exp(-hgt/.07)*exp(-SIG*.012*dCo(w+vec3(dot(sb,PN),dot(sb,PT),0.)/PR));   /* the lava flows round the foot light the lower column from beneath */
-      vec2 su=vec2(-.009,-.018);float eo=SIG*.02*dCo(w+vec3(dot(su,PN),dot(su,PT),-.006)/PR);float Es=exp(-eo)+.4*exp(-eo*.25)+.2*exp(-eo*.06);   /* the night sky's dim light, from up and a little left */
+      vec2 su=vec2(-.009,-.018);float eo=SIG*.02*dCo(w+vec3(dot(su,PN),dot(su,PT),-.006)/PR);float Es=exp(-eo)+.4*exp(-eo*.25)+.3*exp(-eo*.05);   /* the night sky's dim light, from up and a little left */
       vec3 alb=vec3(.42,.37,.33);
-      vec3 Lin=alb*(fireC*Ef*4.5+vec3(.9,.25,.07)*Ebel+vec3(.13,.12,.135)*Es*(.35+.65*smoothstep(.05,.3,hgt))+vec3(.1,.035,.02)*exp(-hgt/.12));
-      Lin+=vec3(1.,.36,.08)*2.2*exp(-hgt/.012)*exp(-abs(pw.x)/.012)+vec3(.9,.2,.05)*.5*exp(-hgt/.045)*de;   /* the gas thrust over the vent, and incandescent clasts carried up in the ash, glowing from within */
+      vec3 Lin=alb*(fireC*Ef*3.4+vec3(.9,.25,.07)*Ebel+vec3(.13,.12,.135)*Es*(.35+.65*smoothstep(.05,.3,hgt))+vec3(.1,.035,.02)*exp(-hgt/.12));
+      Lin+=vec3(1.,.3,.06)*.8*exp(-hgt/.015)*exp(-abs(pw.x)/.015)+vec3(.9,.2,.05)*.5*exp(-hgt/.045)*de;   /* the gas thrust over the vent, and incandescent clasts carried up in the ash, glowing from within */
       float a=1.-exp(-SIG*de*dz);Lacc+=T*Lin*a;T*=1.-a;
       if(T<.015)break;}
     z+=dz;}
   /* the aurora behind, scattered forward through the thin edges */
   Lacc+=bg*(1.-T)*T*.6;
   return vec4(Lacc,T);}
-vec3 fountain(vec2 P,float asp){                                    /* the lava fountain: a fan of incandescent streaks out of the crater, white-gold at its root, orange, then red where the clots cool at its ragged top */
-  vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;float h=-D.y;if(h<0.||h>.11||abs(D.x)>.07)return vec3(0.);
-  float Hf=.07*(.88+.08*sin(t*1.3)+.05*sin(t*3.1+1.)+.03*sin(t*7.3));
-  float ang=D.x/(h*.5+.004);
-  float lh=log(h+.002);
-  float st=vn(vec2(ang*7.,lh*5.-t*3.2))*.6+vn(vec2(ang*17.+3.,lh*9.-t*5.))*.4;   // the streaks of individual clots, racing upward
-  float prof=exp(-ang*ang*1.6);
-  float top=Hf*(.75+.45*vn(vec2(ang*3.+t*.4,t*.7)));
-  float hf=smoothstep(top,top*.35,h)*smoothstep(0.,.006,h);
-  float I=prof*hf*(.35+1.1*st*st);
-  I*=1.+1.6*exp(-h/.008);                                          // the root, white-hot
-  vec3 c=mix(vec3(.6,.06,.02),vec3(1.,.38,.06),smoothstep(.05,.4,I));c=mix(c,vec3(1.,.72,.3),smoothstep(.35,.8,I));c=mix(c,vec3(1.,.96,.82),smoothstep(.75,1.4,I));
-  return c*I*1.3;}
+vec4 fallout(vec2 P,float asp){                                     /* fine ash falling out of the drifting plume: thin curtains hanging under it, slanting with the wind, thinning as they fall */
+  vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;if(D.x<.03||D.x>.8||D.y<-.5||D.y>-.05)return vec4(0.);
+  vec2 a0=vec2(0.);float R0=axisP(0.).z,yb=1.,Rb=0.;
+  for(int k=1;k<=12;k++){vec3 A=axisP(float(k)/12.);vec2 a1=vec2(A.x,-A.y);if(D.x>=a0.x&&D.x<a1.x){float u=(D.x-a0.x)/(a1.x-a0.x);yb=mix(a0.y,a1.y,u);Rb=mix(R0,A.z,u);}a0=a1;R0=A.z;}
+  if(yb>.5)return vec4(0.);
+  float under=D.y-(yb+Rb*.95);if(under<-.02)return vec4(0.);        // below the plume's underside
+  float drift=smoothstep(.04,.2,D.x);                                // only where the plume has bent downwind
+  float sx=D.x+under*.55;                                            // falling while the wind carries it: slanting curtains
+  float cur=vn(vec2(sx*38.,under*3.-t*.05))*.65+vn(vec2(sx*95.+3.,under*6.-t*.09))*.35;
+  float a=smoothstep(.35,.85,cur)*exp(-max(under,0.)/.09)*smoothstep(-.02,.02,under)*drift*.6;
+  return vec4(vec3(.05,.04,.04)+vec3(.12,.035,.015)*exp(-(-D.y)/.18),a);}
+vec3 fountain(vec2 P,float asp){                                    /* the lava fountain: a jet of incandescent clots out of the crater, white-gold in its core, orange, then red where they cool at its ragged, spreading top */
+  vec2 V=vec2((.5-cam.x*.0105)*asp,Y0+.013);vec2 D=P-V;float h=-D.y;if(h<0.||h>.13||abs(D.x)>.08)return vec3(0.);
+  float Hf=.085*(.86+.08*sin(t*1.3)+.05*sin(t*3.1+1.)+.04*sin(t*7.3));
+  float wd=.0035+h*.2+h*h*2.2;                                       // narrow at the vent, fanning out toward the top
+  float ang=(D.x-.004*sin(h*40.-t*2.))/wd;
+  float lh=log(h+.003);
+  float st=vn(vec2(ang*5.,lh*4.-t*2.6))*.5+vn(vec2(ang*13.+3.,lh*8.-t*4.5))*.32+vn(vec2(ang*31.+7.,lh*14.-t*7.))*.18;   // streaks of clots racing up
+  float prof=exp(-ang*ang*1.3);
+  float top=Hf*(.7+.5*vn(vec2(ang*2.5+t*.5,t*.8)));
+  float hf=smoothstep(top,top*.45,h)*smoothstep(0.,.005,h);
+  float I=prof*hf*(.25+1.5*st*st)*(1.+2.2*exp(-h/.012))*(1.-.45*smoothstep(.2*Hf,Hf,h));
+  vec3 c=mix(vec3(.45,.04,.01),vec3(1.,.3,.04),smoothstep(.05,.35,I));c=mix(c,vec3(1.,.66,.22),smoothstep(.35,.8,I));c=mix(c,vec3(1.,.95,.8),smoothstep(.85,1.6,I));
+  return c*I*1.5;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P=vec2(x*asp,y);
   float cut=1.-smoothstep(.46,.64,y);                              /* the aurora fades out toward the horizon, behind the cone and the cloud */
   vec3 acc=vec3(0.);
@@ -3607,10 +3618,11 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   { float up=1.-smoothstep(.3,.55,UV().y);col=max(mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.+.3*up),0.); }
   if(bk<.5){float v=(x-.5)*asp/HS;v*=1.+.85*exp(-v*v*2.2);float h=v<-.36?.99-(-.36-v)*.47:v>.4?.98-(v-.4)*.66:.96;float sk=Y0+(1.-h)*HS;   /* a plain cone and cloud until the painted ones are ready */
     if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.56,.64,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.008)/.006,2.))*.4;}}
+  vec4 fo2=fallout(P,asp);col=mix(col,fo2.rgb,fo2.a);
   vec4 pc=plume(P,asp,col);
   col=col*pc.a+(1.-exp(-pc.rgb*1.4));                                /* the column over the sky: the sky dimmed by what the ash lets through, plus the light it scatters */
   vec3 fo=fountain(P,asp);col=1.-(1.-col)*exp(-fo*1.6);              /* the fountain in front of the column's foot */
-  { vec2 g=(P-C)*vec2(1.,1.25);float r=length(g);col+=vec3(1.,.36,.1)*(.22/(1.+pow(r/.02,2.))+.06/(1.+pow(r/.07,2.)))*fl; }   /* its light in the air: a tight hot halo and a wider one */
+  { vec2 g=(P-C)*vec2(1.,1.25);float r=length(g);col+=vec3(1.,.36,.1)*(.14/(1.+pow(r/.016,2.))+.05/(1.+pow(r/.07,2.)))*fl; }   /* its light in the air: a tight hot halo and a wider one */
   gl_FragColor=vec4(col+dith(),1.);}
 `,
     v3duck: `/* 1.2 Ducks: a clear spring day on a calm lake, painted as an anime background. A rich, clear blue overhead paling toward the horizon, the sun high on the
@@ -7857,8 +7869,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
   const THR = Array.from({ length: 9 }, (_, i) => { const L = i < 6; return { i, L, c0: L ? -.5 + (hs(i, 1) - .5) * .34 : .48 + (hs(i, 1) - .5) * .26, f2: 9 + 5 * hs(i, 2), len: (L ? .62 : .36) * (.55 + .45 * hs(i, 3)), s0: .006 + .03 * hs(i, 4), w: (L ? .085 : .055) * (.6 + .6 * hs(i, 5)) }; }); // the lava rivers, exactly as the scenery paints them
   const flowPt = (T, s, asp) => { const c = T.c0 + .07 * Math.sin(s * T.f2 + T.i * 2.1) + .05 * (vn(T.i * 3, s * 7) - .5) + (T.L ? -.12 : .1) * s, v = c * (.36 + 1.9 * s), h = tungW(v) - s; return [.5 + v * HS / asp, Y0 + (1 - h) * HS, T.w * (.36 + 1.9 * s) * HS / asp]; };
-  const BOMB = Array.from({ length: 14 }, () => ({ off: Math.random(), per: 1.6 + Math.random() * 1.8, vx: (Math.random() - .5) * .9, vy: .55 + Math.random() * .55, k: Math.random() })); // the fountain: glowing bombs thrown from the crater
-  const DR = Array.from({ length: 46 }, () => ({ x: Math.random(), off: Math.random(), k: Math.random(), f: Math.random() * 7, sw: .5 + Math.random() })); // embers drifting up across the scene from the fire-lit clouds
+  const BOMB = Array.from({ length: 26 }, () => ({ off: Math.random(), per: 1.6 + Math.random() * 1.8, vx: (Math.random() - .5) * 1.1, vy: .6 + Math.random() * .6, k: Math.random() })); // ballistic bombs: glowing clots thrown out of the fountain in arcs, as a long exposure streaks them // the fountain: glowing bombs thrown from the crater
   const BK = Array.from({ length: 6 }, (_, i) => ({ x: (i + .5) / 6 + (Math.random() - .5) * .12, off: Math.random(), k: Math.random(), f: Math.random() * 7 })); // a few close to the lens, out of focus
   return (a) => {
     const L = SCENE.get('inferno0'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450), A = a * fin * clamp01(skyE * 1.15);
@@ -7897,24 +7908,18 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     for (const b of BOMB) { const q = fr(T / b.per + b.off), tt = q * b.per * .9, gx = b.vx * .07, gy = -b.vy * .15, g = .17;
       const pos = T2 => [.5 + gx * T2, Y0 + .006 + gy * T2 + g * T2 * T2 * .5]; const [bx, by] = pos(tt); const vv = (bx - .5) * asp / HS, sy = Y0 + (1 - tungW(vv)) * HS;
       if (by > sy + .004 && tt > .2) continue; const al = A * Math.min(1, q * 10) * (1 - q * .6); if (al < .01) continue;
-      ctx.lineCap = 'round'; ctx.strokeStyle = b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'; ctx.lineWidth = (.6 + .6 * b.k) * dpr; const [px, py] = pos(Math.max(0, tt - .09)), tg = ctx.createLinearGradient(X(px), Y(py), X(bx), Y(by)); tg.addColorStop(0, 'rgba(255,140,50,0)'); tg.addColorStop(1, b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'); ctx.strokeStyle = tg; ctx.globalAlpha = al * .6;
+      ctx.lineCap = 'round'; ctx.strokeStyle = b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'; ctx.lineWidth = (.6 + .6 * b.k) * dpr; const [px, py] = pos(Math.max(0, tt - .2)), tg = ctx.createLinearGradient(X(px), Y(py), X(bx), Y(by)); tg.addColorStop(0, 'rgba(255,140,50,0)'); tg.addColorStop(1, b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'); ctx.strokeStyle = tg; ctx.globalAlpha = al * .6;
       ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(bx), Y(by)); ctx.stroke(); // a trail fading behind it, never an arrow
       ctx.globalAlpha = al; const r = (.8 + .9 * b.k) * dpr; ctx.drawImage(hot, X(bx) - r * 2, Y(by) - r * 2, r * 4, r * 4); }
     // the crater blazing: a white-gold heart and a broad glow that pulses with the eruption
     { const p = .78 + .14 * Math.sin(T * 2.3) + .08 * Math.sin(T * 5.7 + 1); ctx.globalAlpha = A * .3 * p; ctx.drawImage(warm, sx - ch * .07, sy - ch * .03, ch * .14, ch * .05);
-      ctx.globalAlpha = A * .5 * p; ctx.drawImage(softBlob('255,236,190'), sx - ch * .03, sy - ch * .01, ch * .06, ch * .02);
-      ctx.globalAlpha = A * p; ctx.drawImage(softBlob('255,252,240'), sx - ch * .012, sy - ch * .006, ch * .024, ch * .012); } // the vent itself, white-hot: the brightest thing on screen
+      ctx.globalAlpha = A * .3 * p; ctx.drawImage(softBlob('255,226,170'), sx - ch * .03, sy - ch * .008, ch * .06, ch * .016); } // the crater lip lit by the fountain standing in it (the fountain itself is in the sky)
     // the eruption's light on the sea of cloud round the volcano's foot: a warm salmon pool that follows the crater's breathing a moment later
     { const p2 = .8 + .14 * Math.sin(T * 2.3 - .8) + .06 * Math.sin(T * 5.7 + .2); ctx.globalAlpha = A * .1 * p2; ctx.drawImage(softBlob('255,140,90'), sx - cw * .55, Y(.615), cw * 1.1, ch * .09); ctx.globalAlpha = A * .1 * p2; ctx.drawImage(softBlob('255,178,130'), sx - cw * .3, Y(.615), cw * .6, ch * .05); }
     // the lava fountain: a jet of molten rock standing over the crater, flickering, its spray falling back round it (the great light of the scene)
     { const jh = ch * (.032 + .008 * Math.sin(T * 3.1) + .005 * Math.sin(T * 7.3)), jw = ch * .016; // (the fountain's light and body are the sky's fire column now: here only the spray, so nothing sits on top of it)
       for (let k = 0; k < 30; k++) { const q = fr(T * (.65 + .35 * hs(k, 3)) + k / 30), vx = (hs(k, 5) - .5) * jw * 5.5, vy = jh * (1. + .6 * hs(k, 7)), x = sx + vx * q * 1.6, y = sy - vy * 4 * q * (1 - q) * 1.15;
         const al = A * (1 - q * .8) * .85, r = (.8 + 1.1 * hs(k, 9)) * dpr; ctx.globalAlpha = al; ctx.drawImage(hot, x - r * 1.5, y - r * 1.5, r * 3, r * 3); } } // its spray arcing out and falling back
-    // embers rising from the fire-lit sea of cloud, carried up and to the right, flickering, thinning out as they climb (denser near the volcano)
-    for (const e of DR) { const q = (t * (.011 + .012 * e.k) + e.off) % 1, x0 = (e.x - .5) * (.5 + .9 * e.k) + .5, near = Math.exp(-Math.abs(x0 - .5) * 2.4);
-      const x = X(x0) + cw * (.12 * q * q + .015 * Math.sin(t * .7 * e.sw + e.f)) , y = Y(.66 - q * (.42 + .2 * e.k));
-      const fl = .5 + .5 * Math.sin(t * (2.2 + 1.8 * e.k) + e.f * 3), al = A * Math.min(1, q / .08) * Math.pow(1 - q, 1.3) * (.35 + .65 * near) * (.45 + .55 * fl); if (al < .01) continue;
-      const sz = (.9 + 1.5 * e.k) * dpr; ctx.globalAlpha = Math.min(1, al * 1.3); ctx.drawImage(hot, x - sz * 1.6, y - sz * 1.6, sz * 3.2, sz * 3.2); ctx.globalAlpha = al * .5; ctx.drawImage(warm, x - sz * 5, y - sz * 5, sz * 10, sz * 10); }
     // and a few embers drifting right past the lens, large and out of focus
     for (const b of BK) { const q = (t * (.012 + .008 * b.k) + b.off) % 1, x = cw * (b.x + .08 * Math.sin(t * .2 + b.f) + .1 * q), y = ch * (1.02 - q * 1.1);
       const al = A * Math.sin(q * Math.PI) * (.1 + .05 * Math.sin(t * 1.3 + b.f)) * (y > ch * .55 ? 1 : .3), r = ch * (.014 + .016 * b.k); if (al < .01) continue;
@@ -8609,11 +8614,11 @@ function drawSmoke() { // 1.2 Inferno: dark ash smoke drifting over the field, b
   if (wx.kind !== 'inferno' || wx.a < .01) return;
   const a = wx.a, e = a * a * (3 - 2 * a);
   lowres(() => { [[-.05, .38, 7, 2.1, .36], [.15, .4, -10, 1.8, .4], [.36, .36, 12, 2.3, .24]].forEach(([y, h, sp, sc, al], i) => { // three banks of ash, each at its own height, scale, speed and direction
-    const img = sheet('smk2' + i, 512, 180, '74,40,58', 22, { holes: 6, blur: 12, sc: 1.2, y0: .2, yr: .5, lit: '200,112,92' }), breath = .75 + .25 * nz(t * .15, i * 4 + 1); // (plum ash, lit by the fire: never a grey veil over the scene)
+    const img = sheet('smk3' + i, 512, 180, '36,27,26', 22, { holes: 6, blur: 12, sc: 1.2, y0: .2, yr: .5, lit: '112,50,30' }), breath = .75 + .25 * nz(t * .15, i * 4 + 1); // (charcoal ash, its undersides dull red in the fire's light: it darkens the sky, never a pale veil over it)
     drawSheet(img, H * y + nz(t * .08, i * 3 + 2) * 20, H * h * (1 + .08 * nz(t * .1, i + 4)), sp, al * .55 * e * breath, sc); }); });
-  const top = BY - 130, vg = ctx.createLinearGradient(0, 0, 0, top); vg.addColorStop(0, `rgba(30,10,32,${.14 * e})`); vg.addColorStop(.6, `rgba(30,12,30,${.07 * e})`); vg.addColorStop(1, 'rgba(30,12,30,0)'); ctx.fillStyle = vg; ctx.fillRect(-W, -80, W * 3, top + 80); // visibility drops far up the screen and clears well above the balls
+  const top = BY - 130, vg = ctx.createLinearGradient(0, 0, 0, top); vg.addColorStop(0, `rgba(16,11,11,${.14 * e})`); vg.addColorStop(.6, `rgba(16,11,11,${.07 * e})`); vg.addColorStop(1, 'rgba(16,11,11,0)'); ctx.fillStyle = vg; ctx.fillRect(-W, -80, W * 3, top + 80); // visibility drops far up the screen and clears well above the balls
   for (let k = 0; k < 3; k++) { const span = W * 1.8, x = ((t * (9 + k * 5) * (k % 2 ? -1 : 1) + k * W * .6) % span + span) % span - W * .4, y = H * (.12 + k * .12) + nz(t * .05, k + 7) * 24, R = W * .4; // denser plumes roll through, so some blocks fade more than others
-    ctx.save(); ctx.translate(x, y); ctx.scale(1.7, .5); ctx.globalAlpha = .13 * e; ctx.drawImage(softBlob('44,16,34'), -R, -R, R * 2, R * 2); ctx.restore(); }
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.7, .5); ctx.globalAlpha = .13 * e; ctx.drawImage(softBlob('26,18,17'), -R, -R, R * 2, R * 2); ctx.restore(); }
   ctx.fillStyle = 'rgb(84,76,76)'; for (let k = 0; k < 26; k++) { const z = .4 + hash(k * 1.7) * .6, x = ((hash(k) * W * 1.3 + t * (16 + 22 * z)) % (W + 40)) - 20, y = ((hash(k * 3.3) * H + t * (10 + 26 * z) + Math.sin(t * .8 + k) * 10) % (H * .8)); ctx.globalAlpha = e * .55 * z; ctx.fillRect(x, y, 1.2 + z * 1.4, 1.2 + z * 1.4); } // flakes of ash drifting down on the wind
   ctx.globalAlpha = 1; }
 function drawStorm() { // a cloud deck of three blurred, parallaxing layers; lightning glows through it softly (screen blend), never a white flash
