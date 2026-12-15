@@ -9145,10 +9145,10 @@ function draw() {
 
   // speed-up: soft streaks, background pulse handled above, banner slides in and out quickly
   if (fxA > 0 && state === 'play') {
-    ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-    for (let i = 0; i < 10; i++) {
+    ctx.lineWidth = 2.5; ctx.lineCap = 'round'; const sa = fxA * .28 * (1 - skyE); // the streaks melt into an event sky with the guides: over a painted scene they read as thin pink and teal scratches
+    for (let i = 0; i < 10 && sa > .004; i++) {
       const x = (i * 53 + 17) % W, y = ((t * 1400 + i * 137) % (H + 240)) - 120;
-      ctx.strokeStyle = i % 2 ? `rgba(46,196,214,${fxA * .28})` : `rgba(255,107,129,${fxA * .28})`;
+      ctx.strokeStyle = i % 2 ? `rgba(46,196,214,${sa})` : `rgba(255,107,129,${sa})`;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 80 + (i % 3) * 30); ctx.stroke();
     }
     const age = 1 - fxA, inK = ease(age / .18), outK = clamp01((age - .75) / .25);
