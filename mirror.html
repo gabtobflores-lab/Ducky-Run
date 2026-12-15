@@ -2571,8 +2571,10 @@ function sheet(key, w, h, rgb, n, opt = {}) { // a seamless horizontal strip of 
   });
 }
 function drawSheet(img, y, h, speed, alpha, scaleW) { // draws a wrapping sheet across the screen, drifting at its own speed
-  const S = W * scaleW, x = ((t * speed) % S + S) % S; ctx.globalAlpha = alpha;
-  for (let k = -1; x + k * S < W + 20; k++) ctx.drawImage(img, x + k * S - 10, y, S + 1, h);
+  const S = W * scaleW, x = ((t * speed) % S + S) % S, m = ctx.getTransform(); ctx.globalAlpha = alpha;
+  if (!m.b && !m.c && m.a > 0) { const Sd = Math.max(1, Math.round(S * m.a)), x0 = Math.round((x - 10) * m.a + m.e), x1 = (W + 10) * m.a + m.e; // the copies meet edge to edge on whole pixels: overlapping by a unit (as they did) left a dark hairline down a translucent sheet where they doubled up, and a fractional join leaves a light one
+    ctx.save(); ctx.setTransform(1, 0, 0, m.d, 0, m.f); for (let k = -1; x0 + k * Sd < x1; k++) ctx.drawImage(img, x0 + k * Sd, y, Sd, h); ctx.restore(); }
+  else for (let k = -1; x + k * S < W + 20; k++) ctx.drawImage(img, x + k * S - 10, y, S + 1, h);
   ctx.globalAlpha = 1;
 }
 const rainTile = () => sprite('rain', 192, 192, (g, w) => { // a texture of faint, varied streaks: sells density without per-drop work
