@@ -24,7 +24,7 @@
     const X = u => u * cw - scPar * .35 * cw * .03, Y = v => v * ch; // the cone layer's screen fractions to canvas pixels (its parallax)
     const sx = X(.5), sy = Y(Y0 + .012);
     ctx.save(); ctx.setTransform(z, 0, 0, z, cw * .5 * (1 - z), ch * .62 * (1 - z));
-    const warm = softBlob('255,104,38'), hot = softBlob('255,190,110');
+    const warm = softBlob('255,104,38'), hot = softBlob('255,190,110'), white = softBlob('255,244,214');
     ctx.globalCompositeOperation = 'lighter';
     // the strands twinkling: small incandescent flickers scattered over the two fans, brightest near the crater
     for (const p of TW) { const fl = Math.max(0, Math.sin(t * p.w * .4 + p.f)) ** 3; if (fl < .05) continue; const [u, v] = fanPt(p.th, p.s, asp), sz = (.6 + .8 * (1 - p.s / .32)) * dpr;
@@ -41,16 +41,21 @@
         r = rise / ch, x = sx + (e.j - .5) * ch * (.03 + .15 * r) + ch * .9 * r * r + Math.sin(T * 1.7 + e.f) * ch * .008 * s, y = sy - rise; // up the column's neck, as it is drawn
       const fl = .55 + .45 * Math.sin(t * 4 + e.f * 5), al = Math.min(1, s / .05) * Math.pow(1 - s, 1.6) * fl * A; if (al < .01) continue;
       const sz = (.7 + 1. * e.k) * dpr * (1 - s * .5); ctx.globalAlpha = al * .8; ctx.drawImage(warm, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
-    // the lava flowing: glowing surges running down every river, hottest near the vent, cooling and slowing as they go
-    for (const T of THR) for (let k = 0; k < 3; k++) { const u = fr(t * .42 * (T.L ? .085 : .11) / (.6 + T.len) + k / 3 + hs(T.i, 9)), s = T.s0 + u * T.len, [x, y, w] = flowPt(T, s, asp);
-      const al = A * Math.min(1, u / .06) * Math.pow(1 - u, 1.4) * (.75 + .25 * Math.sin(t * 2.5 + T.i + k * 2)); if (al < .01) continue; const r = Math.max(1.5 * dpr, w * cw * .9);
-      ctx.globalAlpha = al * .55; ctx.drawImage(warm, X(x) - r * 2.6, Y(y) - r * 2.6, r * 5.2, r * 5.2); ctx.globalAlpha = al; ctx.drawImage(hot, X(x) - r, Y(y) - r * 1.3, r * 2, r * 2.6); }
+    // the lava flowing: a faint surge pulsing down each river, and bright glints in its cracks running down it, quick near the vent and slowing as it cools
+    for (const T of THR) { for (let k = 0; k < 2; k++) { const u = fr(t * .42 * (T.L ? .085 : .11) / (.6 + T.len) + k / 2 + hs(T.i, 9)), s = T.s0 + u * T.len, [x, y, w] = flowPt(T, s, asp);
+        const al = A * Math.min(1, u / .06) * Math.pow(1 - u, 1.4) * (.75 + .25 * Math.sin(t * 2.5 + T.i + k * 2)); if (al < .01) continue; const r = Math.max(1.5 * dpr, w * cw * .9);
+        ctx.globalAlpha = al * .3; ctx.drawImage(warm, X(x) - r * 2.6, Y(y) - r * 2.6, r * 5.2, r * 5.2); }
+      const n = T.L ? 18 : 10, sp = (T.L ? .05 : .065) / (.4 + T.len);
+      for (let k = 0; k < n; k++) { const ph = fr(t * sp * (.8 + .4 * hs(T.i, k + 40)) + k / n + hs(T.i, k + 20)), u = 1 - Math.pow(1 - ph, 1.7), s = T.s0 + u * T.len * .95, [x, y, w] = flowPt(T, s, asp);
+        const al = A * Math.min(1, ph / .05) * Math.pow(1 - u, 1.1) * (.55 + .45 * Math.sin(t * (3 + 2 * hs(T.i, k)) + k * 1.7)); if (al < .02) continue;
+        const gx = X(x + (hs(T.i, k + 30) - .5) * 1.3 * w * (1 - .3 * u)), gy = Y(y), r = (.8 + .7 * hs(T.i, k + 50)) * dpr * (1 - .35 * u);
+        ctx.globalAlpha = al * .4; ctx.drawImage(warm, gx - r * 3, gy - r * 3.6, r * 6, r * 7.2); ctx.globalAlpha = al * .8; ctx.drawImage(hot, gx - r, gy - r * 2.2, r * 2, r * 4.4); ctx.globalAlpha = al * (1 - u); ctx.drawImage(white, gx - r * .5, gy - r * 1.1, r, r * 2.2); } }
     // the fountain: bombs thrown up out of the crater in arcs, trailing light, falling back onto the slopes
-    for (const b of BOMB) { const q = fr(T / b.per + b.off), tt = q * b.per * .9, gx = b.vx * .07, gy = -b.vy * .2, g = .17;
+    for (const b of BOMB) { const q = fr(T / b.per + b.off), tt = q * b.per * .9, gx = b.vx * .07, gy = -b.vy * .15, g = .17;
       const pos = T2 => [.5 + gx * T2, Y0 + .006 + gy * T2 + g * T2 * T2 * .5]; const [bx, by] = pos(tt); const vv = (bx - .5) * asp / HS, sy = Y0 + (1 - tungW(vv)) * HS;
       if (by > sy + .004 && tt > .2) continue; const al = A * Math.min(1, q * 10) * (1 - q * .6); if (al < .01) continue;
-      ctx.lineCap = 'round'; ctx.strokeStyle = b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'; ctx.lineWidth = (.8 + .9 * b.k) * dpr; ctx.globalAlpha = al * .8;
-      ctx.beginPath(); const [px, py] = pos(Math.max(0, tt - .09)); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(bx), Y(by)); ctx.stroke();
+      ctx.lineCap = 'round'; ctx.strokeStyle = b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'; ctx.lineWidth = (.6 + .6 * b.k) * dpr; const [px, py] = pos(Math.max(0, tt - .09)), tg = ctx.createLinearGradient(X(px), Y(py), X(bx), Y(by)); tg.addColorStop(0, 'rgba(255,140,50,0)'); tg.addColorStop(1, b.k > .5 ? 'rgba(255,200,110,.9)' : 'rgba(255,150,60,.9)'); ctx.strokeStyle = tg; ctx.globalAlpha = al * .6;
+      ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(bx), Y(by)); ctx.stroke(); // a trail fading behind it, never an arrow
       ctx.globalAlpha = al; const r = (.8 + .9 * b.k) * dpr; ctx.drawImage(hot, X(bx) - r * 2, Y(by) - r * 2, r * 4, r * 4); }
     // the crater blazing: a white-gold heart and a broad glow that pulses with the eruption
     { const p = .78 + .14 * Math.sin(T * 2.3) + .08 * Math.sin(T * 5.7 + 1); ctx.globalAlpha = A * .3 * p; ctx.drawImage(warm, sx - ch * .07, sy - ch * .03, ch * .14, ch * .05);
