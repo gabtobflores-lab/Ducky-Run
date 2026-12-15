@@ -8666,8 +8666,8 @@ void main(){vec2 uv=(gl_FragCoord.xy/T)*2.-1.;
   float edge=clamp((1.-dot(n,nb))*9.,0.,1.);   // where two faces meet: a fine bright edge
   float rim=pow(1.-max(dot(n,v),0.),3.)*smoothstep(-.1,.6,dot(n,normalize(vec3(.75,.25,-.6))));
   vec3 W=vec3(1.,.97,.92),col=tint*W*(kd*fv*(.14+.4*broad)+mir*1.6*fv)+W*(gl1*3.4+gl2*(1.2+2.*hi));   // dark metal, silver where the faces turn to the sun, glints
-  col+=W*edge*(.08+1.1*smoothstep(-.1,.5,dot(nb,L))*sh)*(.5+.5*tint.r);   // the sunlit edges flash
-  col+=vec3(.5,.56,.66)*rim*.22*(.4+.6*tint.r)+tint*vec3(.16,.24,.42)*max(-n.y,0.)*.12+tint*.014;   // a faint cool rim from behind, a breath of Earth's blue below; the rest near black
+  col+=W*edge*(.04+1.1*smoothstep(-.1,.5,dot(nb,L))*sh)*(.5+.5*tint.r);   // the sunlit edges flash
+  col+=vec3(.5,.56,.66)*rim*.14*(.4+.6*tint.r)+tint*vec3(.16,.24,.42)*max(-n.y,0.)*.07+tint*.005;   // a faint cool rim from behind, a breath of Earth's blue below; the rest near black
   col*=ao*(.88+.12*fb(po*5.+sd));
   col+=vec3(1.,.95,.86)*pow(1.-max(dot(n,v),0.),2.5)*smoothstep(.15,.7,ndl)*sh*.4;   // the sunlit silhouette flares
   if(core>.5){float cr2=1.-abs(fb(po*2.6+sd*5.)*2.-1.);float vein=smoothstep(.93,.985,cr2);col=mix(col*.7,cc*1.7+vec3(.3),vein);col+=cc*smoothstep(.8,.98,cr2)*.2;}   // a burning core, glowing through its cracks
@@ -8699,15 +8699,16 @@ let rocksC, rocksT = 0; const ROCKS = () => { if (rocksC === undefined) { try { 
 function rockSprite(R, s, ang, x, y, d, al, A0) { // a rock from the atlases (or A0, its out-of-focus copy), turned to the given angle: the two nearest frames cross-faded, so the tumble is smooth (the smallest need only one); drawn larger than its frames, it comes from the sharp close-up set
   const H = !A0 && R.hi[s], A = A0 || (H && H.ok && d > R.T * 1.08 ? H : R.atlas[s]), T = A.T2 || R.T, Nf = A.N2 || R.N, cf = A.cols || R.cols, f = ((ang / 6.2832) % 1 + 1) % 1 * Nf, f0 = Math.floor(f) % Nf, f1 = (f0 + 1) % Nf, k = f - Math.floor(f), cx = q => (q % cf) * T, cy = q => Math.floor(q / cf) * T;
   if (A.fr) d *= A.fr / 1.8; // (the close-up frames are cropped tighter round the rock)
-  if (A.fr && k > .02) { const D = Math.ceil(d), S = rockSprite.S || (rockSprite.S = document.createElement('canvas')); if (S.width < D || S.height < D) S.width = S.height = Math.max(D, S.width); const g = S.getContext('2d'); // a close-up: the two frames blended on their own, so the rock stays solid metal as it turns (a plain cross-fade would show the one frame's outline as a ghost)
-    g.clearRect(0, 0, D, D); g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, (1 - k) * 2.5); g.drawImage(A, cx(f0), cy(f0), T, T, 0, 0, d, d); g.globalAlpha = k; g.drawImage(A, cx(f1), cy(f1), T, T, 0, 0, d, d);
+  if (A.fr && k > .02) { const D = Math.ceil(d), S = rockSprite.S || (rockSprite.S = document.createElement('canvas')); if (S.width < D + 2 || S.height < D + 2) S.width = S.height = Math.max(D + 2, S.width); const g = S.getContext('2d'); // a close-up: the two frames blended on their own, so the rock stays solid metal as it turns (a plain cross-fade would show the one frame's outline as a ghost)
+    g.clearRect(0, 0, D + 2, D + 2); g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, (1 - k) * 2.5); g.drawImage(A, cx(f0), cy(f0), T, T, 0, 0, d, d); g.globalAlpha = k; g.drawImage(A, cx(f1), cy(f1), T, T, 0, 0, d, d);
     g.globalCompositeOperation = 'destination-over'; g.globalAlpha = Math.min(1, k * 2.5); g.drawImage(A, cx(f1), cy(f1), T, T, 0, 0, d, d); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     ctx.globalAlpha = al; ctx.drawImage(S, 0, 0, d, d, x - d / 2, y - d / 2, d, d); return; }
   ctx.globalAlpha = al; ctx.drawImage(A, cx(f0), cy(f0), T, T, x - d / 2, y - d / 2, d, d); if (k > .02 && d > 22) { ctx.globalAlpha = al * k; ctx.drawImage(A, cx(f1), cy(f1), T, T, x - d / 2, y - d / 2, d, d); } }
 function rockBokeh(R, s) { // a rock's atlas as a lens sees it right in front of it, made once: its silhouette spread by a disc (the lens's aperture, not a blur that melts it to a blob), every glint on its facets opened into a bright, hard-edged disc of bokeh
-  if (!R.bk) R.bk = []; if (R.bk[s]) return R.bk[s]; const A = R.atlas[s], T = A.T2 || R.T, w = A.width, h = A.height, r = T * .06, n = 32; // (made at half size: it is soft, and a quarter of the memory)
-  const c = document.createElement('canvas'); c.width = w / 2; c.height = h / 2; c.T2 = T / 2; const g = c.getContext('2d'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 / n;
-  for (let i = 0; i < n; i++) { const rr = r / 2 * Math.sqrt((i + .5) / n), an = i * 2.39996; g.drawImage(A, Math.cos(an) * rr, Math.sin(an) * rr, w / 2, h / 2); } // the aperture: the frame spread evenly over a disc
+  if (!R.bk) R.bk = []; if (R.bk[s]) return R.bk[s]; const A = R.atlas[s], T = A.T2 || R.T, w = A.width, h = A.height, r = T * .11, n = 32; // (made at half size: it is soft, and a quarter of the memory)
+  const mk = () => { const c = document.createElement('canvas'); c.width = w / 2; c.height = h / 2; c.T2 = T / 2; const g = c.getContext('2d'); g.globalCompositeOperation = 'lighter'; return [c, g]; };
+  const [c0, g0] = mk(); g0.globalAlpha = 1 / n; for (let i = 0; i < n; i++) { const rr = r / 2 * Math.sqrt((i + .5) / n), an = i * 2.39996; g0.drawImage(A, Math.cos(an) * rr, Math.sin(an) * rr, w / 2, h / 2); } // the aperture: the frame spread evenly over a disc
+  const [c, g] = mk(); g.globalAlpha = 1 / 7; for (let i = 0; i < 7; i++) { const rr = i ? r * .14 : 0, an = i * 1.0472; g.drawImage(c0, Math.cos(an) * rr, Math.sin(an) * rr); } // (and once more, finely, so the disc's taps melt together)
   g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 1; g.fillStyle = 'rgba(5,6,9,.3)'; g.fillRect(0, 0, w / 2, h / 2); g.globalCompositeOperation = 'lighter'; // so near the lens it is more silhouette than metal
   let px; try { px = A.getContext('2d').getImageData(0, 0, w, h).data; } catch (e) { return (R.bk[s] = c); }
   const sp = (rr, a) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, rr); gr.addColorStop(0, `rgba(255,246,232,${a * .55})`); gr.addColorStop(.8, `rgba(255,246,232,${a * .75})`); gr.addColorStop(.93, `rgba(255,250,242,${a})`); gr.addColorStop(1, 'rgba(255,250,242,0)'); return gr; }; // a disc, a little brighter at its rim, as real bokeh
