@@ -138,6 +138,15 @@
   body.night #pbtn::after,#wxnote.dark::after{opacity:.6}
   body.evsky #pbtn,body.evsky #wxnote{-webkit-backdrop-filter:blur(18px) saturate(190%) brightness(1.12);backdrop-filter:blur(18px) saturate(190%) brightness(1.12)}
   body.night #pbtn{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border-color:rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 6px 18px rgba(0,0,0,.24)} body.night #pbtn i{background:rgba(245,245,247,.9)}
+  /* the pause button and the event note cross-fade between their day and night glass as an event sky comes and goes, instead of snapping in one frame */
+  @property --gl1{syntax:'<color>';inherits:false;initial-value:transparent} @property --gl2{syntax:'<color>';inherits:false;initial-value:transparent}
+  #pbtn{--gl1:rgba(255,255,255,.55);--gl2:rgba(255,255,255,.28);background:linear-gradient(180deg,var(--gl1),var(--gl2));transition:transform .2s var(--spring),--gl1 .45s var(--ease),--gl2 .45s var(--ease),border-color .45s var(--ease),box-shadow .45s var(--ease)}
+  body.night #pbtn{--gl1:rgba(255,255,255,.22);--gl2:rgba(255,255,255,.08);background:linear-gradient(180deg,var(--gl1),var(--gl2))} #pbtn i{transition:background-color .45s var(--ease)}
+  #pbtn::after,#wxnote::after{transition:opacity .45s var(--ease)}
+  #wxnote{--gl1:rgba(255,255,255,.6);--gl2:rgba(255,255,255,.34);background:linear-gradient(180deg,var(--gl1),var(--gl2));transition:opacity .22s var(--ease),transform .28s var(--ease),color .45s var(--ease),--gl1 .45s var(--ease),--gl2 .45s var(--ease),border-color .45s var(--ease),box-shadow .45s var(--ease)}
+  #wxnote.show{transition:opacity .3s var(--ease),transform .5s var(--ios),color .45s var(--ease),--gl1 .45s var(--ease),--gl2 .45s var(--ease),border-color .45s var(--ease),box-shadow .45s var(--ease)}
+  #wxnote.dark{--gl1:rgba(255,255,255,.2);--gl2:rgba(255,255,255,.07);background:linear-gradient(180deg,var(--gl1),var(--gl2))}
+  #wxnote .ic{transition:background-color .45s var(--ease)} #wxnote svg{transition:stroke .45s var(--ease)} #wxnote small{transition:color .45s var(--ease)}
   #banner{position:fixed;left:50%;top:0;z-index:4;pointer-events:none;opacity:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 34px 13px;border-radius:26px;white-space:nowrap;
     background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.6));border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(26px) saturate(200%);backdrop-filter:blur(26px) saturate(200%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.92),inset 0 -1px 1px rgba(255,255,255,.2),0 12px 32px rgba(20,24,40,.16);will-change:transform,opacity}
