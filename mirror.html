@@ -1708,11 +1708,6 @@ function drawEscape() { // 1.2 Black Hole: TAP FAST: a gold meter fills round th
   const [x, y] = bhBtn(), R0 = 54, rt = bhRT(), inK = BH.st === 'esc' ? clamp01(BH.T / BH_IN) : 1, pop = 1 + .12 * Math.sin(Math.PI * inK) * (1 - inK * .3),
     out = sling ? smooth(BH.T / .45) : fail ? smooth(fx.dead / .45) : 0, A = smooth(inK) * (1 - out), esc = BH.st === 'esc', m = esc ? BH.ms : sling ? 1 : BH.ms,
     left = esc ? clamp01(1 - Math.max(0, rt) / BH.lim) : 0, low = esc && left < .3, dt0 = t - BH.tp, kick = dt0 >= 0 && dt0 < .3 ? Math.exp(-dt0 * 16) : 0, idle = esc && BH.tn === 0 && BH.T > BH_IN;
-  if (esc && !RM) { const pq = clamp01(Math.max(0, rt) / BH.lim) * (1 - .75 * BH.ms), [hx, hy] = bhPos(); if (pq > .02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; // the pull, felt: each ball's light drawn out in a thin thread toward the hole, longer as the ring closes
-      for (let i = 0; i < 2; i++) { const dx = hx - bx[i], dy = hy - BY, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, L = (26 + 120 * pq) * (1 + .06 * Math.sin(t * 9 + i * 2)), c = i ? '120,226,255' : '255,140,170';
-        for (let j = 0; j < 3; j++) { const o = (j - 1) * 4.2, ox = -uy * o, oy = ux * o, l2 = L * (1 - .25 * Math.abs(j - 1)), g = ctx.createLinearGradient(bx[i] + ox, BY + oy, bx[i] + ox + ux * l2, BY + oy + uy * l2);
-          g.addColorStop(0, `rgba(${c},${.32 * pq})`); g.addColorStop(1, `rgba(${c},0)`); ctx.strokeStyle = g; ctx.lineWidth = j === 1 ? 2.2 : 1.1; ctx.beginPath(); ctx.moveTo(bx[i] + ox, BY + oy); ctx.lineTo(bx[i] + ox + ux * l2, BY + oy + uy * l2); ctx.stroke(); } }
-      ctx.restore(); } }
   ctx.save();
   ctx.globalAlpha = .55 * A; ctx.drawImage(softBlob('4,3,8'), x - 240, y - 240, 480, 480); // the field dims round it, drawing the eye
   if (A > .01 && esc) { const RR = R0 + 13, RT = R0 + 27, a0 = -Math.PI / 2;
@@ -2141,7 +2136,7 @@ function drawSpDeath(i, c, r, P) { // each weather takes the ball in its own sho
       const rc = r * (1 - .7 * smooth(q)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; // the ball itself: a bright core of its own colour, shrinking as it is drawn out into the strand (not a flattened ball)
       ctx.globalAlpha = al * .8; ctx.drawImage(softBlob(`${bc[0]},${bc[1]},${bc[2]}`), px - rc * 3, py - rc * 3, rc * 6, rc * 6);
       ctx.globalAlpha = al; ctx.fillStyle = mixc(1, red * .6); ctx.beginPath(); ctx.arc(px, py, rc * .7, 0, 7); ctx.fill(); ctx.fillStyle = `rgba(255,250,240,${al * (1 - red)})`; ctx.beginPath(); ctx.arc(px, py, rc * .35, 0, 7); ctx.fill(); ctx.restore();
-      if (k > 1.05 && k < 1.5) { const fq = (k - 1.05) / .45; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.sin(fq * Math.PI) * (skyVis ? .3 : .7); /* (the sky flashes its own photon ring too) */ ctx.strokeStyle = 'rgba(255,236,200,1)'; ctx.lineWidth = 3 + 6 * (1 - fq); ctx.beginPath(); ctx.arc(hx, hy, Rh * 1.04, 0, 7); ctx.stroke(); ctx.restore(); } } // as it crosses, the photon ring flares once
+      if (k > 1.05 && k < 1.5) { const fq = (k - 1.05) / .45; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.sin(fq * Math.PI) * .7; ctx.strokeStyle = 'rgba(255,236,200,1)'; ctx.lineWidth = 3 + 6 * (1 - fq); ctx.beginPath(); ctx.arc(hx, hy, Rh * 1.04, 0, 7); ctx.stroke(); ctx.restore(); } } // as it crosses, the photon ring flares once
     ctx.globalCompositeOperation = 'lighter'; for (const p of c.sg) { const pq = clamp01((k - .24 - p.l * .35) / (.9 + p.l * .3)); if (pq <= 0 || pq >= 1) continue; const pe = 1 - Math.pow(1 - pq, 2.2), rr = Rh * 1.04 + (Math.hypot(x - hx, y - hy) - Rh) * (1 - pe), aa = Math.atan2(y - hy, x - hx) + p.w * pe * 2.2, mx = hx + Math.cos(aa) * rr - Math.sin(aa) * p.o * (1 - pe), my = hy + Math.sin(aa) * rr + Math.cos(aa) * p.o * (1 - pe), sz = r * .12 * p.s * (1 - .6 * pe);
       ctx.globalAlpha = (1 - pe * .85) * Math.min(1, pq * 6) * .85 * (1 - smooth(clamp01((k - 1.5) / .5))); ctx.fillStyle = `rgb(255,${230 - 150 * pe | 0},${200 - 175 * pe | 0})`; ctx.beginPath(); ctx.arc(mx, my, sz, 0, 7); ctx.fill(); } // motes torn off it spiral in and freeze red at the edge of the dark
     ctx.globalCompositeOperation = 'source-over'; if (i === 1) { ctx.globalAlpha = .85 * smooth(clamp01((k - 1.25) / .6)); ctx.fillStyle = '#020104'; ctx.fillRect(-W, -H, W * 3, H * 3); } ctx.globalAlpha = 1; } // and the dark closes in
@@ -2273,20 +2268,12 @@ function bhFail() { // missed it: pulled in, a special death (the balls stretch 
   crash.ball = [0, 1].map(i => ({ at: 99, burst: false, elec: false, sp: 'spag', x0: bx[i], y0: BY + TURB.y, d: i ? .12 : 0 })); spDeathSound('spag'); runPending = true; }
 function bhCam() { // 1.2 Black Hole: the sky's camera: [where the hole stands on screen x, y (fractions), how far it is (24 far, 1 the horizon), roll, streaks (+ flung away, - pouring in)]
   if (wx.kind !== 'bhole') return [.62, .3, 26, 0, 0]; const gentle = RM || mode === 'zen', zr = gentle ? .35 : 1;
-  let hx = .62, hy = .335, D = 26 / (1 + (gentle ? .25 : .62) * BH.z), roll = 0, sk = BH.sl; /* (set low and a little back so its lensed arc clears the score) */ // drawing closer: really closer, so it grows and its light bends further round
-  if (BH.st === 'esc') { const rq = clamp01(bhRT() / BH.lim) * (1 - .75 * BH.ms); D *= 1 - .14 * rq; hx -= .08 * rq * zr; hy += .035 * rq * zr; sk = -.3 * rq * rq; } // as the ring closes it pulls you toward it
+  let hx = .62, hy = .3, D = 26 / (1 + (gentle ? .3 : .85) * BH.z), roll = 0, sk = BH.sl; // drawing closer: really closer, so it grows and its light bends further round
+  if (BH.st === 'esc') { const rq = clamp01(bhRT() / BH.lim) * (1 - .75 * BH.ms); D *= 1 - .14 * rq; hx -= .08 * rq * zr; hy += .035 * rq * zr; } // as the ring closes it pulls you toward it
   if (BH.ps > 0) { const p = smooth(BH.ps), pk = Math.sin(Math.PI * Math.min(1, BH.ps * 1.25)); hx += .95 * p; hy -= .32 * p; D *= 1 - .38 * pk + 1.6 * p * p; roll = .42 * pk * zr; } // escaping: flung past it, not backwards: it swells as you skim by, then swings away off the side
   if (BH.st === 'fail' && state === 'dead') { const f = fx.dead, a1 = smooth(clamp01((f - .95) / .55)), fall = clamp01((f - 1.05) / 1.15); hx += (.5 - hx) * a1; hy += (.42 - hy) * a1; D += (D * .55 - D) * Math.pow(fall, 1.5); roll += (gentle ? .05 : .15) * fall * fall; sk = -smooth(clamp01(f / .4)) * (1 - fall); } // and falling in: it slides ahead of you and swallows the sky
   return [hx, hy, D, roll, sk * (RM ? .35 : 1)]; }
 function bhLook() { const C = bhCam(); return [26 / C[2], C[4]]; } // how big it looks (for the fallback sky) and the streaks
-function bhFx() { // 1.2 Black Hole: the shader's moments: [a flash of the photon ring, the hole's own clock (time runs slow near it), the pull of space toward it, 0]
-  const dt = Math.min(.1, Math.max(0, t - (BH.lt === undefined ? t : BH.lt))); BH.lt = t; const dead = BH.st === 'fail' && state === 'dead', f = dead ? fx.dead : 0;
-  const rq = BH.st === 'esc' ? clamp01(bhRT() / BH.lim) * (1 - .75 * BH.ms) : 0, gentle = RM ? .4 : 1;
-  const rate = dead ? .08 + .92 * Math.exp(-f * 2.2) : BH.st === 'esc' ? 1 - .55 * rq : BH.st === 'sling' ? 1 + 1.6 * Math.exp(-BH.T * 2.5) : 1; // as the ring closes the disk slows, as time does there; flung free, it rushes; falling in, it all but stops
-  BH.clk = ((BH.clk || 0) + dt * rate) % 960;
-  const fl = BH.st === 'esc' ? Math.exp(-BH.T * 4.5) * .8 : BH.st === 'sling' ? Math.exp(-BH.T * 3.2) : dead && f > 1.02 ? Math.sin(Math.PI * clamp01((f - 1.02) / .5)) * .9 : 0; // caught; breaking free; crossing over
-  const pull = BH.st === 'esc' ? rq : dead ? smooth(clamp01(f / .9)) * (1 - smooth(clamp01((f - 1.1) / .8))) : 0; // space drawn in toward it
-  return [fl * gentle, BH.clk, pull * gentle, 0]; }
 function windOffset() { // a soft sideways nudge that rises and falls smoothly during the gust
   if (wx.kind !== 'wind' || wx.phase !== 'on') return 0;
   const q = clamp01(wx.t / WX.wind.dur); return windDir * 40 * Math.sin(q * Math.PI) * Math.min(1, wx.a * 1.2);
@@ -2902,100 +2889,70 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y),C=vec2
   { vec4 k=skyCloud(P,1.3,.35,7.1,.52,.18);float band=smoothstep(.0,.12,P.y)*(1.-smoothstep(.62,.82,P.y));float pul=pow(max(0.,sin(t*.71)*.6+sin(t*1.37+1.)*.4),10.);vec3 lc=vec3(.15,.13,.14)+vec3(1.,.6,.3)*(.55+1.1*pul)*exp(-length(P-C)*1.8)*(.5+br)+vec3(.55,1.,.85)*.25*pul*exp(-length(P-C)*3.); /* the clouds pulse with the ship's light */c=mix(c,mix(vec3(.03,.03,.04),lc,k.x),k.y*band*.85*sk); } /* heavy night cloud round the ship, its edges lit amber by its glow */
   c*=1.-.45*smoothstep(.4,1.05,length((uv-vec2(.5,.45))*vec2(1.,.8)));                              /* a heavy vignette */
   c*=.82;c=1.-exp(-c*1.5);gl_FragColor=vec4(c+dith(),1.);}`, /* the whole event sits a little darker */
-    bhrt: `/* 1.2 the black hole, ray-traced live, the way Interstellar's Gargantua was made (James, von Tunzelmann, Franklin & Thorne 2015): every pixel's light
-   is followed back through curved space (a Schwarzschild null geodesic, x'' = -1.5 h^2 x / r^5 with the hole's radius as the unit), so the thin disk seen
-   almost edge-on, its far side lensed up over the top of the shadow and under the bottom, the photon ring hugging the shadow and the stars bent round it
-   (with their Einstein ring) all come from the physics itself, sharp at any size.
-   The camera is the game's: vh.xy where the hole stands on screen, vh.z how far away it is (24 far; drawing closer it grows and the lensing deepens;
-   falling in, below 1.5, the sky shrinks to a ring), vh.w a roll as you are flung past it; vf.x how far the event has arrived, vf.y the slingshot
-   streaks (+ flung away, - pouring in); vg.x a flash of the photon ring, vg.y the hole's own clock (it slows as time dilates near it), vg.z the pull.
-   Cost: rays that never come within the disk's reach skip the march (bent by the weak-field formula), the rest start at its edge and leave there */
-uniform vec4 vh,vg;uniform vec2 vf;
-vec3 bbody(float k){return mix(vec3(.5,.13,.03),mix(vec3(1.,.5,.17),mix(vec3(1.,.8,.55),vec3(1.,.96,.9),smoothstep(.62,1.,k)),smoothstep(.25,.66,k)),smoothstep(0.,.3,k));}   /* deep ember to white-gold */
-float vnp(vec2 p,float n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,n),b=mod(i.x+1.,n);   /* value noise that wraps round n cells: seamless all the way round the orbit */
-  return mix(mix(h12(vec2(a,i.y)),h12(vec2(b,i.y)),f.x),mix(h12(vec2(a,i.y+1.)),h12(vec2(b,i.y+1.)),f.x),f.y);}
-float gas(float r,float a){float sp=a+.34*log(r);   /* the gas: streaks drawn out along the orbit (long one way, fine the other), wound into a trailing spiral */
-  return .4*vnp(vec2(sp*5.,r*1.3),5.)+.3*vnp(vec2(sp*17.,r*6.3),17.)+.19*vnp(vec2(sp*39.,r*17.),39.)+.11*vnp(vec2(sp*83.,r*41.),83.);}
-float om(float r){return .045*pow(3./r,1.5);}   /* Keplerian, in turns a second: slow and majestic, the inner rings faster */
-float diskT(float r,float ph,float clk){float P=16.,ta=fract(clk/P),w=1.-abs(2.*ta-1.),a=ph/6.2832;   /* two copies, half a cycle apart, each fading out before its shear piles up */
-  float s=mix(gas(r,a-om(r)*fract(ta+.5)*P),gas(r,a-om(r)*ta*P),w);return .5+(s-.5)/sqrt(w*w+(1.-w)*(1.-w));}
-float spots(float r,float ph,float clk){float s=0.;   /* hot spots: a few bright clouds of gas orbiting close in */
-  for(int i=0;i<3;i++){float fi=float(i),rr=3.25+fi*1.4,an=mod(ph-6.2832*om(rr)*clk-fi*2.4+3.1416,6.2832)-3.1416;s+=(1.-.25*fi)*exp(-pow((r-rr)/(.3+.12*fi),2.))*exp(-pow(an*rr/(1.5+.6*fi),2.));}
+    bhrt: `/* 1.2 the black hole, ray-traced live, the way Interstellar's Gargantua was made: every pixel's light is followed back through curved
+   space (a Schwarzschild null geodesic, x'' = -1.5 h^2 x / r^5 with the hole's radius as the unit), so the lensed far side of the disk arching
+   over and under the shadow, the thin photon ring and the stars streaming round it all come from the physics itself, sharp at any size.
+   The camera is the game's: vh.xy where the hole stands on screen, vh.z how far away it is (24 far; drawing closer it grows and the lensing
+   deepens; falling in, below 1.5, the sky shrinks to a ring), vh.w a roll as you are flung past it; vf.x how far the event has arrived,
+   vf.y the slingshot streaks (+ flung away, - pouring in) */
+uniform vec4 vh;uniform vec2 vf;
+vec3 hot(float k){return mix(vec3(1.,.96,.88),mix(vec3(1.,.72,.4),vec3(.85,.4,.16),smoothstep(.55,1.,k)),smoothstep(0.,.8,k));}
+float silkN(float a,float r){return fbm3(vec2(a*3.+r*.4,r*26.))*.6+fbm3(vec2(a*7.,r*48.))*.4;}
+float diskS(float r,float ph,float tt){   /* the gas pattern, sheared by the orbit over a short local time tt (so the shear never piles up into static) */
+  float pr=ph-tt*3.*pow(3./r,1.5);vec2 cs=vec2(cos(pr),sin(pr));                     /* Keplerian: inner rings turn faster */
+  vec2 pc=cs*(1.6+r*.15)+vec2(r*1.3,0.);vec2 wq=vec2(fbm3(pc*1.3+vec2(t*.24,0.)),fbm3(pc*1.3+vec2(4.,-t*.2)));  /* the gas churns as it orbits */
+  float s=fbm3(pc+wq*2.)*1.45-.2;
+  float a=mod(pr,6.2832),sl=silkN(a,r),w=smoothstep(5.5,6.2832,a);if(w>0.)sl=mix(sl,silkN(a-6.2832,r),w);   /* fine streaks drawn out along the orbit, seamless all the way round */
+  s+=.32*(sl-.5);
+  float clump=fbm3(cs*2.6+vec2(r*1.9,r*.7));s+=.75*(smoothstep(.35,.8,clump)-.35);   /* clouds of brighter and darker gas carried round and sheared into arcs */
   return s;}
-vec3 diskC(vec3 pp,vec3 vel,float clk){float r=length(pp.xz),ph=atan(pp.z,pp.x);
-  float s=diskT(r,ph,clk),hs2=spots(r,ph,clk);
-  float x=2.6/r,I=pow(x,3.6)*smoothstep(1.95,2.6,r)*(1.-smoothstep(4.5,10.5,r))*1.25+.012*x*(1.-smoothstep(6.,11.,r));   /* bright close in, fading out to the soft outer edge */
-  float b=sqrt(.5/max(r-1.,.6)),mu=dot(vec3(-sin(ph),0.,cos(ph)),-normalize(vel)),g=sqrt(1.-b*b)/(1.-b*mu);   /* Doppler: the gas swinging toward us */
-  I*=mix(1.,g*g,.5);                                                                                /* subtle, as in the film: the approaching side brighter */
-  I*=(.15+1.6*smoothstep(.2,.85,s))*(1.+1.6*hs2);
-  float k=clamp(.98-(r-2.4)/5.5+.4*(g-1.)+.3*hs2,0.,1.);                                          /* and whiter; the receding side deeper and redder */
-  return bbody(k)*I;}
-vec3 LA;vec2 LM;float PX;   /* set per pixel: the hole's axis, the lensing's local stretch (radial, round) away from the hole, a pixel's angle */
-vec3 star1(vec2 uv,float N,float th,float sd,float br,mat3 B,float cl){   /* one layer of stars on a grid that wraps the sky (no seam), each placed anywhere in its cell (no rows) */
-  vec2 g=uv*N,id=floor(g);id.x=mod(id.x,N);float h=h12(id+sd);if(h<th)return vec3(0.);
-  vec2 o=vec2(h12(id+sd+7.1),h12(id+sd+3.3))-.5,f=(fract(g)-.5-o*.78)*6.2832/N;
-  vec3 P=B[0]*(f.x*cl)+B[1]*f.y,R=B[2],T=cross(LA,R);float pr=dot(P,R)*LM.x,pt=dot(P,T)*LM.y;   /* measured as it lands on the screen: a pinpoint, however far the lens pulls the sky round it */
-  vec2 q=(pr*vec2(dot(R,B[0]),dot(R,B[1]))+pt*vec2(dot(T,B[0]),dot(T,B[1])))/PX;float d2=dot(q,q);
-  float m=pow((h-th)/(1.-th),3.)*br,tc=h12(id+sd+11.);
-  float I=exp(-d2*2.2)*1.1+.045*exp(-sqrt(d2)*.7);                                  /* a crisp core a pixel or two across and the faintest halo */
-  if(m>.9)I+=(m-.9)*.09*(exp(-q.y*q.y*3.)*exp(-abs(q.x)*.32)+exp(-q.x*q.x*3.)*exp(-abs(q.y)*.32));   /* the brightest few: fine diffraction spikes */
-  return mix(vec3(1.,.8,.6),vec3(.78,.86,1.),tc)*m*I;}
-vec3 bhSky(vec3 dv){   /* the sky behind: crisp stars of every temperature, and a faint Milky Way crossing behind the hole, all lensed into arcs close to it */
-  float cl=max(length(dv.xz),1e-3),u=atan(dv.x,dv.z)/6.2832+.5,v=asin(clamp(dv.y,-1.,1.))/6.2832;
-  vec3 E=vec3(dv.z,0.,-dv.x)/cl,Nn=vec3(-dv.x*dv.y/cl,cl,-dv.z*dv.y/cl),R=dv-LA*dot(dv,LA);R=length(R)>1e-5?normalize(R):E;mat3 B=mat3(E,Nn,R);
-  vec3 c=star1(vec2(u,v),240.,.86,0.,1.9,B,cl)+star1(vec2(u,v),560.,.93,37.,.75,B,cl);
-  vec3 n=normalize(vec3(-.87,.5,.1));float lat=dot(dv,n),gb=exp(-lat*lat/.03);   /* the galaxy: a soft band of fine star dust, darker dust lanes winding through it */
-  if(gb>.02){vec3 e1=normalize(cross(n,vec3(0.,0.,1.))),e2=cross(n,e1);float lo=atan(dot(dv,e2),dot(dv,e1))/6.2832;
-    float dd=vnp(vec2(lo*12.,lat*16.),12.)*.55+vnp(vec2(lo*31.,lat*42.),31.)*.3+vnp(vec2(lo*73.,lat*95.),73.)*.15;
-    float lane=smoothstep(.5,.78,vnp(vec2(lo*23.,lat*34.+2.),23.)*.65+vnp(vec2(lo*61.,lat*80.),61.)*.35)*exp(-lat*lat/.012);
-    float dens=gb*smoothstep(.25,.85,dd)*(1.-.85*lane);
-    c+=star1(vec2(u,v),1150.,1.-.5*dens,71.,.22,B,cl)*vec3(.9,.95,1.08)*step(.02,dens);
-    c+=vec3(.26,.26,.27)*gb*(.3+.7*smoothstep(.3,.85,dd))*(1.-.7*lane)*.12;}
-  return c*vec3(.93,1.,1.2);}   /* (balancing the warm grade, which is meant for the disk: the starlight stays neutral) */
-float bF(float s,float b){float q=b*b+s*s;return s*(2.*s*s+3.*b*b)/(2.*q*sqrt(q));}
-vec3 bend(vec3 x,vec3 v,float s1){float s0=dot(x,v);vec3 pn=x-s0*v;float b=max(length(pn),1e-3);   /* a ray's bending far out, in closed form (2/b in all, with the next order), from here to s1 along it */
-  float al=(bF(s1,b)-bF(s0,b))*(1.+1.4726/b)/b;return normalize(v*cos(al)-pn/b*sin(al));}
-void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01),clk=vg.y;
-  float el=.05;vec3 cam=D*vec3(0.,sin(el),-cos(el));                       /* only a few degrees above the disk's plane, as in the film */
+vec3 diskC(float r,float ph,float far){
+  float P=9.,ta=fract(t/P),wA=1.-abs(2.*ta-1.);                                     /* two copies of the pattern, half a cycle apart, each fading out before its shear grows: the motion stays crisp for ever */
+  float s=mix(diskS(r,ph,fract(ta+.5)*P),diskS(r,ph,ta*P),wA);s=.45+(s-.45)/sqrt(wA*wA+(1.-wA)*(1.-wA));   /* (keeping the contrast even through the blend) */
+  float pf=ph-t*2.4;
+  s+=.22*pow(max(0.,cos(pf+r*.6)),6.)*exp(-pow((r-3.8)/1.1,2.));                   /* one soft brighter swell riding the inner disk */
+  float T=pow(r/2.6,-.75)*pow(max(1.-sqrt(2.4/r),0.),.25);float I=pow(T,2.6)*(.75+.55*s);
+  I*=smoothstep(2.6,3.1,r)*pow(clamp((10.-r)/4.,0.,1.),1.5)*(1.+.5*sin(ph))*(1.+.5*pow(max(0.,cos(pf-1.3)),10.)*exp(-pow((r-3.3)/.8,2.))*(.65+.35*sin(t*.45)));  /* soft edges; the approaching side brighter; a hot flare of gas orbiting close in */
+  return hot(clamp((r-2.6)/3.4,0.,1.))*mix(vec3(1.12,.82,.6),vec3(.92,1.,1.18),.5+.5*sin(ph))*I*(far>.5?1.15:1.);}   // Doppler: the side swinging toward us whiter and bluer, the far side deeper orange
+vec3 bhSky(vec2 sp){   /* the sky behind, where the bent light comes from */
+  float gb=exp(-pow((sp.y+.12*sin(sp.x*1.3))/.16,2.));vec3 sk=starfield(sp*1.7+vec2(t*.0025,0.)+vec2(3.,1.),.42)+starfield(sp*5.+vec2(1.,7.),.6)*gb*.9;   /* the galaxy behind, which the hole lenses into arcs */
+  { float n1=fbm3(sp*vec2(5.,9.)+2.),n2=fbm3(sp*vec2(9.,14.)+7.),lane=smoothstep(.55,.75,fbm3(sp*vec2(12.,30.)+4.));
+    sk+=(mix(vec3(.2,.24,.42),vec3(.42,.34,.5),n1)*n1+vec3(.5,.36,.26)*smoothstep(.5,.8,n2)*.8)*gb*.15*(.6+.4*fbm3(sp*3.))*(1.-.6*lane); }   /* blue-violet starlight, warm knots, dark dust lanes */
+  { float nb=fbm3(sp*vec2(2.2,3.)+vec2(5.,1.)),nb2=fbm3(sp*vec2(4.5,6.)+vec2(1.,8.)),wisp=smoothstep(.5,.95,nb*.7+nb2*.5);   /* a nebula far behind, below the disk */
+    float low=smoothstep(-.1,-.6,sp.y);
+    sk+=mix(vec3(.2,.1,.32),vec3(.08,.18,.36),smoothstep(.3,.7,nb2))*wisp*low*.16+vec3(.5,.25,.45)*pow(wisp,3.)*low*.07; }
+  return sk;}
+void main(){vec2 p0=UV();float sa=res.x/res.y;float D=max(vh.z,1.01);
+  float el=.12;vec3 cam=D*vec3(0.,sin(el),-cos(el));                         /* a little above the disk's plane, as in the film */
   vec3 th=normalize(-cam),rt0=normalize(cross(vec3(0.,1.,0.),th)),up0=cross(th,rt0);
   float ty=.6249,tx=ty*sa;float u0=(vh.x*2.-1.)*tx,v0=(1.-vh.y*2.)*ty;            /* aimed so the hole stands at vh.xy on screen */
   vec3 fw=normalize(th-u0*rt0-v0*up0),rt=normalize(rt0-dot(rt0,fw)*fw),up=cross(fw,rt);
   float cr=cos(vh.w),sr=sin(vh.w);vec3 rR=rt*cr+up*sr,uR=up*cr-rt*sr;
-  vec2 sc=vec2((p0.x*2.-1.)*tx,(1.-p0.y*2.)*ty);
-  { vec2 hp=vec2((vh.x*2.-1.)*tx,(1.-vh.y*2.)*ty),dq=sc-hp;sc+=dq*vg.z*.1*exp(-dot(dq,dq)*1.2); }   /* the pull: space round the hole drawn in toward it */
-  vec3 d=normalize(fw+sc.x*rR+sc.y*uR);
-  vec3 hv=cross(cam,d);float h2=dot(hv,hv),bI=sqrt(h2),RM=12.;
-  vec3 col=vec3(0.),glo=vec3(0.);float al=0.,hits=0.;bool fell=false;vec3 vel=d;
-  if(bI>RM-.3||dot(cam,d)>0.&&D>RM)vel=bend(cam,d,1e4);                                /* never within reach of the disk: no march at all */
-  else{vec3 x=cam;if(D>RM){float s0=dot(cam,d),c2=D*D-RM*RM;float se=-s0-sqrt(max(s0*s0-c2,0.));x=cam+d*se;vel=bend(cam,d,s0+se);h2=dot(cross(x,vel),cross(x,vel));}   /* start where the ray enters the disk's reach */
-    bool esc=false;
-    for(int i=0;i<110;i++){float r=length(x);
-      float dt=clamp(.11*(r-.75),.012,1.6);                                       // small steps near the hole, long strides further out
-      vec3 ac=-1.5*h2*x/(r*r*r*r*r);vec3 xn=x+vel*dt+.5*ac*dt*dt;float rn=length(xn);
-      vec3 an=-1.5*h2*xn/(rn*rn*rn*rn*rn);vel+=.5*(ac+an)*dt;
-      if(x.y*xn.y<0.&&hits<1.5){float f=x.y/(x.y-xn.y);vec3 pp=mix(x,xn,f);float rp=length(pp.xz);   /* the light crosses the disk's plane */
-        if(rp>1.9&&rp<11.){vec3 dc=diskC(pp,vel,clk);col+=(1.-al)*dc;al+=(1.-al)*clamp(dot(dc,vec3(.4))*2.2,0.,.97);hits+=1.;}}
-      { float rq=length(xn.xz);if(rq>2.&&rq<11.)glo+=bbody(1.1-(rq-2.6)/5.)*exp(-abs(xn.y)*3.)*pow(2.6/rq,2.4)*dt*(1.-al);}   /* light skimming the disk gathers its glow: the soft haze round it */
-      x=xn;if(rn<1.){fell=true;break;}
-      if(rn>RM+.2&&dot(xn,vel)>0.){esc=true;break;}
-      if(al>.97)break;}
-    if(!esc&&!fell&&length(x)<4.)fell=true;                                       /* still circling the photon sphere: it never gets out */
-    if(esc)vel=bend(x,normalize(vel),1e4);}
-  if(!fell){LA=th;PX=1.25/res.y;float te=2./D,ct=acos(clamp(dot(d,th),-1.,1.)),be=max(ct-te/max(ct,1e-3),1e-3);   /* the point lens: theta_E^2 = 2/D */
-    LM=mix(vec2(1.),vec2(1./(1.+te/(ct*ct)),ct/be),smoothstep(1.05,1.9,ct/sqrt(te)));col+=(1.-al)*bhSky(normalize(vel));}
-  col+=glo*(fell?.03:.11);
-  { float b=bI,sd=dot(normalize(d-fw*dot(d,fw)),rR),fl=vg.x;                      /* the photon ring, by each ray's impact parameter: a crisp line hugging the shadow, */
-    float rw=max(.016,D*1.1/res.y),ring=exp(-pow((b-2.612)/rw,2.))*.55*min(1.,.025/rw+.4)+exp(-pow((b-2.66)/.07,2.))*.09+fl*(exp(-pow((b-2.62)/max(rw*2.5,.05),2.))*2.4+exp(-max(b-2.6,0.)/.45)*step(2.598,b)*.9+exp(-pow((b-2.6)/.04,2.))*.6);   /* the approaching side a touch brighter */
-    col+=mix(vec3(1.,.8,.58),vec3(1.,.93,.84),.5-.5*sd)*ring*(1.-.25*sd)*(fell?.75:1.);
-    col+=vec3(1.,.6,.3)*(exp(-max(b-2.6,0.)*1.4)*.03+exp(-max(b-2.6,0.)*.35)*.012)*step(2.6,b)*(1.-.3*sd); }            /* and a soft bloom round it */
+  vec3 d=normalize(fw+(p0.x*2.-1.)*tx*rR+(1.-p0.y*2.)*ty*uR);
+  vec3 x=cam,vel=d;vec3 hv=cross(x,vel);float h2=dot(hv,hv);
+  vec3 col=vec3(0.),glo=vec3(0.);float al=0.,hits=0.,rmin=1e3;bool fell=false,esc=false;
+  for(int i=0;i<150;i++){float r=length(x);rmin=min(rmin,r);
+    float dt=clamp(.11*(r-.75),.01,1.8);                                       // small steps near the hole, long strides far away
+    vec3 ac=-1.5*h2*x/(r*r*r*r*r);vec3 xn=x+vel*dt+.5*ac*dt*dt;float rn=length(xn);
+    vec3 an=-1.5*h2*xn/(rn*rn*rn*rn*rn);vel+=.5*(ac+an)*dt;
+    if(x.y*xn.y<0.&&hits<1.5){float f=x.y/(x.y-xn.y);vec3 pp=mix(x,xn,f);float rp=length(pp.xz);   /* the light crosses the disk's plane */
+      if(rp>2.6&&rp<10.){vec3 dc=diskC(rp,atan(pp.z,pp.x),hits)*smoothstep(10.,8.5,rp);col+=(1.-al)*dc;al+=(1.-al)*clamp(length(dc)*1.6,0.,.97);hits+=1.;}}
+    { float rq=length(xn.xz);if(rq>2.4&&rq<11.)glo+=hot(clamp((rq-2.6)/3.4,0.,1.))*exp(-abs(xn.y)*2.2)*pow(2.6/rq,2.2)*dt*(1.-al);}   /* the light passing close to the disk gathers its glow: the soft luminous haze round it */
+    x=xn;if(rn<1.){fell=true;break;}
+    if(rn>D+12.&&dot(xn,vel)>0.){esc=true;break;}
+    if(al>.97)break;}
+  if(!esc&&!fell&&length(x)<4.)fell=true;                                       /* still circling the photon sphere: it never gets out */
+  if(!fell){vec3 dv=normalize(vel);float ax=atan(dv.x,dv.z)+3.1416,ay=asin(clamp(dv.y,-1.,1.));
+    vec3 sk=bhSky(vec2(ax-3.1416,ay));float w=smoothstep(5.7,6.2832,ax);if(w>0.)sk=mix(sk,bhSky(vec2(ax-9.4248,ay)),w);   /* blended across the wrap, so light bent right round the hole meets no seam */
+    col+=(1.-al)*sk;}
+  col+=glo*.034;   // the luminous haze round the disk, as in the film
+  { float b=sqrt(h2);col+=vec3(1.,.88,.7)*(exp(-pow((b-2.62)/.03,2.))*.35+exp(-pow((b-2.66)/.11,2.))*.08)*(fell?.6:1.); }   // the thin photon ring, by each ray's impact parameter: smooth on both sides of the shadow's edge, never jagged
   if(abs(vf.y)>.01){vec2 dd=vec2((p0.x-vh.x)*sa,p0.y-vh.y);float r=length(dd),f=atan(dd.y,dd.x)*7.639+24.,id=floor(f),h=hs(vec2(id,3.)),hh=hs(vec2(id,7.));   /* the slingshot: light streaming past as you are flung clear (or pouring in as you fall) */
     float aw=abs(fract(f)-.5-(h-.5)*.5)*r/7.639,u=fract(r*(2.2+hh*2.)-t*(vf.y>0.?2.4:-1.8)*(.7+h)+hh*9.),seg=smoothstep(0.,.12,u)*(1.-smoothstep(.25,.7,u));
     col+=vec3(1.,.88,.72)*exp(-pow(aw/(.0014+.004*r),2.))*seg*step(.45,h)*abs(vf.y)*smoothstep(.17*24./D,.26*24./D,r)*.11;}
   col=mix(col,col*vec3(.7,.95,1.45),smoothstep(4.,1.6,D));                       // falling in: the light ahead blue-shifted
-  col*=1.55*vf.x*vec3(1.,.94,.84);
-  col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);                               // a filmic curve: highlights roll off softly into white-gold
-  col=clamp(col,0.,1.);{float l=dot(col,vec3(.2126,.7152,.0722));col=clamp(mix(vec3(l),col,1.22),0.,1.);}col=pow(col,vec3(1.02,1.,1.06))+vec3(.003,.004,.009)*(1.-col);   // warm grade, the blacks a breath of deep blue
-  gl_FragColor=vec4(col+dith(),1.);}`,
+  col*=1.15*5.5*vf.x;
+  col=1.-exp(-col*1.35);col=pow(col,vec3(1./1.06));gl_FragColor=vec4(col+dith(),1.);}`,
 
     golden: `/* golden hour over a sea of clouds: across the event the sun sinks from a warm golden sky into the clouds, the light turns to sunset, then to blue hour with the first stars.
    High clouds are lit from below in gold and pink; rays of light fan out from the sun; the sea of clouds glows where the sun meets it; everything is soft, luminous and calm */
@@ -3742,8 +3699,8 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     if (!prog('aurora')) { failed = true; return false; }
     const vt = VA.tex(); if (vt && VA.aspect()) return pass('auroravid', [['vid', vt, 0]], null, w, h, { va: [VA.aspect(), 0] }); /* the pre-rendered loop */
     return pass('aurora', [], null, w, h, {}); };
-  const bhole = () => { if (!ok() || !prog('bhrt')) return false; const sc = Math.min(devicePixelRatio || 1, 1.6) * skyQs, /* 1.6x: its fine lines are drawn a pixel wide at this scale, so it stays crisp for less */ w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc)); // 1.2: ray-traced live, every frame (see bhrt)
-    if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } const C = bhCam(); return pass('bhrt', [], null, w, h, { vh: [C[0], C[1], C[2], C[3]], vf: [wx.a, C[4]], vg: bhFx() }); };
+  const bhole = () => { if (!ok() || !prog('bhrt')) return false; const sc = Math.min(devicePixelRatio || 1, 1.8) * skyQs, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc)); // 1.2: ray-traced live, every frame (see bhrt)
+    if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } const C = bhCam(); return pass('bhrt', [], null, w, h, { vh: [C[0], C[1], C[2], C[3]], vf: [wx.a, C[4]] }); };
   const rgb = c => c.split(',').map(v => v / 255);
   return {
     ok, warm() { if (!ok()) return; const names = Object.keys(FS); names.forEach(startProg); moonTex(); VA.get(); // every sky is prepared while the menu is up, one a moment, never all at once
