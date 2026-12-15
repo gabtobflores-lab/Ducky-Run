@@ -817,6 +817,39 @@
   .uplan{transition:box-shadow .35s var(--ease),transform .35s var(--spring),background .3s}
   .uplan .dot{transition:background .3s,box-shadow .3s}
   @media (prefers-reduced-motion:reduce){.tchips button.on,.smsg{animation:none}.gpad{transform:none}}
+  /* ---------- 1.4: one steady sheet, things that leave smoothly, and the last flat controls turned to glass ---------- */
+  /* the Profile sheet is a large-detent sheet: one height for Profile and Leaderboard, so switching never resizes it */
+  #sheet .pn{height:84vh;height:84dvh}
+  #srows{flex:1 1 auto;min-height:0}
+  .rows{position:relative}
+  .sghost{position:absolute;overflow:hidden;pointer-events:none;z-index:2;padding:0}
+  .mleave{pointer-events:none!important}
+  /* the leaderboard with no runs yet: a quiet glass card with a trophy, not a line of grey text floating in the sheet */
+  #srows .empty,.sghost .empty{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 2px;padding:26px 18px 24px;border-radius:18px;color:var(--ink-2);font-size:14px;font-weight:600;line-height:1.45;
+    background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.34));box-shadow:inset 0 0 0 .5px rgba(43,45,66,.07),inset 0 1px 0 rgba(255,255,255,.9);flex:none}
+  #srows .empty::before,.sghost .empty::before{content:'';width:46px;height:46px;border-radius:14px;flex:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.5A3 3 0 0 0 8 10.4M16 6h3v1.5a3 3 0 0 1-3 2.9M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5z'/%3E%3C/svg%3E") center/24px no-repeat,
+      linear-gradient(160deg,#ffd98a,#e9a23b 60%,#c27a12);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px rgba(233,162,59,.3)}
+  /* Pause and the crash screen: the quiet buttons are glass, like the cards they sit with */
+  .btn.alt{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.56));color:var(--ink);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 0 0 1.5px rgba(43,45,66,.07),inset 0 1px 0 #fff,inset 0 -1.5px 0 rgba(43,45,66,.04),0 8px 22px rgba(43,45,66,.08),0 1px 3px rgba(43,45,66,.06)}
+  .btn.alt:active{box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 0 0 1.5px rgba(43,45,66,.1),inset 0 1px 0 #fff,0 4px 12px rgba(43,45,66,.08)}
+  body.evsky.night .btn.alt{color:#f3f4f9;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.35),0 8px 22px rgba(0,0,0,.22)}
+  #ocont{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.12) 52%,rgba(255,255,255,0) 53%,rgba(255,255,255,.1)),linear-gradient(180deg,#e8f6fe,#cdeafb);
+    box-shadow:inset 0 0 0 1px rgba(61,160,220,.3),inset 0 1px 0 #fff,inset 0 -1.5px 0 rgba(61,160,220,.14),0 8px 20px rgba(61,160,220,.2),0 1px 3px rgba(43,45,66,.06)}
+  #oext{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.12) 52%,rgba(255,255,255,0) 53%,rgba(255,255,255,.1)),linear-gradient(180deg,#fff6e3,#fbe3b4);
+    box-shadow:inset 0 0 0 1px rgba(233,162,59,.34),inset 0 1px 0 #fff,inset 0 -1.5px 0 rgba(233,162,59,.16),0 8px 20px rgba(233,162,59,.2),0 1px 3px rgba(43,45,66,.06)}
+  #ocont:active,#oext:active{filter:brightness(.97)}
+  /* the share screen stands on the Home Screen's tinted paper; its round actions are glass */
+  .fsh.cv{background:radial-gradient(90% 55% at 50% 44%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%),linear-gradient(90deg,#fde6eb,#f7f3ee 48%,#e3f3f4)}
+  .cvic{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.66));box-shadow:inset 0 0 0 .5px rgba(43,45,66,.1),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(43,45,66,.04),0 6px 16px rgba(43,45,66,.09),0 1px 2px rgba(43,45,66,.05)}
+  .cvev button{-webkit-backdrop-filter:none;backdrop-filter:none} /* a blur over a flat page only costs frames while the strip scrolls */
+  .cvev button:not(.on){background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.62))}
+  .pick .sw button{background:radial-gradient(120% 120% at 30% 16%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 82%,#1a1c2c))} /* the colour swatches are glossy beads, like the symbols below them, not flat discs */
+  .cvdots i{background:rgba(43,45,66,.2)} .cvdots i.on{background:var(--ink)}
+  /* the achievement toast in its tier's colour */
+  #wxnote.ach .ic{background:linear-gradient(160deg,color-mix(in srgb,var(--tc,#e9a23b) 55%,#fff),var(--tc,#e9a23b));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 8px color-mix(in srgb,var(--tc,#e9a23b) 32%,transparent)}
+  #wxnote.ach svg{fill:#fff} #wxnote.ach small{color:color-mix(in srgb,var(--tc,#e9a23b) 80%,#1a1c2c)}
 </style>
 </head>
 <body>
@@ -9273,7 +9306,7 @@ function loadRanks(force) { if (!IS_NATIVE || !gc.ok || rkBusy || (!force && ran
       saveBests(); achCheck(); })
     .catch(() => {}).finally(() => { rkBusy = false; }); }
 function achNext() { if (!achQ.length || achNext.busy) return; const a = achQ.shift(), n = $('#wxnote'), [tn] = TIER[a[4] | 0], tc = achCol(a); achNext.busy = true;
-  n.className = 'ach' + (state !== 'play' ? ' top' : ''); wxNote.dk = false; // off the crash screen's title when a run has just ended n.style.setProperty('--tc', tc);
+  n.className = 'ach' + (state !== 'play' ? ' top' : ''); wxNote.dk = false; n.style.setProperty('--tc', tc); // off the crash screen's title when a run has just ended; in the achievement's colour (1.4: this was stuck inside the comment, so the toast lost its colour)
   n.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.5l-5.4 3 1.2-6.1L3.3 9.2l6.1-.8z"/></svg></span><span class="tx"><b>${esc(a[1])}</b><small>${tn} achievement${a[5] && a[5].icon ? ' · new app icon' : ''}</small></span>`;
   void n.offsetWidth; n.classList.add('show'); haptic('success'); bell(1046.5, .02, 1.4, 'fx', .6); bell(1568, .016, 1.8, 'fx', .6, .12); bell(2093, .012, 2.2, 'fx', .6, .24);
   clearTimeout(wxNote.h); wxNote.h = setTimeout(() => { n.classList.remove('show'); setTimeout(() => { achNext.busy = false; achNext(); }, 450); }, 3200); }
@@ -9350,7 +9383,7 @@ function avHTML() { // the player's picture: their own photo, their Game Center 
   return `<span class="avc" style="--avc:${PCOL[prof.c]}">${esc(AVSYM[prof.sym] || initial(shownName()))}</span>`; }
 const supRing = () => ent >= 4 && prof.sup.ring;
 function syncPfp() { $('#pfpi').innerHTML = avHTML(); pfp.classList.toggle('ring', supRing()); pfp.setAttribute('aria-label', `${shownName()}: profile and leaderboard`); }
-function renderSheet() {
+function renderSheet(instant) {
   stabs.dataset.t = sTab; stabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === sTab));
   $('#stitle').textContent = sTab === 'p' ? 'Profile' : 'Leaderboard'; if (sTab === 'p') loadRanks();
   let h = '';
@@ -9366,7 +9399,7 @@ function renderSheet() {
     h += `<button class="sharebtn" data-act="share"${bestNow() ? '' : ' disabled title="Finish a run to share your best"'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>${shareNote || 'Share best score'}</button>`;
     h += `</div>`;
     if (editPic) {
-      h += `<div class="pick"><div class="sw">${PCOL.map((c, i) => `<button data-act="col" data-i="${i}" style="background:${c}" class="${!prof.photo && !(prof.useGc && gc.photo) && i === prof.c ? 'on' : ''}" aria-label="Colour ${i + 1}"></button>`).join('')}</div>
+      h += `<div class="pick"><div class="sw">${PCOL.map((c, i) => `<button data-act="col" data-i="${i}" style="--c:${c}" class="${!prof.photo && !(prof.useGc && gc.photo) && i === prof.c ? 'on' : ''}" aria-label="Colour ${i + 1}"></button>`).join('')}</div>
         <div class="sy">${AVSYM.map((y, i) => `<button data-act="sym" data-i="${i}" class="${!prof.photo && !(prof.useGc && gc.photo) && i === prof.sym ? 'on' : ''}" style="--c:${PCOL[prof.c]}">${esc(y || initial(shownName()))}</button>`).join('')}</div>
         <div class="pbtns"><button class="mini alt" data-act="photo">Choose photo</button>${gc.ok && gc.photo ? `<button class="mini alt" data-act="gcpic">Game Center picture</button>` : ''}</div></div>`;
     }
@@ -9400,31 +9433,50 @@ function renderSheet() {
       : `<div class="empty">No runs on ${NAMES[sc]} yet.<br>Every finished run is ranked here.</div>`;
     if (!IS_NATIVE) h += `<div class="foot">World leaderboards are in the App Store app.</div>`;
   }
-  const added = morph(srows, h); // 1.3: updated in place, not rebuilt: the scroll, pictures, icons and running animations stay put, and a chip or switch eases to its new state
+  const added = morph(srows, h, instant || !pSheet.classList.contains('open') || srows.__sw); // 1.3: updated in place, not rebuilt: the scroll, pictures, icons and running animations stay put, and a chip or switch eases to its new state
   srows.querySelectorAll('canvas[data-icon]').forEach(c => { if (c.__drawn !== c.dataset.icon) { drawIcon(c, c.dataset.icon); c.__drawn = c.dataset.icon; } }); iconSwipes();
-  if (!srows.classList.contains('enter') && !srows.classList.contains('tin') && !srows.classList.contains('tout')) riseIn(added.filter(n => n.parentNode === srows && n.nodeType === 1));
-  const inp = $('#nmi'); if (inp && !inp.__wired) { inp.__wired = 1; inp.onkeydown = e => { if (e.key === 'Enter') commitName(); }; setTimeout(() => { inp.focus(); inp.select(); }, 60); } // focused once, when it appears: a later refresh never reselects what is being typed
+  if (!srows.classList.contains('enter') && !srows.__sw && pSheet.classList.contains('open')) riseIn(added.filter(n => n.nodeType === 1 && n.parentNode && n.parentNode.closest && n.parentNode.closest('#srows') && !n.closest('.mleave')));
+  const inp = $('#nmi'); if (inp && !inp.__wired) { inp.__wired = 1; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); commitName(); } }; try { inp.focus({ preventScroll: true }); inp.setSelectionRange(0, inp.value.length); } catch (e) {} } // 1.4: focused at once, inside the tap itself: iOS only raises the keyboard for a focus made during the tap (the old 60 ms delay left the field without one). Focused once, when it appears: a later refresh never reselects what is being typed
 }
 // 1.3: update a panel in place to match new markup. Elements that are still there are kept (matched by tag, id, action and kind), so the
 // scroll position, decoded pictures, drawn icons, focus and running animations survive, and a class change animates through CSS transitions.
 const MORPH_STATE = new Set(['on', 'open', 'sel', 'got', 'ring', 'cf', 'busy', 'lock', 'me', 'enter', 'tin', 'tout', 'edit', 'pressed']);
 function morphSig(n) { if (n.nodeType !== 1) return '#' + n.nodeType; const c = (n.getAttribute('class') || '').split(/\s+/).filter(x => x && !MORPH_STATE.has(x)).join('.');
   return n.nodeName + '#' + (n.id || '') + '.' + c + '@' + (n.getAttribute('data-act') || '') + ':' + (n.classList.contains('icsw') ? '' : n.getAttribute('data-v') || n.getAttribute('data-k') || n.getAttribute('data-i') || n.getAttribute('data-snd') || n.getAttribute('data-sup') || '') + '^' + (n.getAttribute('data-icon') || '') + '$' + (n.getAttribute('data-sec') || ''); }
-function morph(root, html) { const t = document.createElement('template'); t.innerHTML = html; const added = []; morphKids(root, t.content, added); return added; }
-function morphKids(op, np, added) { let o = op.firstChild; const N = Array.from(np.childNodes), S = N.map(morphSig);
-  for (let i = 0; i < N.length; i++) { const n = N[i], s = S[i]; let m = o, k = 0; while (m && k < 12 && morphSig(m) !== s) { m = m.nextSibling; k++; }
-    if (m && k) { const later = new Set(S.slice(i + 1)); for (let x = o; x !== m; x = x.nextSibling) if (later.has(morphSig(x))) { m = null; break; } } // an old node skipped here is still wanted further on: this one is new, not a replacement
-    if (m && morphSig(m) === s) { while (o !== m) { const x = o; o = o.nextSibling; x.remove(); } morphNode(m, n, added); o = m.nextSibling; }
-    else { op.insertBefore(n, o); added.push(n); } }
-  while (o) { const x = o; o = o.nextSibling; x.remove(); } }
-function morphNode(m, n, added) {
+const reduceMo = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // live, so turning Reduce Motion on applies at once
+// 1.4: morph(root, html, instant): with instant false and the panel on screen, what goes away leaves smoothly (it fades and the space it held closes up, or, when something new takes its place, the two cross-fade) instead of vanishing
+function morph(root, html, instant) { const t = document.createElement('template'); t.innerHTML = html; const added = [];
+  if (instant) settleLeaving(root); morphKids(root, t.content, added, !instant && !reduceMo() && root.isConnected && root.offsetHeight > 0); return added; }
+function settleLeaving(root) { root.querySelectorAll('.mleave').forEach(x => { if (x.__lv) x.__lv.finish(); else x.remove(); }); }
+function morphKids(op, np, added, anim) { const O = Array.from(op.childNodes).filter(x => !x.__lv), OS = O.map(morphSig), N = Array.from(np.childNodes), S = N.map(morphSig), plan = [], drops = []; let oi = 0, ins = 0;
+  for (let i = 0; i < N.length; i++) { const s = S[i]; let mi = oi, k = 0; while (mi < O.length && k < 12 && OS[mi] !== s) { mi++; k++; }
+    if (mi < O.length && k && OS[mi] === s) { const later = new Set(S.slice(i + 1)); for (let x = oi; x < mi; x++) if (later.has(OS[x])) { mi = O.length; break; } } // an old node skipped here is still wanted further on: this one is new, not a replacement
+    if (mi < O.length && OS[mi] === s) { for (; oi < mi; oi++) drops.push([O[oi], ins > 0]); plan.push(O[mi]); oi = mi + 1; ins = 0; } else { plan.push(null); ins++; } }
+  for (; oi < O.length; oi++) drops.push([O[oi], ins > 0]);
+  const geo = anim ? drops.map(([x]) => x.nodeType === 1 && x.offsetHeight > 0 ? { t: x.offsetTop, l: x.offsetLeft, w: x.offsetWidth, h: x.offsetHeight } : null) : []; // measured before anything here moves
+  let cur = null; for (let i = 0; i < N.length; i++) { const m = plan[i]; if (m) { morphNode(m, N[i], added, anim); cur = m; } else { op.insertBefore(N[i], cur ? cur.nextSibling : op.firstChild); added.push(N[i]); cur = N[i]; } }
+  drops.forEach(([x, swap], j) => leave(x, geo[j], swap, op)); }
+function leave(x, g, swap, op) {
+  if (!g || x.nodeType !== 1) { x.remove(); return; }
+  x.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); x.removeAttribute('id'); if (x.contains(document.activeElement)) document.activeElement.blur(); // a leaving copy never answers to its old name
+  x.classList.add('mleave'); x.inert = true; x.setAttribute('aria-hidden', 'true');
+  const cs = getComputedStyle(op), col = /flex|grid/.test(cs.display) ? (cs.display.includes('grid') || /column/.test(cs.flexDirection)) : true, gap = col ? parseFloat(cs.rowGap) || 0 : 0;
+  let a;
+  if (swap || !col) { // something new stands where it was: the old one fades out on top, in place, while the new one rises in
+    Object.assign(x.style, { position: 'absolute', top: g.t + 'px', left: g.l + 'px', width: g.w + 'px', height: g.h + 'px', margin: '0', zIndex: 1, pointerEvents: 'none' });
+    a = x.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .97 }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }); }
+  else { // the space it held closes up, so what is below glides up instead of jumping
+    const xs = getComputedStyle(x), mt = xs.marginTop, mb = xs.marginBottom; x.style.overflow = 'hidden'; x.style.minHeight = '0'; x.style.pointerEvents = 'none';
+    a = x.animate([{ height: g.h + 'px', marginTop: mt, marginBottom: mb, paddingTop: xs.paddingTop, paddingBottom: xs.paddingBottom, opacity: 1, scale: 1 }, { opacity: 0, scale: .97, offset: .45 }, { height: '0px', marginTop: '0px', marginBottom: -gap + 'px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, scale: .97 }], { duration: 400, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' }); }
+  x.__lv = a; a.onfinish = a.oncancel = () => x.remove(); }
+function morphNode(m, n, added, anim) {
   if (m.nodeType !== 1) { if (m.nodeValue !== n.nodeValue) m.nodeValue = n.nodeValue; return; }
   if (m.isEqualNode(n)) { if (m.nodeName === 'INPUT' && m.type === 'checkbox') m.checked = n.hasAttribute('checked'); return; }
   for (const a of Array.from(m.attributes)) if (!n.hasAttribute(a.name)) m.removeAttribute(a.name);
   for (const a of Array.from(n.attributes)) if (m.getAttribute(a.name) !== a.value) m.setAttribute(a.name, a.value);
   if (m.nodeName === 'INPUT') { if (m.type === 'checkbox') m.checked = n.hasAttribute('checked'); else if (m !== document.activeElement) m.value = n.getAttribute('value') || ''; return; }
   if (m.nodeName === 'CANVAS') return; // its picture is drawn by script
-  morphKids(m, n, added); }
+  morphKids(m, n, added, anim); }
 function riseIn(els) { if (!els.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return; // something new in a panel (the picture picker, a badge) rises into place instead of popping in
   els.forEach((e, i) => e.animate([{ opacity: 0, translate: '0 -6px', scale: .985 }, { opacity: 1, translate: '0 0', scale: 1 }], { duration: 460, delay: i * 30, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' })); }
 function commitName() { const inp = $('#nmi'); if (!inp) { editName = false; return true; } const v = inp.value.trim().replace(/\s+/g, ' ').slice(0, 16), bad = nameProblem(v);
@@ -9926,7 +9978,7 @@ srows.addEventListener('click', e => {
   else if (a === 'practice') { if (practiceLeft()) { haptic('selection'); startPractice(); } }
   else if (a === 'ctl') { ctl = b.dataset.v === 'slide' ? 'slide' : 'tap'; saveKey('mirrorCtl', ctl); haptic('selection'); renderSheet(); }
   else if (a === 'world') capCall('GameCenter', 'showLeaderboard', { leaderboardId: lbId(lbSect === null ? bucket() : lbSect) }).catch(() => {});
-  else if (a === 'prev' || a === 'next') { const sc = lbSect === null ? bucket() : lbSect; lbSect = Math.max(0, Math.min(5, sc + (a === 'next' ? 1 : -1))); if (lbSect === sc) return; haptic('selection'); renderSheet();
+  else if (a === 'prev' || a === 'next') { const sc = lbSect === null ? bucket() : lbSect; lbSect = Math.max(0, Math.min(5, sc + (a === 'next' ? 1 : -1))); if (lbSect === sc) return; haptic('selection'); renderSheet(true);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { const d = a === 'next' ? 1 : -1; // 1.3: the board slides over to the next difficulty instead of snapping
       [srows.querySelector('.lbh span'), ...Array.from(srows.children).slice(1)].forEach((el, j) => el && el.animate([{ opacity: 0, translate: `${d * 22}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: Math.min(j, 6) * 18, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' })); } }
 });
@@ -9936,7 +9988,7 @@ srows.addEventListener('click', e => {
   const dip = b => { const w = b.getBoundingClientRect().width, k = 1 - Math.min(.06, 7 / Math.max(40, w)); // small controls dip more, wide rows only a touch
     if (down) down.cancel(); cur = b; cur.__k = k; b.classList.add('pressed'); down = b.matches(FLAT) ? null : b.animate([{ scale: 1 }, { scale: k }], { duration: 110, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' }); };
   const FLAT = '.slist .row,.slist .ghead,.sopt'; // a row inside a grouped list lights up, as an iOS list cell does, rather than shrinking inside its card
-  addEventListener('pointerdown', e => { const b = e.target.closest('button,[role=button],.sopt:not(.sctl),.dplay,.uplan'); if (!b || b.disabled || rm.matches || b.matches(SKIP)) return;
+  addEventListener('pointerdown', e => { const b = e.target.closest('button,[role=button],.sopt:not(.sctl),.dplay,.uplan,a[href],a.cvact,.icsw'); if (!b || b.disabled || rm.matches || b.matches(SKIP)) return;
     clearTimeout(wait); pend = null;
     // 1.3: inside a scrolling list the press waits a moment, as iOS does, so a finger that starts a scroll doesn't make every row it lands on flinch
     if (b.closest('.rows,.fsh,.ubody,.upn,.cvev,.icpages')) { pend = { b, x: e.clientX, y: e.clientY }; wait = setTimeout(() => { if (pend && pend.b === b) { pend = null; dip(b); } }, 70); } else dip(b); }, { passive: true, capture: true });
@@ -9948,11 +10000,26 @@ srows.addEventListener('click', e => {
   addEventListener('pointerup', up, { passive: true, capture: true }); addEventListener('pointercancel', up, { passive: true, capture: true }); })();
 let tabT = 0;
 stabs.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.t === sTab) return; if (editName && !commitName()) return;
-  sTab = b.dataset.t; lbSect = null; editPic = false; haptic('selection');
-  const dx = sTab === 'l' ? 1 : -1; stabs.dataset.t = sTab; stabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === sTab));
-  srows.style.setProperty('--dx', dx * 26 + 'px'); srows.classList.remove('tin'); srows.classList.add('tout'); clearTimeout(tabT);
-  const pn = pSheet.querySelector('.pn'), h0 = pn.getBoundingClientRect().height; // the panel glides to its new height instead of jumping
-  tabT = setTimeout(() => { renderSheet(); srows.scrollTop = 0; srows.classList.remove('tout'); void srows.offsetWidth; srows.classList.add('tin'); glideHeight(pn, h0); }, 140); });
+  sTab = b.dataset.t; lbSect = null; editPic = false; haptic('selection'); switchTab(sTab === 'l' ? 1 : -1); });
+// 1.4 Profile <-> Leaderboard: the sheet keeps its height (a large-detent sheet, as in iOS) and the two pages cross-fade with a short slide,
+// the old one leaving as a still copy on top while the new one is already in place underneath: no blank frame, no resize
+function switchTab(dx) {
+  const pn = pSheet.querySelector('.pn'); stabs.dataset.t = sTab; stabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === sTab));
+  if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel());
+  let g = null;
+  if (!reduceMo()) { g = document.createElement('div'); g.className = 'sghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+    Object.assign(g.style, { top: srows.offsetTop + 'px', left: srows.offsetLeft + 'px', width: srows.offsetWidth + 'px', height: srows.clientHeight + 'px' });
+    const top = srows.scrollTop, H = srows.clientHeight;
+    for (const c of srows.children) { if (c.__lv) continue; const y = c.offsetTop - top, h = c.offsetHeight; if (y + h < -30 || y > H + 30) continue; // only what is on screen is copied
+      const k = c.cloneNode(true); k.removeAttribute('id'); k.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+      const src = c.querySelectorAll('canvas'), dst = k.querySelectorAll('canvas'); src.forEach((cv, i) => { try { dst[i].getContext('2d').drawImage(cv, 0, 0); } catch (e) {} }); // a copied canvas starts blank
+      Object.assign(k.style, { position: 'absolute', top: y + 'px', left: c.offsetLeft + 'px', width: c.offsetWidth + 'px', margin: '0' }); g.appendChild(k); }
+    pn.appendChild(g); switchTab.g = g; }
+  srows.__sw = true; renderSheet(true); srows.scrollTop = 0; srows.__sw = false;
+  if (!g) return;
+  const st = $('#stitle'); st.animate([{ opacity: .15, translate: `${dx * 8}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 360, easing: 'cubic-bezier(.32,.72,0,1)' });
+  g.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `${-dx * 30}px 0` }], { duration: 190, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'forwards' }).onfinish = () => { g.remove(); if (switchTab.g === g) switchTab.g = null; };
+  srows.animate([{ opacity: 0, translate: `${dx * 44}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 480, delay: 80, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' }); }
 function glideHeight(el, h0) { // Apple-style: the sheet resizes with a soft spring to fit what is now inside it
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (el.__ga) { el.__ga.onfinish = el.__ga.oncancel = null; el.__ga.cancel(); el.__ga = null; } // a glide still running is replaced, never measured
@@ -9960,7 +10027,8 @@ function glideHeight(el, h0) { // Apple-style: the sheet resizes with a soft spr
   el.style.height = h0 + 'px'; el.style.overflow = 'hidden'; void el.offsetHeight;
   const a = el.__ga = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' });
   el.style.height = h1 + 'px'; a.onfinish = a.oncancel = () => { if (el.__ga === a) el.__ga = null; el.style.height = ''; el.style.overflow = ''; }; }
-function openSheet(tab = 'p') { if (state !== 'menu') return; sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; clearTimeout(tabT); srows.classList.remove('tin', 'tout', 'enter'); void srows.offsetWidth; srows.classList.add('enter'); renderSheet(); srows.scrollTop = 0; clearTimeout(openSheet.t); openSheet.t = setTimeout(() => srows.classList.remove('enter'), 900); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => pSheet.classList.add('open'))); beep(520, .07, 'sine', .035, 160); }
+function openSheet(tab = 'p') { if (state !== 'menu') return; if (pSheet._want) { if (tab !== sTab) { sTab = tab; lbSect = null; switchTab(tab === 'l' ? 1 : -1); } return; } // 1.4: a second tap while it opens does not restart it
+  pSheet._want = true; pSheet._at = performance.now(); clearTimeout(closeSheet.t); if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel()); sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; clearTimeout(tabT); srows.classList.remove('tin', 'tout', 'enter'); void srows.offsetWidth; srows.classList.add('enter'); renderSheet(); srows.scrollTop = 0; clearTimeout(openSheet.t); openSheet.t = setTimeout(() => srows.classList.remove('enter'), 900); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (pSheet._want) pSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); pSheet._at = performance.now(); }
 function sheetDrag(root, panel, handles, close) {
   let y0 = null, x0 = 0, dy = 0, t0 = 0, live = false; const bd = root.querySelector('.bd');
   panel.addEventListener('pointerdown', e => { if (!e.target.closest(handles) || e.target.closest('button:not(.grab),input')) return; y0 = e.clientY; x0 = e.clientX; dy = 0; t0 = performance.now(); live = false; });
@@ -9972,9 +10040,10 @@ function sheetDrag(root, panel, handles, close) {
     panel.style.transition = ''; panel.style.transform = ''; if (bd) { bd.style.transition = ''; bd.style.opacity = ''; }
     if (shut) { haptic('selection'); close(); } };
   addEventListener('pointerup', end); addEventListener('pointercancel', end); }
-function closeSheet() { if (!pSheet.classList.contains('on')) return; if (editName) { const inp = $('#nmi'); if (inp && nameProblem(inp.value.trim())) { editName = false; nameErr = ''; } else commitName(); } pSheet.classList.remove('open'); pSheet.setAttribute('aria-hidden', 'true'); beep(680, .07, 'sine', .03, -160); setTimeout(() => { if (!pSheet.classList.contains('open')) pSheet.classList.remove('on'); }, 380); }
+function closeSheet() { if (!pSheet._want) return; pSheet._want = false; if (editName) { const inp = $('#nmi'); if (inp && nameProblem(inp.value.trim())) { editName = false; nameErr = ''; } else commitName(); } pSheet.classList.remove('open'); pSheet.setAttribute('aria-hidden', 'true'); if (document.activeElement && pSheet.contains(document.activeElement)) document.activeElement.blur(); beep(680, .07, 'sine', .03, -160); clearTimeout(closeSheet.t); closeSheet.t = setTimeout(() => { if (!pSheet._want) pSheet.classList.remove('on'); }, 520); }
 pfp.addEventListener('click', () => openSheet('p')); $('#mbest').addEventListener('click', () => openSheet('l'));
-$('#sdone').addEventListener('click', closeSheet); pSheet.querySelector('.bd').addEventListener('click', closeSheet);
+const bdGuard = (el, f) => e => { if (!e || e.timeStamp - (el._at || 0) > 450) f(); }; // timed from when the panel finished setting up, by when the tap happened (a tap made while it was still being built waits in line and must not count) ['sheet', 'dsheet', 'unl', 'cshop', 'vipsh', 'cardv'].map(i => document.getElementById(i)).forEach(el => el.addEventListener('click', e => { if (e.timeStamp - (el._at || 0) < 380) { e.stopPropagation(); e.preventDefault(); } }, true)); // and while a panel is still rising, a stray tap on it does nothing // 1.4: the second tap of a quick double tap lands on the backdrop that just appeared: it must not close what the first tap opened
+$('#sdone').addEventListener('click', bdGuard(pSheet, closeSheet)); pSheet.querySelector('.bd').addEventListener('click', bdGuard(pSheet, closeSheet));
 addEventListener('online', flushGc);
 addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) { haptic('selection'); beep(1760, .03, 'sine', .012); } }, { passive: true, capture: true }); // every button answers with a light tick
 syncPfp();
@@ -10020,17 +10089,17 @@ function openUnlock(tier, ctx) { // ctx: { what } when a locked item was tapped,
   $('#utl').textContent = ctx.title || (ctx.what ? `Unlock ${ctx.what}.` : 'Play every mode.');
   $('#usub').textContent = ctx.sub || (ctx.what ? `${ctx.what} is included with ${TIER_NAMES[need]}${need < 3 ? ' and Max' : ''}. Pay once, keep it forever. No ads, no subscription, works offline.` : 'The free game has Easy and Normal with fog. Pay once to unlock the rest. No ads, no subscription, works offline.');
   renderUnlock();
-  unl.classList.add('on'); unl.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => unl.classList.add('open')));
+  unl._at = performance.now(); unl.classList.add('on'); unl.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => unl.classList.add('open')));
   unlT0 = performance.now(); unlGold = 0; unlBurst = -1; unlDust = []; cancelAnimationFrame(unlRaf); unlRaf = requestAnimationFrame(unlFrame); beep(520, .07, 'sine', .035, 160);
-  if (IS_NATIVE) loadPrices(); }
+  if (IS_NATIVE) loadPrices(); unl._at = performance.now(); }
 function closeUnlock() { if (!unl.classList.contains('on')) return; unl.classList.remove('open'); unl.setAttribute('aria-hidden', 'true');
   setTimeout(() => { if (!unl.classList.contains('open')) { unl.classList.remove('on'); cancelAnimationFrame(unlRaf); } }, 420); }
 // ---------- Purchase Continues: spend Mirror Shards on continues; VIP at the bottom ----------
 const cshop = $('#cshop'), csbody = $('#csbody'), vipsh = $('#vipsh'), vpbody = $('#vpbody');
 const VIP_ID = 'mirrordrop.vip.monthly', VIP_PRICE = { price: '$3.99', period: 'month' }; // the subscription's product ID; its price and period come from the App Store
 let csConfirm = -1, csConfTimer = 0, csGot = -1, vpBusy = false, vpMsg = '';
-const openFsh = el => { el._openAt = performance.now(); el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); el.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open'))); beep(520, .07, 'sine', .035, 160); };
-const closeFsh = el => { if (!el.classList.contains('on')) return; el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); beep(680, .07, 'sine', .03, -160); setTimeout(() => { if (!el.classList.contains('open')) el.classList.remove('on'); }, 500); };
+const openFsh = el => { const was = el._want; el._want = true; if (!was) el._at = performance.now(); clearTimeout(el._ct); el._openAt = performance.now(); el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); if (!was) el.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => { if (el._want) el.classList.add('open'); })); if (!was) { beep(520, .07, 'sine', .035, 160); el._at = performance.now(); } };
+const closeFsh = el => { if (!el._want) return; el._want = false; el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); if (document.activeElement && el.contains(document.activeElement)) document.activeElement.blur(); beep(680, .07, 'sine', .03, -160); clearTimeout(el._ct); el._ct = setTimeout(() => { if (!el._want) el.classList.remove('on'); }, 520); }; // 1.4: reopening while it is still sliding away keeps it open, never hides it a moment later
 function renderShop() {
   const fr = vipFree(), base = ECON.packs[0][1] / ECON.packs[0][0];
   let h = `<div class="cshero">${SHARD_SVG}<div class="bal">${(csShown < 0 ? wal.sh : csShown).toLocaleString()}</div><small>MIRROR SHARDS</small></div>
@@ -10257,16 +10326,16 @@ function renderDaily() {
     h += `<div class="dpick"><span class="tx"><b>Day ${i.n} · ${keyDate(dSel).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</b><small>${evMeta(i.feat)[2]} · ${i.per} per side${b ? ` · Best ${b}` : ''}</small></span><button data-dact="play" data-k="${dSel}">${b ? 'Replay' : 'Play'}</button></div>`; }
   h += `<div class="foot">A new challenge every day, the same for everyone: its own columns and an event it is sure to bring. Past days can be played any time; only today's run goes to the world leaderboard.</div>`;
   const added = morph(drows, h); if (dSheet.classList.contains('open')) riseIn(added.filter(n => n.nodeType === 1 && n.parentNode === drows)); } // 1.3: in place, so picking a day moves the ring instead of redrawing the calendar
-function openDaily() { if (state !== 'menu' && state !== 'dead') return; dMonth = null; dSel = null; renderDaily(); dSheet.classList.add('on'); dSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => dSheet.classList.add('open'))); beep(520, .07, 'sine', .035, 160); }
-function closeDaily() { if (!dSheet.classList.contains('on')) return; dSheet.classList.remove('open'); dSheet.setAttribute('aria-hidden', 'true'); beep(680, .07, 'sine', .03, -160); setTimeout(() => { if (!dSheet.classList.contains('open')) dSheet.classList.remove('on'); }, 380); }
-$('#ddone').onclick = closeDaily; dSheet.querySelector('.bd').onclick = closeDaily;
+function openDaily() { if (state !== 'menu' && state !== 'dead') return; if (dSheet._want) return; dSheet._want = true; dSheet._at = performance.now(); clearTimeout(closeDaily.t); dMonth = null; dSel = null; renderDaily(); dSheet.classList.add('on'); dSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (dSheet._want) dSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); dSheet._at = performance.now(); }
+function closeDaily() { if (!dSheet._want) return; dSheet._want = false; dSheet.classList.remove('open'); dSheet.setAttribute('aria-hidden', 'true'); beep(680, .07, 'sine', .03, -160); clearTimeout(closeDaily.t); closeDaily.t = setTimeout(() => { if (!dSheet._want) dSheet.classList.remove('on'); }, 520); }
+$('#ddone').onclick = bdGuard(dSheet, closeDaily); dSheet.querySelector('.bd').onclick = bdGuard(dSheet, closeDaily);
 drows.addEventListener('click', e => { const b = e.target.closest('[data-dact]'); if (!b || b.disabled) return; const a = b.dataset.dact; haptic('selection'); const dpn = dSheet.querySelector('.pn'), dh0 = dpn.getBoundingClientRect().height; queueMicrotask(() => glideHeight(dpn, dh0));
   if (a === 'prev' || a === 'next') { dMonth = new Date(dMonth.getFullYear(), dMonth.getMonth() + (a === 'next' ? 1 : -1), 1); renderDaily(); const g = drows.querySelector('.dgrid'), dx = a === 'next' ? 1 : -1; // the new month slides in from the side it came from
     if (g && !matchMedia('(prefers-reduced-motion: reduce)').matches) g.animate([{ opacity: 0, transform: `translateX(${dx * 22}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' }); }
   else if (a === 'day') { dSel = b.dataset.k === dayKey() ? null : b.dataset.k; renderDaily(); }
   else if (a === 'play') { const k = b.dataset.k; closeDaily(); setTimeout(() => { if (state === 'dead') { show('#over', false); endDaily(); state = 'menu'; } dailyFor = k === dayKey() ? null : k; startDaily(); }, 200); } });
 sheetDrag(pSheet, pSheet.querySelector('.pn'), '.grab,.shd,.tabs', closeSheet); sheetDrag(cshop, cshop, '.fhd', () => closeFsh(cshop)); sheetDrag(vipsh, vipsh, '.fhd', () => closeFsh(vipsh)); /* full-screen panels pull down to close, like an iOS page sheet */ sheetDrag(dSheet, dSheet.querySelector('.pn'), '.grab,.shd', closeDaily); sheetDrag(unl, unl.querySelector('.upn'), '.uhero', closeUnlock);
-$('#uclose').onclick = closeUnlock; $('#unot').onclick = closeUnlock; unl.querySelector('.bd').onclick = closeUnlock;
+$('#uclose').onclick = closeUnlock; $('#unot').onclick = closeUnlock; unl.querySelector('.bd').onclick = bdGuard(unl, closeUnlock);
 $('#uplans').addEventListener('click', e => { const b = e.target.closest('.uplan'); if (!b || +b.dataset.t <= ent) return; unlSel = +b.dataset.t; unlT0 = performance.now(); unlGold = 0; unlBurst = -1; unlDust = []; haptic('selection'); renderUnlock(); });
 $('#ucta').onclick = () => { if (storeBusy() || ent >= 4 || !IS_NATIVE) return; const pr = planPrice(PLANS[unlSel - 1]); unlBusy = true; $('#umsg').textContent = ''; renderUnlock();
   capCall('Store', 'buy', { id: pr.id }).then(r => { unlBusy = false; if (r && r.tier > ent) { setEnt(r.tier, true); closeUnlock(); } else { if (r && r.error && r.error !== 'cancelled') $('#umsg').textContent = r.error; renderUnlock(); } })
