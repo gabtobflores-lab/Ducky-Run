@@ -1,0 +1,897 @@
+// Mirror Drop: the whole iPhone app in one Swift file.
+// It shows the game (index.html, added to the app's resources) full screen in a web view
+// and provides the two native features the game asks for: saving (Preferences) and Game Center.
+// Works in Swift Playgrounds (iPad or Mac) and in a plain Xcode SwiftUI project. No Capacitor or npm needed.
+
+import SwiftUI
+import WebKit
+import GameKit
+import StoreKit
+import AVFoundation
+import LinkPresentation
+import MessageUI
+
+@main
+struct MirrorDropApp: App {
+    @UIApplicationDelegateAdaptor(OrientationDelegate.self) private var orientation
+    var body: some Scene {
+        WindowGroup {
+            GameView()
+                .ignoresSafeArea()
+                .statusBarHidden(true)
+                .hideHomeIndicator()
+                .background(Color(red: 0xf6 / 255, green: 0xf1 / 255, blue: 0xea / 255)) // the cream of the loading screen, so launch never flashes black
+                .onAppear { UIApplication.shared.isIdleTimerDisabled = true } // the screen stays on while playing
+        }
+    }
+}
+
+/// 1.2: iPad and iPhone Duo turn freely (the game fits any screen shape: folded, open, sideways, half-folded, Split View);
+/// tall phones stay upright, where the game plays best. A screen closer to square than 16:9 counts as wide (Duo ~1.4, iPad ~1.4).
+final class OrientationDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        if UIDevice.current.userInterfaceIdiom == .pad { return .all }
+        let b = (window?.windowScene?.screen ?? UIScreen.main).nativeBounds
+        let ratio = max(b.width, b.height) / max(1, min(b.width, b.height))
+        return ratio < 1.7 ? .allButUpsideDown : .portrait
+    }
+}
+
+extension View {
+    @ViewBuilder func hideHomeIndicator() -> some View {
+        if #available(iOS 16.0, *) { self.persistentSystemOverlays(.hidden) } else { self }
+    }
+}
+
+struct GameView: UIViewRepresentable {
+    func makeCoordinator() -> NativeBridge { NativeBridge() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        // Ambient audio: the Ring/Silent switch and the volume buttons silence the game, and it mixes with the player's own music
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true                // the aurora video plays inside the game
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.websiteDataStore = .default()                   // scores saved by the game survive app restarts
+
+        // The game looks for Capacitor's bridge; this tiny stand-in sends its calls to NativeBridge below.
+        let shim = """
+        window.Capacitor = {
+          isNativePlatform: function () { return true; },
+          getPlatform: function () { return 'ios'; },
+          nativePromise: function (plugin, method, opts) {
+            return window.webkit.messageHandlers.native.postMessage({ plugin: plugin, method: method, opts: opts || {} });
+          }
+        };
+        """
+        config.userContentController.addUserScript(WKUserScript(source: shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #if targetEnvironment(simulator)
+        // the simulator draws on the Mac, so the game opens at 2x there; iPhones get full 3x
+        config.userContentController.addUserScript(WKUserScript(source: "window.__mdSim = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
+        config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "native")
+
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.isOpaque = false
+        let cream = UIColor(red: 0xf6 / 255, green: 0xf1 / 255, blue: 0xea / 255, alpha: 1)
+        web.backgroundColor = cream
+        web.scrollView.backgroundColor = cream
+        web.scrollView.isScrollEnabled = false
+        web.scrollView.bounces = false
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.allowsLinkPreview = false
+        context.coordinator.webView = web
+        Store.shared.bridge = context.coordinator
+        Store.shared.start()
+        web.navigationDelegate = context.coordinator           // if iOS ever stops the game's page, it is reloaded instead of staying blank
+        context.coordinator.startWatch()
+        #if DEBUG
+        if #available(iOS 16.4, *) { web.isInspectable = true } // builds run from Xcode can be inspected in Safari's Develop menu
+        // builds run from Xcode show their version for a few seconds, so it's clear the newest one is on the phone
+        let tag = UILabel(); tag.text = "  build \(NativeBridge.appBuild)  "; tag.font = .monospacedSystemFont(ofSize: 11, weight: .medium)
+        tag.textColor = .white; tag.backgroundColor = UIColor(white: 0, alpha: 0.55); tag.layer.cornerRadius = 8; tag.clipsToBounds = true
+        tag.translatesAutoresizingMaskIntoConstraints = false; web.addSubview(tag)
+        NSLayoutConstraint.activate([tag.centerXAnchor.constraint(equalTo: web.centerXAnchor), tag.bottomAnchor.constraint(equalTo: web.safeAreaLayoutGuide.bottomAnchor, constant: -6), tag.heightAnchor.constraint(equalToConstant: 20)])
+        Task { @MainActor in try? await Task.sleep(nanoseconds: 6_000_000_000); UIView.animate(withDuration: 0.4, animations: { tag.alpha = 0 }) { _ in tag.removeFromSuperview() } }
+        #endif
+        ProMotion.shared.start()
+
+        if let url = Bundle.main.url(forResource: "index", withExtension: "html") {
+            web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+            let kb = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.intValue ?? 0
+            let video = Bundle.main.url(forResource: "aurora", withExtension: "mp4") != nil
+            context.coordinator.note("game file \(kb / 1024) KB, aurora video in app: \(video ? "yes" : "no")")
+        } else {
+            context.coordinator.note("index.html is missing from the app")
+            web.loadHTMLString("<body style='background:#000;color:#fff;font:20px -apple-system;padding:80px 24px'>Add the game file <b>index.html</b> to this app's resources.</body>", baseURL: nil)
+        }
+        return web
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {}
+}
+
+/// What the game learns about the Game Center player.
+struct PlayerInfo: Sendable {
+    var authenticated = false
+    var alias = ""
+    var displayName = ""
+    var playerId = ""
+    var underage = false
+    var error: String?
+
+    var dictionary: [String: Any] {
+        var d: [String: Any] = ["authenticated": authenticated]
+        if authenticated { d["alias"] = alias; d["displayName"] = displayName; d["playerId"] = playerId; d["underage"] = underage }
+        if let error { d["error"] = error }
+        return d
+    }
+}
+
+/// Answers the game's calls. Everything runs on the main thread; Game Center work is awaited.
+@MainActor
+final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
+    weak var webView: WKWebView?
+
+    func tellGame(_ js: String) { webView?.evaluateJavaScript(js, completionHandler: nil) }
+
+    // 1.2 Practice has no screen recording: while a practice run is on, the game hears whenever the screen starts or stops being captured
+    private var captureWatch: NSObjectProtocol?
+    private func tellCapture() { tellGame("window.onCapture && window.onCapture(\(UIScreen.main.isCaptured))") }
+    func watchCapture(_ on: Bool) {
+        if let w = captureWatch { NotificationCenter.default.removeObserver(w); captureWatch = nil }
+        guard on else { return }
+        captureWatch = NotificationCenter.default.addObserver(forName: UIScreen.capturedDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.tellCapture() }
+        }
+        tellCapture()
+    }
+
+    // MARK: start-up check
+    // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
+
+    static let appBuild = "dev"   // replaced with the release's version by tools/build-app-update.sh
+    private var ready = false
+    private var events: [String] = []
+    private var panel: UIView?
+
+    func note(_ s: String) { events.append(s); if events.count > 12 { events.removeFirst() } }
+
+    func startWatch() {
+        note("app \(NativeBridge.appBuild) started")
+        Task { @MainActor [weak self] in try? await Task.sleep(nanoseconds: 6_000_000_000); self?.showPanelIfStuck() }
+    }
+
+    private func startWatchAgain() { Task { @MainActor [weak self] in try? await Task.sleep(nanoseconds: 6_000_000_000); self?.showPanelIfStuck() } }
+
+    private func showPanelIfStuck() {
+        guard !ready, panel == nil, let web = webView else { return }
+        let box = UIView(); box.backgroundColor = UIColor(white: 1, alpha: 0.94); box.layer.cornerRadius = 18
+        box.translatesAutoresizingMaskIntoConstraints = false
+        let text = UILabel(); text.numberOfLines = 0; text.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        text.textColor = UIColor(white: 0.25, alpha: 1); text.translatesAutoresizingMaskIntoConstraints = false
+        text.text = "Mirror Drop didn't finish starting.\nPlease screenshot this.\n\n" + events.joined(separator: "\n")
+        let again = UIButton(type: .system); again.setTitle("Reload", for: .normal); again.titleLabel?.font = .boldSystemFont(ofSize: 17)
+        again.translatesAutoresizingMaskIntoConstraints = false
+        again.addAction(UIAction { [weak self, weak web] _ in self?.panel?.removeFromSuperview(); self?.panel = nil; self?.note("reload tapped"); web?.reload()
+            self?.startWatchAgain() }, for: .touchUpInside)
+        box.addSubview(text); box.addSubview(again); web.addSubview(box)
+        NSLayoutConstraint.activate([
+            box.leadingAnchor.constraint(equalTo: web.leadingAnchor, constant: 16), box.trailingAnchor.constraint(equalTo: web.trailingAnchor, constant: -16),
+            box.bottomAnchor.constraint(equalTo: web.safeAreaLayoutGuide.bottomAnchor, constant: -16),
+            text.topAnchor.constraint(equalTo: box.topAnchor, constant: 16), text.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16),
+            text.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
+            again.topAnchor.constraint(equalTo: text.bottomAnchor, constant: 8), again.centerXAnchor.constraint(equalTo: box.centerXAnchor),
+            again.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -10)])
+        panel = box
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { note("page loading") }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { note("page loaded") }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { note("page failed: \(error.localizedDescription)") }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { note("page failed to open: \(error.localizedDescription)") }
+
+    /// iOS can stop a web page's process (for example under memory pressure); show the game again instead of a blank screen
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { note("page process stopped, reloading"); webView.reload() }
+    private var waitingForSignIn: [CheckedContinuation<PlayerInfo, Never>] = []
+    private var authHandlerSet = false
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        guard let body = message.body as? [String: Any],
+              let plugin = body["plugin"] as? String,
+              let method = body["method"] as? String else { return (nil, "bad call") }
+        let opts = body["opts"] as? [String: Any] ?? [:]
+        let store = UserDefaults.standard
+
+        switch (plugin, method) {
+
+        // Saving: a backup of the game's save (wallet, scores, profile) in the app's storage and in the Keychain.
+        // The Keychain survives deleting the app (and follows the player to a new iPhone with iCloud Keychain on),
+        // so continues, Mirror Shards and bests come back after a reinstall.
+        case ("Preferences", "get"):
+            let name = opts["key"] as? String ?? ""
+            if let value = store.string(forKey: "CapacitorStorage." + name) ?? SaveVault.read(name) { return (["value": value], nil) }
+            return (["value": NSNull()], nil)
+        case ("Preferences", "set"):
+            if let name = opts["key"] as? String {
+                let value = opts["value"] as? String
+                store.set(value, forKey: "CapacitorStorage." + name)
+                SaveVault.write(name, value)
+            }
+            return ([String: Any](), nil)
+
+        // Game Center
+        case ("GameCenter", "signIn"):
+            let info = await signIn()
+            return (info.dictionary, nil)
+        case ("GameCenter", "player"):
+            return (currentPlayer().dictionary, nil)
+        case ("GameCenter", "photo"):
+            guard GKLocalPlayer.local.isAuthenticated,
+                  let image = try? await GKLocalPlayer.local.loadPhoto(for: .normal),
+                  let data = image.jpegData(compressionQuality: 0.85) else { return ([String: Any](), nil) }
+            return (["dataUrl": "data:image/jpeg;base64," + data.base64EncodedString()], nil)
+        case ("GameCenter", "submitScore"):
+            guard let id = opts["leaderboardId"] as? String, let score = (opts["score"] as? NSNumber)?.intValue else { return (nil, "leaderboardId and score are required") }
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            do {
+                let context = (opts["context"] as? NSNumber)?.intValue ?? 0 // 1.2: continues used in the run, so boards can mark them and break ties
+                try await GKLeaderboard.submitScore(score, context: context, player: GKLocalPlayer.local, leaderboardIDs: [id])
+                return ([String: Any](), nil)
+            } catch {
+                return (nil, error.localizedDescription)
+            }
+        case ("GameCenter", "showLeaderboard"):
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            // Apple's own Game Center screen, opened on this leaderboard (worldwide, all time)
+            if #available(iOS 18.0, *), let id = opts["leaderboardId"] as? String {
+                GKAccessPoint.shared.trigger(leaderboardID: id, playerScope: .global, timeScope: .allTime) {}
+            } else {
+                GKAccessPoint.shared.trigger(state: .leaderboards) {}
+            }
+            return ([String: Any](), nil)
+
+        // 1.2 friends, all through Game Center (no server; the game caches the last list so it still shows offline)
+        case ("GameCenter", "friends"):
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            var out: [[String: Any]] = []
+            if let id = opts["leaderboardId"] as? String,
+               let board = try? await GKLeaderboard.loadLeaderboards(IDs: [id]).first,
+               let got = try? await board.loadEntries(for: .friendsOnly, timeScope: .allTime, range: NSRange(location: 1, length: 50)) {
+                for e in got.1 { out.append(["alias": e.player.alias, "score": e.score, "rank": e.rank, "context": e.context, "me": e.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID]) }
+            }
+            var boards: [String: [[String: Any]]] = [:] // 1.2: every difficulty at once, for friend profiles and the activity feed
+            if let ids = opts["leaderboardIds"] as? [String], !ids.isEmpty, let all = try? await GKLeaderboard.loadLeaderboards(IDs: ids) {
+                for board in all {
+                    guard let got = try? await board.loadEntries(for: .friendsOnly, timeScope: .allTime, range: NSRange(location: 1, length: 50)) else { continue }
+                    boards[board.baseLeaderboardID] = got.1.map { ["alias": $0.player.alias, "score": $0.score, "rank": $0.rank, "context": $0.context, "me": $0.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID] }
+                }
+            }
+            var names: [String] = []
+            if let friends = try? await GKLocalPlayer.local.loadFriends() { names = friends.map { $0.alias } } // asks once (NSGKFriendListUsageDescription)
+            return (["entries": out, "friends": names, "boards": boards], nil)
+        // 1.2 world placings: your rank on each board (with how many players it has) and its top five, for achievements and the Top 5 card
+        case ("GameCenter", "ranks"):
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            var boards: [String: [String: Any]] = [:]
+            if let ids = opts["leaderboardIds"] as? [String], !ids.isEmpty, let all = try? await GKLeaderboard.loadLeaderboards(IDs: ids) {
+                for board in all {
+                    guard let got = try? await board.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: 5)) else { continue }
+                    var b: [String: Any] = ["total": got.2, "top": got.1.map { ["alias": $0.player.alias, "score": $0.score, "rank": $0.rank, "context": $0.context, "me": $0.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID] }]
+                    if let me = got.0 { b["rank"] = me.rank; b["score"] = me.score }
+                    boards[board.baseLeaderboardID] = b
+                }
+            }
+            return (["boards": boards], nil)
+        case ("GameCenter", "addFriend"):
+            guard GKLocalPlayer.local.isAuthenticated, let vc = topViewController() else { return (nil, "not signed in") }
+            do { try GKLocalPlayer.local.presentFriendRequestCreator(from: vc); return ([String: Any](), nil) } catch { return (nil, error.localizedDescription) }
+        case ("GameCenter", "showFriends"):
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            GKAccessPoint.shared.trigger(state: .localPlayerFriendsList) {}
+            return ([String: Any](), nil)
+
+        // The exact safe area (the Dynamic Island and the home indicator), so the score never sits under the island
+        // Start-up check: the game reports when its menu is up, and anything that goes wrong on the way
+        case ("App", "ready"):
+            ready = true; panel?.removeFromSuperview(); panel = nil
+            return ([String: Any](), nil)
+        case ("App", "log"):
+            note(String((opts["msg"] as? String ?? "").prefix(220)))
+            return ([String: Any](), nil)
+
+        case ("App", "practice"):
+            watchCapture(opts["on"] as? Bool ?? false)
+            return ([String: Any](), nil)
+
+        case ("App", "safeArea"):
+            let w = webView?.window
+            let ins = w?.safeAreaInsets ?? webView?.safeAreaInsets ?? .zero
+            return (["top": Double(ins.top), "bottom": Double(ins.bottom)], nil)
+
+        // The aurora and black hole videos, handed to the game after launch so the game file itself stays small and opens fast
+        case ("App", "aurora"), ("App", "blackhole"):
+            let name = method
+            let data = await Task.detached(priority: .utility) { () -> String? in
+                guard let url = Bundle.main.url(forResource: name, withExtension: "mp4"),
+                      let bytes = try? Data(contentsOf: url) else { return nil }
+                return bytes.base64EncodedString()
+            }.value
+            guard let data else { return (nil, "\(name).mp4 is not in the app") }
+            return (["data": data], nil)
+
+        // Sharing: the iPhone's own share sheet with the score card, a line of text and the App Store link
+        case ("App", "share"):
+            return await share(opts)
+        // The share screen's three actions: Messages with the card and a line of text, the picture on the clipboard, the picture in Photos
+        case ("App", "message"):
+            return await sendMessage(opts)
+        case ("App", "copyImage"):
+            guard let data = await cardData(opts["image"] as? String ?? ""), let image = UIImage(data: data) else { return (nil, "no picture") }
+            // the confirmation is shown only once the picture is really on the clipboard: read back here, in the app the player is
+            // looking at, and written a second time if the first write didn't take (a slow phone or simulator can drop it)
+            for _ in 0..<2 {
+                UIPasteboard.general.image = image
+                for _ in 0..<10 where !UIPasteboard.general.hasImages { try? await Task.sleep(nanoseconds: 100_000_000) }
+                if UIPasteboard.general.hasImages { return (["copied": true], nil) }
+            }
+            return (["copied": false], nil)
+        case ("App", "saveImage"):
+            return await saveImage(opts)
+        // The App Store page for the share card, when the game doesn't carry it yet (see Store.lookUpLink)
+        case ("App", "storeLink"):
+            return (["url": Store.shared.storeLink ?? ""], nil)
+
+        // Purchases: Plus, Pro, Max and Supporter, bought once through the App Store
+        case ("Store", "products"):
+            await Store.shared.loadProducts()
+            return (["products": Store.shared.products.map { id, product -> [String: Any] in
+                var p: [String: Any] = ["id": id, "price": product.displayPrice]
+                if let period = product.subscription?.subscriptionPeriod { p["period"] = Store.periodName(period) }
+                return p
+            }], nil)
+        case ("Store", "entitlement"):
+            await Store.shared.refresh()
+            return (Store.shared.status, nil)
+        case ("Store", "buy"):
+            let (_, error) = await Store.shared.buy(opts["id"] as? String ?? "")
+            var reply = Store.shared.status
+            if let error { reply["error"] = error }
+            return (reply, nil)
+        case ("Store", "restore"):
+            let problem = await Store.shared.restore()
+            var reply = Store.shared.status
+            if let problem { reply["error"] = problem }
+            return (reply, nil)
+        // Continues bought with money (consumables): the app holds them until the game confirms it has saved them
+        case ("Store", "claimContinues"):
+            return (["count": Store.shared.pendingContinues], nil)
+        case ("Store", "ackContinues"):
+            Store.shared.ackContinues((opts["count"] as? NSNumber)?.intValue ?? 0)
+            return ([String: Any](), nil)
+        // VIP: Apple's own sheet for managing or cancelling the subscription
+        case ("Store", "manage"):
+            guard let scene = webView?.window?.windowScene else { return (nil, "no window") }
+            try? await AppStore.showManageSubscriptions(in: scene)
+            await Store.shared.refresh(push: true)
+            return ([String: Any](), nil)
+
+        // Links (Terms of Use, Privacy Policy) open in Safari, never inside the game
+        case ("App", "open"):
+            guard let s = opts["url"] as? String, let url = URL(string: s), url.scheme == "https" else { return (nil, "bad link") }
+            await UIApplication.shared.open(url)
+            return ([String: Any](), nil)
+
+        // Supporter's app icon: Classic or Gold on the Home Screen
+        case ("App", "setIcon"):
+            let name = (opts["name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            guard UIApplication.shared.supportsAlternateIcons else { return (nil, "alternate icons are not available") }
+            do { try await UIApplication.shared.setAlternateIconName(name); return ([String: Any](), nil) }
+            catch { return (nil, error.localizedDescription) }
+
+        // Haptics: the Taptic Engine, at the same moments as the game's sounds
+        case ("Haptics", "feedback"):
+            feedback(opts["kind"] as? String ?? "light")
+            return ([String: Any](), nil)
+
+        default:
+            return (nil, "\(plugin).\(method) is not available")
+        }
+    }
+
+    // MARK: sharing
+
+    private var sharing = false
+
+    /// The share sheet with the score card as a real picture (so Save Image, AirDrop, Messages and WhatsApp get the full card),
+    /// a line of text and the App Store link. Answers when the sheet closes: { completed, activity }.
+    private func share(_ opts: [String: Any]) async -> (Any?, String?) {
+        guard !sharing else { return (nil, "busy") }   // a second tap while the sheet is opening does nothing
+        guard let web = webView, topViewController() != nil else { return (nil, "no window") }
+        sharing = true
+        defer { sharing = false }
+        let dataURL = opts["image"] as? String ?? ""
+        let text = opts["text"] as? String ?? ""
+        let title = opts["title"] as? String ?? "Mirror Drop"
+        let link = (opts["url"] as? String).flatMap { URL(string: $0) }.flatMap { $0.scheme == "https" ? $0 : nil }
+        let data = await cardData(dataURL)
+        var items: [Any] = []
+        if let data, let image = UIImage(data: data) { items.append(ShareCard(image: image, title: title, url: link)) }
+        if !text.isEmpty || link != nil { items.append(ShareText(text: text, url: link)) }
+        if let link { items.append(ShareURL(url: link)) }
+        guard !items.isEmpty, let top = topViewController() else { return (nil, "nothing to share") }
+        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        var hidden: [UIActivity.ActivityType] = [.assignToContact, .addToReadingList, .openInIBooks, .markupAsPDF]
+        // Save Image needs the Photos text in Info.plist; without it iOS would close the app, so the option is hidden instead
+        if Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") == nil { hidden.append(.saveToCameraRoll) }
+        sheet.excludedActivityTypes = hidden
+        if let pop = sheet.popoverPresentationController { // iPad: the sheet points at the share button that was tapped
+            pop.sourceView = web
+            let r = opts["rect"] as? [String: Any] ?? [:]
+            if let x = (r["x"] as? NSNumber)?.doubleValue, let y = (r["y"] as? NSNumber)?.doubleValue,
+               let w = (r["w"] as? NSNumber)?.doubleValue, let h = (r["h"] as? NSNumber)?.doubleValue {
+                pop.sourceRect = CGRect(x: x, y: y, width: w, height: h)
+            } else {
+                pop.sourceRect = CGRect(x: web.bounds.midX, y: web.bounds.maxY - 120, width: 1, height: 1)
+            }
+        }
+        return await withCheckedContinuation { (done: CheckedContinuation<(Any?, String?), Never>) in
+            var answered = false
+            sheet.completionWithItemsHandler = { activity, completed, _, _ in
+                guard !answered else { return }
+                answered = true
+                done.resume(returning: (["completed": completed, "activity": activity?.rawValue ?? ""], nil))
+            }
+            top.present(sheet, animated: true)
+        }
+    }
+
+    /// the card arrives as a data URL of a few hundred KB: unpacked off the main thread, so a tap never stutters
+    private func cardData(_ dataURL: String) async -> Data? {
+        await Task.detached(priority: .userInitiated) { () -> Data? in
+            guard let comma = dataURL.firstIndex(of: ",") else { return nil }
+            return Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...]))
+        }.value
+    }
+
+    private let messageDelegate = MessageDelegate()
+    /// Send to Contacts: Apple's Messages sheet with the card attached and the line of text (plus the App Store link) as the
+    /// message itself; the player picks who it goes to. "unavailable" where the device can't send messages (the game then
+    /// opens the share sheet instead).
+    private func sendMessage(_ opts: [String: Any]) async -> (Any?, String?) {
+        guard !sharing else { return (nil, "busy") }
+        guard MFMessageComposeViewController.canSendText(), let top = topViewController() else { return (nil, "unavailable") }
+        sharing = true
+        defer { sharing = false }
+        let text = opts["text"] as? String ?? ""
+        let link = (opts["url"] as? String).flatMap { URL(string: $0) }.flatMap { $0.scheme == "https" ? $0 : nil }
+        let data = await cardData(opts["image"] as? String ?? "")
+        let sheet = MFMessageComposeViewController()
+        sheet.body = link.map { text + " " + $0.absoluteString } ?? text
+        if MFMessageComposeViewController.canSendAttachments(), let data { sheet.addAttachmentData(data, typeIdentifier: "public.jpeg", filename: "mirror-drop-score.jpg") }
+        sheet.messageComposeDelegate = messageDelegate
+        return await withCheckedContinuation { (done: CheckedContinuation<(Any?, String?), Never>) in
+            messageDelegate.done = { result in done.resume(returning: (["sent": result == .sent, "cancelled": result == .cancelled], nil)) }
+            top.present(sheet, animated: true)
+        }
+    }
+
+    private var saveDone: CheckedContinuation<(Any?, String?), Never>?
+    /// Save Image: straight into Photos (iOS asks once, for add-only access)
+    private func saveImage(_ opts: [String: Any]) async -> (Any?, String?) {
+        guard Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") != nil else { return (nil, "unavailable") }
+        guard saveDone == nil else { return (nil, "busy") }
+        guard let data = await cardData(opts["image"] as? String ?? ""), let image = UIImage(data: data) else { return (nil, "no picture") }
+        return await withCheckedContinuation { (done: CheckedContinuation<(Any?, String?), Never>) in
+            saveDone = done
+            UIImageWriteToSavedPhotosAlbum(image, self, #selector(savedImage(_:didFinishSavingWithError:contextInfo:)), nil)
+        }
+    }
+    @objc private func savedImage(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeMutableRawPointer?) {
+        let done = saveDone
+        saveDone = nil
+        if let error { done?.resume(returning: (nil, error.localizedDescription)) } else { done?.resume(returning: (["saved": true], nil)) }
+    }
+
+    private var impacts: [String: UIImpactFeedbackGenerator] = [:]
+    private var selection: UISelectionFeedbackGenerator?
+    private var notification: UINotificationFeedbackGenerator?
+
+    /// light / medium / heavy / soft / rigid taps, a selection tick, or success / warning / error. Needs iOS 17.5; older phones simply stay silent.
+    private func feedback(_ kind: String) {
+        guard #available(iOS 17.5, *), let view = webView else { return }
+        let at = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+        switch kind {
+        case "selection":
+            let g = selection ?? UISelectionFeedbackGenerator(view: view)
+            selection = g
+            g.selectionChanged(at: at)
+        case "success", "warning", "error":
+            let g = notification ?? UINotificationFeedbackGenerator(view: view)
+            notification = g
+            g.notificationOccurred(kind == "success" ? .success : kind == "warning" ? .warning : .error, at: at)
+        default:
+            let styles: [String: UIImpactFeedbackGenerator.FeedbackStyle] = ["light": .light, "medium": .medium, "heavy": .heavy, "soft": .soft, "rigid": .rigid]
+            let g = impacts[kind] ?? UIImpactFeedbackGenerator(style: styles[kind] ?? .light, view: view)
+            impacts[kind] = g
+            g.impactOccurred(intensity: 1, at: at)
+        }
+    }
+
+    private func currentPlayer(error: String? = nil) -> PlayerInfo {
+        let p = GKLocalPlayer.local
+        guard p.isAuthenticated else { return PlayerInfo(error: error) }
+        return PlayerInfo(authenticated: true, alias: p.alias, displayName: p.displayName, playerId: p.gamePlayerID, underage: p.isUnderage, error: error)
+    }
+
+    /// Signs in with the Apple ID's Game Center account. iOS shows its own sign-in sheet only if the player has never signed in.
+    private func signIn() async -> PlayerInfo {
+        if GKLocalPlayer.local.isAuthenticated { return currentPlayer() }
+        return await withCheckedContinuation { (continuation: CheckedContinuation<PlayerInfo, Never>) in
+            waitingForSignIn.append(continuation)
+            // set the handler again on every attempt: this is what makes iOS try again after a failed or cancelled sign-in
+            let bridge = self   // a constant reference: safe to hand to the main-thread task below
+            GKLocalPlayer.local.authenticateHandler = { @Sendable viewController, error in
+                let message = error?.localizedDescription
+                Task { @MainActor in bridge.finishSignIn(viewController, message) }
+            }
+        }
+    }
+
+    private func finishSignIn(_ viewController: UIViewController?, _ error: String?) {
+        if let viewController {
+            topViewController()?.present(viewController, animated: true)
+            return
+        }
+        let info = currentPlayer(error: error)
+        // tell the game straight away, also when Game Center signs the player in later on its own (for example from Settings)
+        if let data = try? JSONSerialization.data(withJSONObject: info.dictionary), let json = String(data: data, encoding: .utf8) {
+            webView?.evaluateJavaScript("window.onGameCenter && window.onGameCenter(\(json))", completionHandler: nil)
+        }
+        let waiting = waitingForSignIn
+        waitingForSignIn.removeAll()
+        waiting.forEach { $0.resume(returning: info) }
+    }
+
+    private func topViewController() -> UIViewController? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+        var vc = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
+        while let presented = vc?.presentedViewController { vc = presented }
+        return vc
+    }
+}
+
+/// The Keychain copy of the save. Unlike the app's own storage it is kept when the app is deleted, and it syncs through
+/// iCloud Keychain when the player has that on. No capability or sign-in is needed.
+enum SaveVault {
+    private static let service = "mirrordrop.save"
+    private static func query(_ key: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key,
+         kSecAttrSynchronizable as String: kSecAttrSynchronizableAny]
+    }
+    static func read(_ key: String) -> String? {
+        var q = query(key)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+    static func write(_ key: String, _ value: String?) {
+        guard let value, let data = value.data(using: .utf8) else { SecItemDelete(query(key) as CFDictionary); return }
+        if SecItemUpdate(query(key) as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
+            var add = query(key)
+            add[kSecAttrSynchronizable as String] = true
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            add[kSecValueData as String] = data
+            SecItemAdd(add as CFDictionary, nil)
+        }
+    }
+}
+
+/// Asks the screen to run at its full ProMotion rate (120 Hz) while the app is open,
+/// for everything iOS lets run that fast (system animations, scrolling, the game's sliding and fading menus).
+@MainActor
+final class ProMotion: NSObject {
+    static let shared = ProMotion()
+    private var link: CADisplayLink?
+
+    func start() {
+        guard link == nil else { return }
+        let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {}
+}
+
+/// The score card in the share sheet: a rich preview at the top of the sheet (the card and its title),
+/// and the full-size picture for Messages, AirDrop, Save Image and every other app. Mail uses the title as the subject.
+final class ShareCard: NSObject, UIActivityItemSource {
+    let image: UIImage
+    let title: String
+    let url: URL?
+
+    init(image: UIImage, title: String, url: URL?) { self.image = image; self.title = title; self.url = url }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { image }
+    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? { image }
+    func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String { title }
+    func activityViewControllerLinkMetadata(_ activityViewController: UIActivityViewController) -> LPLinkMetadata? {
+        let meta = LPLinkMetadata()
+        meta.title = title
+        if let url { meta.originalURL = url; meta.url = url }
+        meta.imageProvider = NSItemProvider(object: image)
+        meta.iconProvider = NSItemProvider(object: image)
+        return meta
+    }
+}
+
+/// Closes Apple's Messages sheet and reports how it ended.
+final class MessageDelegate: NSObject, MFMessageComposeViewControllerDelegate {
+    var done: ((MessageComposeResult) -> Void)?
+    func messageComposeViewController(_ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) {
+        controller.dismiss(animated: true)
+        done?(result)
+        done = nil
+    }
+}
+
+/// The line of text. Messages and Mail get the App Store link as its own item (a tappable preview), so there it is left out
+/// of the text; everywhere else (WhatsApp, Notes, Copy...) the link is written into the text, so it always arrives exactly once.
+final class ShareText: NSObject, UIActivityItemSource {
+    let text: String
+    let url: URL?
+
+    init(text: String, url: URL?) { self.text = text; self.url = url }
+
+    static func linkTravelsApart(_ type: UIActivity.ActivityType?) -> Bool { type == .message || type == .mail }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { text }
+    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+        guard let url, !ShareText.linkTravelsApart(activityType) else { return text }
+        return text.isEmpty ? url.absoluteString : text + " " + url.absoluteString
+    }
+}
+
+/// The App Store link as its own item, for Messages and Mail only (see ShareText).
+final class ShareURL: NSObject, UIActivityItemSource {
+    let url: URL
+
+    init(url: URL) { self.url = url }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { url }
+    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+        ShareText.linkTravelsApart(activityType) ? url : nil
+    }
+}
+
+/// The App Store side of the packs. Tiers: 0 free, 1 Plus, 2 Pro, 3 Max, 4 Supporter. Each pack is a one-time purchase
+/// (non-consumable); upgrades are their own products priced at the difference. Owning any product gives at least its tier.
+/// Mirror Drop VIP is separate: an auto-renewing subscription. It counts only while the App Store reports it active
+/// (verified, not revoked, not expired); the packs and Supporter stay owned whatever happens to VIP.
+@MainActor
+final class Store {
+    static let shared = Store()
+    weak var bridge: NativeBridge?
+    private(set) var products: [String: Product] = [:]
+    private(set) var tier = 0
+    private(set) var founding = false
+    private(set) var vip = false
+    private(set) var vipUntil: Date?
+    private(set) var vipRenews = false
+    private var started = false
+    /// VIP's product IDs (one subscription group in App Store Connect). Its price is set there, not here.
+    static let vipIds = ["mirrordrop.vip.monthly"]
+    /// Continues sold for money: consumables, each adds that many continues. Prices are set in App Store Connect.
+    static let continueIds: [String: Int] = ["mirrordrop.continues.1": 1, "mirrordrop.continues.2": 2, "mirrordrop.continues.5": 5, "mirrordrop.continues.10": 10, "mirrordrop.continues.20": 20]
+    private static let pendingKey = "md.continues.pending", seenKey = "md.continues.seen"
+    /// continues paid for but not yet saved by the game; kept in the app's storage and the Keychain, so a crash, a restart
+    /// or even deleting the app in between never loses them
+    var pendingContinues: Int {
+        if UserDefaults.standard.object(forKey: Store.pendingKey) != nil { return UserDefaults.standard.integer(forKey: Store.pendingKey) }
+        return Int(SaveVault.read(Store.pendingKey) ?? "") ?? 0
+    }
+    private func setPending(_ n: Int) { UserDefaults.standard.set(n, forKey: Store.pendingKey); SaveVault.write(Store.pendingKey, String(n)) }
+    func ackContinues(_ n: Int) { setPending(max(0, pendingContinues - max(0, n))) }
+    private var seenIds: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: Store.seenKey) ?? SaveVault.read(Store.seenKey)?.split(separator: ",").map(String.init) ?? []) }
+        set { let list = Array(newValue.suffix(500)); UserDefaults.standard.set(list, forKey: Store.seenKey); SaveVault.write(Store.seenKey, list.joined(separator: ",")) }
+    }
+    /// a transaction that finished outside the purchase sheet: continues are credited, everything else simply finished
+    func handle(_ transaction: StoreKit.Transaction) async {
+        if Store.continueIds[transaction.productID] != nil { await credit(transaction) } else { await transaction.finish() }
+    }
+    /// credits a verified consumable exactly once (by transaction ID), then finishes it. A refunded one is finished without
+    /// credit, so it never comes back at every launch.
+    func credit(_ transaction: StoreKit.Transaction) async {
+        guard let n = Store.continueIds[transaction.productID] else { await transaction.finish(); return }
+        if transaction.revocationDate == nil {
+            var seen = seenIds
+            let id = String(transaction.id)
+            if !seen.contains(id) {
+                seen.insert(id)
+                seenIds = seen
+                setPending(pendingContinues + n)
+            }
+        }
+        await transaction.finish()
+        bridge?.tellGame("window.onContinues && window.onContinues()")
+    }
+    /// transactions the App Store still holds open (the app closed or crashed before finishing them): continues are
+    /// credited, everything else finished. The packs and VIP don't depend on this; they come from current entitlements.
+    func finishUnfinished() async {
+        for await result in Transaction.unfinished { if case .verified(let t) = result { await handle(t) } }
+    }
+
+    /// What the game shows when the App Store says no. "cancelled" means the player closed Apple's sheet themselves:
+    /// the game then shows nothing at all.
+    static func message(for error: Error) -> String {
+        let offline = "You're offline. Connect to the internet and try again."
+        if let e = error as? StoreKitError {
+            switch e {
+            case .userCancelled: return "cancelled"
+            case .networkError: return offline
+            case .notAvailableInStorefront: return "This isn't available in your country's App Store."
+            default: break
+            }
+        }
+        if let e = error as? Product.PurchaseError {
+            switch e {
+            case .purchaseNotAllowed: return Store.notAllowed
+            case .productUnavailable: return "This isn't available right now. Try again in a moment."
+            default: break
+            }
+        }
+        if let e = error as? SKError { // the older StoreKit errors can still surface underneath
+            switch e.code {
+            case .paymentCancelled: return "cancelled"
+            case .paymentNotAllowed: return Store.notAllowed
+            case .cloudServiceNetworkConnectionFailed: return offline
+            default: break
+            }
+        }
+        if (error as NSError).domain == NSURLErrorDomain { return offline }
+        return "The App Store couldn't finish this. Please try again."
+    }
+    static let notAllowed = "Purchases are turned off on this iPhone (Settings → Screen Time → Content & Privacy Restrictions)."
+
+    /// The game's App Store page for the share card. upload-app.sh writes the app's ID into the game itself; this is the
+    /// fallback: Apple's public lookup, asked at most once a week and remembered, so sharing has the link even offline.
+    var storeLink: String? { UserDefaults.standard.string(forKey: Store.linkKey) }
+    private static let linkKey = "md.store.link", linkAtKey = "md.store.link.at"
+    func lookUpLink() {
+        let defaults = UserDefaults.standard
+        guard let bundle = Bundle.main.bundleIdentifier,
+              storeLink == nil || Date().timeIntervalSince1970 - defaults.double(forKey: Store.linkAtKey) > 7 * 86_400 else { return }
+        defaults.set(Date().timeIntervalSince1970, forKey: Store.linkAtKey)
+        let key = Store.linkKey
+        Task.detached(priority: .utility) {
+            guard let url = URL(string: "https://itunes.apple.com/lookup?bundleId=\(bundle)"),
+                  let reply = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 8)),
+                  (reply.1 as? HTTPURLResponse)?.statusCode == 200,
+                  let json = (try? JSONSerialization.jsonObject(with: reply.0)) as? [String: Any],
+                  let id = ((json["results"] as? [[String: Any]])?.first?["trackId"] as? NSNumber)?.int64Value else { return } // offline or not live yet: tried again next week
+            UserDefaults.standard.set("https://apps.apple.com/app/id\(id)", forKey: key)
+        }
+    }
+
+    var status: [String: Any] {
+        var d: [String: Any] = ["tier": tier, "founding": founding, "vip": vip, "vipRenews": vipRenews]
+        if let vipUntil { d["vipUntil"] = vipUntil.timeIntervalSince1970 * 1000 }
+        return d
+    }
+
+    static func periodName(_ p: Product.SubscriptionPeriod) -> String {
+        let unit: String
+        switch p.unit { case .day: unit = "day"; case .week: unit = "week"; case .month: unit = "month"; case .year: unit = "year"; @unknown default: unit = "period" }
+        return p.value == 1 ? unit : "\(p.value) \(unit)s"
+    }
+    /// Supporters who buy before this date get the Founding Supporter badge (set it to one year after launch)
+    static let foundingUntil = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2027, month: 12, day: 31).date ?? .distantFuture
+
+    static let baseIds = ["mirrordrop.plus", "mirrordrop.pro", "mirrordrop.max", "mirrordrop.supporter",
+                          "mirrordrop.upgrade.pro.from.plus", "mirrordrop.upgrade.max.from.plus", "mirrordrop.upgrade.max.from.pro",
+                          "mirrordrop.upgrade.supporter.from.plus", "mirrordrop.upgrade.supporter.from.pro", "mirrordrop.upgrade.supporter.from.max"]
+    /// a pack recreated in App Store Connect gets ".v2" on its ID (Apple never reuses a deleted ID); either one works
+    static let ids = baseIds + baseIds.map { $0 + ".v2" }
+    static func base(_ id: String) -> String { id.hasSuffix(".v2") ? String(id.dropLast(3)) : id }
+
+    static func tier(of rawId: String) -> Int {
+        let id = base(rawId)
+        let target = id.hasPrefix("mirrordrop.upgrade.") ? String(id.dropFirst("mirrordrop.upgrade.".count).prefix { $0 != "." }) : String(id.dropFirst("mirrordrop.".count))
+        switch target { case "plus": return 1; case "pro": return 2; case "max": return 3; case "supporter": return 4; default: return 0 }
+    }
+
+    func start() {
+        guard !started else { return }
+        started = true
+        // purchases that finish outside the purchase sheet: Ask to Buy approvals, Family Sharing, refunds
+        Task.detached(priority: .background) {
+            for await update in Transaction.updates {
+                if case .verified(let transaction) = update { await Store.shared.handle(transaction) }
+                await Store.shared.refresh(push: true)
+            }
+        }
+        Task {
+            await loadProducts(); await refresh(push: true)
+            await finishUnfinished()   // paid continues whose purchase finished while the app was closed
+        }
+        lookUpLink()
+    }
+
+    func loadProducts() async {
+        guard products.isEmpty, let list = try? await Product.products(for: Store.ids + Store.vipIds + Array(Store.continueIds.keys)) else { return }
+        for product in list where products[Store.base(product.id)] == nil || product.id.hasSuffix(".v2") { products[Store.base(product.id)] = product } // the ".v2" pack wins when both exist
+        // VIP's IDs are kept as they are
+    }
+
+    func refresh(push: Bool = false) async {
+        var best = 0, firstSupporter: Date?, vipNow = false, vipEnd: Date?, vipProduct: String?
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result, transaction.revocationDate == nil else { continue }
+            if Store.vipIds.contains(transaction.productID) {
+                if let end = transaction.expirationDate, end > Date() { vipNow = true; vipEnd = max(vipEnd ?? end, end); vipProduct = transaction.productID }
+                continue
+            }
+            let t = Store.tier(of: transaction.productID)
+            best = max(best, t)
+            if t == 4 { firstSupporter = min(firstSupporter ?? transaction.purchaseDate, transaction.purchaseDate) }
+        }
+        var renews = false
+        if vipNow, let id = vipProduct {
+            var product = products[id]
+            if product == nil { product = (try? await Product.products(for: [id]))?.first }
+            if let statuses = try? await product?.subscription?.status {
+                for st in statuses { if case .verified(let info) = st.renewalInfo, info.willAutoRenew { renews = true } }
+            }
+        }
+        let changed = best != tier || vipNow != vip
+        tier = best
+        vip = vipNow; vipUntil = vipEnd; vipRenews = renews
+        founding = firstSupporter.map { $0 < Store.foundingUntil } ?? false
+        if push && changed {
+            let until = vipEnd.map { String(Int($0.timeIntervalSince1970 * 1000)) } ?? "0"
+            bridge?.tellGame("window.onStore && window.onStore({tier: \(best), vip: \(vipNow), vipUntil: \(until), vipRenews: \(renews)})")
+        }
+    }
+
+    /// Buys one product. The reply's message is nil on success, "cancelled" when the player closed Apple's sheet
+    /// (the game stays quiet), or a short sentence the game shows.
+    func buy(_ id: String) async -> (Int, String?) {
+        guard AppStore.canMakePayments else { return (tier, Store.notAllowed) }
+        await loadProducts()
+        guard let product = products[Store.base(id)] ?? products[id] else { return (tier, "This isn't available right now. Check your connection and try again.") }
+        do {
+            let result: Product.PurchaseResult
+            if #available(iOS 17.0, *), let scene = bridge?.webView?.window?.windowScene { result = try await product.purchase(confirmIn: scene) } // Apple's sheet over the game's own window
+            else { result = try await product.purchase() }
+            switch result {
+            case .success(let verification):
+                guard case .verified(let transaction) = verification else { return (tier, "The App Store couldn't confirm this purchase.") }
+                if Store.continueIds[transaction.productID] != nil { await credit(transaction); return (tier, nil) }
+                await transaction.finish()
+                await refresh()
+                return (tier, nil)
+            case .userCancelled: return (tier, "cancelled")
+            case .pending: return (tier, "Waiting for approval. It unlocks as soon as it's approved.")
+            @unknown default: return (tier, nil)
+            }
+        } catch {
+            return (tier, Store.message(for: error))
+        }
+    }
+
+    /// Restore Purchases: the App Store re-syncs (it may ask for the Apple Account password), then what's owned is read again.
+    /// Returns nil, "cancelled" when the player closed the sign-in, or a message to show.
+    func restore() async -> String? {
+        var problem: String?
+        do { try await AppStore.sync() } catch { problem = Store.message(for: error) }
+        await refresh()
+        await finishUnfinished()
+        return problem
+    }
+}
