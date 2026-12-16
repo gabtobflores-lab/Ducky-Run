@@ -3393,7 +3393,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
       float tr=exp(-pr*pr/(.000006+.00005*max(-al,0.)))*exp(max(al,-.6)*12.)*step(al,.002);
       float heat=smoothstep(.2,.8,q),fd=smoothstep(.0,.12,q)*smoothstep(1.,.75,q);
       c+=(mix(vec3(.8,.82,.86),vec3(1.,.6,.28),heat)*tr*(.3+.5*heat)+vec3(1.,.9,.75)*exp(-dot(r,r)/.000012)*(.5+heat))*fd; } }
-  { /* the hero, after the film: one raw fragment of titanium falling toward the Earth across the event, burning: a wake of plasma as wide as the
+  if(false){ /* (the burning hero and its trail are off: the owner keeps the belt only) */ /* the hero, after the film: one raw fragment of titanium falling toward the Earth across the event, burning: a wake of plasma as wide as the
        fragment where it leaves it, tapering behind, torn into turbulent streamers that meander and fray; white-gold at the fragment, orange, a deep
        red and a last faint violet; sparks shed along it */
     vec2 dir=HD,nm=HN,hd=HP;vec2 r=P-hd;float al=dot(r,dir),pr=dot(r,nm),bh=max(-al,0.);
@@ -8995,7 +8995,7 @@ function crownBelt(a) { // 1.2 Crown: the belt itself, after the river of titani
   const fa = a * smooth((Z - .6) / .3); if (fa > .01) for (const [s2, u0, v0, ds, sp] of [[2, .05, .63, .3, .9], [0, 1.04, .02, .3, -.7]]) { // near the end, two great fragments close to the lens: out of focus, real rocks spread by the aperture, their glints opened into discs of bokeh, drifting along the belt
     const Bl = rockBokeh(RK, s2), ph = Math.sin(t * .05 * sp + s2), x = (u0 + .02 * ph) * Wc, y = (v0 - .02 * ph * .6) * Hc, d = ds * Hc, ang = t * .08 * sp + s2;
     rockSprite(RK, s2, ang, x, y, d, fa, Bl); }
-  { /* the hero, as Apple's Titanium film frames it: one raw fragment of titanium burning as it falls toward the Earth, its leading face white-hot,
+  if (false) { /* (off: the owner keeps the belt only) */ /* the hero, as Apple's Titanium film frames it: one raw fragment of titanium burning as it falls toward the Earth, its leading face white-hot,
        a sheath of plasma wrapped round its front, sparks shed into its wake (the sky draws the long trail from the same point) */
     const q = .05 + .9 * smooth(G), dx = -.36, dy = 1, dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl, hx = .84 * asp + ux * .3 * q, hy = .1 + uy * .3 * q, x = hx / asp * Wc, y = hy * Hc, d = Hc * .052, an = Math.atan2(uy, ux);
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .55; ctx.drawImage(softBlob('255,110,40'), x - d * 1.5 + ux * d * .2, y - d * 1.5 + uy * d * .2, d * 3, d * 3); ctx.globalCompositeOperation = 'source-over'; // the heat round it
