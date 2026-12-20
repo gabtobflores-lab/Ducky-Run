@@ -1831,12 +1831,12 @@ function drawGoldBurst() { // the moment it happens: a soft flash, two rings of 
 }
 
 // ---------- 1.4 Pocket Size: both balls shrink to half their size; every column splits into two half-lanes, so a dodge takes two taps ----------
-// The rows are laid out for the small balls from the moment the event is announced (o.sm); the balls shrink once the last full-size row has passed them,
+// The rows are laid out for the small balls once the event's world has mostly arrived (o.sm); the balls shrink once the last full-size row has passed them,
 // and grow back once the last small row has, in the gap the generator leaves for it, so a change of size can never land on a block.
 function shSmall() { return SH.st === 'in' || SH.st === 'on'; } // play runs on half-lanes
 function HX(h) { return (h + .5) * W / (N * 2); } // the centre of half-lane h of the left ball's side, from the left edge
 function ballTX() { return shSmall() ? [HX(SH.hp), W - HX(SH.hp)] : [LX[pos], LX[N - 1 - pos]]; } // where the balls are headed
-function shGenOn() { return wx.kind === 'shrink' && (wx.phase === 'warn' || wx.phase === 'on') && state === 'play' && mode !== 'zen' && mode !== 'practice'; }
+function shGenOn() { return wx.kind === 'shrink' && wx.phase === 'on' && wx.t > 1.2 && wx.t < WX.shrink.dur && state === 'play' && mode !== 'zen' && mode !== 'practice'; }
 function shTaps(h, d, c) { let n = 0; const M = per * 2 - 1; while ((h >> 1) !== c && n < 12) { if (h + d > M || h + d < 0) d = -d; h += d; n++; } return [n, h, d]; } // taps from half-lane h, heading d, into column c
 function shW(c) { return c <= 2 ? 1 : c <= 3 ? .3 + .25 * diff : c <= 4 ? .14 + .16 * diff : .04 + .08 * diff; } // the small rows favour moves of one or two taps; longer runs are rarer, rarer still on the easy settings
 function shRoom() { return rowGap() * (per === 3 ? 1.12 : 1); } // a row's base spacing
@@ -2115,7 +2115,7 @@ function updateWeather(dt) {
   } else {
     wx.t += dt;
     if (wx.phase === 'warn' && wx.t >= WX[wx.kind].warn) { wx.phase = 'on'; wx.t = 0; if (state === 'play' && mode !== 'zen' && mode !== 'practice') runEv = wx.kind; wx.nextBolt = 1.4 + Math.random() * 1.6; wx.nextGlow = .6; wx.hits = 0; wx.prN = 0; wx.prT = 2.6 + Math.random(); wx.prQ = 0; } // warning always comes first
-    else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur && !(wx.kind === 'bhole' && (BH.hold || BH.st === 'esc' || BH.st === 'sling'))) { wx.phase = 'out'; wx.t = 0; if (state === 'play' && mode !== 'zen' && mode !== 'practice') { prof.st.ev[wx.kind] = (prof.st.ev[wx.kind] | 0) + 1; saveBests(); achCheck(); } } // 1.2: every event ridden out in a real run counts toward the achievements // the black hole never leaves mid-escape
+    else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur && !(wx.kind === 'bhole' && (BH.hold || BH.st === 'esc' || BH.st === 'sling')) && !(wx.kind === 'shrink' && SH.st && SH.st !== 'out' && state === 'play')) { wx.phase = 'out'; wx.t = 0; if (state === 'play' && mode !== 'zen' && mode !== 'practice') { prof.st.ev[wx.kind] = (prof.st.ev[wx.kind] | 0) + 1; saveBests(); achCheck(); } } // 1.2: every event ridden out in a real run counts toward the achievements // the black hole never leaves mid-escape
     else if (wx.phase === 'out' && wx.p <= 0) { wx.kind = ''; wx.phase = ''; wx.cool = 30 + Math.random() * 30; } // long quiet spell before the next one
   }
   { const quick = wx.kind === 'sun' || wx.kind === 'wind', slow = wx.kind === 'aurora' || wx.kind === 'meteor' || wx.kind === 'bhole' || wx.kind === 'crown' || wx.kind === 'alien' || wx.kind === 'eclipse' || wx.kind === 'firefly' || wx.kind === 'golden', fin = quick ? .7 : slow ? 4 : 3, fout = quick ? .8 : slow ? 3.2 : 2.6; // the night skies arrive and leave unhurried // seconds to fade in and out
@@ -5163,12 +5163,65 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
   };
 })();
 const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0,"bob":[0.55,0.0,0.0025]},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0,"bob":[0.42,1.7,0.0035]},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.5,0.42],"layers":[{"v":0,"top":0.3,"ov":1.08,"par":0.35,"drift":0},{"v":2,"top":0.58,"ov":2.0,"par":0.5,"drift":[0.011,1.3]},{"v":1,"top":0.54,"ov":1.08,"par":0.45,"drift":0}]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
+SFS.pocket = /*SFS:pocket*/`/* 1.4 Pocket Size: the garden seen from a ball half its size, at macro scale on a dewy morning. Deep, soft bokeh in gold and green behind;
+   giant blades of grass arching in from either side, beaded with dew that holds the sun; a blurred bed of moss and clover below; the sun
+   glowing through at the upper right. The middle of the field stays soft and calm, so the blocks and the balls read cleanly over it */
+vec3 scr(vec3 b,vec3 c){return 1.-(1.-b)*(1.-c);}
+vec3 bokeh(vec3 o,vec2 P,float cell,float sd,vec3 c1,vec3 c2,float dens,float amax,float soft){vec2 g=floor(P/cell);
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 id=g+vec2(float(i),float(j));if(hs(id+sd)>dens)continue;
+    vec2 c=(id+.15+.7*vec2(hs(id+sd+3.1),hs(id+sd+7.3)))*cell;float r=cell*(.32+.38*hs(id+sd+11.7));float d=length(P-c)/r;
+    float m=smoothstep(1.,1.-soft,d),rim=smoothstep(.55,.95,d)*m;vec3 col=mix(c1,c2,hs(id+sd+13.9));float a=amax*(.45+.55*hs(id+sd+17.2))*smoothstep(.0,.5,c.y+.2);
+    o=scr(o,col*a*(m*.72+rim*.45)*(.92+.16*vn(P*80./cell)));}return o;} /* lens bokeh: soft discs with a slightly brighter rim and a faint texture, like a real lens */
+vec4 blade(vec2 P,float x0,float xt,float yt,float w0,float sd,vec2 S,float blur,float lean){float y=P.y;if(y<yt-.01)return vec4(0.);
+  float u=clamp((y-yt)/(1.15-yt),0.,1.);float cx=mix(xt,x0,1.-pow(1.-u,1.7))+lean*u*(1.-u);float w=w0*pow(u,.62);
+  float s=(P.x-cx)/max(w,1e-4);float aa=(px*1.2+blur)/max(w,1e-4);float m=smoothstep(1.,1.-aa,abs(s))*smoothstep(yt-.004,yt+.01,y);if(m<=0.)return vec4(0.);
+  float fold=s;float l=fold>0.?.62+.38*fold:.42+.18*(1.+fold); /* the blade is folded down its midrib: the half facing the sun lit, the other in its own shade */
+  vec3 dk=vec3(.07,.2,.05),md=vec3(.24,.48,.11),lt=vec3(.62,.82,.27);vec3 c=mix(dk,md,smoothstep(.2,.6,l));c=mix(c,lt,smoothstep(.6,1.,l)*.85);
+  float vein=.5+.5*sin(s*26.+sd);c*=.93+.07*vein;c*=.9+.14*fbm3(vec2(s*3.,y*60./w0*.02+sd)); /* fine parallel veins and a little mottling */
+  c+=vec3(.55,.62,.12)*smoothstep(.75,1.,fold)*.35; /* light through the thin lit edge */
+  c+=vec3(.9,1.,.6)*smoothstep(.03,.0,abs(s))*.18*(1.-blur*60.); /* the midrib catches a line of light */
+  c=mix(c,vec3(.86,.9,.62),blur*7.); /* out of focus: lifted toward the haze */
+  return vec4(c,m);}
+vec4 dew(vec2 P,vec2 c,float r,vec2 S,vec3 behind){float d=length(P-c)/r;if(d>1.25)return vec4(0.);vec2 q=(P-c)/r;
+  float m=smoothstep(1.,1.-px*2./r,d);vec3 col=behind;
+  vec3 inv=mix(vec3(.98,.95,.78),vec3(.3,.55,.18),smoothstep(-.7,.6,-q.y)); /* the drop shows the world upside down: bright sky below, green above */
+  col=mix(inv,behind,.25);col*=mix(1.,.45,smoothstep(.62,1.,d)); /* a dark rim where the light bends away */
+  col+=vec3(1.,.96,.8)*smoothstep(.5,.0,length(q-vec2(.05,.52)))*.55; /* the sun gathered into a bright pool at the bottom */
+  float hl=smoothstep(.2,.0,length((q-vec2(-.32,-.42))*vec2(1.,1.5)));col=mix(col,vec3(1.),hl); /* the specular highlight */
+  col+=vec3(1.)*smoothstep(.09,.0,length(q-vec2(.36,-.12)))*.6;
+  float sh=smoothstep(1.25,.8,length((P-c-vec2(-.25*r,.35*r))/r))*(1.-m); /* its soft shadow on the blade */
+  return vec4(mix(behind*(1.-.35*sh),col,m),max(m,sh*.35));}
+vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(.86*asp,.06);float y=uv.y,x=P.x;
+  /* the air: warm and luminous at the top where the sun is, fresh green lower down, a deep mossy green at the foot */
+  vec3 o=mix(vec3(.99,.95,.8),vec3(.8,.89,.66),smoothstep(.0,.45,y));o=mix(o,vec3(.55,.72,.42),smoothstep(.4,.85,y));o=mix(o,vec3(.25,.42,.2),smoothstep(.78,1.05,y));
+  float sd2=length((P-S)*vec2(1.,1.2));o=scr(o,vec3(1.,.9,.6)*exp(-sd2*3.2)*.55);o=scr(o,vec3(1.,.97,.86)*exp(-sd2*10.)*.5); /* the sun behind the leaves */
+  o=mix(o,o*vec3(.78,.9,.7),smoothstep(.5,.95,fbm3(P*vec2(2.2,1.6)+3.))*.5); /* far foliage, far out of focus */
+  for(int k=0;k<5;k++){float fk=float(k);float bx=(hs(vec2(fk,3.))*1.1-.05)*asp;float wb=.05+.04*hs(vec2(fk,5.));float m=smoothstep(wb,wb*.2,abs(x-bx-(.08*(y-.5))*(hs(vec2(fk,8.))-.5)))*smoothstep(.15+.3*hs(vec2(fk,9.)),.7,y);
+    o=mix(o,mix(o,vec3(.3,.5,.2),.55),m*.55);} /* far blades, soft as smoke */
+  o=bokeh(o,P,.16,1.,vec3(1.,.92,.62),vec3(.86,.98,.7),.42,.42,.35);o=bokeh(o,P+vec2(.05,.02),.09,9.,vec3(1.,.96,.78),vec3(.72,.92,.55),.3,.32,.22);o=bokeh(o,P,.05,21.,vec3(1.,.98,.88),vec3(.95,1.,.8),.22,.28,.16); /* three layers of bokeh, largest and softest furthest */
+  /* the ground: moss and clover out of focus */
+  float gy=.9+.025*sin(x*9.)+.02*fbm3(vec2(x*14.,1.));float gm=smoothstep(gy-.05,gy+.03,y);if(gm>0.){vec3 gc=mix(vec3(.2,.38,.14),vec3(.42,.62,.24),fbm3(P*vec2(30.,24.)));gc=bokeh(gc,P,.03,31.,vec3(.9,1.,.6),vec3(1.,.95,.7),.25,.35,.3);o=mix(o,gc,gm);}
+  for(int k=0;k<4;k++){float fk=float(k);vec2 cc=vec2((.08+.84*hs(vec2(fk,41.)))*asp,.9+.07*hs(vec2(fk,43.)));float R=.045+.02*hs(vec2(fk,47.));vec2 q=(P-cc)/R;float an=atan(q.y,q.x);float rr=length(q);
+    float lf=.62+.38*abs(cos(an*1.5));float m=smoothstep(lf,lf-.18,rr)*smoothstep(.0,.15,rr);o=mix(o,mix(vec3(.24,.46,.15),vec3(.5,.72,.26),.5+.5*sin(an*3.)),m*.75);} /* clover, three hearts to a leaf */
+  /* the giant blades: two arching in from each side, the far pair soft with distance, the near pair sharp and beaded with dew */
+  vec4 b;
+  b=blade(P,.2*asp,-.06*asp,.12,.075,1.,S,.007,-.06);o=mix(o,b.rgb,b.a*.92);
+  b=blade(P,.84*asp,1.1*asp,.03,.085,2.,S,.005,.07);o=mix(o,b.rgb,b.a*.92);
+  b=blade(P,-.06*asp,.27*asp,.42,.085,3.,S,.0,-.1);o=mix(o,b.rgb,b.a);
+  b=blade(P,1.07*asp,.76*asp,.47,.08,4.,S,.0,.09);o=mix(o,b.rgb,b.a);
+  for(int k=0;k<10;k++){float fk=float(k);float L=step(4.5,fk);float u=.1+.75*hs(vec2(fk,61.));float x0=L>.5?1.07*asp:-.06*asp,xt=L>.5?.76*asp:.27*asp,yt=L>.5?.47:.42,w0=L>.5?.08:.085,ln=L>.5?.09:-.1;
+    float yy=yt+u*(1.15-yt);float cx=mix(xt,x0,1.-pow(1.-u,1.7))+ln*u*(1.-u);float w=w0*pow(u,.62);vec2 c=vec2(cx+(hs(vec2(fk,63.))-.5)*w*1.1,yy);float r=w*(.2+.36*hs(vec2(fk,67.)));
+    vec4 dd=dew(P,c,r,S,o);o=mix(o,dd.rgb,dd.a);} /* dew on the near blades, on the same curves */
+  o=mix(o,o*vec3(.86,.92,.8),smoothstep(.55,1.2,length((uv-vec2(.5,.48))*vec2(1.3,1.)))); /* a gentle vignette, the edges of a macro lens */
+  float cal=smoothstep(.36,.0,abs(x-.5*asp)/asp)*smoothstep(.2,.4,y)*smoothstep(.98,.75,y);o=mix(o,mix(o,vec3(.9,.95,.82),.3),cal*.5); /* the middle of the field, where the play is, lifted and quieted */
+  return vec4(o,1.);}`/*END SFS:pocket*/;
 const SCENES = { // which events have scenery rendered once, in which layers
   halo: [{ name: 'halo', v: 0, top: .44 }, { name: 'halo', v: 2, top: .74, ov: 2.4 }, { name: 'halo', v: 3, top: .8, ov: 2.4 }], /* the peaks; the far and near rows of the sea of cloud, baked wide so they can drift */ /* the valley and the mist (no trees); the banner cloud on its own layer so it can move */
   blossom: [{ name: 'sakura', v: 0, top: .48 }, { name: 'sakura', v: 1, top: .6 }, { name: 'sakura', v: 2, top: .8 }],
   firefly: [{ name: 'dusk', v: 0, top: .62 }, { name: 'dusk', v: 1, top: .66 }],
   golden: [{ name: 'gold', v: 0, top: .6 }, { name: 'gold', v: 1, top: .6 }, { name: 'gold', v: 2, top: .6 }],
 };
+SCENES.shrink = [{ name: 'pocket', v: 0, top: 0, ov: 1.08 }]; // 1.4 Pocket Size: the macro garden, one full-screen layer
 for (const k in V3) SCENES[k] = V3[k].layers.map(L => ({ name: 'v3' + k, v: L.v, top: L.top, ov: L.ov }));
 const sceneSun = k => V3[k] ? [V3[k].sun[0], V3[k].sun[1], 0, 0] : k === 'skybound' ? [.5, .2, 0, 0] : k === 'autumn' ? [.58, .5, 0, 0] : k === 'halo' ? [...toUV(W * .5, H * .25), 0, 0] : k === 'blossom' ? [.27, .55, 0, 0] : k === 'firefly' ? [...toUV(W * .3, H * 1.02), 0, 0] : k === 'golden' ? [.62, .72, 0, 0] : [.5, .2, 0, 0];
 function sceneTick() { const k = wx.kind; if (!k || state === 'menu' || !SCENES[k]) { if (!k) SCENE.keepOnly('~'); return; } SCENE.keepOnly(k);
@@ -8263,8 +8316,53 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };/*END V3FX*/ /* 1.2: each new event's live details, drawn over its scenery (tools/v3/<event>/overlay.js) */
 setTimeout(() => { try { if (V3FX.duck) V3FX.duck(-1); } catch (e) {} }, 5000); // 1.2: the rubber duck is painted once while the menu is up, so the event never stutters as it begins
 function v3Draw(k, a) { V3[k].layers.forEach((L, i) => { if (L.drift) drawCloudSea(k + i, a, scPar * (L.par || 0), L.drift[0], L.drift[1]); else drawScene(k + i, a, scPar * (L.par || 0), L.bob ? Math.sin(t * L.bob[0] + L.bob[1]) * L.bob[2] : 0); }); /* bob: a floating layer rising and settling, slowly */ if (V3FX[k]) V3FX[k](a); }
+// 1.4 Pocket Size: the world. A macro garden at dawn, rendered once by its shader while the event is announced, then pushed in as the balls shrink,
+// so everything round them grows. Live over it: big soft bokeh drifting, pollen in the light, two slow sunbeams. Then the half-lane guides.
+const pkH = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }; // (the game's hash, defined further down)
+const POCKET_ORBS = Array.from({ length: 9 }, (_, i) => ({ x: pkH(i * 3.7 + 1), y: pkH(i * 5.3 + 2), r: 26 + 44 * pkH(i * 7.1 + 3), s: .4 + .6 * pkH(i * 2.9 + 4), c: i % 3 ? '255,236,170' : '214,246,170' }));
+const POCKET_MOTES = Array.from({ length: 34 }, (_, i) => ({ x: pkH(i * 1.37 + 11), y: pkH(i * 2.11 + 12), z: .3 + .7 * pkH(i * 3.3 + 13), ph: pkH(i * 4.9) * 6.28 }));
+function drawPocket(a) {
+  const k = shK(), L = SCENE.get('shrink0'), ex = offX / scale, ey = offY / scale, X0 = -ex, Y0 = -ey, SW = W + 2 * ex, SHh = H + 2 * ey; camU();
+  const zt = 1 + .3 * smooth(k), par = scPar * 6; // the garden grows as the balls shrink; it drifts a little with them
+  ctx.save(); ctx.globalAlpha = a;
+  const fin = L ? Math.min(1, (performance.now() - L.t0) / 500) : 0;
+  if (fin < 1) { const g = ctx.createLinearGradient(0, Y0, 0, Y0 + SHh); g.addColorStop(0, '#fcf2cc'); g.addColorStop(.42, '#cfe2a8'); g.addColorStop(.8, '#8cb46b'); g.addColorStop(1, '#43692f'); ctx.fillStyle = g; ctx.fillRect(X0, Y0, SW, SHh); // until the painted garden is ready (or without WebGL): its colours and its light
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * .6; ctx.drawImage(softBlob('255,236,180'), W * .55, -H * .25, W * .9, W * .9); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; }
+  ctx.save(); ctx.translate(W / 2, BY); ctx.scale(zt, zt); ctx.translate(-W / 2 - par, -BY);
+  if (L) { ctx.globalAlpha = a * fin; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; const w = L.c.width / scale; ctx.drawImage(L.c, X0 - (w - SW) / 2, Y0, w, L.c.height / scale); }
+  ctx.restore();
+  // live: the nearest bokeh, drifting up through the light (they are closer than the garden, so they grow more as it pushes in)
+  const z2 = 1 + .5 * smooth(k), tt = RM ? t * .3 : t; ctx.save(); ctx.translate(W / 2, BY); ctx.scale(z2, z2); ctx.translate(-W / 2 - par * 1.6, -BY); ctx.globalCompositeOperation = 'screen';
+  for (const o of POCKET_ORBS) { const y = Y0 + (((o.y - tt * .012 * o.s) % 1 + 1) % 1) * (SHh + 200) - 100, x = X0 + o.x * SW + Math.sin(tt * .2 * o.s + o.x * 9) * 18, r = o.r;
+    ctx.globalAlpha = a * .2 * (.6 + .4 * Math.sin(tt * .5 + o.x * 7)); ctx.drawImage(softBlob(o.c), x - r, y - r, r * 2, r * 2); }
+  for (const m of POCKET_MOTES) { const y = Y0 + (((m.y - tt * .02 * m.z) % 1 + 1) % 1) * SHh, x = X0 + ((m.x + Math.sin(tt * .3 + m.ph) * .02 + 1) % 1) * SW, tw = .5 + .5 * Math.sin(tt * (1.2 + m.z * 2) + m.ph), r = 1 + 2.2 * m.z;
+    ctx.globalAlpha = a * (.25 + .55 * tw) * (.4 + .6 * clamp01(1 - y / (H * .9))); ctx.drawImage(softBlob('255,246,210'), x - r * 3, y - r * 3, r * 6, r * 6); ctx.fillStyle = '#fffbea'; ctx.fillRect(x - r * .3, y - r * .3, r * .6, r * .6); } // pollen glinting in the sun
+  ctx.restore();
+  ctx.save(); ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < 2; i++) { const br = .5 + .5 * Math.sin(tt * .35 + i * 2.2); ctx.save(); ctx.translate(W * (.92 - i * .22), -H * .05); ctx.rotate(.42 + i * .1);
+    const g = ctx.createLinearGradient(-60, 0, 60, 0); g.addColorStop(0, 'rgba(255,240,190,0)'); g.addColorStop(.5, `rgba(255,240,190,${.1 * br * a})`); g.addColorStop(1, 'rgba(255,240,190,0)'); ctx.fillStyle = g; ctx.fillRect(-60, 0, 120, H * 1.1); ctx.restore(); } ctx.restore(); // two slow sunbeams
+  ctx.restore(); ctx.globalAlpha = 1;
+  drawHalfGuides();
+}
+function drawHalfGuides() { // while small: a fine rail down the middle of every half-lane, the columns' edges drawn clearer so each column reads as a pair of halves, and ticks at the balls' line
+  const g = shK(); if (g < .01 || state === 'menu') return; const hw = W / N / 2, off2 = (t * speed * .5) % 40, y1 = BY + 30;
+  ctx.save(); ctx.globalAlpha = g;
+  for (let h = 0; h < N * 2; h++) { const x = (h + .5) * hw; for (let y = BY - 320 + off2; y < y1; y += 40) { const f = smooth((y - (BY - 320)) / 260); if (f < .02) continue; ctx.fillStyle = `rgba(30,60,24,${.07 * f})`; ctx.fillRect(x - .5 + .8, y + .8, 1.6, 9); ctx.fillStyle = `rgba(255,255,246,${.45 * f})`; ctx.fillRect(x - .8, y, 1.6, 9); } } // only near the balls, fading out above them
+  ctx.fillStyle = 'rgba(30,60,24,.16)'; for (let c = 1; c < N; c++) if (c !== per) { const x = c * hw * 2; ctx.fillRect(x - .75, BY - 70, 1.5, 120); } // the columns' edges, near the balls
+  for (let h = 0; h < N * 2; h++) { const x = (h + .5) * hw, on = h === SH.hp || h === N * 2 - 1 - SH.hp, P = h < N ? PAL[0] : PAL[1];
+    ctx.fillStyle = 'rgba(30,60,24,.18)'; ctx.beginPath(); ctx.roundRect(x - 2.5, y1 + 1.2, 5, 9, 2.5); ctx.fill();
+    ctx.fillStyle = on && shSmall() ? P.base : 'rgba(255,255,248,.85)'; ctx.beginPath(); ctx.roundRect(x - 2.5, y1, 5, 9, 2.5); ctx.fill(); }
+  ctx.restore(); }
+function drawShrinkFX() { // the moment itself: a ring of light closing in on each ball as it shrinks (opening out as it grows), and sparkles drawn in or thrown out
+  const [s, , , hop] = shScale(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (SH.st === 'in' || SH.st === 'out') { const inn = SH.st === 'in', q = clamp01(SH.T / .55); if (q < 1) for (let i = 0; i < 2; i++) { const P = PAL[i], R = inn ? 42 - 30 * smooth(q) : 12 + 46 * ease(q), x = bx[i], y = BY - hop;
+    const f = Math.sin(Math.PI * Math.min(1, q * 1.15)); ctx.globalAlpha = f * (RM ? .25 : .5); ctx.strokeStyle = P.hi; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); // a soft tinted halo
+    ctx.globalAlpha = f * (RM ? .4 : .85); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); } } // with a fine bright line
+  for (const p of SH.sp) { if (p.t < 0) continue; const q = p.t / p.life, e = p.r1 > p.r0 ? ease(q) : smooth(q), r = p.r0 + (p.r1 - p.r0) * e, an = p.a + p.sw * q, x = bx[p.i] + Math.cos(an) * r, y = BY - hop + Math.sin(an) * r * .9, al = Math.sin(Math.PI * Math.min(1, q * 1.2)), z = p.s * (1 - .5 * q);
+    ctx.globalAlpha = al * .9; ctx.fillStyle = p.gold ? '#fff0b8' : p.i ? '#c9f6ff' : '#ffd6de'; ctx.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? z * .28 : z * 1.6, aa = j * Math.PI / 4 + an; ctx.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr); } ctx.closePath(); ctx.fill(); }
+  ctx.restore(); ctx.globalAlpha = 1; }
 function drawBackWeather() { // events that live behind the blocks and balls
-  const a = wx.a; if (!wx.kind || a < .01) return;
+  const a = wx.a; if (!wx.kind || a < .01) { drawHalfGuides(); return; }
+  if (wx.kind === 'shrink') { drawPocket(a * a * (3 - 2 * a)); return; } // 1.4 Pocket Size
   if (NEWEV[wx.kind] && V3[wx.kind] && G0()) { v3Draw(wx.kind, a * a * (3 - 2 * a)); return; } /* 1.2: built like the ice halo: live sky, scenery rendered once, live details */
   if (NEWEV[wx.kind]) { if (!(wx.kind === 'prism' && skyE > 0 && !evArt('prism'))) newEvent(wx.kind, a * a * (3 - 2 * a)); return; } // Prism's light is painted live on the GPU when it can be
   const SA = { golden: 1, eclipse: 1, halo: .95, firefly: 1, blossom: .95, bhole: 1, crown: 1, alien: 1, storm: .95, rain: .95, snow: .95, hail: .95, fog: .92, heat: .9, wind: .95, sun: .85, aurora: 1, meteor: 1 }[wx.kind];
@@ -9254,6 +9352,7 @@ function draw() {
     }
     if (state === 'play') { const sm = shSmall(), nd = sm ? (SH.hp + dirv > per * 2 - 1 || SH.hp + dirv < 0 ? -dirv : dirv) : (pos + dirv > per - 1 || pos + dirv < 0) ? -dirv : dirv; drawArrow(x, BY + TURB.y - ABD.lift - shh, (x < W / 2 ? 1 : -1) * nd, .32 + fx.arrow * .4, ease(fx.arrow), 33 - 15 * shK()); }
   }
+  if (SH.st === 'in' || SH.st === 'out' || SH.sp.length) drawShrinkFX(); // 1.4 Pocket Size: the shrink and the grow
   if (goldOn) drawGoldBurst();
   if (wx.kind === 'bhole' && BH.st) { drawSling(); drawEscape(); } // 1.2 Black Hole: the slingshot streaks and the ESCAPE prompt
   parts.forEach(q => { const al = Math.max(0, q.life / q.max); if (q.wd) { drop(q.x, q.y, q.r * 1.15, { vx: q.vx, vy: q.vy, a: al }); return; } ctx.globalAlpha = al; ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); }); // (water splashes as real drops)
