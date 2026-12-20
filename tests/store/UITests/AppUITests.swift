@@ -114,7 +114,15 @@ final class AppUITests: XCTestCase {
         let ready = NSPredicate(format: "hittable == true"); _ = XCTWaiter.wait(for: [expectation(for: ready, evaluatedWith: profile)], timeout: 15); sleep(2)
         profile.tap()
         let row = button(web, "Purchase Continues")
-        if !row.waitForExistence(timeout: 8) { keep(app, "profile tap missed"); closeGameCenter(app); profile.tap() }
+        // a first tap can land while the app is still settling (or under Game Center's arriving prompt): find the button again, wait until it
+        // can really be tapped, and try up to three more times
+        var tries = 0
+        while !row.waitForExistence(timeout: 8) && tries < 3 {
+            tries += 1; keep(app, "profile tap missed \(tries)"); closeGameCenter(app)
+            let again = web.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'profile and leaderboard'")).firstMatch
+            _ = XCTWaiter.wait(for: [expectation(for: ready, evaluatedWith: again)], timeout: 10); sleep(1)
+            if again.isHittable { again.tap() }
+        }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no Purchase Continues row")
         row.tap(); sleep(1)
         let pay = web.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pay '")).firstMatch

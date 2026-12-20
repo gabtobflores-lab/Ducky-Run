@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (all tester)</title>
-<meta name="build" content="5fed363">
+<meta name="build" content="03180d8">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -850,6 +850,68 @@
   /* the achievement toast in its tier's colour */
   #wxnote.ach .ic{background:linear-gradient(160deg,color-mix(in srgb,var(--tc,#e9a23b) 55%,#fff),var(--tc,#e9a23b));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 8px color-mix(in srgb,var(--tc,#e9a23b) 32%,transparent)}
   #wxnote.ach svg{fill:#fff} #wxnote.ach small{color:color-mix(in srgb,var(--tc,#e9a23b) 80%,#1a1c2c)}
+  /* ---------- 3.0: swipe as well as tap: every segmented control's pill can be dragged, and shrinks a touch under the finger, as on iOS ---------- */
+  .seg .pill,.tabs .pill,.sseg .pill{transition:transform .5s var(--spring),scale .45s var(--spring);will-change:transform}
+  .seg button,.tabs button,.sseg button{transition:color .3s var(--ease),opacity .3s var(--ease)} .seg button.hl,.tabs button.hl,.sseg button.hl{opacity:.45;transition-duration:.1s}
+  html.segnt .pill{transition:none!important}
+  .seg,.tabs,.sseg,.dcalw{touch-action:pan-y} /* a sideways drag on them is ours; an up-and-down one still scrolls what holds them */
+  .dcalw{overflow:hidden;position:relative}
+  #sheet .pn{overflow:hidden} /* pages slide in from the sheet's edge, never past it */
+  /* ---------- 3.0 motion: real springs (CSS linear() curves sampled from a damped spring; older iOS keeps the bezier written first) ---------- */
+  /* screens: the veil fades in and what is on it rises into place one after another, so Pause, the crash screen and the menu arrive rather than appear */
+  @keyframes veil{from{opacity:0}to{opacity:1}}
+  @keyframes rise3{from{opacity:0;translate:0 18px;scale:.965}60%{opacity:1}to{opacity:1;translate:0 0;scale:1}}
+  .screen.on{animation:veil .34s var(--ease) both}
+  :where(.screen.on)>*{animation:rise3 .7s cubic-bezier(.3,1.15,.5,1) both;animation-timing-function:linear(0,0.023,0.08,0.159,0.251,0.348,0.444,0.537,0.623,0.701,0.769,0.828,0.877,0.918,0.95,0.976,0.996,1.01,1.02,1.026,1.029,1.031,1.03,1.029,1.026,1.024,1.021,1.018,1.015,1.012,1.01,1.008,1.006,1.004,1.003,1.002,1.001,1,1,0.999,1)}
+  :where(.screen.on)>:nth-child(2){animation-delay:0.035s} :where(.screen.on)>:nth-child(3){animation-delay:0.070s} :where(.screen.on)>:nth-child(4){animation-delay:0.105s} :where(.screen.on)>:nth-child(5){animation-delay:0.140s} :where(.screen.on)>:nth-child(6){animation-delay:0.175s} :where(.screen.on)>:nth-child(n+7){animation-delay:.21s}
+  #pause.on>.logo{animation-duration:.8s}
+  /* the toast drops in with a little life, and leaves quickly */
+  #wxnote.show{transition:opacity .3s var(--ease),transform .7s var(--ios);transition:opacity .3s var(--ease),transform .7s linear(0,0.023,0.08,0.159,0.251,0.348,0.444,0.537,0.623,0.701,0.769,0.828,0.877,0.918,0.95,0.976,0.996,1.01,1.02,1.026,1.029,1.031,1.03,1.029,1.026,1.024,1.021,1.018,1.015,1.012,1.01,1.008,1.006,1.004,1.003,1.002,1.001,1,1,0.999,1)}
+  /* sheets rise on a critically damped spring (iOS's own sheet), and go away faster than they came */
+  #sheet .pn,.xsh .pn,.fsh,#unl .upn{transition:transform .4s cubic-bezier(.32,.72,0,1)}
+  #sheet.open .pn,.xsh.open .pn,.fsh.open,#unl.open .upn{transition:transform .62s var(--ios);transition:transform .62s linear(0,0.026,0.088,0.168,0.255,0.343,0.428,0.507,0.578,0.641,0.696,0.744,0.786,0.821,0.851,0.876,0.898,0.916,0.93,0.943,0.953,0.961,0.968,0.974,0.979,0.983,0.986,0.989,0.991,0.992,0.994,0.995,0.996,0.997,0.997,0.998,0.998,0.999,0.999,0.999,1)}
+  #drows.enter>*{animation:mdRise .55s var(--spring) both} #drows.enter>*:nth-child(2){animation-delay:.05s} #drows.enter>*:nth-child(3){animation-delay:.1s} #drows.enter>*:nth-child(n+4){animation-delay:.15s}
+  /* ---------- 3.0 settings: one row system, as in iOS Settings ---------- */
+  /* every row's icon is the same 30 pt squircle: a soft gradient, a bright top edge and a white symbol */
+  .slist .row .av,.row.csrow .av,.sgrp .gi{width:30px;height:30px;border-radius:8.5px;flex:none;font-size:15px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.42),0 2px 6px rgba(43,45,66,.13)}
+  .prow .av{background:linear-gradient(160deg,#9d8dfb,#6a52e0 60%,#5640c8)} .prow .av svg{width:18px;height:18px}
+  .row.csrow .av{background:linear-gradient(160deg,#fff7e4,#ffe2a8);box-shadow:inset 0 0 0 .5px rgba(200,140,30,.28),inset 0 1px 0 #fff,0 2px 6px rgba(240,143,28,.16)} .row.csrow .av svg{width:19px;height:19px}
+  .g-st{background:linear-gradient(160deg,#7fdcf2,#2f94e4 62%,#2378cc)} .g-ach{background:linear-gradient(160deg,#ffe08f,#f3a935 60%,#dc861a)} .g-ach svg{fill:#fff;stroke:none;width:17px;height:17px}
+  /* one height and one type scale for every row */
+  .slist .row,.slist .ghead,.sopt,.row.csrow{min-height:54px;padding:10px 14px;gap:12px}
+  .row .nm,.ghead b,.sgrp.stat .ghead .nm,.sopt b{font-size:15.5px;font-weight:700;letter-spacing:-.012em;color:var(--ink)}
+  .row .nm small,.sgrp.stat .ghead small,.sopt small{font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--ink-2);margin-top:1px}
+  /* one drawn chevron everywhere, in iOS's tertiary grey, turning a quarter when its row opens */
+  .chev,.gchev{font-size:0!important;line-height:0;width:14px;height:14px;display:grid;place-items:center;flex:none;color:transparent}
+  .chev::before,.gchev::before{content:'';width:7.5px;height:7.5px;border:solid rgba(60,60,67,.3);border-width:2.2px 2.2px 0 0;border-radius:1px;transform:translateX(-1.5px) rotate(45deg)}
+  .row.unl .chev::before{border-color:rgba(150,95,10,.45)}
+  /* hairlines start where the text does, as iOS insets them past the icon */
+  .slist>*+.row,.slist>.sopt+.row,.slist>.sopt+.sopt{border-top:0;position:relative}
+  .slist>*+.row::before,.slist>.sopt+.row::before,.slist>.sopt+.sopt::before{content:'';position:absolute;top:0;right:0;left:var(--sep,14px);height:.5px;background:rgba(60,60,67,.15);pointer-events:none}
+  .slist>.row:has(>.av){--sep:56px}
+  /* a pressed row lights up like an iOS cell, then fades back */
+  .slist .row.pressed,.slist .ghead.pressed,.sopt.pressed{background-color:rgba(43,45,66,.08)}
+  /* switches: the knob lands with a small spring */
+  .sopt .sw span::after{transition:transform .5s var(--spring),width .3s var(--spring);transition:transform .55s linear(0,0.023,0.08,0.159,0.251,0.348,0.444,0.537,0.623,0.701,0.769,0.828,0.877,0.918,0.95,0.976,0.996,1.01,1.02,1.026,1.029,1.031,1.03,1.029,1.026,1.024,1.021,1.018,1.015,1.012,1.01,1.008,1.006,1.004,1.003,1.002,1.001,1,1,0.999,1),width .32s linear(0,0.023,0.08,0.159,0.251,0.348,0.444,0.537,0.623,0.701,0.769,0.828,0.877,0.918,0.95,0.976,0.996,1.01,1.02,1.026,1.029,1.031,1.03,1.029,1.026,1.024,1.021,1.018,1.015,1.012,1.01,1.008,1.006,1.004,1.003,1.002,1.001,1,1,0.999,1)}
+  /* the Home Screen's selected segment is tinted glass too: its colour under a bright sheen and a light rim, not a flat fill */
+  .seg .pill{background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.06) 50%,rgba(255,255,255,0) 51%,rgba(255,255,255,.08)),linear-gradient(180deg,var(--teal-hi),var(--teal) 60%,var(--teal-lo));
+    box-shadow:inset 0 0 0 .5px rgba(255,255,255,.5),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,70,90,.1),0 4px 12px rgba(26,169,188,.3),0 1px 2px rgba(26,169,188,.2)}
+  /* ---------- 3.0 the Supporter badge ---------- */
+  .supb{display:inline-block;flex:none;overflow:visible;filter:drop-shadow(0 0 2.4px rgba(246,190,70,.55)) drop-shadow(0 .6px .7px rgba(110,64,0,.32))}
+  .supb .sbsh{animation:sbsheen 4.8s cubic-bezier(.45,0,.3,1) infinite}
+  @keyframes sbsheen{0%,58%{transform:translateX(-6px)}100%{transform:translateX(26px)}}
+  .sbadge .supb{width:18px;height:18px;margin:-2px 0 -2px -3px} .supb.sm{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+  .sbadge{padding:3px 11px 3px 6px;gap:6px;color:#6e4706;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 52%,rgba(255,255,255,0) 53%,rgba(255,255,255,.12)),linear-gradient(180deg,#fff5d6,#ffe3a6);
+    box-shadow:inset 0 0 0 .5px rgba(176,120,20,.42),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(176,120,20,.12),0 3px 10px rgba(226,168,50,.22)}
+  .usl2 .sbadge .supb{width:20px;height:20px}
+  @media (prefers-reduced-motion:reduce){.supb .sbsh{animation:none;opacity:0}}
+  .s-fx{background:linear-gradient(160deg,#ff9aa9,#f0506c 62%,#d93a58)} .s-mu{background:linear-gradient(160deg,#c3a8ff,#8a5cf0 62%,#6f45d6)} .s-ct{background:linear-gradient(160deg,#7ee0ea,#22b3c6 62%,#1898ab)}
+  .s-gd{background:linear-gradient(160deg,#ffd877,#eba331 58%,#c47d12)} .s-gd svg,.s-ct svg,.s-fx svg,.s-mu svg{stroke-width:1.9}
+  .s-sb{background:linear-gradient(180deg,#3b3020,#1d170d);box-shadow:inset 0 0 0 .5px rgba(255,220,140,.3),inset 0 1px 0 rgba(255,236,190,.25),0 2px 6px rgba(43,45,66,.18)} .s-sb .supb{width:23px;height:23px}
+  .sopt .gi{flex:none} .slist>.sopt:has(>.gi){--sep:56px}
+  .sgrp.stat .ghead{gap:12px;padding:10px 14px}
+  .screen.on.enter>.swap{animation-name:rise3;animation-duration:.7s;animation-fill-mode:both;animation-timing-function:linear(0,0.023,0.08,0.159,0.251,0.348,0.444,0.537,0.623,0.701,0.769,0.828,0.877,0.918,0.95,0.976,0.996,1.01,1.02,1.026,1.029,1.031,1.03,1.029,1.026,1.024,1.021,1.018,1.015,1.012,1.01,1.008,1.006,1.004,1.003,1.002,1.001,1,1,0.999,1)} .screen.on.enter>.swap:nth-child(2){animation-delay:0.035s} .screen.on.enter>.swap:nth-child(3){animation-delay:0.070s} .screen.on.enter>.swap:nth-child(4){animation-delay:0.105s} .screen.on.enter>.swap:nth-child(5){animation-delay:0.140s} .screen.on.enter>.swap:nth-child(6){animation-delay:0.175s} .screen.on.enter>.swap:nth-child(n+7){animation-delay:.21s} /* a button whose words just changed (PLAY, TRY AGAIN) still arrives in its turn */
+  svg.supb{fill:none!important;stroke:none!important;stroke-width:0!important} /* the seal draws its own fills and strokes: an icon style around it (white strokes in a settings tile) must not reach inside */
 </style>
 </head>
 <body>
@@ -903,7 +965,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
 <div id="unl" aria-hidden="true"><div class="bd"></div><div class="upn" role="dialog" aria-modal="true" aria-labelledby="utl">
   <div class="uhero" id="uhero"><canvas id="ucv" aria-hidden="true"></canvas><div class="grab"></div>
     <button class="uclose" id="uclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>
-    <div class="uhud" aria-hidden="true"><small id="ubest">BEST 141</small><b id="usc">128</b></div><div class="utag" aria-hidden="true">✦ GOLDEN RUN · NEW BEST</div><div class="usl usl1" aria-hidden="true"><canvas class="uicon" id="uicon" width="252" height="252"></canvas><div class="ucap"><b>Gold app icon</b><small>Switch it anytime in your profile</small></div></div><div class="usl usl2" aria-hidden="true"><span class="pav ring uring"><span id="uringi">P</span></span><span class="sbadge"><span class="orb"></span>SUPPORTER</span><div class="ucap"><b>Gold ring and badge</b><small>On your profile and the leaderboard</small></div></div><div class="usl usl3" aria-hidden="true"><img class="ucard" id="ucard" alt=""><div class="ucap"><b>Gold share cards</b><small>Every best you share, in gold</small></div></div><div class="udots" id="udots" role="tablist" aria-label="Supporter preview"><button type="button" aria-label="Golden Run"></button><button type="button" aria-label="Gold app icon"></button><button type="button" aria-label="Gold ring and badge"></button><button type="button" aria-label="Gold share cards"></button></div></div>
+    <div class="uhud" aria-hidden="true"><small id="ubest">BEST 141</small><b id="usc">128</b></div><div class="utag" aria-hidden="true">✦ GOLDEN RUN · NEW BEST</div><div class="usl usl1" aria-hidden="true"><canvas class="uicon" id="uicon" width="252" height="252"></canvas><div class="ucap"><b>Gold app icon</b><small>Switch it anytime in your profile</small></div></div><div class="usl usl2" aria-hidden="true"><span class="pav ring uring"><span id="uringi">P</span></span><span class="sbadge"><svg class="supb" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.00 2.45Q15.20 0.07 16.77 3.73Q20.73 3.27 20.27 7.22Q23.93 8.80 21.55 12.00Q23.93 15.20 20.27 16.77Q20.73 20.73 16.77 20.27Q15.20 23.93 12.00 21.55Q8.80 23.93 7.22 20.27Q3.27 20.73 3.73 16.78Q0.07 15.20 2.45 12.00Q0.07 8.80 3.73 7.22Q3.27 3.27 7.22 3.73Q8.80 0.07 12.00 2.45Z" fill="url(#sbG1)"/><path d="M12 12L12.00 1.40L17.30 2.82ZM12 12L21.18 6.70L22.60 12.00ZM12 12L21.18 17.30L17.30 21.18ZM12 12L12.00 22.60L6.70 21.18ZM12 12L2.82 17.30L1.40 12.00ZM12 12L2.82 6.70L6.70 2.82Z" fill="#fff" opacity=".13" clip-path="url(#sbClip)"/><circle cx="12" cy="12" r="7.5" fill="url(#sbG2)"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="url(#sbG3)" stroke-width=".85"/><path d="M12.00 6.75L13.44 10.37L17.33 10.62L14.33 13.11L15.29 16.88L12.00 14.80L8.71 16.88L9.67 13.11L6.67 10.62L10.56 10.37Z" fill="#6e4206" opacity=".4" transform="translate(0 .7)"/><path d="M12.00 6.75L13.44 10.37L17.33 10.62L14.33 13.11L15.29 16.88L12.00 14.80L8.71 16.88L9.67 13.11L6.67 10.62L10.56 10.37Z" fill="url(#sbG4)" stroke="#fffaf0" stroke-width=".45" stroke-linejoin="round"/><path d="M12.00 2.45Q15.20 0.07 16.77 3.73Q20.73 3.27 20.27 7.22Q23.93 8.80 21.55 12.00Q23.93 15.20 20.27 16.77Q20.73 20.73 16.77 20.27Q15.20 23.93 12.00 21.55Q8.80 23.93 7.22 20.27Q3.27 20.73 3.73 16.78Q0.07 15.20 2.45 12.00Q0.07 8.80 3.73 7.22Q3.27 3.27 7.22 3.73Q8.80 0.07 12.00 2.45Z" fill="none" stroke="#7d4f0a" stroke-opacity=".4" stroke-width=".45"/><g clip-path="url(#sbClip)"><path d="M5.5 10.4A6.8 6.8 0 0 1 9.9 5.4" fill="none" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".7"/><circle cx="16.6" cy="6.3" r=".5" fill="#fff" opacity=".85"/><g transform="rotate(24 12 12)"><rect class="sbsh" x="-3" y="-8" width="4.5" height="40" fill="url(#sbG5)"/></g></g></svg>SUPPORTER</span><div class="ucap"><b>Gold ring and badge</b><small>On your profile and the leaderboard</small></div></div><div class="usl usl3" aria-hidden="true"><img class="ucard" id="ucard" alt=""><div class="ucap"><b>Gold share cards</b><small>Every best you share, in gold</small></div></div><div class="udots" id="udots" role="tablist" aria-label="Supporter preview"><button type="button" aria-label="Golden Run"></button><button type="button" aria-label="Gold app icon"></button><button type="button" aria-label="Gold ring and badge"></button><button type="button" aria-label="Gold share cards"></button></div></div>
   <div class="ubody">
     <div class="uhead"><div class="uword"><span class="p">MIRROR</span> <span class="c">DROP</span></div><h2 id="utl">Play every mode.</h2>
       <p id="usub">The free game has Easy and Normal with fog. Pay once to unlock the rest. No ads, no subscription, works offline.</p></div>
@@ -915,7 +977,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
     <div class="ufine"><span>One-time purchase · Family Sharing</span><button type="button" id="urestore">Restore Purchases</button></div>
     <div class="umsg" id="umsg" role="status"></div></div>
 </div></div>
-<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs><linearGradient id="mdShardG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd37a"/><stop offset=".55" stop-color="#ffad33"/><stop offset="1" stop-color="#f08f1c"/></linearGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs><linearGradient id="mdShardG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd37a"/><stop offset=".55" stop-color="#ffad33"/><stop offset="1" stop-color="#f08f1c"/></linearGradient><linearGradient id="sbG1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2bd"/><stop offset=".2" stop-color="#f6cb58"/><stop offset=".42" stop-color="#d0901d"/><stop offset=".57" stop-color="#93590b"/><stop offset=".76" stop-color="#dfa53a"/><stop offset="1" stop-color="#ffe7a2"/></linearGradient><linearGradient id="sbG2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8680c"/><stop offset=".55" stop-color="#d4951f"/><stop offset="1" stop-color="#f3c24d"/></linearGradient><linearGradient id="sbG3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4706"/><stop offset=".45" stop-color="#b9801c"/><stop offset="1" stop-color="#fff1c0"/></linearGradient><linearGradient id="sbG4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffef8"/><stop offset=".6" stop-color="#fff3cf"/><stop offset="1" stop-color="#ffe29a"/></linearGradient><linearGradient id="sbG5" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="sbClip" clipPathUnits="userSpaceOnUse"><path d="M12.00 2.45Q15.20 0.07 16.77 3.73Q20.73 3.27 20.27 7.22Q23.93 8.80 21.55 12.00Q23.93 15.20 20.27 16.77Q20.73 20.73 16.77 20.27Q15.20 23.93 12.00 21.55Q8.80 23.93 7.22 20.27Q3.27 20.73 3.73 16.78Q0.07 15.20 2.45 12.00Q0.07 8.80 3.73 7.22Q3.27 3.27 7.22 3.73Q8.80 0.07 12.00 2.45Z"/></clipPath></defs></svg>
 <div id="cshop" class="fsh" role="dialog" aria-modal="true" aria-labelledby="cstitle" aria-hidden="true"><div class="fin">
   <div class="fhd"><button class="fx" id="csclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="cstitle">Continues</b><span></span></div>
   <div id="csbody"></div></div></div>
@@ -1513,7 +1575,7 @@ function float(x, y, txt, col) { floaters.push({ x, y, txt, col, life: 1 }); }
 let shownAt = 0;
 const show = (id, on) => {
   const el = $(id);
-  if (on) { el.classList.remove('out'); el.classList.add('on'); shownAt = performance.now(); requestAnimationFrame(fitScreens); }
+  if (on) { el.classList.remove('out'); if (!el.classList.contains('on')) { el.classList.add('enter'); clearTimeout(el._et); el._et = setTimeout(() => el.classList.remove('enter'), 1000); } el.classList.add('on'); shownAt = performance.now(); requestAnimationFrame(fitScreens); }
   else if (el.classList.contains('on')) { el.classList.remove('on'); el.classList.add('out'); setTimeout(() => el.classList.remove('out'), 190); }
 };
 const fresh = () => performance.now() - shownAt < 350;
@@ -3578,13 +3640,12 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
     float hw=.045*sin(q.x*13.+t*.22)+.022*sin(q.x*29.-t*.17+1.3)+.01*sin(q.x*61.+t*.3);
     acc=sheetsA(q+vec2(.02*sin(t*.11),hw),.3+.035*sin(t*.06)+.012*sin(t*.17),0.)*cut;
     if(y<.42)acc+=sheetsA(q+vec2(-.42+.02*sin(t*.09),.05+hw*.6),.85+.03*sin(t*.05),3.)*smoothstep(.42,.2,y)*.32;}
-  /* the night itself: deep indigo overhead, blue-violet lower */
-  vec3 sky=mix(vec3(.05,.06,.19),vec3(.012,.016,.07),smoothstep(.42,0.,y));
-  sky+=vec3(.04,.1,.2)*smoothstep(.3,.58,y)+vec3(.05,.11,.17)*smoothstep(.48,.64,y);
-  sky+=vec3(.1,.05,.14)*smoothstep(.36,.58,y)*(1.-smoothstep(.62,.7,y));
+  vec3 sky=mix(vec3(.012,.012,.05),vec3(.07,.04,.16),smoothstep(0.,1.,1.-y));   /* a deep night, so the aurora and the fire burn against it */   /* a luminous violet night (the scene glows, as the benchmarks do), deepest high up */   /* a deep violet night, never black */
+  sky+=vec3(.09,.2,.4)*smoothstep(.28,.6,y)+vec3(.05,.1,.16)*smoothstep(.5,.66,y);   /* blue hour toward the horizon, so the cone's skyline reads */
+  sky+=vec3(.2,.1,.24)*smoothstep(.38,.6,y)*(1.-smoothstep(.62,.7,y));   /* a soft rose-violet glow low behind the volcano, in the sea of cloud's own colours: the cone stands against light, a clean dark silhouette, as Fuji does */
   acc*=2.7;
   float L=dot(acc,vec3(.33));acc*=smoothstep(.018,.075,L)*.8+.2;
-  { float La=dot(acc,vec3(.33));vec3 hem=vec3(.25,1.35,.6),crown=vec3(1.2,.35,1.05);float m=smoothstep(.36,.16,y);acc=mix(acc,La*mix(hem,crown,m)*(1.-1.6*m*(1.-m))*1.25,.8); }   /* vivid: emerald at the hem, magenta at the crown */
+  { float La=dot(acc,vec3(.33));vec3 hem=vec3(.25,1.35,.6),crown=vec3(1.2,.35,1.05);acc=mix(acc,La*mix(hem,crown,smoothstep(.4,.1,y))*1.25,.8); }   /* vivid: emerald at the hem, magenta at the crown, clashing with the fire's orange */   /* graded to the scene: green-teal at the hem (against the fire's orange), rose-violet higher up (with the sea of cloud and the red glow) */
   vec3 col=sky*(.75+.25*smoothstep(.01,.08,L))+acc*acc*7.5+acc*.75+pow(acc,vec3(3.))*18.;
   { float hi=smoothstep(.06,.22,L),spot=smoothstep(.36,.7,vn(vec2(x*asp*2.2+t*.015,y*1.3-t*.01)+7.));
     float xr=x*asp*38.+sin(y*4.+t*.35)*1.2;float rib=pow(smoothstep(.45,.95,vn(vec2(xr,y*1.8-t*.1))),1.5)*(.55+.45*vn(vec2(xr*.35,y*.7+t*.05)));
@@ -3593,8 +3654,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float x=uv.x,y=uv.y;vec2 P
   { float dk=1.-smoothstep(.02,.3,dot(acc,vec3(.4)));col+=(starfield(P,1.)*1.3+starfield(vec2(x*asp*1.7+3.1,y*1.7),.8)*.55)*dk*(1.-smoothstep(.3,.5,y)); }
   vec2 C=vec2((.5-cam.x*.0105)*asp,Y0+.01);float fl=.9+.06*sin(t*1.1)+.04*sin(t*2.6+1.);
   { vec2 g2=(P-C-vec2(.04,-.08))*vec2(1.,.8);col+=vec3(.42,.11,.12)*.2/(1.+pow(length(g2)/.16,2.))*fl; }   /* a wide low red glow in the air round the column */
-  col=1.-exp(-col*1.25);col*=auroraCalm(UV().y);
-  { float up=1.-smoothstep(.3,.55,UV().y);col=max(mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.+.3*up),0.); }
+  col=1.-exp(-col*1.25);col*=auroraCalm(UV().y);col=max(mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.22),0.);   // richer colour throughout
   if(bk<.5){float v=(x-.5)*asp/HS;v*=1.+.85*exp(-v*v*2.2);float h=v<-.36?.99-(-.36-v)*.47:v>.4?.98-(v-.4)*.66:.96;float sk=Y0+(1.-h)*HS;   /* a plain cone and cloud until the painted ones are ready */
     if(y>sk){col=mix(vec3(.02,.026,.055),vec3(.24,.36,.55),smoothstep(.56,.64,y));col+=vec3(1.,.4,.1)*exp(-pow((x-.5)*asp/.03,2.)-pow((y-Y0-.008)/.006,2.))*.4;}}
   vec4 fo2=fallout(P,asp);col=mix(col,fo2.rgb,fo2.a);
@@ -9336,7 +9396,7 @@ function statsHTML() { // Statistics Center: lifetime numbers, kept on this devi
   const st = prof.st, best = Math.max(0, ...Object.values(bests).map(v => +v || 0)), avg = st.runs ? Math.round(st.score / st.runs) : 0;
   const cell = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
   const diffs = NAMES.map((n, i) => `<div class="strow"><span>${n}</span><i style="--w:${st.runs ? Math.round(100 * (st.diff[i] | 0) / st.runs) : 0}%"></i><b>${st.diff[i] | 0}</b></div>`).join('');
-  return `<div class="sgrp stat${statsOpen ? ' open' : ''}" data-sec="stats"><div class="slist"><button type="button" class="ghead" data-act="stats" aria-expanded="${statsOpen}"><span class="nm">Statistics<small>${st.runs.toLocaleString()} runs · ${fmtT(st.time)} played</small></span><span class="chev">›</span></button>
+  return `<div class="sgrp stat${statsOpen ? ' open' : ''}" data-sec="stats"><div class="slist"><button type="button" class="ghead" data-act="stats" aria-expanded="${statsOpen}"><span class="gi g-st" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 19v-6M10 19V6.5M14.5 19v-9M19 19v-4"/></svg></span><span class="nm">Statistics<small>${st.runs.toLocaleString()} runs · ${fmtT(st.time)} played</small></span><span class="chev">›</span></button>
     <div class="gbody"><div><div class="gpad"><div class="stgrid">${cell(best.toLocaleString(), 'Best score')}${cell(avg.toLocaleString(), 'Average score')}${cell(st.score.toLocaleString(), 'Total points')}${cell(fmtT(st.time), 'Time played')}${cell(fmtT(st.longest), 'Longest run')}${cell(st.gems.toLocaleString(), 'Gems caught')}${cell(prof.combo > 1 ? '×' + prof.combo : '–', 'Best combo')}${cell(st.daily, 'Dailies finished')}${cell(st.conts, 'Continues used')}</div>
     <div class="stdiff"><h4>RUNS BY DIFFICULTY</h4>${diffs}</div><div class="foot">Since ${new Date(st.first).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div></div></div></div></div></div>`; }
 const evTotal = s => Object.values(s.ev || {}).reduce((a, b) => a + (b | 0), 0); // events ridden out, all told
@@ -9407,9 +9467,9 @@ function achHTML() { // Achievement Center: every tier, rarest last; secrets sta
     return `<div class="achr${on ? ' on' : ''} t${t}" style="--tc:${achCol(a)}"><span class="ai">${on ? '★' : '☆'}</span><span class="tx"><b>${esc(a[1])}</b><small>${sec ? (on ? esc(a[5].secret) : 'A secret. Keep playing and you may stumble on it.') : esc(a[2])}${a[5] && a[5].icon ? ` <em>Unlocks the ${{ storm: 'Storm', eclipse: 'Eclipse', duck: 'Ducks' }[a[5].icon]} app icon.</em>` : ''}</small></span></div>`; }).join('') + `</div>`; }).join('');
   const tl = ACH.filter(a => achGot(a) && (a[4] | 0) >= 1);
   const tsel = `<div class="tsel"><div class="tselh">Title<small>${tl.length ? 'Shown with your name and on your share cards' : 'Earn a rare achievement or better to wear its title'}</small></div>${tl.length ? `<div class="tchips"><button type="button" data-act="title" data-v="" class="${!titleOf() ? 'on' : ''}">None</button>${tl.map(a => `<button type="button" data-act="title" data-v="${a[0]}" class="${prof.title === a[0] ? 'on' : ''}" style="--tc:${achCol(a)}">${esc(a[1])}</button>`).join('')}</div>` : ''}</div>`;
-  return `<div class="sgrp stat${achOpen ? ' open' : ''}" data-sec="ach"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="nm">Achievements<small>${got.length} of ${ACH.length} unlocked</small></span><span class="chev">›</span></button><div class="gbody"><div><div class="gpad"><div class="achbar"><i style="--w:${Math.round(100 * got.length / ACH.length)}%"></i></div>${tsel}${rows}</div></div></div></div></div>`; }
+  return `<div class="sgrp stat${achOpen ? ' open' : ''}" data-sec="ach"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="gi g-ach" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.8l2.45 5 5.5.8-4 3.9.95 5.5L12 16.4 7.1 19l.95-5.5-4-3.9 5.5-.8z"/></svg></span><span class="nm">Achievements<small>${got.length} of ${ACH.length} unlocked</small></span><span class="chev">›</span></button><div class="gbody"><div><div class="gpad"><div class="achbar"><i style="--w:${Math.round(100 * got.length / ACH.length)}%"></i></div>${tsel}${rows}</div></div></div></div></div>`; }
 function playHTML() { // 1.2: how the balls are moved
-  return `<div class="sgrp" data-sec="play"><h3>PLAY</h3><div class="slist"><div class="sopt sctl"><span class="tx"><b>Controls</b><small>${ctl === 'slide' ? 'Slide toward a column: the ball follows your finger.' : 'Tap anywhere: the balls step one column.'}</small></span><span class="sseg" role="group" aria-label="Controls" data-sel="${ctl === 'slide' ? 'slide' : 'tap'}"><i class="pill" aria-hidden="true"></i><button type="button" data-act="ctl" data-v="tap" class="${ctl === 'tap' ? 'on' : ''}" aria-pressed="${ctl === 'tap'}">Tap</button><button type="button" data-act="ctl" data-v="slide" class="${ctl === 'slide' ? 'on' : ''}" aria-pressed="${ctl === 'slide'}">Slide</button></span></div>${(() => { const pl = practiceLeft(); return `<button type="button" class="row prow" data-act="practice"${pl ? '' : ' disabled'}><span class="av"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span><span class="nm">Practice<small>Hard, no events, no score. ${pl ? `${pl} of ${PRACTICE_PER_DAY} left today` : 'None left today, two more tomorrow'}</small></span><span class="chev">›</span></button>`; })()}</div></div>`; }
+  return `<div class="sgrp" data-sec="play"><h3>PLAY</h3><div class="slist"><div class="sopt sctl">${SET_ICON.ctl}<span class="tx"><b>Controls</b><small>${ctl === 'slide' ? 'Slide toward a column: the ball follows your finger.' : 'Tap anywhere: the balls step one column.'}</small></span><span class="sseg" role="group" aria-label="Controls" data-sel="${ctl === 'slide' ? 'slide' : 'tap'}"><i class="pill" aria-hidden="true"></i><button type="button" data-act="ctl" data-v="tap" class="${ctl === 'tap' ? 'on' : ''}" aria-pressed="${ctl === 'tap'}">Tap</button><button type="button" data-act="ctl" data-v="slide" class="${ctl === 'slide' ? 'on' : ''}" aria-pressed="${ctl === 'slide'}">Slide</button></span></div>${(() => { const pl = practiceLeft(); return `<button type="button" class="row prow" data-act="practice"${pl ? '' : ' disabled'}><span class="av"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span><span class="nm">Practice<small>Hard, no events, no score. ${pl ? `${pl} of ${PRACTICE_PER_DAY} left today` : 'None left today, two more tomorrow'}</small></span><span class="chev">›</span></button>`; })()}</div></div>`; }
 function guideHTML() {
   const vipTips = vip ? GUIDE_VIP.map(([t, x]) => ['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), `${t}<span class="vtag">VIP</span>`, x]) : [['gvip', VIP_ICON.replace(/<\/?svg[^>]*>/g, ''), 'Advanced tips<span class="vtag">VIP</span>', `${GUIDE_VIP.length} more strategies for every event, with Mirror Drop VIP. <button type="button" class="evpv lk" data-act="vip">See VIP</button>`]];
   const items = GUIDE.concat(GUIDE_MORE).concat(ent >= 4 ? [['g8', '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', 'Golden Run', 'Pass your best and the balls turn to liquid gold.']] : []);
@@ -9470,8 +9530,21 @@ function avHTML() { // the player's picture: their own photo, their Game Center 
   const ph = prof.photo || (prof.useGc && gc.photo) || '';
   if (ph) return `<img src="${ph}" alt="">`;
   return `<span class="avc" style="--avc:${PCOL[prof.c]}">${esc(AVSYM[prof.sym] || initial(shownName()))}</span>`; }
+// the Supporter badge on a canvas (the share cards): the same seal as on screen, without the sheen
+const SB_P = { r: new Path2D('M12.00 2.45Q15.20 0.07 16.77 3.73Q20.73 3.27 20.27 7.22Q23.93 8.80 21.55 12.00Q23.93 15.20 20.27 16.77Q20.73 20.73 16.77 20.27Q15.20 23.93 12.00 21.55Q8.80 23.93 7.22 20.27Q3.27 20.73 3.73 16.78Q0.07 15.20 2.45 12.00Q0.07 8.80 3.73 7.22Q3.27 3.27 7.22 3.73Q8.80 0.07 12.00 2.45Z'), s: new Path2D('M12.00 6.75L13.44 10.37L17.33 10.62L14.33 13.11L15.29 16.88L12.00 14.80L8.71 16.88L9.67 13.11L6.67 10.62L10.56 10.37Z'), f: new Path2D('M12 12L12.00 1.40L17.30 2.82ZM12 12L21.18 6.70L22.60 12.00ZM12 12L21.18 17.30L17.30 21.18ZM12 12L12.00 22.60L6.70 21.18ZM12 12L2.82 17.30L1.40 12.00ZM12 12L2.82 6.70L6.70 2.82Z') };
+function drawSupBadge(g, cx, cy, size) { g.save(); g.translate(cx - size / 2, cy - size / 2); g.scale(size / 24, size / 24);
+  const L = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
+  g.save(); g.shadowColor = 'rgba(246,190,70,.55)'; g.shadowBlur = 3 * size / 24 * 2; g.fillStyle = L(0, 0, 24, 24, [[0, '#fff2bd'], [.2, '#f6cb58'], [.42, '#d0901d'], [.57, '#93590b'], [.76, '#dfa53a'], [1, '#ffe7a2']]); g.fill(SB_P.r); g.restore();
+  g.save(); g.clip(SB_P.r); g.globalAlpha = .13; g.fillStyle = '#fff'; g.fill(SB_P.f); g.restore();
+  g.beginPath(); g.arc(12, 12, 7.5, 0, Math.PI * 2); g.fillStyle = L(0, 4.5, 0, 19.5, [[0, '#a8680c'], [.55, '#d4951f'], [1, '#f3c24d']]); g.fill(); g.lineWidth = .85; g.strokeStyle = L(0, 4.5, 0, 19.5, [[0, '#7a4706'], [.45, '#b9801c'], [1, '#fff1c0']]); g.stroke();
+  g.save(); g.translate(0, .7); g.globalAlpha = .4; g.fillStyle = '#6e4206'; g.fill(SB_P.s); g.restore();
+  g.fillStyle = L(0, 6.7, 0, 17.3, [[0, '#fffef8'], [.6, '#fff3cf'], [1, '#ffe29a']]); g.fill(SB_P.s); g.lineWidth = .45; g.lineJoin = 'round'; g.strokeStyle = '#fffaf0'; g.stroke(SB_P.s);
+  g.lineWidth = .45; g.strokeStyle = 'rgba(125,79,10,.4)'; g.stroke(SB_P.r); g.restore(); }
+// 3.0 the Supporter badge: a faceted gold seal with a bevelled centre and a cream star, a crisp highlight, a slow sheen and a soft glow (drawn here, a vector at any size)
+const SUP_BADGE = (c = '') => `<svg class="supb${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.00 2.45Q15.20 0.07 16.77 3.73Q20.73 3.27 20.27 7.22Q23.93 8.80 21.55 12.00Q23.93 15.20 20.27 16.77Q20.73 20.73 16.77 20.27Q15.20 23.93 12.00 21.55Q8.80 23.93 7.22 20.27Q3.27 20.73 3.73 16.78Q0.07 15.20 2.45 12.00Q0.07 8.80 3.73 7.22Q3.27 3.27 7.22 3.73Q8.80 0.07 12.00 2.45Z" fill="url(#sbG1)"/><path d="M12 12L12.00 1.40L17.30 2.82ZM12 12L21.18 6.70L22.60 12.00ZM12 12L21.18 17.30L17.30 21.18ZM12 12L12.00 22.60L6.70 21.18ZM12 12L2.82 17.30L1.40 12.00ZM12 12L2.82 6.70L6.70 2.82Z" fill="#fff" opacity=".13" clip-path="url(#sbClip)"/><circle cx="12" cy="12" r="7.5" fill="url(#sbG2)"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="url(#sbG3)" stroke-width=".85"/><path d="M12.00 6.75L13.44 10.37L17.33 10.62L14.33 13.11L15.29 16.88L12.00 14.80L8.71 16.88L9.67 13.11L6.67 10.62L10.56 10.37Z" fill="#6e4206" opacity=".4" transform="translate(0 .7)"/><path d="M12.00 6.75L13.44 10.37L17.33 10.62L14.33 13.11L15.29 16.88L12.00 14.80L8.71 16.88L9.67 13.11L6.67 10.62L10.56 10.37Z" fill="url(#sbG4)" stroke="#fffaf0" stroke-width=".45" stroke-linejoin="round"/><path d="M12.00 2.45Q15.20 0.07 16.77 3.73Q20.73 3.27 20.27 7.22Q23.93 8.80 21.55 12.00Q23.93 15.20 20.27 16.77Q20.73 20.73 16.77 20.27Q15.20 23.93 12.00 21.55Q8.80 23.93 7.22 20.27Q3.27 20.73 3.73 16.78Q0.07 15.20 2.45 12.00Q0.07 8.80 3.73 7.22Q3.27 3.27 7.22 3.73Q8.80 0.07 12.00 2.45Z" fill="none" stroke="#7d4f0a" stroke-opacity=".4" stroke-width=".45"/><g clip-path="url(#sbClip)"><path d="M5.5 10.4A6.8 6.8 0 0 1 9.9 5.4" fill="none" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".7"/><circle cx="16.6" cy="6.3" r=".5" fill="#fff" opacity=".85"/><g transform="rotate(24 12 12)"><rect class="sbsh" x="-3" y="-8" width="4.5" height="40" fill="url(#sbG5)"/></g></g></svg>`;
 const supRing = () => ent >= 4 && prof.sup.ring;
 function syncPfp() { $('#pfpi').innerHTML = avHTML(); pfp.classList.toggle('ring', supRing()); pfp.setAttribute('aria-label', `${shownName()}: profile and leaderboard`); }
+const SET_ICON = {fx: '<span class="gi s-fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 9.6h2.8l4.4-3.7v12.2l-4.4-3.7H4.5z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></svg></span>',music: '<span class="gi s-mu" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 17V6.6l9-1.9v10.2"/><circle cx="7.2" cy="17" r="2.3"/><circle cx="16.2" cy="14.9" r="2.3"/></svg></span>',srun: '<span class="gi s-gd" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.6l1.9 5.3 5.4 1.9-5.4 1.9L12 18l-1.9-5.3-5.4-1.9 5.4-1.9z"/><path d="M18.2 15.4l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></span>',sring: '<span class="gi s-gd" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="10.2" r="2.4"/><path d="M7.6 17.2a5.2 5.2 0 0 1 8.8 0"/></svg></span>',scards: '<span class="gi s-gd" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3.8" width="12" height="16.4" rx="2.6"/><path d="M9.2 15.8h5.6M12 7.6v4.6"/></svg></span>',ctl: '<span class="gi s-ct" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.2 11.2V5.9a1.45 1.45 0 0 1 2.9 0v4.6m0-.6a1.45 1.45 0 0 1 2.9 0v1.2m0-.4a1.45 1.45 0 0 1 2.9 0v3.8a5.4 5.4 0 0 1-5.4 5.4h-.9a4.6 4.6 0 0 1-3.8-2l-2.6-3.8a1.4 1.4 0 0 1 2.2-1.7l1.8 2.2"/></svg></span>', sbadge: `<span class="gi s-sb" aria-hidden="true">${SUP_BADGE()}</span>` }; // the settings rows' icons, one 30 pt squircle each, as in iOS Settings
 function renderSheet(instant) {
   stabs.dataset.t = sTab; stabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === sTab));
   $('#stitle').textContent = sTab === 'p' ? 'Profile' : 'Leaderboard'; if (sTab === 'p') loadRanks();
@@ -9482,7 +9555,7 @@ function renderSheet(instant) {
     else if (editName) h += `<div class="pnrow"><input class="nmi" id="nmi" maxlength="16" value="${esc(nameErr ? nameDraft : prof.name)}" enterkeyhint="done" autocomplete="nickname" autocorrect="off" spellcheck="false" aria-label="Nickname"><button class="mini" data-act="save">Save</button></div>${nameErr ? `<div class="perr">${esc(nameErr)}</div>` : ''}`;
     else h += `<button class="pname edit" data-act="name">${esc(prof.name)}<i aria-hidden="true">✎</i></button>`;
     h += titleHTML(titleOf());
-    if (ent >= 4 && prof.sup.badge) h += `<span class="sbadge"><span class="orb" aria-hidden="true"></span>${supFounding ? 'FOUNDING SUPPORTER' : 'SUPPORTER'}</span>`;
+    if (ent >= 4 && prof.sup.badge) h += `<span class="sbadge">${SUP_BADGE()}${supFounding ? 'FOUNDING SUPPORTER' : 'SUPPORTER'}</span>`;
     if (!gc.ok) h += IS_NATIVE ? `<button class="gcbtn" data-act="signin"${gc.busy ? ' disabled' : ''}>${gc.busy ? 'Connecting…' : 'Sign in with Game Center'}</button>`
       + (gc.err && !gc.busy ? `<div class="gchelp">Game Center didn't connect. On your iPhone, open <b>Settings → Game Center</b> and sign in, then come back: Mirror Drop connects by itself.</div>` : '') : `<div class="psub">Saved on this device</div>`;
     h += `<button class="sharebtn" data-act="share"${bestNow() ? '' : ' disabled title="Finish a run to share your best"'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>${shareNote || 'Share best score'}</button>`;
@@ -9500,11 +9573,11 @@ function renderSheet(instant) {
     h += guideHTML();
     h += playHTML();
     h += eventsHTML();
-    { const ss = (k, b, sm) => `<label class="sopt"><span class="tx"><b>${b}</b><small>${sm}</small></span><span class="sw g"><input type="checkbox" data-snd="${k}"${prof.snd[k] ? ' checked' : ''}><span></span></span></label>`;
+    { const ss = (k, b, sm) => `<label class="sopt">${SET_ICON[k] || ''}<span class="tx"><b>${b}</b><small>${sm}</small></span><span class="sw g"><input type="checkbox" data-snd="${k}"${prof.snd[k] ? ' checked' : ''}><span></span></span></label>`;
       h += `<div class="sgrp" data-sec="sound"><h3>SOUND</h3><div class="slist">${ss('fx', 'Sound effects', 'Game sounds and calm weather ambience.')}${ss('music', 'Music', 'Quiet music in the menu.')}</div></div>`; }
     if (ent < 4) h += `<button class="row unl" data-act="unlock"><span class="av">✦</span><span class="nm">${ent ? 'Your pack: ' + TIER_NAMES[ent] : 'Unlock more of Mirror Drop'}<small>${ent ? 'Upgrade any time, you only pay the difference' : 'Plus · Pro · Max · Supporter'}</small></span><span class="chev">›</span></button>`;
     else {
-      const sw = (k, b, sm) => `<label class="sopt"><span class="tx"><b>${b}</b><small>${sm}</small></span><span class="sw"><input type="checkbox" data-sup="${k}"${prof.sup[k] ? ' checked' : ''}><span></span></span></label>`;
+      const sw = (k, b, sm) => `<label class="sopt">${SET_ICON['s' + k] || ''}<span class="tx"><b>${b}</b><small>${sm}</small></span><span class="sw"><input type="checkbox" data-sup="${k}"${prof.sup[k] ? ' checked' : ''}><span></span></span></label>`;
       h += `<div class="sgrp" data-sec="sup"><h3>SUPPORTER</h3><div class="slist">${sw('run', 'Golden Run', 'Balls turn to gold when you pass your best.')}${sw('ring', 'Gold profile ring', 'Around your picture.')}${sw('badge', 'Supporter badge', 'Shown on your profile and share cards.')}${sw('cards', 'Gold share cards', 'Your best scores shared in gold.')}</div></div>`;
       h += `<div class="foot">These only change how Mirror Drop looks for you. You keep Supporter either way.</div>`;
     }
@@ -9915,7 +9988,7 @@ function scoreCard(o) {
   g.font = `700 ${fz}px ${F}`; g.fillStyle = '#2b2d42'; g.fillText(who, lx, ly); lx += g.measureText(who).width;
   if (o.verified) { g.save(); g.shadowColor = 'rgba(40,110,240,.35)'; g.shadowBlur = 4; tick(lx + fz * .72, ly - fz * .36, fz * .5, gold ? '#d9a43a' : '#3b82f6', '#fff'); g.restore(); } // their official Game Center name
   g.font = `600 12px ${F}`; g.fillStyle = `rgba(${INK},.48)`; const cl = o.colsLine || `${o.cols || 6} columns`; g.fillText(cl, L, ly + 20);
-  if (gold && o.badge) { const cw = g.measureText(cl).width; g.fillStyle = '#c48a1d'; g.fillText('  ·  ✦ Supporter', L + cw, ly + 20); }
+  if (gold && o.badge) { const cw = g.measureText(cl).width, dw = g.measureText('  ·  ').width; g.fillText('  ·  ', L + cw, ly + 20); drawSupBadge(g, L + cw + dw + 7.5, ly + 15.5, 15); g.fillStyle = '#b07a14'; g.font = `700 12px ${F}`; g.fillText('Supporter', L + cw + dw + 18, ly + 20); }
   g.restore();
   g.strokeStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.95)'], [.5, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,.8)']]); g.lineWidth = 1.4; g.beginPath(); g.roundRect(PX + .7, PY + .7, PW - 1.4, PH - 1.4, PR - .7); g.stroke(); // the glass edge, brightest where the light falls
   // glass tiles with the run's numbers
@@ -10037,7 +10110,7 @@ async function shareScore(run, fromEl, vsName, vsScore) { // run: the score just
   } catch (e) { if (IS_NATIVE) capCall('App', 'log', { msg: 'share failed: ' + (e && e.message || e) }).catch(() => {}); } // a share that fails simply doesn't open; the reason goes to the app's start-up log, not the console
   finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
 srows.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, i = +b.dataset.i;
+  const b = e.target.closest('[data-act]'); if (!b) return; pgSettle(); const a = b.dataset.act, i = +b.dataset.i;
   if (a === 'friends') { frOpen = !frOpen; if (frOpen) loadFriends(); b.closest('.sgrp').classList.toggle('open'); haptic('selection'); return; }
   if (a === 'frpro') { frPro = frPro === b.dataset.n ? '' : b.dataset.n; haptic('selection'); renderSheet(); return; }
   if (a === 'fradd') { capCall('GameCenter', 'addFriend').catch(() => {}); return; }
@@ -10072,16 +10145,17 @@ srows.addEventListener('click', e => {
       [srows.querySelector('.lbh span'), ...Array.from(srows.children).slice(1)].forEach((el, j) => el && el.animate([{ opacity: 0, translate: `${d * 22}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: Math.min(j, 6) * 18, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' })); } }
 });
 // every control answers a finger like an iOS control: it dips the moment it is touched and springs back on release
-(() => { const SKIP = '.drange';
+(() => { const SKIP = '.drange,.seg button,.sseg button,.tabs button'; // 3.0: a segmented control answers with its own sliding pill, not a dip
   const rm = matchMedia('(prefers-reduced-motion: reduce)'); let cur = null, down = null, wait = 0, pend = null;
   const dip = b => { const w = b.getBoundingClientRect().width, k = 1 - Math.min(.06, 7 / Math.max(40, w)); // small controls dip more, wide rows only a touch
-    if (down) down.cancel(); cur = b; cur.__k = k; b.classList.add('pressed'); down = b.matches(FLAT) ? null : b.animate([{ scale: 1 }, { scale: k }], { duration: 110, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' }); };
+    if (down) down.cancel(); cur = b; cur.__k = k; b.__p0 = dip.at; b.classList.add('pressed'); down = b.matches(FLAT) ? null : b.animate([{ scale: 1 }, { scale: k }], { duration: 110, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' }); };
   const FLAT = '.slist .row,.slist .ghead,.sopt'; // a row inside a grouped list lights up, as an iOS list cell does, rather than shrinking inside its card
   addEventListener('pointerdown', e => { const b = e.target.closest('button,[role=button],.sopt:not(.sctl),.dplay,.uplan,a[href],a.cvact,.icsw'); if (!b || b.disabled || rm.matches || b.matches(SKIP)) return;
-    clearTimeout(wait); pend = null;
+    clearTimeout(wait); pend = null; dip.at = [e.clientX, e.clientY];
     // 1.3: inside a scrolling list the press waits a moment, as iOS does, so a finger that starts a scroll doesn't make every row it lands on flinch
     if (b.closest('.rows,.fsh,.ubody,.upn,.cvev,.icpages')) { pend = { b, x: e.clientX, y: e.clientY }; wait = setTimeout(() => { if (pend && pend.b === b) { pend = null; dip(b); } }, 70); } else dip(b); }, { passive: true, capture: true });
-  addEventListener('pointermove', e => { if (pend && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 8) { clearTimeout(wait); pend = null; } }, { passive: true, capture: true });
+  addEventListener('pointermove', e => { if (pend && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 8) { clearTimeout(wait); pend = null; }
+    else if (cur && cur.__p0 && Math.hypot(e.clientX - cur.__p0[0], e.clientY - cur.__p0[1]) > 10) up({ type: 'pointercancel' }); }, { passive: true, capture: true }); // 3.0: a finger that starts to drag lets go of what it pressed, as on iOS
   const up = e => { let quick = false; if (pend) { const b = pend.b; clearTimeout(wait); pend = null; if (e.type === 'pointerup') { dip(b); quick = true; } else return; } // a quick tap still gets its press
     if (!cur) return; const b = cur, k = b.__k; cur = null; if (down) { down.cancel(); down = null; }
     if (b.matches(FLAT)) { setTimeout(() => b.classList.remove('pressed'), quick ? 140 : 0); return; } b.classList.remove('pressed');
@@ -10093,6 +10167,7 @@ stabs.addEventListener('click', e => { const b = e.target.closest('button'); if 
 // 1.4 Profile <-> Leaderboard: the sheet keeps its height (a large-detent sheet, as in iOS) and the two pages cross-fade with a short slide,
 // the old one leaving as a still copy on top while the new one is already in place underneath: no blank frame, no resize
 function switchTab(dx) {
+  pgSettle();
   const pn = pSheet.querySelector('.pn'); stabs.dataset.t = sTab; stabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === sTab));
   if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel());
   let g = null;
@@ -10117,12 +10192,12 @@ function glideHeight(el, h0) { // Apple-style: the sheet resizes with a soft spr
   const a = el.__ga = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' });
   el.style.height = h1 + 'px'; a.onfinish = a.oncancel = () => { if (el.__ga === a) el.__ga = null; el.style.height = ''; el.style.overflow = ''; }; }
 function openSheet(tab = 'p') { if (state !== 'menu') return; if (pSheet._want) { if (tab !== sTab) { sTab = tab; lbSect = null; switchTab(tab === 'l' ? 1 : -1); } return; } // 1.4: a second tap while it opens does not restart it
-  pSheet._want = true; pSheet._at = performance.now(); clearTimeout(closeSheet.t); if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel()); sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; clearTimeout(tabT); srows.classList.remove('tin', 'tout', 'enter'); void srows.offsetWidth; srows.classList.add('enter'); renderSheet(); srows.scrollTop = 0; clearTimeout(openSheet.t); openSheet.t = setTimeout(() => srows.classList.remove('enter'), 900); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (pSheet._want) pSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); pSheet._at = performance.now(); }
+  pgSettle(); pSheet._want = true; pSheet._at = performance.now(); clearTimeout(closeSheet.t); if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel()); sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; clearTimeout(tabT); srows.classList.remove('tin', 'tout', 'enter'); void srows.offsetWidth; srows.classList.add('enter'); renderSheet(); srows.scrollTop = 0; clearTimeout(openSheet.t); openSheet.t = setTimeout(() => srows.classList.remove('enter'), 900); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (pSheet._want) pSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); pSheet._at = performance.now(); }
 function sheetDrag(root, panel, handles, close) {
   let y0 = null, x0 = 0, dy = 0, t0 = 0, live = false; const bd = root.querySelector('.bd');
   panel.addEventListener('pointerdown', e => { if (!e.target.closest(handles) || e.target.closest('button:not(.grab),input')) return; y0 = e.clientY; x0 = e.clientX; dy = 0; t0 = performance.now(); live = false; });
   addEventListener('pointermove', e => { if (y0 === null) return; const d = e.clientY - y0;
-    if (!live) { if (Math.abs(d) < 6 || Math.abs(e.clientX - x0) > Math.abs(d)) return; live = true; root._drag = true; panel.style.transition = 'none'; if (bd) bd.style.transition = 'none'; }
+    if (!live) { if (Math.abs(d) < 6 || Math.abs(e.clientX - x0) > Math.abs(d) || hLive) return; live = true; root._drag = true; panel.style.transition = 'none'; if (bd) bd.style.transition = 'none'; }
     dy = d > 0 ? d : d * .15; panel.style.transform = `translateY(${dy}px)`; if (bd) bd.style.opacity = String(Math.max(0, 1 - Math.max(0, dy) / (panel.offsetHeight || 600))); });
   const end = () => { if (y0 === null) return; y0 = null; if (!live) return; live = false; root._drag = false;
     const v = dy / Math.max(1, performance.now() - t0), shut = dy > 120 || (v > .45 && dy > 30);
@@ -10136,6 +10211,108 @@ $('#sdone').addEventListener('click', bdGuard(pSheet, closeSheet)); pSheet.query
 addEventListener('online', flushGc);
 addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) { haptic('selection'); beep(1760, .03, 'sine', .012); } }, { passive: true, capture: true }); // every button answers with a light tick
 syncPfp();
+// ---------- 3.0: everything that switches can be tapped or swiped, as on iOS ----------
+// One small gesture engine: the axis is decided first (a vertical scroll is never taken over), the thing under the finger follows it 1:1,
+// it rubber-bands past the ends, and on release it settles with a real spring that carries the finger's speed. A drag never becomes a tap.
+let hLive = null, swallowUntil = 0;
+addEventListener('click', e => { if (e.isTrusted && performance.now() < swallowUntil) { e.stopPropagation(); e.preventDefault(); } }, true); // the click a drag would leave behind
+const rubber = (x, d) => Math.sign(x) * (1 - 1 / (Math.abs(x) * .55 / d + 1)) * d; // iOS's rubber band: the further past the end, the harder it pulls
+function springKF(x0, x1, v0, resp = .42, damp = .86) { // a damped spring from x0 to x1, starting at v0 px/ms, as evenly spaced frames (it then runs off the main thread)
+  if (reduceMo()) return { xs: [x1, x1], ms: 1 };
+  const k = (2 * Math.PI / resp) ** 2, c = 2 * damp * Math.sqrt(k); let x = x0 - x1, v = v0 * 1000, t = 0; const xs = [x0];
+  while (t < 1.6) { for (let i = 0; i < 4; i++) { v += (-k * x - c * v) / 240; x += v / 240; } t += 1 / 60; xs.push(x1 + x); if (Math.abs(x) < .3 && Math.abs(v) < 8) break; }
+  xs[xs.length - 1] = x1; return { xs, ms: Math.max(16, Math.round(t * 1000)) }; }
+const sheetPulling = () => !!(pSheet._drag || dSheet._drag);
+function hDrag(el, o) { let s = null; // o: ok(e), down(e), up(), start(dir, e), move(dx, e), end(dx, v)
+  const stop = () => { if (s && s.live) hLive = null; s = null; };
+  el.addEventListener('pointerdown', e => { if (s || hLive || e.button > 0 || !o.ok(e)) return; s = { id: e.pointerId, x: e.clientX, y: e.clientY, live: false, P: [[e.timeStamp, e.clientX]] }; o.down && o.down(e); });
+  addEventListener('pointermove', e => { if (!s || e.pointerId !== s.id) return; const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.live) { if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { o.up && o.up(); stop(); return; } // a vertical drag: scrolling, or pulling the sheet down
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      if (hLive || sheetPulling() || o.start(dx > 0 ? -1 : 1, e) === false) { o.up && o.up(); stop(); return; }
+      s.live = true; s.lx = e.clientX; hLive = el; try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+    s.P.push([e.timeStamp, e.clientX]); if (s.P.length > 8) s.P.shift(); o.move(e.clientX - s.lx, e); }, { passive: true });
+  const fin = e => { if (!s || e.pointerId !== s.id) return; const st = s; stop(); if (!st.live) { o.up && o.up(); return; } swallowUntil = performance.now() + 450;
+    const P = st.P.filter(p => e.timeStamp - p[0] < 110), a = P[0] || [0, 0], b = P[P.length - 1] || a, dt = b[0] - a[0];
+    const v = e.type === 'pointerup' && P.length > 1 && dt > 8 && e.timeStamp - b[0] < 60 ? Math.max(-4, Math.min(4, (b[1] - a[1]) / dt)) : 0;
+    o.end(e.clientX - st.lx, v); };
+  addEventListener('pointerup', fin, { passive: true }); addEventListener('pointercancel', fin, { passive: true }); }
+// a segmented control: the pill follows the finger, the label under it lights up, and on release it springs to the nearest segment (or the next one, with a flick)
+function segSwipe(track, o) { // o: btns(), idx(), pick(i), sync()
+  let s0 = 0, step = 0, n = 0, base = 0, grab = 0, off = 0, want = 0, pos = 0, lit = -1, raf = 0, hl = null;
+  const pill = () => track.querySelector('.pill'), clamp = i => Math.max(0, Math.min(n - 1, i));
+  const visX = p => { const r = p.getBoundingClientRect(), t = track.getBoundingClientRect(); return (r.left + r.right) / 2 - t.left - base; };
+  const put = x => { const p = pill(); p.style.transition = 'none'; p.style.transform = `translateX(${x}px)`; };
+  const light = i => { if (i === lit) return; if (lit >= 0) haptic('selection'); lit = i; o.btns().forEach((b, j) => b.classList.toggle('on', j === i)); };
+  const loose = () => { if (hl) hl.classList.remove('hl'); hl = null; const p = pill(); if (p) p.style.scale = ''; };
+  const frame = () => { off *= .72; if (Math.abs(off) < .3) off = 0; pos = want + off; put(pos); light(clamp(Math.round(pos / step))); raf = hLive === track ? requestAnimationFrame(frame) : 0; };
+  hDrag(track, {
+    ok: e => { const b = e.target.closest('button'); return !!(b && track.contains(b) && !b.disabled && track.offsetWidth); },
+    down: e => { const b = e.target.closest('button'), i = o.btns().indexOf(b); loose(); if (i === o.idx()) pill().style.scale = '.94'; else { hl = b; b.classList.add('hl'); } }, // iOS: the selected segment's pill shrinks under the finger, another segment dims
+    up: loose,
+    start: (dir, e) => { const p = pill(); n = o.btns().length; step = p.offsetWidth; base = p.offsetLeft + step / 2; if (!step) return false;
+      const x = visX(p); p.getAnimations().forEach(a => a.cancel()); if (hl) { hl.classList.remove('hl'); hl = null; } p.style.scale = '.94';
+      const fx = e.clientX - track.getBoundingClientRect().left - base; grab = Math.abs(fx - x) < step * .55 ? fx - x : 0; off = x - (fx - grab); want = fx - grab; s0 = clamp(Math.round(want / step)); lit = o.idx(); pos = x; put(x); raf = requestAnimationFrame(frame); },
+    move: (d, e) => { const fx = e.clientX - track.getBoundingClientRect().left - base - grab, max = (n - 1) * step; const g = Math.min(9, step * .08); want = fx < 0 ? rubber(fx, g) : fx > max ? max + rubber(fx - max, g) : fx; }, // past the ends the pill only gives a little: it never leaves its track
+    end: (d, v) => { cancelAnimationFrame(raf); raf = 0; const p = pill(), was = o.idx(); let i = clamp(Math.round((pos + v * 170) / step));
+      if (Math.abs(i - Math.round(pos / step)) > 1) i = clamp(Math.round(pos / step) + Math.sign(i - Math.round(pos / step))); // a flick moves one segment, never skips one
+      if (Math.abs(v) > .2) { const f = clamp(s0 + Math.sign(v)); i = v > 0 ? Math.max(i, f) : Math.min(i, f); } // a quick flick always reaches the next segment over
+      document.documentElement.classList.add('segnt'); if (i !== was) o.pick(i); if (o.idx() === was) o.sync();
+      p.style.transition = ''; p.style.transform = ''; void getComputedStyle(p).transform; document.documentElement.classList.remove('segnt'); void getComputedStyle(p).transform; p.style.scale = '';
+      const { xs, ms } = springKF(pos, o.idx() * step, v, .38, .78); p.animate(xs.map(x => ({ transform: `translateX(${x}px)` })), { duration: ms, easing: 'linear' }); lit = -1; } }); }
+{ const segC = $('#menu .seg:not(#mode)'), segM = $('#mode');
+  segSwipe(segC, { btns: () => [...segC.querySelectorAll('button')], idx: () => per - 2, pick: i => segC.querySelectorAll('button')[i].click(), sync: syncDiffUI });
+  segSwipe(segM, { btns: () => [...segM.querySelectorAll('button')], idx: () => ['normal', 'infinite', 'zen'].indexOf(segM.dataset.mode), pick: i => segM.querySelectorAll('button')[i].click(), sync: syncDiffUI });
+  segSwipe(stabs, { btns: () => [...stabs.querySelectorAll('button')], idx: () => sTab === 'l' ? 1 : 0, pick: i => stabs.querySelectorAll('button')[i].click(), sync: () => stabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === sTab)) });
+  const ctlSeg = () => srows.querySelector('.sseg');
+  srows.addEventListener('pointerdown', e => { const t = e.target.closest('.sseg'); if (t && !t.__sw) { t.__sw = 1; // the Controls switch lives inside the sheet, which is rebuilt in place: wire it the first time it is touched (this runs before its own listener)
+    segSwipe(t, { btns: () => [...t.querySelectorAll('button')], idx: () => ctl === 'slide' ? 1 : 0, pick: i => t.querySelectorAll('button')[i].click(), sync: () => t.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'slide') === (ctl === 'slide'))) });
+  } }, true); void ctlSeg; }
+// the Profile sheet's pages: swipe the content itself, as with an iOS page view. Profile sits left of the Leaderboard; on the Leaderboard a swipe
+// steps through the difficulties (the ‹ › pager), and past the easiest one it hands back to Profile, as nested pagers do on iOS.
+function ghostOf(rows) { const pn = rows.parentNode, g = document.createElement('div'); g.className = 'sghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  Object.assign(g.style, { top: rows.offsetTop + 'px', left: rows.offsetLeft + 'px', width: rows.offsetWidth + 'px', height: rows.clientHeight + 'px' });
+  const top = rows.scrollTop, H = rows.clientHeight;
+  for (const c of rows.children) { if (c.__lv) continue; const y = c.offsetTop - top, h = c.offsetHeight; if (y + h < -30 || y > H + 30) continue; // only what is on screen is copied
+    const k = c.cloneNode(true); k.removeAttribute('id'); k.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+    const src = c.querySelectorAll('canvas'), dst = k.querySelectorAll('canvas'); src.forEach((cv, i) => { try { dst[i].getContext('2d').drawImage(cv, 0, 0); } catch (e) {} }); // a copied canvas starts blank
+    Object.assign(k.style, { position: 'absolute', top: y + 'px', left: c.offsetLeft + 'px', width: c.offsetWidth + 'px', margin: '0' }); g.appendChild(k); }
+  pn.appendChild(g); return g; }
+const pg = { st: null };
+function pgNext(dir) { // the page one over in this direction, or null at the end of the strip
+  if (sTab === 'p') return dir > 0 ? { tab: 1, go: () => { sTab = 'l'; lbSect = null; editPic = false; } } : null;
+  const sc = lbSect === null ? bucket() : lbSect;
+  if (dir > 0) return sc < 5 ? { go: () => { lbSect = sc + 1; } } : null;
+  return sc > 0 ? { go: () => { lbSect = sc - 1; } } : { tab: 0, go: () => { sTab = 'p'; lbSect = null; } }; }
+function pgSettle() { const st = pg.st; if (!st) return; pg.st = null; (st.anims || []).forEach(a => { a.onfinish = null; a.cancel(); }); st.done && st.done(); }
+{ const pn = pSheet.querySelector('.pn'), tp = () => stabs.querySelector('.pill');
+  const tabTo = (f, t, x) => { const P = tp(), w = P.offsetWidth; P.style.transition = 'none'; P.style.transform = `translateX(${(f + (t - f) * x) * w}px)`;
+    const on = x > .5 ? t : f; stabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === on)); $('#stitle').textContent = on ? 'Leaderboard' : 'Profile'; };
+  hDrag(srows, {
+    ok: e => pSheet.classList.contains('open') && !editName && !pSheet._drag && !e.target.closest('.sseg,.icpages,input,.pick,.cvev'),
+    start: () => { pgSettle(); if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel()); pg.st = { W: pn.clientWidth, dir: 0, p: 0, top: srows.scrollTop, was: { sTab, lbSect, editPic } }; },
+    move: d => { const st = pg.st; if (!st) return; const W = st.W;
+      if (!st.dir) { const dir = d < 0 ? 1 : -1, nb = pgNext(dir);
+        if (!nb) { st.p = rubber(d, W * .5); srows.style.translate = `${st.p}px 0`; return; } // the end of the strip: the page stretches and springs back
+        srows.style.translate = ''; st.dir = dir; st.tab = nb.tab; st.g = ghostOf(srows); const ti = sTab === 'l' ? 1 : 0;
+        document.documentElement.classList.add('segnt'); nb.go(); srows.__sw = true; renderSheet(true); srows.scrollTop = 0; srows.__sw = false;
+        if (st.tab !== undefined) tabTo(ti, st.tab, 0); void getComputedStyle(tp()).transform; document.documentElement.classList.remove('segnt'); st.ti = ti; }
+      const dir = st.dir; let p = d; // the page sits between 0 and one page over; past either end it stretches
+      if (dir > 0) p = p > 0 ? rubber(p, W * .5) : p < -W ? -W + rubber(p + W, W * .5) : p; else p = p < 0 ? rubber(p, W * .5) : p > W ? W + rubber(p - W, W * .5) : p;
+      st.p = p; st.g.style.translate = `${p}px 0`; srows.style.translate = `${p + dir * W}px 0`; if (st.tab !== undefined) tabTo(st.ti, st.tab, Math.max(0, Math.min(1, -p * dir / W))); },
+    end: (d, v) => { const st = pg.st; if (!st) return; const W = st.W, dir = st.dir;
+      if (!dir) { const { xs, ms } = springKF(st.p, 0, v, .45, .9); srows.style.translate = ''; st.anims = [srows.animate(xs.map(x => ({ translate: `${x}px 0` })), { duration: ms, easing: 'linear' })]; st.done = () => {}; st.anims[0].onfinish = () => { if (pg.st === st) pg.st = null; }; return; }
+      const go = Math.abs(st.p) > W * .33 ? Math.sign(-st.p) === dir && v * -dir > -.25 : v * -dir > .3 && Math.sign(-st.p) === dir; // far enough, or flicked that way
+      const to = go ? -dir * W : 0, { xs, ms } = springKF(st.p, to, v, .42, .9); haptic('selection');
+      st.g.style.translate = `${to}px 0`; srows.style.translate = `${to + dir * W}px 0`;
+      st.anims = [st.g.animate(xs.map(x => ({ translate: `${x}px 0` })), { duration: ms, easing: 'linear' }), srows.animate(xs.map(x => ({ translate: `${x + dir * W}px 0` })), { duration: ms, easing: 'linear' })];
+      if (st.tab !== undefined) { const P = tp(), w = P.offsetWidth, f = st.ti, t = st.tab, x0 = Math.max(0, Math.min(1, -st.p * dir / W)), k = springKF(x0, go ? 1 : 0, -v * dir / W, .42, .9);
+        tabTo(f, t, go ? 1 : 0); st.anims.push(P.animate(k.xs.map(x => ({ transform: `translateX(${(f + (t - f) * x) * w}px)` })), { duration: k.ms, easing: 'linear' })); }
+      st.done = () => { if (!go) { sTab = st.was.sTab; lbSect = st.was.lbSect; editPic = st.was.editPic; } // springing back: the page that was there is put back exactly, scroll and all
+        document.documentElement.classList.add('segnt'); const P = tp(); P.style.transition = P.style.transform = '';
+        if (!go) { srows.__sw = true; renderSheet(true); srows.scrollTop = st.top; srows.__sw = false; } else renderSheet(true);
+        void getComputedStyle(P).transform; document.documentElement.classList.remove('segnt'); srows.style.translate = ''; st.g.remove(); };
+      st.anims[0].onfinish = () => { if (pg.st === st) { pg.st = null; st.done(); } }; } }); }
 // ---------- the purchase sheet ----------
 const PLANS = [
   { t: 1, name: 'Plus', sub: 'Chill and Zen', price: '$0.99', cls: 'plus' },
@@ -10152,7 +10329,7 @@ function planPrice(p) { // upgrades cost the difference; the App Store's own pri
 function renderUnlock() {
   if (unlSel <= ent) unlSel = Math.min(4, Math.max(3, ent + 1));
   $('#uplans').innerHTML = PLANS.map(p => { const own = p.t <= ent, pr = planPrice(p);
-    return `<button type="button" role="radio" aria-checked="${p.t === unlSel}" class="uplan ${p.cls}${p.t === unlSel ? ' sel' : ''}${own ? ' own' : ''}" data-t="${p.t}"${own ? ' aria-disabled="true"' : ''}><span class="dot" aria-hidden="true"></span><span class="pn2"><b>${p.t === 4 ? '<span class="orb" aria-hidden="true"></span>' : ''}<span class="nm">${p.name}</span>${p.best && !own ? '<span class="ubv">BEST VALUE</span>' : ''}</b><small>${own ? 'Owned' : p.sub}</small></span><span class="pp">${own ? '✓' : pr.price}</span></button>`; }).join('');
+    return `<button type="button" role="radio" aria-checked="${p.t === unlSel}" class="uplan ${p.cls}${p.t === unlSel ? ' sel' : ''}${own ? ' own' : ''}" data-t="${p.t}"${own ? ' aria-disabled="true"' : ''}><span class="dot" aria-hidden="true"></span><span class="pn2"><b>${p.t === 4 ? SUP_BADGE('sm') : ''}<span class="nm">${p.name}</span>${p.best && !own ? '<span class="ubv">BEST VALUE</span>' : ''}</b><small>${own ? 'Owned' : p.sub}</small></span><span class="pp">${own ? '✓' : pr.price}</span></button>`; }).join('');
   document.querySelectorAll('#ufeats li').forEach(li => li.classList.toggle('on', +li.dataset.k <= Math.max(unlSel, ent)));
   unl.classList.toggle('sup', unlSel === 4);
   const p = PLANS[unlSel - 1], cta = $('#ucta');
@@ -10415,7 +10592,7 @@ function renderDaily() {
     h += `<div class="dpick"><span class="tx"><b>Day ${i.n} · ${keyDate(dSel).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</b><small>${evMeta(i.feat)[2]} · ${i.per} per side${b ? ` · Best ${b}` : ''}</small></span><button data-dact="play" data-k="${dSel}">${b ? 'Replay' : 'Play'}</button></div>`; }
   h += `<div class="foot">A new challenge every day, the same for everyone: its own columns and an event it is sure to bring. Past days can be played any time; only today's run goes to the world leaderboard.</div>`;
   const added = morph(drows, h); if (dSheet.classList.contains('open')) riseIn(added.filter(n => n.nodeType === 1 && n.parentNode === drows)); } // 1.3: in place, so picking a day moves the ring instead of redrawing the calendar
-function openDaily() { if (state !== 'menu' && state !== 'dead') return; if (dSheet._want) return; dSheet._want = true; dSheet._at = performance.now(); clearTimeout(closeDaily.t); dMonth = null; dSel = null; renderDaily(); dSheet.classList.add('on'); dSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (dSheet._want) dSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); dSheet._at = performance.now(); }
+function openDaily() { if (state !== 'menu' && state !== 'dead') return; if (dSheet._want) return; dSheet._want = true; dSheet._at = performance.now(); clearTimeout(closeDaily.t); dMonth = null; dSel = null; drows.classList.remove('enter'); void drows.offsetWidth; drows.classList.add('enter'); clearTimeout(openDaily.t); openDaily.t = setTimeout(() => drows.classList.remove('enter'), 900); renderDaily(); dSheet.classList.add('on'); dSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (dSheet._want) dSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); dSheet._at = performance.now(); }
 function closeDaily() { if (!dSheet._want) return; dSheet._want = false; dSheet.classList.remove('open'); dSheet.setAttribute('aria-hidden', 'true'); beep(680, .07, 'sine', .03, -160); clearTimeout(closeDaily.t); closeDaily.t = setTimeout(() => { if (!dSheet._want) dSheet.classList.remove('on'); }, 520); }
 $('#ddone').onclick = bdGuard(dSheet, closeDaily); dSheet.querySelector('.bd').onclick = bdGuard(dSheet, closeDaily);
 drows.addEventListener('click', e => { const b = e.target.closest('[data-dact]'); if (!b || b.disabled) return; const a = b.dataset.dact; haptic('selection'); const dpn = dSheet.querySelector('.pn'), dh0 = dpn.getBoundingClientRect().height; queueMicrotask(() => glideHeight(dpn, dh0));
@@ -10424,6 +10601,16 @@ drows.addEventListener('click', e => { const b = e.target.closest('[data-dact]')
   else if (a === 'day') { dSel = b.dataset.k === dayKey() ? null : b.dataset.k; renderDaily(); }
   else if (a === 'play') { const k = b.dataset.k; closeDaily(); setTimeout(() => { if (state === 'dead') { show('#over', false); endDaily(); state = 'menu'; } dailyFor = k === dayKey() ? null : k; startDaily(); }, 200); } });
 sheetDrag(pSheet, pSheet.querySelector('.pn'), '.grab,.shd,.tabs', closeSheet); sheetDrag(cshop, cshop, '.fhd', () => closeFsh(cshop)); sheetDrag(vipsh, vipsh, '.fhd', () => closeFsh(vipsh)); /* full-screen panels pull down to close, like an iOS page sheet */ sheetDrag(dSheet, dSheet.querySelector('.pn'), '.grab,.shd', closeDaily); sheetDrag(unl, unl.querySelector('.upn'), '.uhero', closeUnlock);
+// the Daily calendar's months: the grid follows the finger and a swipe turns the month, as the ‹ › buttons do
+hDrag(drows, {
+  ok: e => !!e.target.closest('.dgrid,.dmh') && dSheet.classList.contains('open'),
+  start: dir => { const g = drows.querySelector('.dgrid'); if (!g) return false; g.getAnimations().forEach(a => a.cancel()); drows.__cal = { g, p: 0 }; },
+  move: d => { const c = drows.__cal, b = drows.querySelector(`.dmh button[data-dact=${d < 0 ? 'next' : 'prev'}]`), W = c.g.offsetWidth; c.p = b && !b.disabled ? (Math.abs(d) < W ? d : Math.sign(d) * (W + rubber(Math.abs(d) - W, W * .4))) : rubber(d, W * .4);
+    c.g.style.translate = `${c.p}px 0`; c.g.style.opacity = String(1 - Math.min(.6, Math.abs(c.p) / W)); },
+  end: (d, v) => { const c = drows.__cal; drows.__cal = null; const g = c.g, W = g.offsetWidth, dir = c.p < 0 ? 1 : -1, b = drows.querySelector(`.dmh button[data-dact=${dir > 0 ? 'next' : 'prev'}]`);
+    const go = b && !b.disabled && (Math.abs(c.p) > W * .3 || (v * -dir > .3 && Math.abs(c.p) > 12)); g.style.translate = ''; g.style.opacity = '';
+    if (go) { b.click(); const g2 = drows.querySelector('.dgrid'); if (g2 && !reduceMo()) { g2.getAnimations().forEach(a => a.cancel()); const { xs, ms } = springKF(c.p + dir * W, 0, v, .42, .9); g2.animate(xs.map((x, i) => ({ translate: `${x}px 0`, opacity: Math.min(1, .4 + .6 * i / Math.max(1, xs.length * .5)) })), { duration: ms, easing: 'linear' }); } }
+    else { const { xs, ms } = springKF(c.p, 0, v, .4, .85); g.animate(xs.map(x => ({ translate: `${x}px 0`, opacity: 1 - Math.min(.6, Math.abs(x) / W) })), { duration: ms, easing: 'linear' }); } } });
 $('#uclose').onclick = closeUnlock; $('#unot').onclick = closeUnlock; unl.querySelector('.bd').onclick = bdGuard(unl, closeUnlock);
 $('#uplans').addEventListener('click', e => { const b = e.target.closest('.uplan'); if (!b || +b.dataset.t <= ent) return; unlSel = +b.dataset.t; unlT0 = performance.now(); unlGold = 0; unlBurst = -1; unlDust = []; haptic('selection'); renderUnlock(); });
 $('#ucta').onclick = () => { if (storeBusy() || ent >= 4 || !IS_NATIVE) return; const pr = planPrice(PLANS[unlSel - 1]); unlBusy = true; $('#umsg').textContent = ''; renderUnlock();
