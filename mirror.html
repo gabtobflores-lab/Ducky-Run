@@ -1665,7 +1665,7 @@ function keepGoing() { // 1.2 Extended Normal: past the finish line the run simp
   if (state !== 'dead' || !won || mode !== 'normal' || contBusy) return; contBusy = true; show('#over', false); haptic('success'); [659, 784, 1047].forEach((f, i) => bell(f, .012, 1.2, 'fx', .9, i * .07));
   crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.tmpl = null; crash.hole = -1; crash.shown = false; fx.dead = 0; fx.freeze = 0; shake = 0;
   things = things.filter(o => o.k !== 'b'); nextY = -160; gate = null; won = false; runExt = true; newBest = false; runPending = false;
-  bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; banner = 'BEYOND 1,000'; fxA = 1;
+  bx = ballTX(); bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; banner = 'BEYOND 1,000'; fxA = 1;
   state = 'play'; resumeT = 3; contResume = true; setTimeout(() => { contBusy = false; }, 400); }
 $('#oext').onclick = () => { if (!fresh()) keepGoing(); };
 document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { mode = b.dataset.mode; saveKey('mirrorMode', mode); syncDiffUI(); });
@@ -9647,7 +9647,7 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['heat', 'e-warm', 'Heat wave', 'The air shimmers in the heat.', 0],
   ['sun', 'e-warm', 'Sun flash', 'A brief burst of glare.', 0],
   ['meteor', 'e-night', 'Meteor shower', 'Shooting stars cross a clear night sky.', 0],
-  ['shrink', 'e-pocket', 'Pocket Size', 'Both balls shrink to half their size in a giant garden, and every column splits into two lanes: a tap moves half a column, so dodging a block takes two. In Slide, just slide.', 1],
+  ['shrink', 'e-pocket', 'Pocket Size', 'The balls shrink to half size in a giant garden and every column splits in two: a tap moves half a column, so a dodge takes two. Slide still slides.', 1],
   ['aurora', 'e-aur', 'Aurora', 'The northern lights fill the sky.', 0],
   ['blossom', 'e-bloom', 'Cherry blossom', 'Petals drift down through a soft spring sky. Your combo can climb to ×12, and missing a gem does not break it.', 1],
   ['firefly', 'e-fly', 'Fireflies', 'Dusk falls and fireflies glow all around. The gems roam between columns like fireflies and are worth double.', 1],
