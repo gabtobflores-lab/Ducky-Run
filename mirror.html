@@ -1471,6 +1471,7 @@ let fog = 0, resumeT = 0, fogT = 0; const bv = [0, 0], trail = [[], []], SPRING 
 let goldOn = false, goldK = 0, goldAt = -9; // Golden Run (Supporter)
 let bestBanked = false; // this run's score was already saved when the app went to the background
 const BH = { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, win: .5, sid: null, sx: 0, sy: 0, s0: 0, tq: 0, m: 0, ms: 0, tp: -9, tn: 0, need: 11, dr: .12, lim: 3.6 }, BH_APP = 11, BH_IN = .45, BH_RING = 1.2; // 1.2 Black Hole: st '' | app (drawing closer) | esc (the prompt) | sling | away | fail; z how close (0..1, the look); v the speed it lends (1 + .5v); sl the slingshot streaks; hold: no new rows; BH_IN the prompt popping in, BH_RING the ring closing
+const SH = { st: '', T: 0, hp: 0, gen: false, genH: 0, breathe: 0, rows: 0, sp: [], hold: 0 }, SH_S = .52, SH_IN = .95, SH_OUT = .85; // 1.4 Pocket Size: st '' | in (shrinking; play is already on half-lanes) | on | out (growing back; whole columns again). hp the half-lane (0 outer .. per*2-1 inner); gen: new rows are laid out for the small balls; genH the half-lane the generator expects; SH_S the small size
 const ABD = { k: 0, lift: 0, tick: 0 }, ABD_T = 1.5, TURB = { n: 2, k: 9, d: 1, amp: 0, y: 0, cx: 0, cy: 0 }; // TURB: Skybound's turbulence, a smooth nudge of the balls up or down and a faint camera tremble // the alien beam's pull: seconds in it before it takes the balls (1.2: faster, was 2.4)
 let pos, dirv, bx, things, parts, floaters, score, combo, speed, nextY, pulse, level, levelT, fxA, banner, newBest;
 // visual-only feedback timers (they never affect the rules)
@@ -1500,7 +1501,8 @@ const WX = {
   skybound: { dur: 24, p: 1 / 700, warn: 1.2, note: ['Skybound', 'Fast clouds, turbulence'] }, // 1.2: floating islands among towering clouds
   inferno: { dur: 22, p: 1 / 900, warn: 1.6, note: ['Inferno', 'Lava blocks, thick smoke'] },
   bhole: { dur: 24, p: 1 / 1700, warn: 2, note: ['Black hole', 'Tap fast to escape it'] },
-  crown: { dur: 24, p: 1 / 1700, warn: 1.6, note: ['Crown', 'A titanium asteroid belt'] }, // 1.2: a ring of brushed-titanium asteroids turns round the field and closes in; asteroid blocks sweep in on curving paths, thicker as it goes // 1.2: back, and now it plays: you drift closer and everything speeds up, then tap ESCAPE in time (Slide: swipe up) to slingshot away, or fall in // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
+  crown: { dur: 24, p: 1 / 1700, warn: 1.6, note: ['Crown', 'A titanium asteroid belt'] },
+  shrink: { dur: 20, p: 1 / 200, warn: 2, note: ['Pocket Size', 'Tiny balls: two taps a column'] }, // 1.4: the balls shrink to half their size and every column splits in two; uncommon, so it comes round often // 1.2: a ring of brushed-titanium asteroids turns round the field and closes in; asteroid blocks sweep in on curving paths, thicker as it goes // 1.2: back, and now it plays: you drift closer and everything speeds up, then tap ESCAPE in time (Slide: swipe up) to slingshot away, or fall in // 1.2: volcanic night, lava and embers // the rarest of all: some blocks are alien ships that warp to the mirror column
 };
 for (const k in WX) WX[k].p = Math.pow(WX[k].p, .82); // 1.2: every event more common, the rarest far more so (players were tiring of the same few)
 const CHIPS = []; let chipT = 0;
@@ -1515,6 +1517,7 @@ const wxOn = k => wx.kind === k && wx.phase !== 'warn' && mode !== 'zen' && wx.a
 const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // electrified blocks slide, so collisions use where they are drawn; a lane past the edge (the columns changed under it) stays on the field
 function reset() {
   const p = params();
+  Object.assign(SH, { st: '', T: 0, hp: 0, gen: false, genH: 0, breathe: 0, rows: 0, sp: [], hold: 0 });
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = []; rowLog = []; Object.assign(TURB, { n: 2, k: 9, y: 0, cx: 0, cy: 0 }); Object.assign(BH, { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, sid: null });
   fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEv = ''; runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null; runExt = false;
@@ -1535,16 +1538,19 @@ let genDir = -1;
 function addRow() {
   // The generator follows the tap path a player would take, prefers rows that need one tap,
   // and gives extra room when a row needs two or three taps.
+  const sm = shGenOn(); if (sm !== SH.gen) shGenSwitch(sm); // 1.4 Pocket Size: rows laid out for the small balls, on half-lanes (the same random draws either way, so the Daily's rows stay in step)
   let sp = lastSafe, cost = 0;
   if (R() < params().flip) {
-    const opts = Array.from({ length: per }, (_, i) => i).filter(v => v !== lastSafe).map(v => [v, tapsTo(lastSafe, genDir, v)[0]]);
-    const w = opts.map(([, c]) => c === 1 ? 1 : c === 2 ? .15 + .25 * diff : .05 + .1 * diff), tot = w.reduce((a, b) => a + b, 0);
+    const opts = Array.from({ length: per }, (_, i) => i).filter(v => v !== lastSafe).map(v => [v, sm ? shTaps(SH.genH, genDir, v)[0] : tapsTo(lastSafe, genDir, v)[0]]);
+    const w = opts.map(([, c]) => sm ? shW(c) : c === 1 ? 1 : c === 2 ? .15 + .25 * diff : .05 + .1 * diff), tot = w.reduce((a, b) => a + b, 0);
     let r = R() * tot, i = 0; while (i < w.length - 1 && r > w[i]) { r -= w[i]; i++; }
     sp = opts[i][0];
   }
-  const [taps, , nd] = tapsTo(lastSafe, genDir, sp); cost = taps; genDir = nd; lastSafe = sp; const row = rowId++;
+  if (sm) { const [taps, nh, nd] = shTaps(SH.genH, genDir, sp); cost = taps; SH.genH = nh; genDir = nd; nextY -= shRoom() * shGapK(cost); } // the room a row needs is given before it: every tap it takes, at the small size
+  else { const [taps, , nd] = tapsTo(lastSafe, genDir, sp); cost = taps; genDir = nd; if (SH.breathe) { SH.breathe = 0; nextY -= shRoom() * .9; } } // after Pocket Size, a breath before the first full-size row while the balls grow back
+  lastSafe = sp; const row = rowId++;
   Array.from({ length: per }, (_, i) => i).filter(q => q !== sp).forEach(q => {
-    (R() < .3 ? [q, N - 1 - q] : [R() < .5 ? q : N - 1 - q]).forEach(l => things.push({ k: 'b', l, y: nextY, row }));
+    (R() < .3 ? [q, N - 1 - q] : [R() < .5 ? q : N - 1 - q]).forEach(l => things.push(sm ? { k: 'b', l, y: nextY, row, sm: 1 } : { k: 'b', l, y: nextY, row }));
   });
   { const rb = things.filter(o => o.row === row && o.k === 'b'); // 1.2 event blocks: Math.random, so the Daily's seeded rows stay the same for everyone
     if (wxOn('crown')) { const pr = crP(); for (const o of rb) if (Math.random() < wx.a * (.22 + .5 * pr)) astInit(o); // 1.2 Crown: more and more blocks are asteroids as the belt closes in,
@@ -1558,11 +1564,11 @@ function addRow() {
         const need = (n * .1 + .35) * speed * wxSK() * 1.15, before = dc - 44 / CLV - (a.d + 44) >= need, after = (b.d - 44) - (dc + 44 / CLV) >= need; // room to move across entirely before the cloud, or after it (taps plus a reaction)
         for (const v of path) if (v === a.sp ? !before : v === b.sp ? !after : !(before || after)) bad.add(v); }
       for (const o of rb) if (!bad.has(o.l < per ? o.l : N - 1 - o.l) && Math.random() < wx.a * .34) o.cl = 1; if (rb.length && rb.every(o => o.cl)) rb[Math.random() * rb.length | 0].cl = 0; } } // about 1 block in 7, never a whole row
-  rowLog.push({ row, sp, nd }); if (rowLog.length > 10) rowLog.shift();
+  rowLog.push({ row, sp, nd: genDir }); if (rowLog.length > 10) rowLog.shift();
   const illus = wx.prQ && wxOn('prism'); if (illus) { wx.prQ = 0; wx.prN++; wx.prT = wx.t + 3.6 + Math.random() * 1.2; const bk = bucket(), cue = bk >= 5 || (bk === 4 && Math.random() < .25) ? '' : Math.random() < .25 ? 'flash' : 'glow'; // 1.2 Prism: an illusion row. Impossible gives no sign; Insane hides it a quarter of the time
     for (let l = 0; l < N; l++) if (!things.some(o => o.row === row && o.k === 'b' && o.l === l)) things.push({ k: 'b', l, y: nextY, row, fk: l === sp || l === N - 1 - sp ? 1 : 0, cue }); } // a block on every column; the safe pair are only light (a fake on each side, so whichever ball is there passes)
   if (R() < (wxOn('golden') ? 1 : .55) && !illus) things.push({ k: 'g', l: R() < .5 ? sp : N - 1 - sp, y: nextY - R() * 40, ph: R() * 6, row, ff: wxOn('firefly') }); // golden hour brings more gems; at dusk they are fireflies
-  nextY -= rowGap() * (per === 3 ? 1.12 : 1) * (1 + .6 * Math.max(0, cost - 1));
+  nextY -= sm ? shRoom() : rowGap() * (per === 3 ? 1.12 : 1) * (1 + .6 * Math.max(0, cost - 1));
 }
 reset();
 
@@ -1647,7 +1653,7 @@ function doContinue() {
   show('#over', false); haptic('success'); [523, 784, 1047].forEach((f, i) => bell(f, .012, 1.2, 'fx', .9, i * .07));
   crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.tmpl = null; crash.hole = -1; crash.shown = false; fx.dead = 0; fx.freeze = 0; shake = 0;
   ABD.k = ABD.lift = 0; if (BH.st === 'fail') Object.assign(BH, { st: 'away', T: 0, hold: false }); /* back from the black hole: it is behind you */ things = things.filter(o => !(o.k === 'b' && o.y > BY - 420)); // clear the blocks closing in, so the run picks up with room to breathe
-  bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = [];
+  bx = ballTX(); bv[0] = bv[1] = 0; trail[0] = []; trail[1] = [];
   runPending = false; won = false; newBest = false; state = 'play'; resumeT = 3; contResume = true; setTimeout(() => { contBusy = false; }, 400); } // the same 3-2-1 as after a pause, without the fog
 $('#ocont').onclick = () => { if (!fresh()) doContinue(); };
 function keepGoing() { // 1.2 Extended Normal: past the finish line the run simply carries on, scoring as before; its best and its board entry become the final score
@@ -1675,10 +1681,17 @@ function setPos(np, lane) {
   }
 }
 const move = d => setPos(pos + d);
-function cycle() { if (pos + dirv > per - 1 || pos + dirv < 0) dirv = -dirv; move(dirv); }
+function cycle() { if (shSmall()) { if (SH.hp + dirv > per * 2 - 1 || SH.hp + dirv < 0) dirv = -dirv; return setHalf(SH.hp + dirv); } if (pos + dirv > per - 1 || pos + dirv < 0) dirv = -dirv; move(dirv); } // 1.4 Pocket Size: while small, one tap is one half-lane
+function setHalf(nh) { // 1.4 Pocket Size: the small balls step half a column; their column (pos) follows, so everything that reads pos keeps working
+  if (state !== 'play' || resumeT > 0) return; tapT = t; nh = Math.max(0, Math.min(per * 2 - 1, nh)); flashA = 1; flashLane = nh >> 1;
+  if (nh === SH.hp) { beep(420, .035, 'triangle', .025); haptic('rigid'); return; }
+  const d = nh - SH.hp, cross = (nh >> 1) !== (SH.hp >> 1); SH.hp = nh; pos = nh >> 1; pulse = 1; beep(620 + nh * 55, .055, 'triangle', .042, d * 160); if (cross) bell(1567.98 + nh * 60, .004, .25, 'fx', .2); haptic(cross ? 'light' : 'soft'); // a lighter, higher tick than a full step; a tiny glint when it crosses into a new column
+  fx.arrow = 1; fx.lastMove = t; fx.edgePending = nh === 0 || nh === per * 2 - 1; }
 // 1.2 controls: Tap (tap anywhere: the balls step one column; at the edge they turn around) or Slide (a ball follows the finger to the column under it, its twin mirroring it)
 let ctl = 'tap'; try { ctl = localStorage.mirrorCtl === 'slide' ? 'slide' : 'tap'; } catch (e) {} let slideId = null;
-function slideTo(cx, settle) { const cw = W / N, gx = (cx * dpr - offX) / scale / cw, c = Math.max(0, Math.min(N - 1, Math.floor(gx))), np = c < per ? c : N - 1 - c; // the column under the finger, in either half
+function slideTo(cx, settle) { if (shSmall()) { const hw = W / N / 2, gx = (cx * dpr - offX) / scale / hw, c = Math.max(0, Math.min(N * 2 - 1, Math.floor(gx))), nh = c < per * 2 ? c : N * 2 - 1 - c; // 1.4 Pocket Size: the half-lane under the finger
+    if (nh === SH.hp) return; if (settle) { const f = gx - Math.floor(gx); if (f < .16 || f > .84) return; } return setHalf(nh); }
+  const cw = W / N, gx = (cx * dpr - offX) / scale / cw, c = Math.max(0, Math.min(N - 1, Math.floor(gx))), np = c < per ? c : N - 1 - c; // the column under the finger, in either half
   if (np === pos) return; if (settle) { const f = gx - Math.floor(gx); if (f < .16 || f > .84) return; } // a small dead zone at each column's edge, so a resting finger never flickers between two
   setPos(np); }
 cv.addEventListener('pointerdown', e => { e.preventDefault(); if (BH.st === 'esc' && bhDown(e)) return; if (ctl !== 'slide') return cycle(); slideId = e.pointerId; slideTo(e.clientX, false); });
@@ -1817,6 +1830,47 @@ function drawGoldBurst() { // the moment it happens: a soft flash, two rings of 
   if (k < .18) { ctx.fillStyle = `rgba(255,248,225,${(.18 - k) * 2})`; ctx.fillRect(-W, -H, W * 3, H * 3); }
 }
 
+// ---------- 1.4 Pocket Size: both balls shrink to half their size; every column splits into two half-lanes, so a dodge takes two taps ----------
+// The rows are laid out for the small balls from the moment the event is announced (o.sm); the balls shrink once the last full-size row has passed them,
+// and grow back once the last small row has, in the gap the generator leaves for it, so a change of size can never land on a block.
+function shSmall() { return SH.st === 'in' || SH.st === 'on'; } // play runs on half-lanes
+function HX(h) { return (h + .5) * W / (N * 2); } // the centre of half-lane h of the left ball's side, from the left edge
+function ballTX() { return shSmall() ? [HX(SH.hp), W - HX(SH.hp)] : [LX[pos], LX[N - 1 - pos]]; } // where the balls are headed
+function shGenOn() { return wx.kind === 'shrink' && (wx.phase === 'warn' || wx.phase === 'on') && state === 'play' && mode !== 'zen' && mode !== 'practice'; }
+function shTaps(h, d, c) { let n = 0; const M = per * 2 - 1; while ((h >> 1) !== c && n < 12) { if (h + d > M || h + d < 0) d = -d; h += d; n++; } return [n, h, d]; } // taps from half-lane h, heading d, into column c
+function shW(c) { return c <= 2 ? 1 : c <= 3 ? .3 + .25 * diff : c <= 4 ? .14 + .16 * diff : .04 + .08 * diff; } // the small rows favour moves of one or two taps; longer runs are rarer, rarer still on the easy settings
+function shRoom() { return rowGap() * (per === 3 ? 1.12 : 1); } // a row's base spacing
+function shGapK(c) { return .62 * Math.max(0, c - 1); } // the extra room before a small row: for every tap past the first
+function shHitW() { return shSmall() ? 36 : 30; } // how close a block's centre may come: the small ball sits a quarter column off its column's centre, so the reach is wider (still well short of the next column)
+function shHalfOf(p, d) { if (p === 0 && d < 0) d = 1; if (p === per - 1 && d > 0) d = -1; return [2 * p + (d > 0 ? 0 : 1), d]; } // a column and heading as a half-lane: the half behind the heading, so the next tap stays in the column
+function shGenSwitch(on) { SH.gen = on; if (on) { const [h, d] = shHalfOf(lastSafe, genDir); SH.genH = h; genDir = d; } else { lastSafe = SH.genH >> 1; SH.breathe = 1; } }
+function shStart() { // the balls shrink where they stand, each into the half of its column behind its heading
+  const [h, d] = shHalfOf(pos, dirv); SH.hp = h; dirv = d; SH.st = 'in'; SH.T = 0; SH.rows = SH.rows | 0; shFX(1);
+  if (state === 'play') { shSound(1); haptic('medium'); } }
+function shEnd() { // and grow back into the middle of the column they are in
+  pos = SH.hp >> 1; SH.st = 'out'; SH.T = 0; shFX(0); if (state === 'play') { shSound(0); haptic('medium'); } }
+function updateShrink(dt) {
+  if (SH.st === '' && SH.gen && wx.kind === 'shrink' && wx.phase === 'on' && state === 'play' && !things.some(o => o.k === 'b' && !o.sm && o.y < BY + 46)) shStart(); // once the last full-size row is past
+  if (shSmall() && !SH.gen && state === 'play' && !things.some(o => o.k === 'b' && o.sm && o.y < BY + 46)) shEnd(); // once the last small row is past
+  if (SH.st) { SH.T += dt; if (SH.st === 'in' && SH.T >= SH_IN) SH.st = 'on'; else if (SH.st === 'out' && SH.T >= SH_OUT) { SH.st = ''; SH.T = 0; } }
+  for (const q of SH.sp) { q.t += dt; } SH.sp = SH.sp.filter(q => q.t < q.life);
+}
+function shScale() { // the balls' size, with the squash and wobble of the moment: [size, sx, sy, hop]
+  const st = SH.st, ease3 = q => q * q * (3 - 2 * q);
+  if (!st) return [1, 1, 1, 0]; if (st === 'on') return [SH_S, 1, 1, 0];
+  const q = clamp01(SH.T / (st === 'in' ? SH_IN : SH_OUT));
+  if (RM) { const e = ease3(q); return [st === 'in' ? 1 + (SH_S - 1) * e : SH_S + (1 - SH_S) * e, 1, 1, 0]; } // Reduce Motion: a plain, smooth change of size
+  const A = .14; if (q < A) { const k = Math.sin(q / A * Math.PI / 2); return st === 'in' ? [1 + .1 * k, 1 + .08 * k, 1 - .06 * k, 0] : [SH_S * (1 - .12 * k), 1 - .1 * k, 1 + .1 * k, 0]; } // a breath first: puffs up before it shrinks, draws in before it grows
+  const u = (q - A) / (1 - A), dmp = Math.exp(-u * 6), osc = Math.cos(u * Math.PI * 2.6), w = .2 * Math.exp(-u * 4.5) * Math.sin(u * Math.PI * 5.2), hop = Math.sin(Math.min(1, u * 1.6) * Math.PI) * (1 - u) * (st === 'in' ? 9 : 14);
+  return st === 'in' ? [SH_S + (1.1 - SH_S) * dmp * osc, 1 + w, 1 - w, hop] : [1 + (SH_S * .88 - 1) * dmp * osc, 1 - w, 1 + w, hop]; } // a quick, springy change that overshoots and wobbles like jelly as it settles, with a little hop
+function shK() { const s = shScale()[0]; return clamp01((1 - s) / (1 - SH_S)); } // how small, 0..1 (the guides and the world follow it)
+function shFX(inn) { // sparkles: drawn in toward the ball as it shrinks, thrown out as it grows
+  if (RM) return; for (let i = 0; i < 2; i++) for (let j = 0; j < 14; j++) { const a = j / 14 * 6.283 + Math.random() * .4, r0 = inn ? 46 + Math.random() * 26 : 8, r1 = inn ? 6 : 50 + Math.random() * 30;
+    SH.sp.push({ i, a, r0, r1, t: -(inn ? j * .012 : j * .006), life: inn ? .55 + Math.random() * .2 : .7 + Math.random() * .25, s: 2.2 + Math.random() * 2.6, sw: (Math.random() < .5 ? -1 : 1) * (inn ? 1.6 : .7), gold: Math.random() < .35 }); } }
+function shSound(inn) { // a soft magical swoop: down as they shrink, up as they grow, with a sprinkle of glassy chimes
+  const f = inn ? [1975.5, 1567.98, 1318.5, 1046.5, 783.99] : [783.99, 1046.5, 1318.5, 1567.98, 2093];
+  beep(inn ? 880 : 330, .42, 'sine', .05, inn ? -560 : 760); hush(inn ? 4200 : 900, 2.5, .5, .018, inn ? 900 : 4600, 0, .4);
+  f.forEach((x, i) => bell(x, .009, 1.1, 'fx', .7, .05 + i * .06)); if (!inn) bell(2637, .006, 1.6, 'fx', .9, .42); }
 // ---------- update ----------
 function update(dt) {
   { const pd = state === 'play' && resumeT <= 0 ? 'flex' : 'none'; if (pd !== update.pd) { update.pd = pd; (update.pb || (update.pb = $('#pbtn'))).style.display = pd; } } // touched only when it changes: no style work on ordinary frames
@@ -1839,7 +1893,7 @@ function update(dt) {
     for (let j = 0; j < 2; j++) { const c = crash.ball[j]; if (c && !c.burst && fx.dead >= c.at) { c.burst = true; c.bt = fx.dead; shatter(j, bx[j], BY, c.elec); } }
     return;
   }
-  const wo = mode === 'zen' ? 0 : windOffset(), tx = [LX[pos] + wo, LX[N - 1 - pos] + wo]; // in Zen, events are only to look at
+  const wo = mode === 'zen' ? 0 : windOffset(), tb = ballTX(), tx = [tb[0] + wo, tb[1] + wo]; // (1.4: half-lanes while Pocket Size has the balls small) // in Zen, events are only to look at
   for (let i = 0; i < 2; i++) {
     // critically damped spring, integrated in small steps so every frame shows real in-between motion
     const ox = bx[i];
@@ -1867,13 +1921,13 @@ function update(dt) {
     banner = capped ? 'MAX SPEED' : 'SPEED UP!'; beep(380 + Math.min(level, 12) * 35, .4, 'triangle', .08, 280); haptic('medium');
   }
   speed += (targetSpeed(level) - speed) * Math.min(1, dt * 2.5);
-  updateWeather(dt); updateAliens(dt); updateBeam(dt); updateGold(dt); updateTurb(dt); updateHole(dt); if (state !== 'play') return;
+  updateWeather(dt); updateAliens(dt); updateBeam(dt); updateGold(dt); updateTurb(dt); updateHole(dt); updateShrink(dt); if (state !== 'play') return;
 
   const lane = W / N;
   const sk = wxSK();
   for (const o of things) {
     o.y += speed * sk * (o.cl ? CLV : 1) * dt; if (o.as) { const q = 1 - smooth(clamp01((o.y - o.ay0) / (BY - 340 - o.ay0))); o.ex = LX[o.l] + o.adx * q * q; o.aa += o.asp * dt; } // an asteroid sweeps in on a gentle curve, settled in its column well before the balls if (o.ff) { const lo = o.l < per ? LX[0] : LX[per], hi = o.l < per ? LX[per - 1] : LX[N - 1]; o.ex = clamp(LX[o.l] + Math.sin(t * 1.3 + o.ph) * lane * 1.05, lo, hi); } // a firefly gem roams between columns on its own side
-    if (o.k === 'b' && o.y > BY + 40 && !scored.has(o.row)) { scored.add(o.row); if (!(mode === 'normal' && score >= GOAL && !runExt) && ++score % 10 === 0) { float(W / 2, 300, score + '!', '#e9a23b'); beep(760, .2, 'triangle', .07, 300); } }
+    if (o.k === 'b' && o.y > BY + 40 && !scored.has(o.row)) { scored.add(o.row); if (o.sm && shSmall()) SH.rows++; /* 1.4: rows slipped past while pocket-sized */ if (!(mode === 'normal' && score >= GOAL && !runExt) && ++score % 10 === 0) { float(W / 2, 300, score + '!', '#e9a23b'); beep(760, .2, 'triangle', .07, 300); } }
     const x = bxOf(o);
     // near miss (visual only): a block slides past right beside a ball that just dodged
     if (o.k === 'b' && !o.nm && o.y > BY) {
@@ -1883,7 +1937,7 @@ function update(dt) {
       }
     }
     if (Math.abs(o.y - BY - TURB.y) < 44 - Math.abs(TURB.y)) for (let bi = 0; bi < 2; bi++) { // turbulence moves the hit window with the balls, only ever narrowing it: a nudge can never cause a hit
-      if (o.as ? Math.hypot(bx[bi] - x, o.y - BY - TURB.y) < o.ar * .8 + 12 : Math.abs(bx[bi] - x) < (o.k === 'b' ? 30 : 34)) { // an asteroid's hit is a circle, close to its drawn shape
+      if (o.as ? Math.hypot(bx[bi] - x, o.y - BY - TURB.y) < o.ar * .8 + 12 : Math.abs(bx[bi] - x) < (o.k === 'b' ? shHitW() : 34)) { // an asteroid's hit is a circle, close to its drawn shape
         if (o.k === 'b') { if (o.fk) { if (!o.pass) prismPass(o, bi); continue; } if (mode !== 'zen') return die(x, o.y, bi, o); if (!o.zen) { o.zen = true; combo = 1; fx.near = 1; burst(bx[bi], BY, 6, '#ffffff', 140, .4, 0, .8); haptic('soft'); } continue; } // Zen: nothing breaks, the combo just resets
         if (!o.got) {
           o.got = true; const gv = combo * (wxOn('golden') ? 3 : o.ff ? 2 : 1); if (mode !== 'zen' && !previewEv) runGems++; if (mode !== 'zen' && !previewEv) runShards += ECON.perGem * (wxOn('golden') ? 3 : o.ff ? 2 : 1); /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' ? Math.min(GOAL, score + gv) : score + gv; if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
@@ -2039,6 +2093,7 @@ const WXICON = { // small line symbols in the same weight as the pause glyph
   blossom: '<path d="M12 11.2c-1.6-2.6-1.2-5.4 0-6.7 1.2 1.3 1.6 4.1 0 6.7zM12.8 11.8c2.9-1.1 5.5-.1 6.4 1.4-1.6.8-4.3.6-6.4-1.4zM12.5 12.9c.7 3 -.6 5.4-2.3 6-.6-1.7.2-4.3 2.3-6zM11.4 12.8c-2.1 2.2-4.8 2.5-6.3 1.5 1-1.5 3.6-2.4 6.3-1.5zM11.2 11.7C8.1 11.6 6.2 9.6 6.1 7.8c1.8.1 4.1 1.6 5.1 3.9z"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/>',
   alien: '<path d="M4 14.5c0-1.9 3.6-3.4 8-3.4s8 1.5 8 3.4-3.6 2.6-8 2.6-8-.7-8-2.6z"/><path d="M8.4 11.6a3.6 3.6 0 0 1 7.2 0"/><path d="M9 20l1-2.6M15 20l-1-2.6" opacity=".6"/>',
   snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.5 12 6.6l2.4-2.1M9.6 19.5 12 17.4l2.4 2.1"/>',
+  shrink: '<circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="8.6" opacity=".45" stroke-dasharray="2.2 2.6"/><path d="M5.2 5.2l3 3M18.8 5.2l-3 3M5.2 18.8l3-3M18.8 18.8l-3-3"/><path d="M8.2 5.9v2.3H5.9M15.8 5.9v2.3h2.3M8.2 18.1v-2.3H5.9M15.8 18.1v-2.3h2.3"/>', // 1.4 Pocket Size: a ball with arrows drawing in
 };
 function wxNote(kind) {
   const n = $('#wxnote'), dk = ['aurora', 'meteor', 'bhole', 'crown', 'alien', 'firefly', 'inferno'].includes(kind), [ti, su] = kind === 'rain' ? ['Rain incoming', wx.rv === 'fast' ? 'Slick lanes speed you up' : 'More blocks in the rain'] : WX[kind].note; n.className = kind + (dk && (wx.kind !== kind || wx.phase !== 'warn') ? ' dark' : ''); wxNote.dk = dk; /* the note matches the sky it sits on: light while the old sky is still there, dark glass once the night sky has rolled in */ n.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24">${WXICON[kind]}</svg></span><span class="tx"><b>${ti}</b><small>${su}</small></span>`;
@@ -9074,8 +9129,8 @@ function drawGem(x, y, ph) {
   ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.roundRect(-9, -9, 8, 8, 2); ctx.fill();
   ctx.restore();
 }
-function drawArrow(x, y, dir, a, nudge) {
-  const ox = x + dir * (33 + nudge * 5);
+function drawArrow(x, y, dir, a, nudge, off = 33) {
+  const ox = x + dir * (off + nudge * 5);
   ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#2b2d42'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(ox, y - 6.5); ctx.lineTo(ox + dir * 6.5, y); ctx.lineTo(ox, y + 6.5); ctx.stroke(); ctx.restore();
 }
@@ -9171,17 +9226,18 @@ function draw() {
   // the balls: identical size, timing, glow and squash; highlight mirrored
   const glow = Math.min(1, .15 + Math.min(.35, Math.abs(bv[0]) / 3000) + fx.gem * .5 + fx.near * .45 + fx.squash * .35 + fxA * .3);
   const st = Math.min(.16, Math.abs(bv[0]) / 4500);
-  const sx = (1 + st) * (1 - .12 * fx.squash), sy = (1 - st * .7) * (1 + .09 * fx.squash);
-  const r = 20 * (1 + pulse * .04 + fx.gem * .08);
+  const [shs, shx, shy, shh] = shScale(); // 1.4 Pocket Size: the balls' size, squash and hop as they shrink and grow
+  const sx = (1 + st) * (1 - .12 * fx.squash) * shx, sy = (1 - st * .7) * (1 + .09 * fx.squash) * shy;
+  const r = 20 * (1 + pulse * .04 + fx.gem * .08) * shs;
   for (let i = 0; i < 2; i++) {
     const x = bx[i], P = PAL[i];
     if (trail[i].length && state !== 'dead') { // short motion trail
       ctx.strokeStyle = goldK > .5 ? '#f2c14e' : P.base; ctx.lineCap = 'round';
-      ctx.globalAlpha = .12; ctx.lineWidth = 28; ctx.beginPath(); ctx.moveTo(trail[i][0], BY + TURB.y); ctx.lineTo(x, BY + TURB.y); ctx.stroke();
-      ctx.globalAlpha = .2; ctx.lineWidth = 36; ctx.beginPath(); ctx.moveTo(trail[i][trail[i].length >> 1], BY + TURB.y); ctx.lineTo(x, BY + TURB.y); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.globalAlpha = .12; ctx.lineWidth = 28 * shs; ctx.beginPath(); ctx.moveTo(trail[i][0], BY + TURB.y); ctx.lineTo(x, BY + TURB.y); ctx.stroke();
+      ctx.globalAlpha = .2; ctx.lineWidth = 36 * shs; ctx.beginPath(); ctx.moveTo(trail[i][trail[i].length >> 1], BY + TURB.y); ctx.lineTo(x, BY + TURB.y); ctx.stroke(); ctx.globalAlpha = 1;
     }
     const c = state === 'dead' ? crash.ball[i] : null;
-    const ly = BY + TURB.y - ABD.lift + (ABD.lift > 1 ? Math.sin(t * 3.1 + i * 1.7) * 2.5 * ABD.k : 0); // the beam lifts them, swaying
+    const ly = BY + TURB.y - ABD.lift - shh + (ABD.lift > 1 ? Math.sin(t * 3.1 + i * 1.7) * 2.5 * ABD.k : 0); // the beam lifts them, swaying
     if (c && c.abd) drawAbducted(i, c, r, goldK > .5 ? GOLDP : P);
     else if (c && c.sp === 'alien') drawAlienDeath(i, c, r, goldK > .5 ? GOLDP : P);
     else if (c && c.sp) drawSpDeath(i, c, r, goldK > .5 ? GOLDP : P); // on a Golden Run every special death is gold too
@@ -9196,7 +9252,7 @@ function draw() {
       const k = clamp01((fx.dead - (c.bt || 0)) / .06);
       if (k < 1) drawBall(x, BY + 3, r, c.elec ? ELEC : goldK > .5 ? GOLDP : P, i ? 1 : -1, 1.32 + .25 * k, .7 - .3 * k, 1, 1, 1 - k);
     }
-    if (state === 'play') { const nd = (pos + dirv > per - 1 || pos + dirv < 0) ? -dirv : dirv; drawArrow(x, BY + TURB.y - ABD.lift, (x < W / 2 ? 1 : -1) * nd, .32 + fx.arrow * .4, ease(fx.arrow)); }
+    if (state === 'play') { const sm = shSmall(), nd = sm ? (SH.hp + dirv > per * 2 - 1 || SH.hp + dirv < 0 ? -dirv : dirv) : (pos + dirv > per - 1 || pos + dirv < 0) ? -dirv : dirv; drawArrow(x, BY + TURB.y - ABD.lift - shh, (x < W / 2 ? 1 : -1) * nd, .32 + fx.arrow * .4, ease(fx.arrow), 33 - 15 * shK()); }
   }
   if (goldOn) drawGoldBurst();
   if (wx.kind === 'bhole' && BH.st) { drawSling(); drawEscape(); } // 1.2 Black Hole: the slingshot streaks and the ESCAPE prompt
