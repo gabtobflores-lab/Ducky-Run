@@ -2,7 +2,7 @@
 import sys, os, base64, json, re
 from PIL import Image
 src = sys.argv[1] if len(sys.argv) > 1 else None; here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here))
-TOP = {'duck': 110, 'golden': 60, 'halo': 70, 'blossom': 90, 'firefly': 100, 'bhole': 10, 'crown': 100, 'eclipse': 20, 'inferno': 40, 'skybound': 70, 'autumn': 90, 'storm': 40, 'aurora': 40, 'meteor': 40, 'prism': 40}  # where each crop starts (CSS px of the 390x844 frame)
+TOP = {'duck': 110, 'golden': 60, 'halo': 70, 'blossom': 90, 'firefly': 100, 'bhole': 10, 'crown': 100, 'eclipse': 20, 'inferno': 40, 'skybound': 70, 'autumn': 90, 'storm': 40, 'aurora': 40, 'meteor': 40, 'prism': 40, 'light': 0}  # where each crop starts (CSS px of the 390x844 frame)
 Q = int(os.environ.get('Q', 80))
 if src:
     for f in sorted(os.listdir(src)):
