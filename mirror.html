@@ -164,6 +164,8 @@
   #ocont{display:none;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#e6f6ff,#c8e9fb);color:#1d6fa5;box-shadow:0 0 0 1.5px rgba(61,160,220,.28) inset,0 4px 14px rgba(61,160,220,.18)}#ocont.on{display:flex;overflow:hidden}#ocont.on::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);animation:cshine 3.2s ease-in-out 1s infinite;pointer-events:none}@keyframes cshine{0%{left:-50%}35%,100%{left:120%}}
   @media (prefers-reduced-motion: reduce){#ocont.on::after,.cspk.got,.cspk.got .n{animation:none}}#ocont small{font-size:11px;font-weight:700;letter-spacing:.04em;color:#4b93c2;text-transform:none}
   #ocont:active{box-shadow:0 0 0 1.5px rgba(61,160,220,.4) inset}
+  .mmk{font-style:normal;font-size:10px;font-weight:800;color:#8a63d2;background:rgba(138,99,210,.12);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+  .lbcols{display:flex;justify-content:center;padding:0 0 6px;flex:none} .lbcols .sseg button{padding:7px 16px;font-size:12.5px;white-space:nowrap;min-width:96px}
   .cmk{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.02em;color:#3d8fc4;background:rgba(61,160,220,.13);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
   #oext{display:none;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(180deg,#fff6e3,#fbe3b4);color:#a8661b;box-shadow:0 0 0 1.5px rgba(233,162,59,.32) inset,0 4px 14px rgba(233,162,59,.18)}#oext.on{display:flex}#oext small{font-size:11px;font-weight:700;letter-spacing:.04em;color:#c08033;text-transform:none}#oext:active{box-shadow:0 0 0 1.5px rgba(233,162,59,.45) inset}
   .shd-i{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
@@ -771,7 +773,7 @@
   .tabs button{transition:color .3s var(--ease)}
   .sseg{position:relative;gap:0;padding:3px;border-radius:11px}
   .sseg .pill{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:8px;transition:transform .5s var(--spring)}
-  .sseg[data-sel=slide] .pill{transform:translateX(100%)}
+  .sseg[data-sel=slide] .pill,.sseg[data-sel="3"] .pill{transform:translateX(100%)}
   .sseg button{position:relative;z-index:1;flex:1 1 0;min-width:58px;text-align:center;transition:color .3s var(--ease)} .sseg button.on{background:none;box-shadow:none;color:var(--ink)}
   /* switches: a glassy track that fills with colour, a pearl knob that stretches while held, as on iOS */
   .sopt .sw span{background-color:rgba(120,120,128,.16);background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%);box-shadow:inset 0 0 0 .5px rgba(43,45,66,.06),inset 0 1px 2px rgba(43,45,66,.08);transition:background-color .3s var(--ease),box-shadow .3s var(--ease)}
@@ -1140,6 +1142,7 @@ const contLimit = () => vip ? ECON.vipLimit : ent >= 3 ? ECON.maxLimit : ECON.li
 const rankCap = () => mode === 'daily' ? 0 : bucket() in ECON.rankCap ? ECON.rankCap[bucket()] : Infinity; // continues a ranked score may use on this difficulty
 const contOf = e => Math.max(0, +(e.c != null ? e.c : e.context) | 0 || 0); // continues used by a board entry (local: c; Game Center: context)
 const ranked = (L, sc) => { const A = L.slice().sort((a, b) => sc(b) - sc(a) || contOf(a) - contOf(b)); return A.map(e => ({ e, rk: 1 + A.filter(o => sc(o) > sc(e) || (sc(o) === sc(e) && contOf(o) < contOf(e))).length })); }; // a tie goes to fewer continues; a true draw shares its place
+const modeMark = e => e.m === 'i' ? '<i class="mmk" title="Infinite" aria-label="Infinite">∞</i>' : e.m === 'e' ? '<i class="mmk" title="Extended Normal" aria-label="Extended Normal">1K+</i>' : ''; // 1.5: which mode a merged board entry came from
 const contMark = e => { const n = contOf(e); return n ? `<i class="cmk" title="${n} continue${n === 1 ? '' : 's'} used" aria-label="${n} continue${n === 1 ? '' : 's'} used">↻${n}</i>` : ''; };
 const contLeftRound = () => Math.max(0, contLimit() - runCont);
 let runGems = 0, runT0 = 0, statsOpen = false, achOpen = false;
@@ -1147,7 +1150,8 @@ let runEv = ''; /* 1.2: the last event this run played through, for the event sh
 let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runPrevBest = 0 /* the best this run set out to beat */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
 function dailyStreak() { const d = new Date(); if (!bests['daily_' + dateKey(d)]) d.setDate(d.getDate() - 1); let n = 0; while (bests['daily_' + dateKey(d)] && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
 let rowRng = null; const R = () => rowRng ? rowRng() : Math.random();
-const bkey = () => mode === 'practice' ? 'practice' : mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'infinite' ? '_inf' : mode === 'zen' ? '_zen' : ''); // infinite runs keep their own bests
+const bkey = () => mode === 'practice' ? 'practice' : mode === 'daily' ? 'daily_' + dkey() : per + '_' + bucket() + (mode === 'zen' ? '_zen' : ''); // 1.5: Normal (Extended included) and Infinite share one board and one best per difficulty and columns; a tie goes to fewer continues
+const BOARD_KEEP = 20; // runs kept on each local board (the top ten are shown); room for both old lists when they were merged
 const bestNow = () => bests[bkey()] || 0;
 // ---------- profile: one per phone. In the App Store app it is signed in with Game Center (Apple's player accounts, worldwide leaderboards);
 // everything is also kept on the device, so it works offline and survives without an account ----------
@@ -1173,7 +1177,16 @@ prof.name = String(prof.name || 'Player').slice(0, 16); prof.c = (prof.c | 0) % 
 prof.photo = typeof prof.photo === 'string' && prof.photo.startsWith('data:image/') ? prof.photo : ''; prof.runs = prof.runs | 0; prof.combo = prof.combo | 0; prof.useGc = prof.useGc !== false;
 bests = prof.bests;
 let board = {}; try { board = JSON.parse(localStorage.mirrorBoard || '{}') || {}; } catch (e) {} if (typeof board !== 'object' || Array.isArray(board)) board = {};
-for (const k in board) board[k] = Array.isArray(board[k]) ? board[k].filter(x => x && x.s > 0 && (!x.id || !prof.oid || x.id === prof.oid)).map(x => ({ s: x.s | 0, d: +x.d || Date.now() })) : [];
+for (const k in board) board[k] = Array.isArray(board[k]) ? board[k].filter(x => x && x.s > 0 && (!x.id || !prof.oid || x.id === prof.oid)).map(x => Object.assign({ s: x.s | 0, d: +x.d || Date.now() }, x.c ? { c: Math.max(0, x.c | 0) } : {}, x.m ? { m: String(x.m) } : {}, x.p ? { p: 1 } : {})) : []; // 1.5: continues (c), mode (m) and practice (p) are kept; before, a reload dropped the continues
+const boardSort = L => L.sort((a, b) => b.s - a.s || contOf(a) - contOf(b) || a.d - b.d);
+function mergeBoards() { // 1.5, once: the separate Normal and Infinite boards and bests become one per difficulty and columns. Nothing is lost:
+  // both old lists fit in the merged one (BOARD_KEEP), the best is the higher of the two, and the old save is kept as it was in mirrorBoardV1
+  if ((prof.lbv | 0) >= 2) return; try { if (!localStorage.mirrorBoardV1) localStorage.mirrorBoardV1 = JSON.stringify({ at: Date.now(), board, bests }); } catch (e) {}
+  for (const k of Object.keys(bests)) { const m = /^(\d+_\d)_inf$/.exec(k); if (m) bests[m[1]] = Math.max(+bests[m[1]] || 0, +bests[k] || 0); } // the _inf bests stay too, unused
+  for (const k of Object.keys(board)) { const m = /^(\d+_\d)_inf$/.exec(k); if (!m) continue;
+    const L = (board[m[1]] || []).map(e => Object.assign({ m: 'n' }, e)).concat((board[k] || []).map(e => Object.assign({}, e, { m: 'i' })));
+    board[m[1]] = boardSort(L).slice(0, BOARD_KEEP); delete board[k]; }
+  prof.lbv = 2; prof.bests = bests; saveKey('mirrorProfile', JSON.stringify(prof)); saveKey('mirrorBests', JSON.stringify(bests)); saveKey('mirrorBoard', JSON.stringify(board)); }
 if (migrated) { for (const k in bests) if (bests[k] > 0 && !(board[k] && board[k].length)) board[k] = [{ s: bests[k], d: Date.now() }]; } // scores from before start the board
 const gc = { ok: false, alias: '', photo: '', busy: false, err: '' }; // Game Center, this session
 const shownName = () => gc.ok ? gc.alias : prof.name;
@@ -1182,10 +1195,21 @@ const OWNER_ALIASES = ['anich5015'], isOwner = () => gc.ok && OWNER_ALIASES.incl
 let lastRank = 0;
 function saveBests() { prof.bests = bests; saveKey('mirrorProfile', JSON.stringify(prof)); saveKey('mirrorBests', JSON.stringify(bests)); }
 if (migrated) { saveBests(); saveKey('mirrorBoard', JSON.stringify(board)); }
-const lbId = (sc = bucket(), md = mode) => md === 'daily' ? 'mirrordrop.daily' : `mirrordrop.${md === 'infinite' ? 'infinite.' : ''}${NAMES[sc].toLowerCase()}`; // one Game Center leaderboard per mode and difficulty, plus the Daily Challenge
+mergeBoards();
+// 1.5 Game Center: one leaderboard per difficulty and column count (Normal, Extended Normal and Infinite ranked together, a tie going to fewer
+// continues: the run's continues travel as the score's context), plus the Daily Challenge. Until the twelve new boards exist in App Store
+// Connect the game keeps using the earlier per-mode boards, and it always sends to those as well, so older versions and the fallback stay current
+const lbV2 = (sc = bucket(), p = per) => `mirrordrop.${NAMES[sc].toLowerCase()}.${p * 2}col`; // mirrordrop.hard.6col, mirrordrop.hard.4col, ...
+const lbOld = (sc = bucket(), md = mode) => `mirrordrop.${md === 'infinite' ? 'infinite.' : ''}${NAMES[sc].toLowerCase()}`; // until 1.4: one per mode and difficulty
+let gcV2 = false; try { gcV2 = localStorage.mirrorGcV2 === '1'; } catch (e) {} // the new boards answered at least once
+const lbId = (sc = bucket(), md = mode, p = per) => md === 'daily' ? 'mirrordrop.daily' : gcV2 ? lbV2(sc, p) : lbOld(sc, md); // the board shown and opened
+function gcQueue(sub) { // one waiting score per board: the best (a tie keeps fewer continues), so a long offline spell never piles up
+  const i = pendingGc.findIndex(p => p.leaderboardId === sub.leaderboardId);
+  if (i < 0) pendingGc.push(sub); else { const o = pendingGc[i]; if (sub.score > o.score || (sub.score === o.score && (sub.context | 0) < (o.context | 0))) pendingGc[i] = sub; } }
 let pendingGc = []; try { pendingGc = JSON.parse(localStorage.mirrorPending || '[]'); if (!Array.isArray(pendingGc)) pendingGc = []; } catch (e) {}
 function flushGc() { // scores made offline or before sign-in are sent once Game Center is reachable
-  if (!gc.ok || !pendingGc.length || gc.busy) return; gc.busy = true; const q = pendingGc.slice();
+  const q = pendingGc.filter(p => !p.v2 || gcV2); // the new boards' scores wait until those boards exist
+  if (!gc.ok || !q.length || gc.busy) return; gc.busy = true;
   Promise.all(q.map(p => capCall('GameCenter', 'submitScore', p).then(() => p).catch(() => null))).then(done => {
     pendingGc = pendingGc.filter(p => !done.includes(p)); try { localStorage.mirrorPending = JSON.stringify(pendingGc); } catch (e) {} gc.busy = false; if (done.some(Boolean)) setTimeout(() => loadRanks(true), 4000); });
 }
@@ -1202,10 +1226,12 @@ function recordRun(sc) { // this phone's top ten runs for each setting, plus Gam
     if (state === 'dead' && wx.kind === 'duck' && wx.a > .3) st.fried = (st.fried | 0) + 1; // 1.2: crashed while the rubber ducks were out
     st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); }
   if (!runCont && !runExt) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
-  if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now(), c: runCont };
+  if (!(sc > 0)) return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = { s: sc, d: Date.now(), c: runCont, m: mode === 'infinite' ? 'i' : mode === 'normal' ? (runExt ? 'e' : 'n') : mode[0] };
   if ((runCont || runExt) && lastEntry) { const j = L.indexOf(lastEntry); if (j >= 0) L.splice(j, 1); } lastEntry = e; // after a continue, the run's earlier entry gives way to its final score
-  L.push(e); L.sort((a, b) => b.s - a.s || contOf(a) - contOf(b) || a.d - b.d); L.length = Math.min(L.length, 10); saveKey('mirrorBoard', JSON.stringify(board));
-  if (IS_NATIVE && !(mode === 'daily' && dailyFor)) { pendingGc.push({ leaderboardId: lbId(), score: runRanked === null ? sc : runRanked, context: runRanked === null ? runCont : runRankC }); /* 1.2: continued runs are ranked too, marked with their continues (Game Center context) */ pendingGc = pendingGc.slice(-50); try { localStorage.mirrorPending = JSON.stringify(pendingGc); } catch (e) {} flushGc(); }
+  L.push(e); boardSort(L); L.length = Math.min(L.length, BOARD_KEEP); saveKey('mirrorBoard', JSON.stringify(board));
+  if (IS_NATIVE && !(mode === 'daily' && dailyFor)) { const score = runRanked === null ? sc : runRanked, context = runRanked === null ? runCont : runRankC; /* 1.2: continued runs are ranked too, marked with their continues (Game Center context); past the difficulty's cap only the official part counts */
+    if (mode === 'daily') gcQueue({ leaderboardId: lbId(), score, context }); else { gcQueue({ leaderboardId: lbV2(), score, context, v2: 1 }); gcQueue({ leaderboardId: lbOld(), score, context }); }
+    pendingGc = pendingGc.slice(-50); try { localStorage.mirrorPending = JSON.stringify(pendingGc); } catch (e) {} flushGc(); }
   return L.indexOf(e) + 1; }
 // soft slide-in whenever a label's text actually changes
 function bump(el) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
@@ -9343,6 +9369,7 @@ addEventListener('resize', repaint); addEventListener('pageshow', repaint); docu
 syncDiffUI(); show('#menu', true);
 // profile + leaderboard sheet
 const pfp = $('#pfp'), pSheet = $('#sheet'), srows = $('#srows'), stabs = $('#stabs');
+let lbPer = 0; // 1.5: the leaderboard's column count (0: the one you play)
 let sTab = 'p', editName = false, editPic = false, lbSect = null, nameErr = '', nameDraft = '', guideOpen = false, evOpen = false;
 // How to Play: one quiet row in the profile that opens into a short, illustrated guide to every control
 const GUIDE = [
@@ -9447,8 +9474,11 @@ setTimeout(() => { if (prof.achSeed) return; const b = Math.max(0, ...Object.val
 // world placings (Game Center): your rank on every board, and each board's top five for the Top 5 card; a placing only counts on a board with enough players
 let ranks = null; try { ranks = JSON.parse(localStorage.mirrorRanks || 'null'); } catch (e) {} let rkBusy = false;
 function loadRanks(force) { if (!IS_NATIVE || !gc.ok || rkBusy || (!force && ranks && Date.now() - ranks.at < 6e5)) return; rkBusy = true;
-  const ids = []; NAMES.forEach((_, i) => { ids.push(lbId(i, 'normal'), lbId(i, 'infinite')); });
-  capCall('GameCenter', 'ranks', { leaderboardIds: ids }).then(r => { const B = r && r.boards && typeof r.boards === 'object' ? r.boards : null; if (!B) return;
+  const old = [], nu = []; NAMES.forEach((_, i) => { old.push(lbOld(i, 'normal'), lbOld(i, 'infinite')); nu.push(lbV2(i, 2), lbV2(i, 3)); });
+  Promise.all([capCall('GameCenter', 'ranks', { leaderboardIds: old }).catch(() => null), capCall('GameCenter', 'ranks', { leaderboardIds: nu }).catch(() => null)]).then(([r1, r2]) => {
+      const B2 = r2 && r2.boards && typeof r2.boards === 'object' ? r2.boards : {}, B1 = r1 && r1.boards && typeof r1.boards === 'object' ? r1.boards : null;
+      if (Object.keys(B2).some(id => nu.includes(id)) && !gcV2) { gcV2 = true; try { localStorage.mirrorGcV2 = '1'; } catch (e) {} setTimeout(flushGc, 0); } // the new boards are live: switch to them
+      const B = Object.assign({}, B1 || {}, B2); if (!B1 && !Object.keys(B2).length) return;
       ranks = { at: Date.now(), boards: B }; saveKey('mirrorRanks', JSON.stringify(ranks)); const P = prof.st.place;
       for (const id in B) { const e = B[id] || {}, rk = +e.rank || 0, n = +e.total || 0; if (!rk) continue;
         if (rk <= 100 && n >= 200) P[100] = 1; if (rk <= 10 && n >= 50) P[10] = 1; if (rk <= 3 && n >= 25) P[3] = 1; if (rk === 1 && n >= 25) P[1] = 1; }
@@ -9584,14 +9614,15 @@ function renderSheet(instant) {
     h += iconsHTML();
     h += `<div class="foot">${gc.ok ? 'Scores also go to Game Center, even after playing offline.' : 'Saved on this ' + (IS_NATIVE ? 'iPhone' : 'device') + '. No internet needed.'}</div>`;
   } else {
-    const sc = lbSect === null ? bucket() : lbSect, k = per + '_' + sc + (mode === 'infinite' ? '_inf' : ''), L = Array.isArray(board[k]) ? board[k] : [];
-    h += `<div class="lbh"><button class="arr" data-act="prev" aria-label="Easier"${sc > 0 ? '' : ' disabled'}>‹</button><span>${NAMES[sc]}<small>${mode === 'infinite' ? 'Infinite' : 'Normal'} mode</small></span><button class="arr" data-act="next" aria-label="Harder"${sc < 5 ? '' : ' disabled'}>›</button></div>`;
-    if (IS_NATIVE) h += gc.ok ? `<button class="row world" data-act="world"><span class="av">🌍</span><span class="nm">World leaderboard<small>Game Center · everyone on ${NAMES[sc]}</small></span><span class="chev">›</span></button>`
+    const sc = lbSect === null ? bucket() : lbSect, lp = lbPer || per, k = lp + '_' + sc, L = Array.isArray(board[k]) ? board[k] : []; // 1.5: one board per difficulty and columns, every mode ranked together
+    h += `<div class="lbh"><button class="arr" data-act="prev" aria-label="Easier"${sc > 0 ? '' : ' disabled'}>‹</button><span>${NAMES[sc]}<small>Normal · Extended · Infinite</small></span><button class="arr" data-act="next" aria-label="Harder"${sc < 5 ? '' : ' disabled'}>›</button></div>`;
+    h += `<div class="lbcols"><span class="sseg" role="group" aria-label="Columns" data-sel="${lp}"><i class="pill" aria-hidden="true"></i><button type="button" data-act="lbper" data-v="2" class="${lp === 2 ? 'on' : ''}" aria-pressed="${lp === 2}">4 columns</button><button type="button" data-act="lbper" data-v="3" class="${lp === 3 ? 'on' : ''}" aria-pressed="${lp === 3}">6 columns</button></span></div>`;
+    if (IS_NATIVE) h += gc.ok ? `<button class="row world" data-act="world"><span class="av">🌍</span><span class="nm">World leaderboard<small>Game Center · everyone on ${NAMES[sc]}${gcV2 ? ` · ${lp * 2} columns` : ''}</small></span><span class="chev">›</span></button>`
       : `<button class="row world" data-act="signin"><span class="av">🌍</span><span class="nm">World leaderboard<small>Sign in with Game Center to compete</small></span><span class="chev">›</span></button>`;
-    if (IS_NATIVE && gc.ok && fr && fr.boards) { const FL = fr.boards[lbId(sc, 'normal')] || []; // friends only, on this difficulty
+    if (IS_NATIVE && gc.ok && fr && fr.boards) { const FL = fr.boards[lbId(sc, 'normal', lp)] || []; // friends only, on this difficulty
       h += `<div class="lbt">Friends · ${NAMES[sc]}</div>` + (FL.length ? ranked(FL, e => +e.score || 0).map(({ e, rk }) => `<div class="row${e.me ? ' me' : ''}"><span class="rk r${rk - 1}">${rk}</span><span class="nm">${esc(e.alias)}${e.me ? ' (you)' : ''}${contMark(e)}</span><span class="sc">${(+e.score || 0).toLocaleString()}</span></div>`).join('') : `<div class="empty">No friend scores on ${NAMES[sc]} yet.</div>`); }
-    h += `<div class="lbt">Your best runs · ${N} columns</div>`;
-    h += L.length ? ranked(L, e => e.s).map(({ e, rk }) => `<div class="row"><span class="rk r${rk - 1}">${rk}</span><span class="nm">${new Date(e.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}${contMark(e)}</span><span class="sc">${e.s}</span></div>`).join('')
+    h += `<div class="lbt">Your best runs · ${lp * 2} columns</div>`;
+    h += L.length ? ranked(L, e => e.s).slice(0, 10).map(({ e, rk }) => `<div class="row"><span class="rk r${rk - 1}">${rk}</span><span class="nm">${new Date(e.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}${modeMark(e)}${contMark(e)}</span><span class="sc">${e.s.toLocaleString()}</span></div>`).join('')
       : `<div class="empty">No runs on ${NAMES[sc]} yet.<br>Every finished run is ranked here.</div>`;
     if (!IS_NATIVE) h += `<div class="foot">World leaderboards are in the App Store app.</div>`;
   }
@@ -10139,7 +10170,8 @@ srows.addEventListener('click', e => {
   else if (a === 'title') { prof.title = b.dataset.v || ''; saveBests(); haptic('selection'); renderSheet(); }
   else if (a === 'practice') { if (practiceLeft()) { haptic('selection'); startPractice(); } }
   else if (a === 'ctl') { ctl = b.dataset.v === 'slide' ? 'slide' : 'tap'; saveKey('mirrorCtl', ctl); haptic('selection'); renderSheet(); }
-  else if (a === 'world') capCall('GameCenter', 'showLeaderboard', { leaderboardId: lbId(lbSect === null ? bucket() : lbSect) }).catch(() => {});
+  else if (a === 'world') capCall('GameCenter', 'showLeaderboard', { leaderboardId: lbId(lbSect === null ? bucket() : lbSect, mode, lbPer || per) }).catch(() => {});
+  else if (a === 'lbper') { const v = +b.dataset.v; if (v === (lbPer || per)) return; lbPer = v; haptic('selection'); renderSheet(); }
   else if (a === 'prev' || a === 'next') { const sc = lbSect === null ? bucket() : lbSect; lbSect = Math.max(0, Math.min(5, sc + (a === 'next' ? 1 : -1))); if (lbSect === sc) return; haptic('selection'); renderSheet(true);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { const d = a === 'next' ? 1 : -1; // 1.3: the board slides over to the next difficulty instead of snapping
       [srows.querySelector('.lbh span'), ...Array.from(srows.children).slice(1)].forEach((el, j) => el && el.animate([{ opacity: 0, translate: `${d * 22}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: Math.min(j, 6) * 18, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' })); } }
@@ -10192,7 +10224,7 @@ function glideHeight(el, h0) { // Apple-style: the sheet resizes with a soft spr
   const a = el.__ga = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' });
   el.style.height = h1 + 'px'; a.onfinish = a.oncancel = () => { if (el.__ga === a) el.__ga = null; el.style.height = ''; el.style.overflow = ''; }; }
 function openSheet(tab = 'p') { if (state !== 'menu') return; if (pSheet._want) { if (tab !== sTab) { sTab = tab; lbSect = null; switchTab(tab === 'l' ? 1 : -1); } return; } // 1.4: a second tap while it opens does not restart it
-  pgSettle(); pSheet._want = true; pSheet._at = performance.now(); clearTimeout(closeSheet.t); if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel()); sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; clearTimeout(tabT); srows.classList.remove('tin', 'tout', 'enter'); void srows.offsetWidth; srows.classList.add('enter'); renderSheet(); srows.scrollTop = 0; clearTimeout(openSheet.t); openSheet.t = setTimeout(() => srows.classList.remove('enter'), 900); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (pSheet._want) pSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); pSheet._at = performance.now(); }
+  pgSettle(); pSheet._want = true; pSheet._at = performance.now(); clearTimeout(closeSheet.t); if (switchTab.g) { switchTab.g.remove(); switchTab.g = null; } srows.getAnimations().forEach(a => a.cancel()); sTab = tab; editName = editPic = false; nameErr = ''; lbSect = null; lbPer = 0; clearTimeout(tabT); srows.classList.remove('tin', 'tout', 'enter'); void srows.offsetWidth; srows.classList.add('enter'); renderSheet(); srows.scrollTop = 0; clearTimeout(openSheet.t); openSheet.t = setTimeout(() => srows.classList.remove('enter'), 900); pSheet.classList.add('on'); pSheet.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => { if (pSheet._want) pSheet.classList.add('open'); })); beep(520, .07, 'sine', .035, 160); pSheet._at = performance.now(); }
 function sheetDrag(root, panel, handles, close) {
   let y0 = null, x0 = 0, dy = 0, t0 = 0, live = false; const bd = root.querySelector('.bd');
   panel.addEventListener('pointerdown', e => { if (!e.target.closest(handles) || e.target.closest('button:not(.grab),input')) return; y0 = e.clientY; x0 = e.clientX; dy = 0; t0 = performance.now(); live = false; });
@@ -10266,7 +10298,8 @@ function segSwipe(track, o) { // o: btns(), idx(), pick(i), sync()
   segSwipe(stabs, { btns: () => [...stabs.querySelectorAll('button')], idx: () => sTab === 'l' ? 1 : 0, pick: i => stabs.querySelectorAll('button')[i].click(), sync: () => stabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === sTab)) });
   const ctlSeg = () => srows.querySelector('.sseg');
   srows.addEventListener('pointerdown', e => { const t = e.target.closest('.sseg'); if (t && !t.__sw) { t.__sw = 1; // the Controls switch lives inside the sheet, which is rebuilt in place: wire it the first time it is touched (this runs before its own listener)
-    segSwipe(t, { btns: () => [...t.querySelectorAll('button')], idx: () => ctl === 'slide' ? 1 : 0, pick: i => t.querySelectorAll('button')[i].click(), sync: () => t.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'slide') === (ctl === 'slide'))) });
+    if (t.closest('.lbcols')) segSwipe(t, { btns: () => [...t.querySelectorAll('button')], idx: () => (lbPer || per) - 2, pick: i => t.querySelectorAll('button')[i].click(), sync: () => t.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === (lbPer || per))) }); // 1.5: the leaderboard's columns
+    else segSwipe(t, { btns: () => [...t.querySelectorAll('button')], idx: () => ctl === 'slide' ? 1 : 0, pick: i => t.querySelectorAll('button')[i].click(), sync: () => t.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'slide') === (ctl === 'slide'))) });
   } }, true); void ctlSeg; }
 // the Profile sheet's pages: swipe the content itself, as with an iOS page view. Profile sits left of the Leaderboard; on the Leaderboard a swipe
 // steps through the difficulties (the ‹ › pager), and past the easiest one it hands back to Profile, as nested pagers do on iOS.

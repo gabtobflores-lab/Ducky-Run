@@ -115,6 +115,29 @@ App Store Connect → your app → **Services → Game Center** → turn on, the
 
 Then on the version page, under **Game Center**, add all 13.
 
+### 1.5: merged leaderboards (Normal, Extended Normal and Infinite together)
+
+From 1.5 the game ranks every mode together on **one board per difficulty and column count**, so Normal runs no longer tie at 1,000.
+Create these 12 more **Classic** leaderboards the same way (*Score format: Integer*, *Submission type: Best score*, *Sort: High to low*,
+*Score range: 0 to 10,000,000*), add them to the version, and keep the earlier boards above: the game keeps sending to those too, and uses
+them until it sees the new ones exist (it checks every time it loads world placings). A run's continues travel as the score's *context*,
+and the game breaks ties with fewer continues.
+
+| Leaderboard ID | Display name |
+|---|---|
+| `mirrordrop.chill.4col` | Chill · 4 columns |
+| `mirrordrop.chill.6col` | Chill · 6 columns |
+| `mirrordrop.easy.4col` | Easy · 4 columns |
+| `mirrordrop.easy.6col` | Easy · 6 columns |
+| `mirrordrop.normal.4col` | Normal · 4 columns |
+| `mirrordrop.normal.6col` | Normal · 6 columns |
+| `mirrordrop.hard.4col` | Hard · 4 columns |
+| `mirrordrop.hard.6col` | Hard · 6 columns |
+| `mirrordrop.insane.4col` | Insane · 4 columns |
+| `mirrordrop.insane.6col` | Insane · 6 columns |
+| `mirrordrop.impossible.4col` | Impossible · 4 columns |
+| `mirrordrop.impossible.6col` | Impossible · 6 columns |
+
 ## 9. Version page (iOS App → 1.0 Prepare for Submission)
 
 **Screenshots:** upload the 8 PNG images in `appstore/screenshots-2026/` in order to the **6.9" iPhone** slot (1320 × 2868). Apple scales them for every smaller iPhone.
