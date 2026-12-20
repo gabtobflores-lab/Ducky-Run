@@ -2093,13 +2093,13 @@ function updateWeather(dt) {
   }
 }
 // ---------- 1.2 Light Trails: blocks slide a column without warning (only where the player can still react), light blocks, a closing track of light ----------
-const LT_FIN = 9, LT_SLIDE = .2, LT_H = .02, LT_TAP = .16, LT_MOVE = .08, LT_REACT = .45, LT_TMIN = .62; // the finale's length; a slide's length; the fairness check's step, the fastest taps it assumes, a ball's move between columns, the reaction it allows, the least warning a slide ever gives
+const LT_TAP_F = .08, LT_FIN = 9, LT_SLIDE = .2, LT_H = .02, LT_TAP = .12, LT_MOVE = .04, LT_REACT = .45, LT_TMIN = .62; // the finale's length; a slide's length; the fairness check's step, the fastest taps it assumes, a ball's move between columns, the reaction it allows, the least warning a slide ever gives
 function ltFin() { return wx.kind !== 'light' ? 0 : wx.phase === 'on' ? smooth((wx.t - (WX.light.dur - LT_FIN)) / 3.5) : wx.phase === 'out' ? 1 : 0; } // the finale's light building (0..1)
 function ltFinOn() { return wx.kind === 'light' && wx.phase === 'on' && wx.t >= WX.light.dur - LT_FIN + 1.2 && wxOn('light'); } // the track is down: every new block is light
 const ltPos = l => l < per ? l : N - 1 - l; // the ball position a column belongs to
 function ltInit(o, fin) { o.lt = 1; o.lc = fin ? 1 : 0; o.lph = Math.random() * 6.283; }
-function ltWin(rows, key, k0, K, term) { // stepping back from step K: the states (position, direction, steps since the last tap) at step k0 from which every row can still be passed
-  const CT = Math.round(LT_TAP / LT_H), CM = Math.ceil(LT_MOVE / LT_H), NS = per * 2 * (CT + 1), id = (p, d, c) => (p * 2 + (d > 0 ? 1 : 0)) * (CT + 1) + c;
+function ltWin(rows, key, k0, K, term, tap = LT_TAP) { // stepping back from step K: the states (position, direction, steps since the last tap) at step k0 from which every row can still be passed
+  const CT = Math.round(tap / LT_H), CM = Math.ceil(LT_MOVE / LT_H), NS = per * 2 * (CT + 1), id = (p, d, c) => (p * 2 + (d > 0 ? 1 : 0)) * (CT + 1) + c;
   let Wn = new Uint8Array(NS); for (let p = 0; p < per; p++) for (const d of [-1, 1]) for (let c = 0; c <= CT; c++) Wn[id(p, d, c)] = term(p, d) ? 1 : 0;
   for (let k = K - 1; k >= k0; k--) { const tk = k * LT_H; let m = 0; for (const r of rows) if (tk >= r.a && tk <= r.b) m |= r[key];
     const V = new Uint8Array(NS);
@@ -2109,8 +2109,8 @@ function ltWin(rows, key, k0, K, term) { // stepping back from step K: the state
       V[id(p, d, c)] = ok; }
     Wn = V; }
   return Wn; }
-function ltReach(rows, key, p0, d0, kR) { // forward: every state the player could be in at step kR, playing the rows as they were
-  const CT = Math.round(LT_TAP / LT_H), CM = Math.ceil(LT_MOVE / LT_H); let S = new Map([[(p0 * 2 + (d0 > 0 ? 1 : 0)) * (CT + 1) + CT, [p0, d0, CT]]]);
+function ltReach(rows, key, p0, d0, kR, tap = LT_TAP) { // forward: every state the player could be in at step kR, playing the rows as they were
+  const CT = Math.round(tap / LT_H), CM = Math.ceil(LT_MOVE / LT_H); let S = new Map([[(p0 * 2 + (d0 > 0 ? 1 : 0)) * (CT + 1) + CT, [p0, d0, CT]]]);
   for (let k = 0; k < kR; k++) { const tk = k * LT_H; let m = 0; for (const r of rows) if (tk >= r.a && tk <= r.b) m |= r[key]; const S2 = new Map();
     const add = (p, d, c) => S2.set((p * 2 + (d > 0 ? 1 : 0)) * (CT + 1) + c, [p, d, c]);
     for (const [p, d, c] of S.values()) { let occ = 1 << p; if (c < CM) { const q = p - d; if (q >= 0 && q < per) occ |= 1 << q; } if (occ & m) continue;
@@ -2121,13 +2121,14 @@ function ltFair(rows, p0, d0, endP, endD) { // a slide is fair when every way th
   // ending where the rows still to come expect them (or somewhere at least as good)
   const K = Math.ceil(Math.max(...rows.map(r => r.b)) / LT_H) + 2, kR = Math.round(LT_REACT / LT_H), base = [...Array(per).keys()].map(v => tapsTo(endP, endD, v)[0]);
   const term = (p, d) => (p === endP && d === endD) || base.every((n, v) => tapsTo(p, d, v)[0] <= n);
-  const W0 = ltWin(rows, 'm0', kR, K, term), W1 = ltWin(rows, 'm1', kR, K, term); let any = false;
-  for (const s of ltReach(rows, 'm0', p0, d0, kR)) if (W0[s]) { any = true; if (!W1[s]) return false; }
+  // the player may be playing fast (taps LT_TAP_F apart) and only just making it; after a slide they must still get through with taps no faster than LT_TAP
+  const W0 = ltWin(rows, 'm0', kR, K, term, LT_TAP_F), W1 = ltWin(rows, 'm1', kR, K, term), CF = Math.round(LT_TAP_F / LT_H), CS = Math.round(LT_TAP / LT_H); let any = false;
+  for (const s of ltReach(rows, 'm0', p0, d0, kR, LT_TAP_F)) if (W0[s]) { any = true; const c = s % (CF + 1), b = s - c; if (!W1[b / (CF + 1) * (CS + 1) + Math.min(c, CS)]) return false; }
   return any; }
 function ltRows() { // the rows on the field: when each reaches the balls (sooner if the speed rises) and leaves them, and the positions it blocks
   const v = Math.max(80, speed * wxSK()), R = {};
   for (const o of things) if (o.k === 'b' && o.y < BY + 44) { const r = R[o.row] || (R[o.row] = { row: o.row, y: o.y, bl: [], ok: true }); r.bl.push(o); r.y = Math.max(r.y, o.y); if (o.ls || o.fk || o.as || o.al || o.cl || o.elec || o.zap || o.hitAt !== undefined) r.ok = false; }
-  const rows = Object.values(R); for (const r of rows) { r.a = Math.max(0, (BY - 44 - r.y) / (v * 1.1)); r.b = (BY + 44 - r.y) / v; r.m0 = r.m1 = r.bl.reduce((m, o) => m | 1 << ltPos(o.l), 0); } return rows; }
+  const rows = Object.values(R); for (const r of rows) { r.a = Math.max(0, (BY - 44 - r.y) / (v * 1.03)); r.b = (BY + 44 - r.y) / v; r.m0 = r.m1 = r.bl.reduce((m, o) => m | 1 << ltPos(o.l), 0); } return rows; }
 function ltMove(o, c) { o.ls = { a: bxOf(o), b: LX[c], t: 0 }; o.l = c; o.ex = o.ls.a; }
 function ltShift() { // one block slides a column, sideways, with no warning: chosen at random among the slides that stay fair, most often one that makes the player move
   const rows = ltRows(); if (rows.length < 2) return false;
