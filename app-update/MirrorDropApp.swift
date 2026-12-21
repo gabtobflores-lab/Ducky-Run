@@ -70,6 +70,12 @@ struct GameView: UIViewRepresentable {
         // the simulator draws on the Mac, so the game opens at 2x there; iPhones get full 3x
         config.userContentController.addUserScript(WKUserScript(source: "window.__mdSim = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #endif
+        #if compiler(>=6.2)
+        // iOS 26: Apple's Liquid Glass is drawn natively over the game's round chrome buttons (see GlassChrome); the page learns it here
+        if #available(iOS 26.0, *) {
+            config.userContentController.addUserScript(WKUserScript(source: "window.__nativeGlass = 1;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        #endif
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "native")
 
         let web = WKWebView(frame: .zero, configuration: config)
@@ -86,6 +92,9 @@ struct GameView: UIViewRepresentable {
         Store.shared.start()
         web.navigationDelegate = context.coordinator           // if iOS ever stops the game's page, it is reloaded instead of staying blank
         context.coordinator.startWatch()
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { context.coordinator.glassChrome = GlassChrome(webView: web, bridge: context.coordinator) }
+        #endif
         #if DEBUG
         if #available(iOS 16.4, *) { web.isInspectable = true } // builds run from Xcode can be inspected in Safari's Develop menu
         // builds run from Xcode show their version for a few seconds, so it's clear the newest one is on the phone
@@ -133,8 +142,20 @@ struct PlayerInfo: Sendable {
 @MainActor
 final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
     weak var webView: WKWebView?
+    /// 3.x the native Liquid Glass buttons over the page (a GlassChrome on iOS 26 and later, nil before); untyped so the bridge needs no iOS 26
+    var glassChrome: AnyObject?
 
     func tellGame(_ js: String) { webView?.evaluateJavaScript(js, completionHandler: nil) }
+
+    /// a native glass button was tapped: the page clicks its HTML button (ids are checked to be plain ASCII letters, digits, - and _)
+    func glassTapped(_ id: String) { tellGame("window.__glassTap && window.__glassTap('\(id)')") }
+
+    /// the page is going away (reload, new navigation, process stopped): its glass buttons go with it, at once
+    private func glassPageGone() {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { (glassChrome as? GlassChrome)?.reset(tellPage: false) }
+        #endif
+    }
 
     // 1.2 Practice has no screen recording: while a practice run is on, the game hears whenever the screen starts or stops being captured
     private var captureWatch: NSObjectProtocol?
@@ -151,7 +172,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "e400689"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "224e70e"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -187,13 +208,13 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         panel = box
     }
 
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { note("page loading") }
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { note("page loading"); glassPageGone() }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { note("page loaded") }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { note("page failed: \(error.localizedDescription)") }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { note("page failed to open: \(error.localizedDescription)") }
 
     /// iOS can stop a web page's process (for example under memory pressure); show the game again instead of a blank screen
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { note("page process stopped, reloading"); webView.reload() }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { note("page process stopped, reloading"); glassPageGone(); webView.reload() }
     private var waitingForSignIn: [CheckedContinuation<PlayerInfo, Never>] = []
     private var authHandlerSet = false
 
@@ -389,6 +410,16 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             guard UIApplication.shared.supportsAlternateIcons else { return (nil, "alternate icons are not available") }
             do { try await UIApplication.shared.setAlternateIconName(name); return ([String: Any](), nil) }
             catch { return (nil, error.localizedDescription) }
+
+        // 3.x Liquid Glass: the page's list of round chrome buttons to draw natively (iOS 26 and later; see GlassChrome)
+        case ("Glass", "set"):
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *), let glass = glassChrome as? GlassChrome {
+                glass.apply(opts["controls"] as? [[String: Any]] ?? [])
+                return (["ok": true], nil)
+            }
+            #endif
+            return (nil, "Glass is not available")
 
         // Haptics: the Taptic Engine, at the same moments as the game's sounds
         case ("Haptics", "feedback"):
@@ -895,3 +926,340 @@ final class Store {
         return problem
     }
 }
+
+#if compiler(>=6.2)
+// MARK: Liquid Glass chrome (iOS 26 and later)
+// A web page can't draw Apple's Liquid Glass, so the app draws it: real glass buttons laid over the web view, exactly where the
+// game's round chrome buttons are (pause, share, close, the Home Screen's calendar and profile picture, the share screen's icons).
+// The page sends one list of them (plugin "Glass", method "set"): each button's place in CSS px (the same as points here),
+// shape, slight tint, SF Symbol, badge and whether it is shown. A tap is handed back to the page (window.__glassTap), which clicks
+// its HTML button, so every action stays in the game. The overlay is invisible to accessibility and lets every touch outside a
+// shown button through to the page, so VoiceOver and the UI tests keep using the page's own buttons.
+// Built only by Xcode 26 or later (Swift 6.2), used only on iOS 26 or later; older systems keep the page's own look.
+
+/// A colour from the page: [red, green, blue] 0-255 and an optional alpha 0-1.
+@available(iOS 26.0, *)
+struct GlassRGBA: Equatable {
+    var r: Double, g: Double, b: Double, a: Double
+
+    init?(_ any: Any?) {
+        guard let v = any as? [NSNumber], v.count >= 3 else { return nil }
+        r = v[0].doubleValue / 255; g = v[1].doubleValue / 255; b = v[2].doubleValue / 255
+        a = v.count > 3 ? v[3].doubleValue : 1
+    }
+
+    var color: Color { Color(.sRGB, red: r, green: g, blue: b, opacity: a) }
+    /// the same colour mixed halfway to white, for the avatar's soft top light
+    var light: Color { Color(.sRGB, red: (r + 1) / 2, green: (g + 1) / 2, blue: (b + 1) / 2, opacity: a) }
+}
+
+/// A small round badge in a button's bottom corner (the Daily's lock or tick, the profile's trophy).
+@available(iOS 26.0, *)
+struct GlassBadge: Equatable {
+    var symbol: String
+    var fg: GlassRGBA
+    var leading: Bool
+}
+
+/// One button as the page describes it.
+@available(iOS 26.0, *)
+struct GlassControl: Equatable {
+    var id: String
+    var frame: CGRect
+    var shape: String          // "circle", "capsule" or "rect" (rounded by radius)
+    var radius: CGFloat
+    var tint: GlassRGBA?
+    var fg: GlassRGBA?
+    var symbol: String
+    var size: CGFloat
+    var weight: Font.Weight
+    var dy: CGFloat
+    var inset: CGFloat
+    var avText: String
+    var avColor: GlassRGBA?
+    var badge: GlassBadge?
+    var shown: Bool
+    var fade: Double
+    var imageRev: Int = 0
+
+    /// only plain ASCII ids are taken, so a tap can be handed back to the page as a JavaScript string safely
+    static func validId(_ s: String) -> Bool {
+        !s.isEmpty && s.count <= 40 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") }
+    }
+
+    static func fontWeight(_ w: Double) -> Font.Weight {
+        if w < 150 { return .ultraLight }
+        if w < 250 { return .thin }
+        if w < 350 { return .light }
+        if w < 450 { return .regular }
+        if w < 550 { return .medium }
+        if w < 650 { return .semibold }
+        if w < 750 { return .bold }
+        if w < 850 { return .heavy }
+        return .black
+    }
+
+    static func parse(_ d: [String: Any]) -> GlassControl? {
+        guard let id = d["id"] as? String, validId(id) else { return nil }
+        func num(_ key: String, _ fallback: Double = 0) -> Double {
+            guard let n = (d[key] as? NSNumber)?.doubleValue, n.isFinite else { return fallback }
+            return n
+        }
+        let frame = CGRect(x: num("x"), y: num("y"), width: max(0, num("w")), height: max(0, num("h")))
+        var badge: GlassBadge?
+        if let b = d["badge"] as? [String: Any], let sym = b["sym"] as? String, let fg = GlassRGBA(b["fg"]) {
+            badge = GlassBadge(symbol: sym, fg: fg, leading: (b["at"] as? String) == "bl")
+        }
+        let av = d["av"] as? [String: Any]
+        return GlassControl(id: id, frame: frame, shape: d["shape"] as? String ?? "circle", radius: CGFloat(num("r")),
+                            tint: GlassRGBA(d["tint"]), fg: GlassRGBA(d["fg"]), symbol: d["sym"] as? String ?? "",
+                            size: CGFloat(num("size", 17)), weight: fontWeight(num("weight", 600)), dy: CGFloat(num("dy")),
+                            inset: CGFloat(num("inset")), avText: av?["text"] as? String ?? "", avColor: GlassRGBA(av?["bg"]),
+                            badge: badge, shown: (d["shown"] as? Bool) ?? false, fade: min(1, max(0, num("fade"))))
+    }
+
+    var shapeValue: AnyShape {
+        switch shape {
+        case "circle": return AnyShape(Circle())
+        case "capsule": return AnyShape(Capsule())
+        default: return AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        }
+    }
+
+    /// Apple's regular glass, slightly tinted as the page asks, reacting to the finger like the system's own buttons
+    var glass: Glass {
+        var g = Glass.regular
+        if let tint { g = g.tint(tint.color) }
+        return g.interactive()
+    }
+}
+
+/// What the overlay draws for one button: the button, whether it is visible right now, and its picture (the profile photo).
+@available(iOS 26.0, *)
+struct GlassItem: Identifiable {
+    var control: GlassControl
+    var visible: Bool
+    var image: UIImage?
+    var id: String { control.id }
+}
+
+/// Keeps the system's press feedback to the glass itself (no dimming of the symbol).
+@available(iOS 26.0, *)
+struct GlassPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
+}
+
+@available(iOS 26.0, *)
+struct GlassBadgeView: View {
+    let badge: GlassBadge
+    var body: some View {
+        Image(systemName: badge.symbol)
+            .font(.system(size: 9.5, weight: .bold))
+            .foregroundStyle(badge.fg.color)
+            .frame(width: 19, height: 19)
+            .background { Circle().fill(Color.white).shadow(color: Color.black.opacity(0.2), radius: 1.5, x: 0, y: 1) }
+            .allowsHitTesting(false)
+    }
+}
+
+/// The inside of a button: its SF Symbol, or (the profile) the player's picture or initial on their colour, inset in a rim of glass.
+@available(iOS 26.0, *)
+struct GlassFace: View {
+    let item: GlassItem
+    var body: some View {
+        let c = item.control
+        let d = max(0, min(c.frame.width, c.frame.height) - 2 * c.inset)
+        if let image = item.image {
+            Image(uiImage: image).resizable().scaledToFill().frame(width: d, height: d).clipShape(Circle())
+        } else if let col = c.avColor {
+            ZStack {
+                Circle().fill(LinearGradient(colors: [col.light, col.color], startPoint: .top, endPoint: .bottom))
+                Text(c.avText).font(.system(size: d * 0.47, weight: .heavy)).foregroundStyle(Color.white)
+                    .lineLimit(1).minimumScaleFactor(0.5).padding(2)
+            }
+            .frame(width: d, height: d)
+        } else if !c.symbol.isEmpty {
+            Image(systemName: c.symbol)
+                .font(.system(size: c.size, weight: c.weight))
+                .foregroundStyle(c.fg?.color ?? Color.primary)
+                .offset(y: c.dy)
+        }
+    }
+}
+
+@available(iOS 26.0, *)
+struct GlassButtonView: View {
+    let item: GlassItem
+    let tap: @MainActor (String) -> Void
+    var body: some View {
+        let c = item.control
+        let fade: Animation? = item.visible ? Animation.easeOut(duration: 0.18) : (c.fade > 0 ? Animation.easeOut(duration: c.fade) : nil)
+        Button { tap(c.id) } label: {
+            GlassFace(item: item)
+                .frame(width: c.frame.width, height: c.frame.height)
+                .contentShape(c.shapeValue)
+        }
+        .buttonStyle(GlassPressStyle())
+        .glassEffect(c.glass, in: c.shapeValue)
+        .overlay(alignment: (c.badge?.leading ?? false) ? .bottomLeading : .bottomTrailing) {
+            if let b = c.badge { GlassBadgeView(badge: b).offset(x: b.leading ? -4 : 4, y: 4) }
+        }
+        .opacity(item.visible ? 1 : 0)
+        .animation(fade, value: item.visible)
+        .allowsHitTesting(item.visible)
+        .position(x: c.frame.midX, y: c.frame.midY)   // after the animation: a new place is taken at once, never slid to
+        .accessibilityHidden(true)
+    }
+}
+
+@available(iOS 26.0, *)
+struct GlassOverlay: View {
+    let items: [GlassItem]
+    let tap: @MainActor (String) -> Void
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            ForEach(items) { item in GlassButtonView(item: item, tap: tap) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// The overlay's own view: it takes a touch only inside a shown glass button (and only a real finger's touch; accessibility
+/// hit tests, which come without a touch event, always fall through to the page), so the game under it plays as before.
+@available(iOS 26.0, *)
+final class GlassPassView: UIView {
+    var hitFrames: [CGRect] = []
+    var onResize: (@MainActor () -> Void)?
+    private var lastSize = CGSize.zero
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard let event, event.type == .touches, hitFrames.contains(where: { $0.insetBy(dx: -2, dy: -2).contains(point) }) else { return nil }
+        let hit = super.hitTest(point, with: event)
+        return hit === self ? nil : hit
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != lastSize else { return }
+        let first = lastSize == .zero
+        lastSize = bounds.size
+        if !first { onResize?() }   // the window turned or resized: the page sends the new places
+    }
+}
+
+/// Owns the overlay: takes the page's lists, draws them, and hands taps back.
+@available(iOS 26.0, *)
+@MainActor
+final class GlassChrome {
+    private let pass: GlassPassView
+    private let host: UIHostingController<GlassOverlay>
+    private weak var webView: WKWebView?
+    private var tap: @MainActor (String) -> Void = { _ in }
+    private var controls: [GlassControl] = []
+    private var present: Set<String> = []          // drawn right now (shown, or still fading out)
+    private var images: [String: UIImage] = [:]
+    private var imageRevs: [String: Int] = [:]
+    private var removal: [String: Int] = [:]
+
+    init(webView: WKWebView, bridge: NativeBridge) {
+        self.webView = webView
+        pass = GlassPassView(frame: webView.bounds)
+        host = UIHostingController(rootView: GlassOverlay(items: [], tap: { _ in }))
+        tap = { [weak bridge] id in bridge?.glassTapped(id) }
+        pass.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        pass.backgroundColor = .clear
+        pass.isOpaque = false
+        pass.accessibilityElementsHidden = true
+        host.safeAreaRegions = []
+        host.view.backgroundColor = .clear
+        host.view.isOpaque = false
+        host.view.frame = pass.bounds
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        host.view.accessibilityElementsHidden = true
+        pass.addSubview(host.view)
+        webView.addSubview(pass)
+        pass.onResize = { [weak self] in self?.reset(tellPage: true) }
+        render()
+    }
+
+    /// The page's whole list. Buttons missing from it are gone; "img" comes only when the picture changed ("" removes it).
+    func apply(_ list: [[String: Any]]) {
+        var next: [GlassControl] = []
+        var pictures = false
+        // the page's CSS px are this view's points; only a page scrolled by the keyboard shifts them
+        let offset = webView?.scrollView.contentOffset ?? .zero
+        for d in list {
+            guard var c = GlassControl.parse(d), !next.contains(where: { $0.id == c.id }) else { continue }
+            if let s = d["img"] as? String {
+                images[c.id] = s.isEmpty ? nil : GlassChrome.picture(s)
+                imageRevs[c.id, default: 0] += 1
+                pictures = true
+            }
+            c.imageRev = imageRevs[c.id] ?? 0
+            c.frame = c.frame.offsetBy(dx: -offset.x, dy: -offset.y)
+            next.append(c)
+        }
+        guard next != controls || pictures else { return }
+        let ids = Set(next.map { $0.id })
+        present = present.intersection(ids)
+        var arriving: Set<String> = []
+        for c in next {
+            if c.shown {
+                removal[c.id] = nil
+                if !present.contains(c.id) { arriving.insert(c.id); present.insert(c.id) }
+            } else if present.contains(c.id), controls.first(where: { $0.id == c.id })?.shown ?? false {
+                scheduleRemoval(c.id, after: c.fade)
+            }
+        }
+        controls = next
+        pass.hitFrames = next.filter { $0.shown }.map { $0.frame }
+        if arriving.isEmpty { render(); return }
+        // a button that wasn't drawn starts transparent and fades in on the next frame
+        render(holding: arriving)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 16_000_000)
+            self?.render()
+        }
+    }
+
+    /// Hides every button at once. With tellPage the page shows its own buttons again and sends a fresh list.
+    func reset(tellPage: Bool) {
+        controls = []
+        present = []
+        removal = [:]
+        if !tellPage { images = [:]; imageRevs = [:] }
+        pass.hitFrames = []
+        render()
+        if tellPage, let web = webView { web.evaluateJavaScript("window.__glassReset && window.__glassReset()", completionHandler: nil) }
+    }
+
+    private func scheduleRemoval(_ id: String, after fade: Double) {
+        let token = (removal[id] ?? 0) + 1
+        removal[id] = token
+        let wait = UInt64((max(0, fade) + 0.1) * 1_000_000_000)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: wait)
+            guard let self, self.removal[id] == token else { return }
+            self.removal[id] = nil
+            if !(self.controls.first(where: { $0.id == id })?.shown ?? false) { self.present.remove(id); self.render() }
+        }
+    }
+
+    private func render(holding held: Set<String> = []) {
+        let items = controls.filter { present.contains($0.id) }.map {
+            GlassItem(control: $0, visible: $0.shown && !held.contains($0.id), image: images[$0.id])
+        }
+        host.rootView = GlassOverlay(items: items, tap: tap)
+    }
+
+    /// a data: URL picture (the profile photo), decoded here; anything else is ignored
+    static func picture(_ dataURL: String) -> UIImage? {
+        guard dataURL.hasPrefix("data:image/"), let comma = dataURL.firstIndex(of: ",") else { return nil }
+        guard let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...]), options: .ignoreUnknownCharacters) else { return nil }
+        return UIImage(data: data)
+    }
+}
+#endif
