@@ -186,7 +186,7 @@ final class GameModel {
     /// speed-ups shrink as you get faster: the first jumps are big, later ones smaller, approaching the top speed
     func targetSpeed(_ n: Int) -> Double { let p = params(); let k = 1 - min(0.55, 2.4 * (2 + 0.8 * diff) * p.step / (p.max - p.start)); return p.start + (p.max - p.start) * (1 - pow(k, Double(n))) }
     func rowGap() -> Double { let p = params(); return max(p.gap - Double(level) * p.shrink, speed * p.minTime) }
-    var bestKey: String { "\(per)_\(section)" + (mode == .infinite ? "_inf" : "") }
+    var bestKey: String { "\(per)_\(section)" }   // 1.5: Normal and Infinite share one best and one board per difficulty and columns
     func bxOf(_ o: Thing) -> Double { o.ex ?? LX[o.l] }   // electrified blocks slide, so collisions use where they are drawn
 
     // MARK: lifecycle
