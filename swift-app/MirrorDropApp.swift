@@ -352,10 +352,13 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             guard let data = await cardData(opts["image"] as? String ?? ""), let image = UIImage(data: data) else { return (nil, "no picture") }
             // the confirmation is shown only once the picture is really on the clipboard: read back here, in the app the player is
             // looking at, and written a second time if the first write didn't take (a slow phone or simulator can drop it)
+            // the write counts as landed when the clipboard's change count moves (on the iOS 26.5 simulator hasImages can lag or stay
+            // false although the picture is there), or when it reads back as an image
             for _ in 0..<2 {
+                let before = UIPasteboard.general.changeCount
                 UIPasteboard.general.image = image
-                for _ in 0..<10 where !UIPasteboard.general.hasImages { try? await Task.sleep(nanoseconds: 100_000_000) }
-                if UIPasteboard.general.hasImages { return (["copied": true], nil) }
+                for _ in 0..<15 where UIPasteboard.general.changeCount == before && !UIPasteboard.general.hasImages { try? await Task.sleep(nanoseconds: 100_000_000) }
+                if UIPasteboard.general.changeCount != before || UIPasteboard.general.hasImages { return (["copied": true], nil) }
             }
             return (["copied": false], nil)
         case ("App", "saveImage"):
