@@ -1,253 +1,186 @@
-/* 1.2 Inferno, a night eruption as it is photographed: a stratovolcano (its skyline traced from Tungurahua; only the point list is kept)
-   standing out of a sea of cloud. Rendered once on the phone, in three layers:
-   variant 0: the cone: dark basalt and scoria under the aurora's cool light, old snow in the upper gullies, the eruption's light on the upper
-              flanks, lava rivers white-gold at the vent cooling to dull red under a breaking crust (the fountain and the ash column are live, in the sky)
-   variant 1: thin stratus wisps across the cone's foot
-   variant 2: the sea of cloud through the ball band, night-dark, its crowns faintly teal under the aurora and warmed near the volcano, baked wide so it drifts */
-vec3 lavaC(float h){h=clamp(h,0.,1.);vec3 c=mix(vec3(.05,.018,.016),vec3(.42,.04,.012),smoothstep(0.,.3,h));
- c=mix(c,vec3(.95,.3,.04),smoothstep(.25,.6,h));c=mix(c,vec3(1.,.72,.28),smoothstep(.55,.85,h));return mix(c,vec3(1.,.95,.82),smoothstep(.85,1.,h));}
+/* 1.3 Inferno, painted as anime background art: a great asymmetric volcano whose whole lit face glows in its own fire, standing over a sea of
+   cloud at night. Rendered once on the phone, in three layers, each painted the way a background artist works: a posterised underpainting,
+   then flat-coloured brush strokes laid coarse to fine along the forms (each stroke takes one colour, picked where it starts), then crisp
+   accents (molten cracks, rims).
+   variant 0: the volcano: its lit face fiery orange to molten yellow, dark rock strokes clustered along the ridge, the far face in charcoal
+              shadow, molten cracks running down from the crater, its foot lost in salmon mist
+   variant 1: dark mountains standing out of the cloud on either side, rimmed by the eruption's light
+   variant 2: the sea of cloud below: cel-shaded billows, salmon where the eruption lights them, charcoal-violet and calm where the balls play */
+const float XS=.025,YS=.285;                                      /* the crater, in height units from the screen's middle (X=(uv.x-.5)*asp, Y=uv.y) */
 float sat(float x){return clamp(x,0.,1.);}
 float pl(float v,vec2 a,vec2 b){return mix(a.y,b.y,clamp((v-a.x)/(b.x-a.x),0.,1.));}
-float tungH(float v){ /* Tungurahua's skyline, traced column by column from a photograph (v across, h up, in units of its height; v=0 mid-crater) */
-  if(v<-2.314||v>1.843)return -1.;
-  if(v<-2.170)return pl(v,vec2(-2.314,0.000),vec2(-2.170,0.068));
-  if(v<-2.080)return pl(v,vec2(-2.170,0.068),vec2(-2.080,0.110));
-  if(v<-1.990)return pl(v,vec2(-2.080,0.110),vec2(-1.990,0.153));
-  if(v<-1.900)return pl(v,vec2(-1.990,0.153),vec2(-1.900,0.195));
-  if(v<-1.810)return pl(v,vec2(-1.900,0.195),vec2(-1.810,0.238));
-  if(v<-1.720)return pl(v,vec2(-1.810,0.238),vec2(-1.720,0.280));
-  if(v<-1.630)return pl(v,vec2(-1.720,0.280),vec2(-1.630,0.323));
-  if(v<-1.540)return pl(v,vec2(-1.630,0.323),vec2(-1.540,0.365));
-  if(v<-1.450)return pl(v,vec2(-1.540,0.365),vec2(-1.450,0.397));
-  if(v<-1.360)return pl(v,vec2(-1.450,0.397),vec2(-1.360,0.435));
-  if(v<-1.270)return pl(v,vec2(-1.360,0.435),vec2(-1.270,0.473));
-  if(v<-1.180)return pl(v,vec2(-1.270,0.473),vec2(-1.180,0.516));
-  if(v<-1.090)return pl(v,vec2(-1.180,0.516),vec2(-1.090,0.569));
-  if(v<-1.000)return pl(v,vec2(-1.090,0.569),vec2(-1.000,0.618));
-  if(v<-0.910)return pl(v,vec2(-1.000,0.618),vec2(-0.910,0.701));
-  if(v<-0.820)return pl(v,vec2(-0.910,0.701),vec2(-0.820,0.757));
-  if(v<-0.730)return pl(v,vec2(-0.820,0.757),vec2(-0.730,0.819));
-  if(v<-0.640)return pl(v,vec2(-0.730,0.819),vec2(-0.640,0.872));
-  if(v<-0.550)return pl(v,vec2(-0.640,0.872),vec2(-0.550,0.914));
-  if(v<-0.500)return pl(v,vec2(-0.550,0.914),vec2(-0.500,0.939));
-  if(v<-0.470)return pl(v,vec2(-0.500,0.939),vec2(-0.470,0.951));
-  if(v<-0.440)return pl(v,vec2(-0.470,0.951),vec2(-0.440,0.962));
-  if(v<-0.410)return pl(v,vec2(-0.440,0.962),vec2(-0.410,0.974));
-  if(v<-0.380)return pl(v,vec2(-0.410,0.974),vec2(-0.380,0.987));
-  if(v<-0.350)return pl(v,vec2(-0.380,0.987),vec2(-0.350,0.999));
-  if(v<-0.320)return pl(v,vec2(-0.350,0.999),vec2(-0.320,0.995));
-  if(v<-0.290)return pl(v,vec2(-0.320,0.995),vec2(-0.290,0.987));
-  if(v<-0.260)return pl(v,vec2(-0.290,0.987),vec2(-0.260,0.978));
-  if(v<-0.230)return pl(v,vec2(-0.260,0.978),vec2(-0.230,0.974));
-  if(v<-0.200)return pl(v,vec2(-0.230,0.974),vec2(-0.200,0.970));
-  if(v<-0.170)return pl(v,vec2(-0.200,0.970),vec2(-0.170,0.967));
-  if(v<-0.140)return pl(v,vec2(-0.170,0.967),vec2(-0.140,0.964));
-  if(v<-0.110)return pl(v,vec2(-0.140,0.964),vec2(-0.110,0.962));
-  if(v<-0.080)return pl(v,vec2(-0.110,0.962),vec2(-0.080,0.960));
-  if(v<-0.050)return pl(v,vec2(-0.080,0.960),vec2(-0.050,0.958));
-  if(v<-0.020)return pl(v,vec2(-0.050,0.958),vec2(-0.020,0.956));
-  if(v<0.010)return pl(v,vec2(-0.020,0.956),vec2(0.010,0.956));
-  if(v<0.040)return pl(v,vec2(0.010,0.956),vec2(0.040,0.956));
-  if(v<0.070)return pl(v,vec2(0.040,0.956),vec2(0.070,0.956));
-  if(v<0.100)return pl(v,vec2(0.070,0.956),vec2(0.100,0.956));
-  if(v<0.130)return pl(v,vec2(0.100,0.956),vec2(0.130,0.957));
-  if(v<0.160)return pl(v,vec2(0.130,0.957),vec2(0.160,0.959));
-  if(v<0.190)return pl(v,vec2(0.160,0.959),vec2(0.190,0.961));
-  if(v<0.220)return pl(v,vec2(0.190,0.961),vec2(0.220,0.964));
-  if(v<0.250)return pl(v,vec2(0.220,0.964),vec2(0.250,0.966));
-  if(v<0.280)return pl(v,vec2(0.250,0.966),vec2(0.280,0.972));
-  if(v<0.310)return pl(v,vec2(0.280,0.972),vec2(0.310,0.978));
-  if(v<0.340)return pl(v,vec2(0.310,0.978),vec2(0.340,0.984));
-  if(v<0.370)return pl(v,vec2(0.340,0.984),vec2(0.370,0.981));
-  if(v<0.400)return pl(v,vec2(0.370,0.981),vec2(0.400,0.961));
-  if(v<0.430)return pl(v,vec2(0.400,0.961),vec2(0.430,0.928));
-  if(v<0.460)return pl(v,vec2(0.430,0.928),vec2(0.460,0.915));
-  if(v<0.490)return pl(v,vec2(0.460,0.915),vec2(0.490,0.895));
-  if(v<0.500)return pl(v,vec2(0.490,0.895),vec2(0.500,0.883));
-  if(v<0.590)return pl(v,vec2(0.500,0.883),vec2(0.590,0.797));
-  if(v<0.680)return pl(v,vec2(0.590,0.797),vec2(0.680,0.726));
-  if(v<0.770)return pl(v,vec2(0.680,0.726),vec2(0.770,0.658));
-  if(v<0.860)return pl(v,vec2(0.770,0.658),vec2(0.860,0.595));
-  if(v<0.950)return pl(v,vec2(0.860,0.595),vec2(0.950,0.538));
-  if(v<1.040)return pl(v,vec2(0.950,0.538),vec2(1.040,0.490));
-  if(v<1.130)return pl(v,vec2(1.040,0.490),vec2(1.130,0.437));
-  if(v<1.220)return pl(v,vec2(1.130,0.437),vec2(1.220,0.380));
-  if(v<1.310)return pl(v,vec2(1.220,0.380),vec2(1.310,0.326));
-  if(v<1.400)return pl(v,vec2(1.310,0.326),vec2(1.400,0.269));
-  if(v<1.490)return pl(v,vec2(1.400,0.269),vec2(1.490,0.217));
-  if(v<1.580)return pl(v,vec2(1.490,0.217),vec2(1.580,0.163));
-  if(v<1.670)return pl(v,vec2(1.580,0.163),vec2(1.670,0.107));
-  if(v<1.760)return pl(v,vec2(1.670,0.107),vec2(1.760,0.052));
-  if(v<1.843)return pl(v,vec2(1.760,0.052),vec2(1.843,0.000));
-  return 0.;}
+float volSky(float X){                                             /* the volcano's skyline: a long, even left flank; the right one steep, broken by a shoulder */
+  float d=X-XS,y;
+  if(d<0.){float e=-d;y=e<.012?pl(e,vec2(0.,.004),vec2(.012,-.002)):e<.05?pl(e,vec2(.012,-.002),vec2(.05,.068)):e<.1?pl(e,vec2(.05,.068),vec2(.1,.122)):e<.18?pl(e,vec2(.1,.122),vec2(.18,.198)):e<.28?pl(e,vec2(.18,.198),vec2(.28,.285)):pl(e,vec2(.28,.285),vec2(.4,.38));}
+  else{y=d<.011?pl(d,vec2(0.,.004),vec2(.011,-.003)):d<.045?pl(d,vec2(.011,-.003),vec2(.045,.08)):d<.07?pl(d,vec2(.045,.08),vec2(.07,.1)):d<.095?pl(d,vec2(.07,.1),vec2(.095,.11)):d<.14?pl(d,vec2(.095,.11),vec2(.14,.158)):d<.2?pl(d,vec2(.14,.158),vec2(.2,.212)):pl(d,vec2(.2,.212),vec2(.3,.29));}
+  y+=.0045*(vn(vec2(X*70.,1.))-.5)+.0025*(vn(vec2(X*190.,3.))-.5);      // a broken, rocky edge
+  y+=.006*smoothstep(.03,.06,d)*(ridge(vec2(X*38.,5.),2)-.5);              // jagged outcrops down the right
+  return YS+y;}
+vec3 palV(float L,float cl){                                                /* the volcano's ramp: near-black maroon, volcanic red #A71918, fiery orange #FF4A16, molten yellow #FFD45A, white heat */
+  L=clamp(L,0.,1.2);
+  vec3 c=mix(vec3(.055,.035,.06),vec3(.17,.05,.075),smoothstep(0.,.14,L));
+  c=mix(c,vec3(.38,.06,.075),smoothstep(.1,.26,L));
+  c=mix(c,vec3(.655,.098,.094),smoothstep(.24,.4,L));
+  c=mix(c,vec3(.9,.19,.08),smoothstep(.38,.53,L));
+  c=mix(c,vec3(1.,.29,.086),smoothstep(.5,.63,L));
+  c=mix(c,vec3(1.,.43,.12),smoothstep(.62,.75,L));
+  c=mix(c,vec3(1.,.6,.19),smoothstep(.73,.86,L));
+  c=mix(c,vec3(1.,.83,.353),smoothstep(.85,.98,L));
+  c=mix(c,vec3(1.,.97,.82),smoothstep(.98,1.12,L));
+  return mix(c,mix(vec3(.075,.066,.1),vec3(.2,.15,.22),smoothstep(0.,.3,L))+vec3(.35,.04,.02)*smoothstep(.25,.5,L),cl*(1.-smoothstep(.35,.55,L)));}   // in the far face's shadow: charcoal-violet
+float postz(float L,float n){float q=L*n;return (floor(q)+smoothstep(.3,.7,fract(q)))/n;}   /* posterised value bands with soft, hand-like transitions */
+float thR(float r){return .27+.06*sin(r*17.+1.)+.05*(vn(vec2(r*11.,2.))-.5);}   /* the ridge's angle from the crater (0 = straight down): it wanders */
+vec2 volB(vec2 Q){                                                 /* the light value of the volcano's surface at Q (x), and how cool its shadow is (y): what every stroke is mixed from */
+  vec2 d=Q-vec2(XS,YS);float r=length(d)+1e-4,th=atan(d.x,max(d.y,.002));
+  float s=th-thR(r);                                               // < 0 on the lit face
+  float sh=smoothstep(-.02,.03,s+.06*(vn(vec2(r*36.,th*8.))-.5));    // the far face, split from the lit one along a crisp, jagged ridge
+  /* the lit face, laid out as a painter blocks it in: molten yellow high on the left flank and round the crater, fiery orange across the
+     middle, a dark rib of rock running down from the ridge across the face, red-orange toward the foot */
+  float e1=.14*(fbm3(vec2(th*5.,r*4.)+1.)-.5),e2=.1*(vn(vec2(th*14.,r*12.))-.5);  // edges broken like brushwork
+  float face=.72-.08*smoothstep(.12,.34,d.y)+.14*exp(-r/.035)+.06*exp(-r/.1);
+  face+=.26*smoothstep(-.12,-.32,s+e1)*smoothstep(.22,.1,d.y+e2*.5);   // the upper left flank: molten yellow
+  face+=.12*smoothstep(-.02,-.1,s+e1)*smoothstep(.2,.04,d.y);           // and a bright streak beside the ridge
+  float rib=exp(-pow((s+.22+.55*(d.y-.16)+e1*.8)/.07,2.))*smoothstep(.08,.16,d.y)*smoothstep(.36,.22,d.y);
+  face-=.3*rib;                                                      // the dark rib
+  float rv=fbm3(vec2(th*6.,r*4.5)+vec2(.3,1.7));face+=(rv-.5)*.28;    // broad bands along the fall lines
+  /* lava: molten channels pouring from the crater down the lit face, fading as they cool */
+  float lv=0.;
+  for(int i=0;i<3;i++){float fi=float(i);float c=thR(r)-.07-.27*fi+.04*sin(r*(9.+3.*fi)+fi*2.)+.03*(vn(vec2(r*14.,fi*5.))-.5)-.1*fi*r;
+    float lat=(th-c)*r,w=.002+.016*r*(1.-.3*fi);float run=smoothstep(.28-.07*fi,.06,r)*smoothstep(.0,.02,r);
+    lv=max(lv,exp(-lat*lat/(w*w))*run*(1.-.25*fi));}
+  face=min(face,.92)+lv*.26;
+  /* dark rock: crusted outcrops in clusters, thickest along the ridge, in the rib, and round the lower face */
+  float rk=fbm3(vec2(th*5.,r*3.6)+vec2(5.1,2.3))+.4*smoothstep(-.12,-.01,s)*smoothstep(.03,.1,d.y)+.12*smoothstep(.14,.3,d.y)+.25*rib-.4*lv-.2*exp(-r/.04)-.15*smoothstep(-.15,-.35,s)*smoothstep(.2,.1,d.y);
+  float rock=smoothstep(.66,.72,rk+e2);
+  face=mix(face,.06+.26*fbm3(Q*24.),rock*.92);
+  /* the far face: charcoal-violet in its own shadow up high, maroon lower down, a few rock faces still catching red light */
+  float fv=fbm3(vec2(th*8.,r*6.)+9.);
+  float far=.08+.22*fv+.1*exp(-r/.04)+.22*smoothstep(.1,.26,d.y)*smoothstep(.45,.7,fv+.2*smoothstep(.15,.3,d.y));
+  float cool=sh*(1.-.7*smoothstep(.08,.24,d.y));
+  return vec2(mix(face,far,sh),cool);}
+float SH;
+float PRI;
+vec4 strokesV(vec2 Q,float k,float hl,float hw,float dens,float jit,float sd){   /* one layer of brush strokes in log-polar space round the crater, so they run down the fall lines and
+                                                                   grow with the slope: fine near the summit, broad and sweeping toward the foot. Each stroke is a tapered dab of one flat colour */
+  vec2 d=Q-vec2(XS,YS-.02);float r=length(d);vec2 g=vec2(atan(d.x,d.y)*k,log(r+.03)*k);vec2 id=floor(g);float bp=-1.;vec4 res=vec4(0.);
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=id+vec2(float(i),float(j));
+    float h0=hs(c+sd);if(h0>dens)continue;
+    float h1=hs(c+sd+1.7),h2=hs(c+sd+4.3),h3=hs(c+sd+8.1),h4=hs(c+sd+2.9);
+    vec2 cg=c+vec2(h1,h2);float an=(h3-.5)*.5;vec2 fd=vec2(sin(an),cos(an));
+    vec2 dd=g-cg;float a=dot(dd,fd),b=dot(dd,vec2(-fd.y,fd.x));
+    float L=hl*(.55+.5*h4),Wd=hw*(.6+.7*h3);
+    float ta=clamp(a,-L,L),tp=1.-.6*pow(abs(ta)/L,2.5)-.2*(ta/L);  // tapered, heavier where the brush landed
+    float dist=length(vec2(a-ta,b))/(Wd*max(tp,.15));
+    dist+=.35*(vn(vec2(a*7.,b*14.)+c*3.1)-.5);                      // a dry, ragged edge
+    float cov=smoothstep(1.,.82,dist);
+    if(cov>0.){float pr=hs(c+sd+5.5);if(pr>bp){bp=pr;float rc=exp(cg.y/k)-.03,tc=cg.x/k;vec2 ctr=vec2(XS,YS-.02)+rc*vec2(sin(tc),cos(tc));
+      vec2 B=volB(ctr);B.x+=(h0/dens-.5)*jit;
+      vec3 col=palV(postz(B.x,9.),B.y);col*=1.+.07*(vn(vec2(a*3.,b*30.)+c)-.5);   // bristle streaks along the stroke
+      res=vec4(col,cov);}}}
+  return res;}
+vec4 volcano(vec2 uv,vec2 P){
+  float X=(uv.x-.5)*asp,Y=uv.y;vec2 Q=vec2(X,Y);
+  float sk=volSky(X);if(Y<sk-.004)return vec4(0.);
+  vec2 d=Q-vec2(XS,YS);float r=length(d),th=atan(d.x,max(d.y,.002));
+  /* the underpainting: the value field in soft posterised bands */
+  vec2 B=volB(Q);vec3 col=palV(postz(B.x,7.),B.y);
+  /* strokes, coarse to fine */
+  vec4 s1=strokesV(Q,4.,.95,.2,.9,.14,1.);col=mix(col,s1.rgb,s1.a);
+  vec4 s2=strokesV(Q,8.,.95,.18,.75,.18,7.);col=mix(col,s2.rgb,s2.a);
+  vec4 s3=strokesV(Q,16.,.95,.16,.5,.22,13.);col=mix(col,s3.rgb,s3.a);
+  /* molten cracks: thin zigzag lines of white-gold running down from the crater along the ridge's lit side, and their branches */
+  float cr=0.;
+  for(int i=0;i<4;i++){float fi=float(i);float r0=i==0?.008:.05+.045*fi,r1=i==0?.27:r0+.06+.03*fi;if(r<r0-.01||r>r1+.01)continue;
+    float base=i==0?thR(r)-.035:thR(r0)-.06-.05*fi+(r-r0)*(fi-1.5)*.5;
+    float u=r*24.+fi*3.7,n=floor(u),f=fract(u);float off=mix(hs(vec2(n,fi))-.5,hs(vec2(n+1.,fi))-.5,f)*.012+.004*(vn(vec2(r*90.,fi*7.))-.5);   // a crack's kinked path
+    float dl=abs((th-base)*r-off);float w=.0013*(1.-.5*sat((r-r0)/(r1-r0)));
+    float k=smoothstep(r0-.005,r0+.01,r)*smoothstep(r1+.01,r1-.04,r);
+    cr=max(cr,(smoothstep(w*1.7,w*.5,dl)+.3*exp(-dl/.004))*k);}
+  col=mix(col,vec3(1.,.88,.5),sat(cr));col+=vec3(.5,.2,.03)*sat(cr-1.)*.0;
+  /* the crater: a lip of white heat, and its glow over the summit's rock */
+  col+=vec3(1.,.55,.18)*exp(-r/.022)*.55;
+  col=mix(col,vec3(1.,.93,.7),smoothstep(.006,.0,abs(Y-sk-.003))*exp(-abs(X-XS)/.012));
+  /* the foot lost in salmon mist, which the sea of cloud below then covers */
+  float mist=smoothstep(.6,.72,Y)*(.55+.45*fbm3(vec2(X*9.,Y*22.)));
+  col=mix(col,mix(vec3(.94,.45,.36),vec3(.62,.3,.38),smoothstep(-.05,-.22,X)+smoothstep(.1,.24,X)),mist*.8);
+  float a=smoothstep(sk-.0015,sk+.0015,Y);
+  return vec4(col,a);}
+/* ---- the dark mountains either side ---- */
+float mtnH(float X,float px0,float py0,float sl,float sr,float sd){  /* a rocky peak's skyline: steep, faceted, with notches and outcrops */
+  float d=X-px0;float y=py0+(d<0.?-d*sl:d*sr);
+  y+=.012*(ridge(vec2(X*22.+sd,sd),3)-.5)+.004*(vn(vec2(X*120.,sd))-.5);
+  return y;}
+vec4 mountains(vec2 uv,vec2 P){float X=(uv.x-.5)*asp,Y=uv.y;vec4 o=vec4(0.);
+  for(int i=0;i<3;i++){float fi=float(i);
+    float px0=i==0?-.2:i==1?.2:-.02,py0=i==0?.548:i==1?.505:.63,sl=i==0?.9:i==1?1.7:.7,sr=i==0?1.1:i==1?.75:.8;
+    if(i==2&&abs(X+.02)>.2)continue;
+    float sk=mtnH(X,px0,py0,sl,sr,fi*7.3);if(Y<sk-.003)continue;
+    float d=X-px0,dd=Y-sk;
+    float tv=sign(-px0+.001);                                         // which way the volcano lies
+    /* faceted planes: a ridge line running down from the summit splits the face toward the fire from the far one; spurs cut across */
+    float rl=px0+(Y-py0)*(.25*tv+.3*(fbm3(vec2(Y*9.,fi))-.5));
+    float faceT=smoothstep(-.003,.003,(X-rl)*tv);
+    float sp=ridge(vec2((X-px0)*26.+Y*14.*tv,Y*10.+fi*3.),3);float spur=smoothstep(.62,.66,sp)*smoothstep(.0,.02,dd);
+    float lt=clamp(faceT*.85+spur*(faceT>.5?-.4:.35),0.,1.);
+    float near=exp(-abs(X-XS)/.2);
+    vec3 c=mix(vec3(.06,.052,.075),mix(vec3(.2,.08,.1),vec3(.42,.13,.1),near),lt);
+    c=mix(c,c*.7,smoothstep(.55,.62,fbm3(vec2(X*40.,Y*50.)+fi))*.7);  // broken rock
+    c+=mix(vec3(.25,.2,.32),vec3(1.,.42,.18),faceT)*exp(-dd/.0025)*(.35+.4*near);   // the rim: fire-lit toward the volcano, cool on the far side
+    c=mix(c,vec3(.15,.11,.16),(i==2?.45:0.)+.25*smoothstep(.56,.68,Y));   // the far one, and their feet, in the haze
+    o=over(o,vec4(c,smoothstep(sk-.0012,sk+.0012,Y)));}
+  return o;}
+/* ---- the sea of cloud ---- */
 float bump(float u){float v=max(0.,1.-u*u);return v*(1.5-.5*v);}
-float bankH(float x,float fi,float dep){float s1=mix(.05,.16,dep),s2=s1*.38;float big=0.,sm=0.;      // the Ice Halo's cloud-bank skyline
-  for(int k=-2;k<=2;k++){float id=floor(x/s1)+float(k);float cx=(id+.5+(hs(vec2(id,fi))-.5)*.5)*s1,r=s1*(.75+.5*hs(vec2(id,fi+3.)));big+=exp(14.*bump((x-cx)/r)*(.6+.4*hs(vec2(id,fi+5.))));}
-  for(int k=-2;k<=2;k++){float id=floor(x/s2)+float(k);float cx=(id+.5+(hs(vec2(id,fi+7.))-.5)*.6)*s2,r=s2*(.7+.5*hs(vec2(id,fi+9.)));sm+=exp(16.*bump((x-cx)/r)*(.5+.5*hs(vec2(id,fi+2.))));}
-  float B=log(big)/14.,Sm=log(sm)/16.;return B*.75+.32*Sm*(.4+.6*B);}
-vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,vec3 shade,vec3 haze,float hz,vec3 rimc){float x=P.x+fi*.37;float s1=mix(.05,.16,dep);
-  float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
-  float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
-  float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
-  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
-  vec3 col=mix(shade,lit,ll);col=mix(col,rimc,facing*ll*.35);col+=lit*.5*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
-const float Y0=.445,HS=.16;                                      /* the summit and the cone's height on screen; the crater's middle at the centre */
-float tungW(float v){return tungH(v*(1.+.85*exp(-v*v*2.2)));}   /* the traced skyline with its summit drawn in to a proper crater: the upper slopes rise steeply into it, as Tungurahua's do */
-float coneSky(float x){float v=(x-.5)*asp/HS;float h=tungW(v);if(h<0.)return 2.;
-  h+=(.008*(vn(vec2(v*11.,4.))-.5)+.003*(vn(vec2(v*29.,7.))-.5))*smoothstep(1.,.2,abs(v));   /* a rough, broken skyline: jagged near the crater, smoother down the long flanks */
-  return Y0+(1.-h)*HS;}
-float LAVM;
-float lavaHeat(float v,float h,out float glow){                 /* lava as the photographs show it: braided rivers pouring down the left flank (thinner ones on the right), white-gold
-                                                                   at the core, orange, red at the edges; glowing debris streaked over the upper slopes; the crater lip blazing */
-  float s=max(tungW(v)-h,0.);LAVM=0.;if(s>.75){glow=0.;return 0.;}
-  float th=v/(.36+s*1.9);                                          // across the fall lines, fanning out from the crater
-  float heat=0.;glow=0.;
-  /* the crust: plates of cooled rock stretched along the flow, split by glowing cracks (one cellular pass shared by every river) */
-  vec2 cq=vec2(th*30.,s*12.);vec2 ci=floor(cq),cf=fract(cq);float F1=8.,F2=8.;
-  for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){vec2 o=vec2(float(k),float(j));vec2 r=o+.15+.7*vec2(hs(ci+o+.5),hs(ci+o+9.1))-cf;float dd=dot(r,r);if(dd<F1){F2=F1;F1=dd;}else if(dd<F2)F2=dd;}
-  float plate=smoothstep(.3,.5,sqrt(F2)-sqrt(F1));               // 0 in a crack, 1 on a plate (cracks wide enough to read on a phone)
-  for(int i=0;i<9;i++){float fi=float(i);bool L=i<6;              // braided threads: six down the left flank, three down the right
-    float c0=L?-.5+(hs(vec2(fi,1.))-.5)*.34:.48+(hs(vec2(fi,1.))-.5)*.26;
-    float c=c0+.07*sin(s*(9.+5.*hs(vec2(fi,2.)))+fi*2.1)+.05*(vn(vec2(fi*3.,s*7.))-.5)+(L?-.12:.1)*s;   // wandering, braiding together and apart, spreading as they run
-    float len=(L?.62:.36)*(.55+.45*hs(vec2(fi,3.))),s0=.006+.03*hs(vec2(fi,4.));
-    float u=(s-s0)/len;if(u<0.||u>1.2)continue;
-    float w=(L?.085:.055)*(.6+.6*hs(vec2(fi,5.)))*(1.-.5*sat(u))+.006;   // narrowing as it runs
-    float d=abs(th-c)/w;
-    float along=smoothstep(0.,.05,u)*(1.-smoothstep(.75,1.15,u))*(.75+.25*vn(vec2(fi*5.,s*30.)));   // fading where it cools; a little broken
-    float cool=sat(u*1.6+smoothstep(.1,.8,d)*.6-.15+.25*(vn(vec2(th*40.,s*20.+fi))-.5));   // cooler toward its edges and down the run
-    float crust=1.-plate*smoothstep(.5,.95,cool+.35*sat(u-.4));                    // the crust closing over it as it cools, the cracks still glowing
-    float edgeR=1.+.35*(vn(vec2(th*90.,s*60.+fi*3.))-.5);              // a ragged edge
-    float cv=smoothstep(edgeR,.5,d)*along;LAVM=max(LAVM,cv);
-    heat=max(heat,cv*mix(.03,1.,crust)*mix(1.,.3,smoothstep(.0,.85,u))*(.65+.35*smoothstep(.7,0.,d)));   // white-gold at the vent, cooling to dull red as it runs
-    glow=max(glow,exp(-d*d*1.4)*along*(1.-.6*sat(u)));}            // the rock round it warmed
-  { vec2 q=vec2(th*18.,s*16.);vec2 gi=floor(q),gf=fract(q);        /* glowing debris: short streaks rolling down the upper slopes */
-    float hh=hs(gi+7.);if(hh>.72){vec2 pc=vec2(.25+.5*hs(gi+1.),.2+.4*hs(gi+2.));vec2 dq=(gf-pc)*vec2(1.,.55);float dd=length(dq);
-      heat=max(heat,smoothstep(.13,.03,dd)*exp(-s*4.5)*smoothstep(1.3,.5,abs(th))*(.45+.55*(hh-.72)/.28)*smoothstep(.0,.03,s));glow=max(glow,smoothstep(.4,.0,dd)*exp(-s*4.)*.3);} }   // glowing blocks bounding down the slopes, trailing streaks
-  float rim=smoothstep(.016,.005,s)*smoothstep(-.44,-.3,v)*smoothstep(.44,.3,v);   /* the crater's lip: a crisp line of fire along the summit, the column rising behind it */
-  heat=max(heat,rim*(.62+.38*smoothstep(.4,0.,abs(v)))*(.75+.25*vn(vec2(v*70.,3.))));LAVM=max(LAVM,rim);
-  glow=max(glow,exp(-s*14.)*smoothstep(-.6,-.25,v)*smoothstep(.6,.25,v));
-  return heat;}
-float rf3(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,-.6,.6,.8);for(int k=0;k<3;k++){v+=a*vn(p);p=m*p*2.1+vec2(1.7,9.2);a*=.5;}return v/.875;}   /* three octaves: big clean shapes */
-float rfb(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,-.6,.6,.8);for(int k=0;k<5;k++){v+=a*vn(p);p=m*p*2.1+vec2(1.7,9.2);a*=.5;}return v/.97;}   /* rotated octaves: no boxy shapes */
-vec4 coneL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);
-  /* the cone as a night photograph shows it: dark basalt and scoria, barely lit by the aurora's cool light from up and left, ribs and gullies
-     running down from the crater; old snow lying in the gullies of the upper slopes, dim blue-grey in the night, lit warm where it faces the
-     fire; the eruption's light falling on the upper flanks round the crater and fading fast down them; the lava rivers white-gold at the vent,
-     cooling to orange and then dull red as they run, a dark crust breaking up over them */
-  float sk=coneSky(x);
-  if(y>sk-.002){float v=(x-.5)*asp/HS,h=1.-(y-Y0)/HS;float dep=(y-sk)/HS;float s=max(tungW(v)-h,0.);
-    float th=v/(.36+s*1.9);                                          // across the fall lines, fanning out from the crater
-    float wob=.13*(rfb(vec2(h*2.6,th*.8)+3.)-.5)+.015*(rfb(vec2(h*9.,th*2.)+8.)-.5);
-    /* the slope's facing: the left flank turned a little toward the aurora, the right away from it; ribs and gullies across the fall lines */
-    float gq=th*6.5+wob*4.+.7*(rfb(vec2(h*2.5,th*1.2)+2.)-.5);
-    float g0=rfb(vec2(gq,h*1.3+1.7)),g1=rfb(vec2(gq+.05,h*1.3+1.7));
-    float ribM=smoothstep(.08,.4,h)*smoothstep(2.4,1.,abs(th));
-    float slope=clamp((g1-g0)*18.,-1.,1.)*ribM;                       // which way the rib face turns: + toward the left (the aurora)
-    float side=.5-.32*clamp(v*.9,-1.,1.);                            // the big turn of the cone from the aurora
-    float rk=rfb(vec2(P.x*60.,y*75.)),rx=rfb(vec2(P.x*60.+.15,y*75.)),ry=rfb(vec2(P.x*60.,y*75.+.15));
-    float bump=clamp(.5+((rk-rx)*.9+(rk-ry)*.6)*4.,0.,1.);           // rough scoria lumps, lit from the upper left
-    float fl=rfb(vec2(th*26.,h*3.)+11.);   // fine gullies and ribs down the fall lines
-    float lit=clamp(side+.4*slope+.12*(bump-.5)+.3*(fl-.5)*ribM,0.,1.);
-    vec3 alb=mix(vec3(.1,.09,.095),vec3(.16,.14,.135),rfb(vec2(th*3.,h*4.)+5.));   // basalt and scoria: near black, a little brown
-    alb*=.8+.4*rk*fl;
-    vec3 skyL=mix(vec3(.22,.28,.4),vec3(1.1,1.35,1.4),lit)*(.75+.25*smoothstep(.2,.9,h));   // the night's light, cool, a touch of the aurora's green
-    /* the eruption's light: the fountain and the column's glow on the upper flanks round the crater, fading fast down the slope;
-       the faces turned up toward it catch most */
-    float fireI=(1.5*exp(-s*8.)+.12*exp(-s*2.5))*(.65+.35*smoothstep(-.3,.3,-abs(th)+.2))*(.7+.3*bump);
-    vec3 fireL=vec3(1.,.38,.12)*fireI;
-    vec3 cn=alb*(skyL+fireL*1.6);
-    /* old snow in the gullies of the upper cone, streaking down; melted back round the hot crater */
-    float bw=rfb(vec2(th*22.,h*4.))-.5;
-    float stk=0.;for(int k=-2;k<=2;k++){float fk=float(k);stk+=rfb(vec2(th*30.+bw*.6,(h+fk*.03)*2.2)+7.)*(1.-abs(fk)*.25);}stk/=3.5;
-    float mp=smoothstep(.45,.92,h)*.85+.4*(.5-g0)*smoothstep(.3,.8,h)*smoothstep(2.,1.,abs(th))+(stk-.5)*.9*smoothstep(.25,.65,h)*smoothstep(1.6,.7,abs(th))+bw*.05;
-    float snow=smoothstep(.5,.6,mp)*step(s,.5)*smoothstep(.1,.22,s)*(.55+.45*smoothstep(.3,.7,rfb(vec2(th*9.,h*7.)+4.)));   // ash-dusted, patchy, melted well back from the crater
-    vec3 snowC=vec3(.5,.53,.58)*(skyL*.9+fireL*2.4);               // snow is bright: it takes the fire's light strongly
-    cn=mix(cn,snowC,snow*(.75+.25*lit));
-    /* the lava */
-    float glow;float heat=lavaHeat(v,h,glow);
-    cn+=alb*vec3(1.,.3,.08)*glow*2.5+vec3(.2,.04,.01)*glow*.25;       // the rock round each river warmed by it
-    cn=mix(cn,snowC*.4+vec3(.9,.3,.06)*glow,snow*glow*.5);
-    vec3 crustC=vec3(.06,.03,.025)+vec3(.35,.05,.01)*heat*2.;
-    cn=mix(cn,mix(crustC,lavaC(.3+.85*heat),smoothstep(.04,.3,heat)),smoothstep(.1,.45,LAVM));
-    /* the crater: its lip blazing in the fountain's light */
-    float cd=length(vec2(v/.4,(dep-.012)/.035));cn+=vec3(1.,.4,.1)*exp(-cd*cd)*.45;
-    cn+=vec3(1.,.42,.12)*exp(-dep*260.)*smoothstep(.5,.15,abs(v))*.8;   // the rim itself catching the fire
-    cn+=vec3(.5,.62,.7)*exp(-dep*220.)*(1.-smoothstep(.2,.5,abs(v)))*0.+vec3(.12,.2,.25)*exp(-dep*180.)*smoothstep(.4,.8,abs(v))*.5;   // the long skyline: a faint cool edge against the aurora
-    /* the foot fading into the cool mist over the sea of cloud */
-    float veil=smoothstep(.57,.66,y)*(.5+.5*fbm(vec2(P.x*6.,y*24.)+vec2(fbm3(vec2(P.x*3.,y*7.))*.8,0.)));
-    cn=mix(cn,vec3(.07,.09,.14),smoothstep(.55,.64,y)*.55);
-    cn=mix(cn,mix(vec3(.11,.13,.2),vec3(.3,.13,.08),exp(-abs(P.x-.5*asp)*4.)),veil*.75);
-    o=vec4(cn,smoothstep(sk,sk+.0013,y));}
-  /* depth, as the Ice Halo has it: a far range behind, pale in the violet haze, and dark foothills standing in front of the volcano's foot,
-     rimmed by the fire on the sides that face it and by the aurora on the others, settling into the sea of cloud */
-  { float fx=P.x;float rH=.6-.045*(.6+.4*sin(fx*2.3+1.))*(.55+.45*vn(vec2(fx*5.,2.)))-.012*ridge(vec2(fx*9.,4.),4);   // the far range
-    float rm=smoothstep(rH-px,rH+px,y)*step(y,.66);
-    vec3 rc=mix(vec3(.075,.09,.13),vec3(.1,.12,.17),smoothstep(rH,.64,y));rc+=vec3(.25,.08,.04)*exp(-abs(P.x-.5*asp)*3.)*.2;
-    rc+=vec3(.2,.28,.32)*exp(-(y-rH)/.003)*.18;                        // its skyline catching the light
-    o=over(vec4(rc,rm),o); }
-  /* the foothills: a broken range of older volcanic rock spread across the foot, two rows deep, irregular summits, saddles and spurs; each peak's
-     faces split crisply, the face toward the volcano lit by its fire, the far face in violet shadow, rimmed by the aurora. Back row first */
-  for(int r=0;r<2;r++){float fr=float(r);float base=.652+.006*fr,cx=.5*asp;
-    float best=0.,bc=0.,ba=0.,bs=0.;
-    for(int i=0;i<6;i++){float fi=float(i)+fr*11.;
-      float c=(-.08+(float(i)+.1+.8*hs(vec2(fi,3.)))/6.*1.16)*asp;   // spread across the whole foot
-      float off=abs(c-cx)/asp;float env=fr<.5?smoothstep(.1,.3,off):smoothstep(.17,.36,off);   // low before the volcano's middle, rising to the sides
-      float a=(fr<.5?.05:.06)*(.55+.45*hs(vec2(fi,5.)))*env;if(a<.015)continue;   /* low, worn ridges: older rock half drowned in the cloud */
-      float w=(.16+.12*hs(vec2(fi,7.)))*asp,sk=(hs(vec2(fi,9.))-.5)*.9;   // broad, overlapping, lopsided: a massif, not a row of teeth
-      float d=P.x-c;d*=d<0.?1.+sk:1.-sk;float hp=a*pow(max(0.,1.-abs(d)/w),1.6)*(1.-.25*smoothstep(.7,1.,1.-abs(d)/w));
-      if(hp>best){best=hp;bc=c;ba=a;bs=sk;}}
-    if(best<=.0005)continue;
-    float jag=(.16*ridge(vec2(P.x*44.,fr*5.+1.),3)+.06*ridge(vec2(P.x*130.,fr*3.),2)-.12)*ba*smoothstep(0.,.4*ba,best);   // a broken, jagged crest
-    float top=base-best-jag;float fm=smoothstep(top-px,top+px,y)*step(y,.672);if(fm<=0.)continue;
-    float dd=y-top,pt=base-ba;float sd=sign(bc-cx+1e-4);
-    float xs=bc+bs*.08*(y-pt)/max(ba,.01)+.5*(y-pt)*(ridge(vec2(y*30.,bc*9.),3)-.45);   // the ridge line running down from the summit, wandering
-    float faceT=smoothstep(-.002,.002,(xs-P.x)*sd);                   // the face toward the volcano
-    float g2=1.-abs(rfb(vec2(P.x*30.+y*18.*sd,y*12.)+bc*17.+fr*5.)*2.-1.);float spur=smoothstep(.8,.84,g2)*smoothstep(.006,.025,dd);   // crisp spurs and gullies across each face
-    float lt=clamp(faceT+spur*(faceT>.5?-.55:.55),0.,1.);
-    vec3 fc=mix(vec3(.028,.028,.036),vec3(.075,.06,.062),lt);
-    fc=mix(fc,fc*.7,smoothstep(.55,.62,rfb(vec2(P.x*60.,y*80.)+fr))*.6);   // rough, broken rock
-    { float hr=1.-dd/max(ba,.01),snw=.6*smoothstep(.62,.7,hr*.8+.35*g2+.12*(rfb(vec2(P.x*40.,y*30.)+fr*3.)-.5))*smoothstep(-.1,.2,hr);   // snow on their upper slopes and down the gullies, as the volcano wears it
-      fc=mix(fc,mix(vec3(.08,.1,.15),mix(vec3(.2,.25,.32),vec3(.55,.3,.2),.45*exp(-abs(P.x-cx)/asp*2.5)),lt),snw*(1.-.25*(1.-fr))); }
-    fc+=mix(vec3(.1,.18,.2),vec3(.8,.3,.1),faceT)*exp(-dd/.0022)*.25;   // the rim: fire-lit toward the volcano, aurora-lit away from it
-    fc+=vec3(.55,.15,.04)*exp(-dd/.03)*faceT*.2*exp(-abs(P.x-cx)/asp*2.);   // the volcano's glow on its near faces
-    fc=mix(fc,vec3(.09,.1,.15),(1.-fr)*.35);                          // the back row paler in the violet haze
-    fc=mix(fc,vec3(.1,.12,.18),smoothstep(.6,.65,y)*.55);              // its foot in the cloud's mist
-    o=over(o,vec4(fc,fm));}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float rowSD(vec2 p,float fj,float base,float s1,float A){            /* a row of cumulus as a signed distance (< 0 inside): big round heaps, smaller billows on their crowns, the bank's body below */
+  float d=base+A*.35-p.y;                                             // the body
+  float s2=s1*.42;
+  for(int k=-2;k<=2;k++){float id=floor(p.x/s1)+float(k);vec3 h=vec3(hs(vec2(id,fj)),hs(vec2(id,fj+3.)),hs(vec2(id,fj+5.)));
+    float r=s1*(.5+.4*h.y);vec2 c=vec2((id+.5+(h.x-.5)*.7)*s1,base-A*(.25+.75*h.z)+r*.55);
+    d=smin(d,length((p-c)*vec2(1.,1.15))-r,r*.35);}
+  for(int k=-2;k<=2;k++){float id=floor(p.x/s2)+float(k);vec3 h=vec3(hs(vec2(id,fj+7.)),hs(vec2(id,fj+9.)),hs(vec2(id,fj+2.)));
+    float r=s2*(.45+.4*h.y);float bx=(id+.5+(h.x-.5)*.6)*s2;
+    float hb=0.;for(int q=-1;q<=1;q++){float jd=floor(bx/s1)+float(q);vec3 g=vec3(hs(vec2(jd,fj)),hs(vec2(jd,fj+3.)),hs(vec2(jd,fj+5.)));float rr=s1*(.5+.4*g.y);float cx=(jd+.5+(g.x-.5)*.7)*s1;hb=max(hb,(A*(.25+.75*g.z)+rr*.4)*bump((bx-cx)/(rr*1.1)));}
+    vec2 c=vec2(bx,base-hb-r*(.1+.5*h.z)+r*.5);
+    d=smin(d,length((p-c)*vec2(1.,1.1))-r,r*.3);}
+  return d;}
+vec4 dabC(vec4 o,vec2 p,vec2 c,float r,float sd,float heat,float dep){   /* one billow of the sea of cloud, shaded as a sphere and laid over what is behind it */
+  vec2 v=(p-c)*vec2(1.,1.12);float l=length(v);if(l>r*1.1)return o;
+  float an=atan(v.y,v.x);float nb=6.+floor(4.*hs(vec2(sd,1.)));
+  float re=r*(.94+.07*abs(sin(an*nb*.5+sd*3.))+.012*(vn(vec2(an*9.,sd))-.5));   // a cumulus outline: round bumps, sharp creases between them
+  re*=1.-.3*smoothstep(.1,.9,v.y/r);                                 // flatter beneath
+  float a=smoothstep(re,re-.0018,l);if(a<=0.)return o;
+  vec2 n2=v/re;float n2l=length(n2);vec3 n=vec3(n2,sqrt(max(0.,1.-n2l*n2l)));
+  n.xy+=.35*vec2(vn(p*90.+sd)-.5,vn(p*90.+sd+7.)-.5);n=normalize(n);    // smaller billows within
+  vec3 Lf=normalize(vec3(clamp((XS-c.x)*2.5,-1.,1.)*.6,-.85,.45)),Ls=normalize(vec3(-.3,-1.,.55));   // the fire beyond, above; the night sky
+  float lf=dot(n,Lf)+.12*(vn(p*vec2(50.,28.)+sd)-.5),ls=dot(n,Ls)+.12*(vn(p*vec2(38.,24.)+sd+5.)-.5);
+  vec3 cc=vec3(.085,.07,.11);                                       // the shadow: charcoal-violet
+  cc=mix(cc,vec3(.17,.14,.22),smoothstep(-.1,.5,ls));                // soft half-light
+  cc=mix(cc,vec3(.31,.28,.39),smoothstep(.55,.9,ls)*.75);            // lavender-grey crowns
+  cc=mix(cc,mix(vec3(.36,.17,.22),vec3(.97,.55,.45),heat),smoothstep(.3,.65,lf)*smoothstep(.04,.3,heat));   // salmon on the faces toward the fire
+  float rim=pow(sat(n2l),3.)*sat(dot(normalize(n2+1e-4),normalize(Lf.xy)));   // light glowing through the thin edges facing the fire
+  cc+=mix(vec3(.2,.17,.27),vec3(1.,.62,.46),heat)*rim*.45;
+  cc*=1.-.18*smoothstep(.8,1.,n2l)*(1.-smoothstep(.2,.6,max(lf,ls)));   // a soft shadow where each lobe turns away
+  cc*=1.+.05*(vn(vec2(p.x*30.+p.y*40.,p.y*90.))-.5);                 // brush grain
+  cc=mix(cc,mix(vec3(.17,.13,.22),vec3(.6,.3,.33),heat),dep*dep*.35);  // the far rows in the warm haze
+  return vec4(mix(o.rgb,cc,a),max(o.a,a));}
+vec4 cloudSea(vec2 uv,vec2 P){float X=(uv.x-.5)*asp,Y=uv.y;
+  vec4 o=vec4(0.);
+  for(int j=0;j<7;j++){float fj=float(j);float dep=1.-fj/6.;            // far rows first, the near ones painted over them (dep 1 = far)
+    float base=.625+pow(fj/6.,1.35)*.43;float s=mix(.16,.035,dep);       // the row's base line, and the spacing of its billows
+    if(Y<base-s*1.6)continue;
+    float heat=exp(-abs(X-XS)*mix(2.5,3.5,dep))*pow(dep,1.6);           // the eruption's light: strongest on the far rows round the volcano, gone from the near ones
+    float x=X+fj*.37,id0=floor(x/s);
+    /* the row's body beneath its crowns: in shadow */
+    { float b=smoothstep(base-.002,base+.002,Y);vec3 bc=mix(vec3(.075,.062,.1),vec3(.2,.1,.15),heat);bc=mix(bc,mix(vec3(.17,.13,.22),vec3(.6,.3,.33),heat),dep*dep*.35);
+      bc=mix(bc,bc*.7,smoothstep(base,base+s*1.5,Y));o=vec4(mix(o.rgb,bc,b),max(o.a,b)); }
+    for(int k=-2;k<=2;k++){float id=id0+float(k);
+      for(int l=0;l<3;l++){float fl=float(l);float h1=hs(vec2(id,fj*3.+fl)),h2=hs(vec2(id+7.,fj+fl*5.)),h3=hs(vec2(id+3.,fj*2.+fl));
+        float r=s*(fl<.5?.6+.45*h1:fl<1.5?.28+.2*h1:.45+.3*h1);float cx=(id+.5+(h2-.5)*.9+(fl>1.5?.5:0.))*s;float cy=fl<.5?base-r*(.25+.45*h3):fl<1.5?base-s*(.6+.5*h3)-r*.4:base-r*(-.05+.3*h3);
+        o=dabC(o,vec2(x,Y),vec2(cx,cy),r,id*1.7+fl*9.+fj,heat,dep);}}}
+  { float calm=smoothstep(.68,.74,Y)*smoothstep(.92,.86,Y);o.rgb=mix(o.rgb,o.rgb*.82,calm*.45); }   // where the balls play: calmer, darker
   return o;}
-vec4 wrapL(vec2 uv,vec2 P){float y=uv.y,x=uv.x;vec4 o=vec4(0.);  // layered stratus wrapping the cone: luminous blue-grey, wisps crossing it, the top billowing higher on the left
-  float cx=.5;
-  for(int i=0;i<4;i++){float fi=float(i);float wy=.6+fi*.022-.025*(1.-x)*(1.-fi*.2);
-    vec2 q=vec2(P.x*(2.4-fi*.3)+fi*3.7,y*(46.-fi*8.)+fi*7.);float f=fbm(q+vec2(fbm3(q*vec2(.4,.6))*2.,0.));
-    float band=exp(-pow((y-wy-.012*sin(P.x*4.+fi*2.)-.01*(fbm3(vec2(P.x*3.,fi))-.5))/(.006+fi*.003),2.));float a=smoothstep(.56,.85,f)*band*(.5+fi*.08);if(a<=.003)continue;
-    vec3 c=mix(vec3(.12,.15,.22),vec3(.22,.27,.34),smoothstep(.55,.9,f));
-    c+=vec3(.5,.16,.05)*exp(-pow((x-cx)/.22,2.))*(.5-fi*.1);
-    o=over(o,vec4(c,a));}
-  /* (no opaque banks here: the sea of cloud below carries the cone's foot) */
-  return o;}
-vec4 floorL(vec2 uv,vec2 P){   /* the sea of cloud, painted as the Ice Halo's is (rows of banks: round swells, smaller billows riding on them, each lit at its crown, a second
-                                 line of billows folded inside), relit for this night: the crowns silvered by the aurora's cool light, the bodies deep blue-violet, and the
-                                 eruption's orange glow on the clouds nearest the volcano, fading with distance. Rows nearest first, so a covered point is done */
-  const float HZS=.628;vec3 acc=vec3(0.);float rem=1.;float cx=.5*asp;
-  for(int jj=0;jj<7;jj++){float fi=6.-float(jj);float dep=fi/6.;float x=P.x+fi*.37;
-    float s1=mix(.05,.16,dep);float base=HZS+.016+pow(dep,1.3)*.27+.006*sin(P.x*(2.6-dep)+fi*1.7);float A=mix(.022,.11,dep);
-    if(uv.y<base-A*1.2-.01)continue;
-    float hh=bankH(x,fi,dep);float fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5;float top=base-A*hh;float soft=A*mix(.18,.1,dep);
-    float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)continue;float dd=uv.y-top;
-    float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl,0.,1.);   // swells turned up and to the left, toward the aurora
-    float ll=exp(-dd/(A*.7+.004))*(.5+.5*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);   // billows riding on each swell
-    float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.6+.003));ll=mix(ll*.8,max(ll,.55+.4*facing),f2*.75);}
-    float calm=smoothstep(.69,.73,uv.y)*smoothstep(.87,.83,uv.y);ll=mix(ll,.38+.3*ll,calm*.5);   // where the balls play: calm, mid-light
-    /* night cloud lit from above by the aurora: teal-green on the crowns, blue in the half-light, deep blue-violet in the folds */
-    vec3 deep=vec3(.04,.035,.11),mid=mix(vec3(.08,.11,.27),vec3(.07,.1,.25),dep),crown=mix(vec3(.3,.64,.6),vec3(.34,.7,.62),dep),haze=vec3(.08,.08,.2);
-    float L=ll*ll*(3.-2.*ll);
-    vec3 col=mix(mix(deep,mid,smoothstep(0.,.5,L)),crown,smoothstep(.42,1.,L));
-    float ew=exp(-abs(P.x-cx)*mix(2.6,1.6,dep))*exp(-dep*2.1);       // the eruption's light: strongest on the clouds nearest the volcano
-    col=mix(col,col*vec3(1.4,.5,.2)+vec3(.62,.17,.035)*(.3+.7*ll),ew*(.45+.55*ll));   /* the eruption's light on the tops nearest it */
-    col+=mix(vec3(1.,.45,.18),vec3(.35,.8,.66),smoothstep(.0,.6,dep)*(1.-ew))*exp(-max(dd,0.)/(A*.12+.002))*(.14+.3*facing)*(1.-calm*.4);   // the crowns' rim: fire-lit near the volcano, aurora-lit elsewhere
-    col=mix(col,mix(haze,vec3(.45,.15,.07),ew),mix(.38,.0,dep)*(.6+.4*exp(-dd*30.)));   // far rows melting into the haze, reddened round the volcano
-    acc+=rem*m*col;rem*=1.-m;if(rem<.004)break;}
-  float a=1.-rem;return a>1e-4?vec4(acc/a,a):vec4(0.);}
 vec4 scene(vec2 uv,vec2 P){
-  if(variant<.5)return coneL(uv,P);
-  if(variant<1.5)return wrapL(uv,P);
-  return floorL(uv,P);}
+  if(variant<.5)return volcano(uv,P);
+  if(variant<1.5)return mountains(uv,P);
+  return cloudSea(uv,P);}
