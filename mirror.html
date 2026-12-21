@@ -3522,7 +3522,8 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
     float y0=.06*sin(q.x*5.+t*.3)+.03*sin(q.x*9.-t*.2),d=q.y-y0,u2=d/.018,on=smoothstep(.0,.08,u)*smoothstep(1.,.85,u);
     float tail=smoothstep(hx-.9,hx-.05,q.x)*step(q.x,hx+.002);
     float s=(u2*.5+.5)*14.,id=floor(s),f=fract(s)-.5;
-    float ln=abs(u2)<1.?smoothstep(.2,.05,abs(f))*(.4+.6*hs(vec2(id,4.))):0.;
+    float px=14./(2.*.018)/res.y*1.6,ln=mix(smoothstep(.2,.05,abs(f)),.25,smoothstep(.45,.7,px));   /* where its strands come closer than about two pixels (a 1x screen) they melt into their average: hard-edged, they broke into a checkerboard */
+    ln=abs(u2)<1.?ln*(.4+.6*hs(vec2(id,4.))):0.;
     c+=(vec3(.95,.96,1.)*ln*.9+vec3(.6,.7,1.)*exp(-u2*u2*.1)*.03)*tail*on;
     vec2 hd=q-vec2(hx,y0);c+=vec3(1.,.97,.92)*(exp(-dot(hd,hd)/.00006)*1.2+exp(-dot(hd,hd)/.002)*.12)*on; }
   c*=A;
