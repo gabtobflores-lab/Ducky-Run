@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="49084d3">
+<meta name="build" content="6fd5987">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3854,7 +3854,8 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 q=vec2((uv.x-.5)*asp,(1.-uv.
    stars appearing higher up; long wisps silvered by the moon above and rose where the afterglow reaches them. The islands, the city
    and the sea of cloud are the scenery layers (bk), rendered once; until they are ready, a plain moonlit sea of cloud stands in */
 uniform vec2 sp,ev;uniform float bk;uniform sampler2D tex;
-void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y),M=vec2(sp.x*asp,sp.y);float y=uv.y;const float HZ=.655;
+void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y),M=vec2((sp.x-cam.x*.009)*asp,sp.y),Pc=P+vec2(cam.x*.0105*asp,0.);float y=uv.y;   /* the moon shifts with the balls exactly as the far islands do (their parallax, .3 x .03), the clouds round it a touch more: nothing in the scene stands still */
+ const float HZ=.655;
   vec3 c=mix(vec3(.07,.12,.29),vec3(.17,.30,.57),smoothstep(.0,.20,y));
   c=mix(c,vec3(.27,.42,.70),smoothstep(.16,.40,y));
   c=mix(c,vec3(.48,.50,.74),smoothstep(.38,.53,y));
@@ -3881,11 +3882,18 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   float w1=smoothstep(.52,.78,n0)*smoothstep(.20,.30,y)*smoothstep(.58,.44,y)*smoothstep(.3,.6,fbm3(vec2(P.x*2.+t*.002,P.y*5.)+4.));
   vec3 wc=mix(vec3(.62,.70,.90),vec3(.98,.72,.70),smoothstep(.40,.56,y));wc+=vec3(.20,.22,.25)*clamp((n1-n0)*4.,0.,1.)*smoothstep(.5,.3,y);
   wc+=vec3(.30,.30,.30)*mr+mN*.35*ml;c=mix(c,wc,w1*(.45-.2*ml));
-  for(int i=0;i<2;i++){float fi=float(i);vec4 k=skyCloud(P,1.5+fi*.9,.35+fi*.3,fi*4.3+6.,.3+fi*.07,.17);   /* the game's own soft clouds (as in the storm, meteor and spring skies) drifting behind the islands, moonlit, so the sky matches the sea of cloud below */
+  for(int i=0;i<2;i++){float fi=float(i);vec4 k=skyCloud(Pc,1.5+fi*.9,.35+fi*.3,fi*4.3+6.,.3+fi*.07,.17);   /* the game's own soft clouds (as in the storm, meteor and spring skies) drifting behind the islands, moonlit, so the sky matches the sea of cloud below */
     float band=smoothstep(.2,.36,y)*(1.-smoothstep(.5+fi*.04,.62+fi*.03,y))*mix(1.,.5,smoothstep(5.,1.2,rq));   /* they pass in front of the moon too, thinned there */
     vec3 cl=mix(mix(vec3(.30,.36,.62),vec3(.56,.5,.68),smoothstep(.35,.58,y)),mix(vec3(.86,.88,1.),vec3(1.,.84,.8),smoothstep(.4,.6,y)),k.x);
     cl+=mN*(.10+.30*(1.-k.y))*ml*(.4+.6*k.x);   /* silvered by it, the thin edges most: backlit cloud glows */
     c=mix(c,cl,k.y*band*(fi<.5?.45:.6));}
+  for(int i=0;i<3;i++){float fi=float(i);   /* loose banks of cloud gathered round the moon, long and flat like the ones wrapping the islands: one low on its left, one trailing right, a thin one above; lit by it at their edges, so it hangs among clouds and not on a bare sky */
+    vec2 o=fi<.5?vec2(-1.1,1.0):fi<1.5?vec2(2.3,.55):vec2(-.4,-1.35),e=fi<.5?vec2(3.4,.62):fi<1.5?vec2(3.0,.5):vec2(2.6,.36);
+    vec2 b=(P-M-o*Rm)/(e*Rm);b.y+=.35*sin(b.x*1.7+fi*2.);float nb=exp(-dot(b,b));
+    if(nb>.03){vec2 Q=vec2(Pc.x*.9,Pc.y*2.6)+vec2(fi*3.7,fi*1.9);vec4 k=skyCloud(Q,4.6+fi*.7,.5,21.3+fi*5.1,.53,.14);
+      float dn=smoothstep(.10,.75,nb*(.45+.9*k.y))*k.y;                 /* the bank frays out with its own billows, never a soft oval */
+      vec3 cl=mix(vec3(.34,.40,.66),vec3(.72,.76,.93),k.x);cl+=mN*(.05+.26*(1.-k.y))*ml*(.3+.7*k.x);
+      c=mix(c,cl,dn*mix(.80,.30,smoothstep(1.06,.86,rq)*side));}}       /* thinned only over the lit face, so the moon shines through it */
   if(abs(P.y-M.y-Rm*.55)<Rm*2.3&&abs(P.x-M.x)<.85*asp){ float sy=M.y+Rm*.55+(P.x-M.x)*.09+.010*sin(P.x*5.+1.)+.012*(fbm3(vec2(P.x*3.-t*.006,5.))-.5),sw=Rm*(.10+.22*fbm3(vec2(P.x*5.-t*.008,2.)));   /* thin, broken streaks of cloud drifting across the moon's lower edge */
     float sn=fbm(vec2(P.x*9.-t*.012,(P.y-sy)*55.)),st=exp(-pow((P.y-sy)/sw,2.))*smoothstep(.42,.78,sn)*smoothstep(.75,.2,abs(P.x-M.x-.03)/asp);
     vec3 sc=mix(vec3(.46,.50,.76),vec3(.78,.78,.94),.5)+mN*.7*ml+vec3(.15)*mr;c=mix(c,sc,st*.38);}
