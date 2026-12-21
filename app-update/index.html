@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="6368164">
+<meta name="build" content="e400689">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10119,8 +10119,8 @@ function achRow(a, tag) { const t = a[4] | 0, on = achGot(a), x = a[5] || {}, us
   return `<div class="achr${on ? ' on' : ''} t${t}${on ? sigCls(a) : ''}${hid ? ' hid' : ''}" data-k="${a[0]}" style="--tc:${achCol(a)};${on ? sigVars(a) : ''}"><span class="ai">${hid ? '?' : ACH_ICON}</span><span class="tx"><b class="tn t${t}${on ? sigCls(a) : ''}">${esc(achName(a))}</b>`
     + `<small>${tag ? `<span class="atag t${t}">${TIER[t][0]}</span>` : ''}${esc(achDesc(a))}${x.icon && !hid ? ` <em>Unlocks the ${{ storm: 'Storm', eclipse: 'Eclipse', duck: 'Ducks' }[x.icon]} app icon.</em>` : ''}${wait && !hid ? ` <span class="soon">Coming soon with ${esc(x.soon)}</span>` : ''}</small>${pg}</span>`
     + (on ? `<button type="button" class="tuse btx btx-2 btx-s${use ? ' on' : ''}" data-act="title" data-v="${a[0]}" aria-pressed="${use}" aria-label="${use ? 'Using' : 'Use title'}: ${esc(a[1])}">${use ? 'Using' : 'Use title'}</button>` : '') + `</div>`; }
-function achSec(t) { const L = ACH.filter(a => (a[4] | 0) === t && achVis(a)), open = achTOpen.has(t);
-  return `<div class="achg t${t}${open ? ' open' : ''}" data-sec="at${t}" style="--tc:${TIER[t][1]}"><button type="button" class="achgt" data-act="achtier" data-v="${t}" aria-expanded="${open}"><span class="tn t${t}">${TIER[t][0]}</span><small>${L.filter(achGot).length}/${L.length}</small><span class="chev" aria-hidden="true">›</span></button>`
+function achSec(t) { const A = ACH.filter(a => (a[4] | 0) === t), L = A.filter(achVis), open = achTOpen.has(t); // the count is out of the tier's full number (175 in all, always); Proton's rows stay hidden until it is survived
+  return `<div class="achg t${t}${open ? ' open' : ''}" data-sec="at${t}" style="--tc:${TIER[t][1]}"><button type="button" class="achgt" data-act="achtier" data-v="${t}" aria-expanded="${open}"><span class="tn t${t}">${TIER[t][0]}</span><small>${A.filter(achGot).length}/${A.length}</small><span class="chev" aria-hidden="true">›</span></button>`
     + `<div class="achb"><div>${open || achTSeen.has(t) ? L.map(a => achRow(a)).join('') : ''}</div></div></div>`; }
 function achListHTML() { // the tiers, or (while searching or filtering) one list of what matches
   const q = achFind.trim().toLowerCase();
@@ -10128,7 +10128,7 @@ function achListHTML() { // the tiers, or (while searching or filtering) one lis
   const hits = achShownL().filter(a => (achF === 'all' || (achF === 'got') === achGot(a)) && (!q || (!achHidden(a) && (a[1] + ' ' + a[2] + ' ' + TIER[a[4] | 0][0]).toLowerCase().includes(q))));
   return hits.length ? `<div class="achres">${hits.slice(0, 80).map(a => achRow(a, true)).join('')}</div>${hits.length > 80 ? `<div class="foot">${hits.length - 80} more: search to narrow it down</div>` : ''}` : `<div class="empty">${q ? `Nothing matches “${esc(achFind.trim())}”.` : 'None yet.'}</div>`; }
 function achHTML() { // Achievement Center: your title first, then a search, then every tier, rarest last; secrets stay hidden until found
-  const VIS = achShownL(), got = VIS.filter(achGot), cur = titleOf(); // the totals count what can be seen (175 once Proton has been survived)
+  const VIS = ACH, got = VIS.filter(achGot), cur = titleOf(); // the totals are always out of all 175 (the owner's call); Proton's rows stay hidden until it is survived
   const top = `<div class="tsel"><div class="tselh">Your title<small>${cur ? 'Shown under your name and on your share cards' : got.length ? 'Tap Use title on any achievement you hold' : 'Unlock an achievement to wear its title'}</small></div>`
     + `<div class="tcur">${cur ? `${titleHTML(cur, 'tbig')}<button type="button" class="tuse off btx btx-2 btx-s" data-act="title" data-v="" aria-label="Remove title">Remove</button>` : `<span class="tnone">No title</span>`}</div></div>`;
   const tools = `<div class="achtools"><label class="achsrch">${SRCH_ICON}<input id="achq" type="search" value="${esc(achFind)}" placeholder="Search ${VIS.length} achievements" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search achievements"></label>`
@@ -11159,7 +11159,7 @@ function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card
   { const ks = cvEvKeys(); if (asRun && runEv && ks.includes(runEv) && cvEvOpen(runEv)) cvEv = runEv; else if (!ks.includes(cvEv) || !cvEvOpen(cvEv)) cvEv = ks.includes(prof.sup.cardEv) && cvEvOpen(prof.sup.cardEv) ? prof.sup.cardEv : ks.find(cvEvOpen); // Events: one card, its event picked underneath (the run's own event first)
     L.push({ key: 'event', label: 'Events', gold: false, text: tail(text), make: S => eventCard(Object.assign({}, info, { ev: cvEv, diff: NAMES[bucket()], scale: S })) }); // a poster of the event itself
     cvEvKeys().forEach(evHero); const hi = evHero(cvEv); if (hi && !(hi.complete && hi.naturalWidth)) hi.addEventListener('load', () => { const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) { im.src = cvCards[i].make(1.2); im.dataset.full = '0'; } if (cvIdx === i) { cvData = null; cvSel(i); } }, { once: true }); }
-  const got = ACH.filter(a => prof.ach[a[0]]).sort((a, b) => prof.ach[b[0]] - prof.ach[a[0]] || (b[4] | 0) - (a[4] | 0)), cnt = `${got.length} OF ${achShownL().length} ACHIEVEMENTS`;
+  const got = ACH.filter(a => prof.ach[a[0]]).sort((a, b) => prof.ach[b[0]] - prof.ach[a[0]] || (b[4] | 0) - (a[4] | 0)), cnt = `${got.length} OF ${ACH.length} ACHIEVEMENTS`;
   if (got.length) { const a = got[0], t = a[4] | 0, sec = a[5] && a[5].secret;
     L.push({ key: 'ach', label: 'Achievement', text: tail(`I unlocked “${a[1]}” in Mirror Drop, a ${TIER[t][0].toLowerCase()} achievement.`), make: S => infoCard({ kind: 'ach', scale: S, head: 'ACHIEVEMENT', title: a[1], desc: achDesc(a), tier: TIER[t][0], tc: achCol(a), grad: sigOf(a) && sigOf(a)[1], mythic: t >= 5, name: who, count: cnt, theme: t >= 4 ? (t === 4 ? 'ev_golden' : 'purple') : undefined }) }); }
   const ti = titleOf(); if (ti) { const t = ti[4] | 0;
