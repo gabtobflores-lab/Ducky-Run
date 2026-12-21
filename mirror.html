@@ -2466,10 +2466,10 @@ function deathCam() { // the camera: a slow push-in while the death builds, a sh
   const [cx, cy] = key === 'abd' ? apPos() : [c.x0 ?? bx[crash.first || 0], c.y0 ?? BY];
   return { z, cx, cy, dx: sk * Math.sin(u * 58 + 1), dy: sk * .55 * Math.cos(u * 43) }; }
 function camPush() { const d = deathCam(); if (!d) return false; ctx.save(); ctx.translate(d.cx + d.dx, d.cy + d.dy); ctx.scale(d.z, d.z); ctx.translate(-d.cx, -d.cy); return true; }
-const SPFX = { // 1.4 the light and the layered particles every special death shares, in its event's own colours: rgb = the light it throws, n = sparks streaking off (motion-blurred), gl = glitter left hanging in the air, g = their weight, up = how much they rise
-  ice: { rgb: '196,228,255', n: 10, gl: 16, g: 260, v: 420, up: .3 }, ember: { rgb: '255,170,70', n: 6, gl: 18, g: -40, v: 240, up: .8 }, fly: { rgb: '255,214,120', n: 0, gl: 14, g: -20, v: 160, up: .6 },
-  petal: { rgb: '255,196,222', n: 0, gl: 14, g: 40, v: 170, up: .4 }, dark: { rgb: '226,232,255', n: 10, gl: 10, g: 60, v: 380, up: .2 }, clang: { rgb: '255,236,206', n: 0, gl: 14, g: 220, v: 260, up: .5 },
-  light: { rgb: '206,218,255', n: 0, gl: 18, g: -30, v: 200, up: .4 }, puff: { rgb: '244,238,255', n: 0, gl: 16, g: -30, v: 170, up: .5 }, lava: { rgb: '255,120,34', n: 0, gl: 16, g: -60, v: 150, up: .9 },
+const SPFX = { // 1.4 the light and the layered particles every special death shares, in its event's own colours: rgb = the light it throws, fl = how bright its flash is (the gentle deaths flash softly), n = sparks streaking off (motion-blurred), gl = glitter left hanging in the air, g = their weight, up = how much they rise
+  ice: { rgb: '196,228,255', n: 10, gl: 16, g: 260, v: 420, up: .3 }, ember: { rgb: '255,170,70', fl: 0.6, n: 6, gl: 18, g: -40, v: 240, up: .8 }, fly: { rgb: '255,214,120', fl: 0.45, n: 0, gl: 14, g: -20, v: 160, up: .6 },
+  petal: { rgb: '255,196,222', fl: 0.6, n: 0, gl: 14, g: 40, v: 170, up: .4 }, dark: { rgb: '226,232,255', n: 10, gl: 10, g: 60, v: 380, up: .2 }, clang: { rgb: '255,236,206', n: 0, gl: 14, g: 220, v: 260, up: .5 },
+  light: { rgb: '206,218,255', n: 0, gl: 18, g: -30, v: 200, up: .4 }, puff: { rgb: '244,238,255', fl: 0.7, n: 0, gl: 16, g: -30, v: 170, up: .5 }, lava: { rgb: '255,120,34', n: 0, gl: 16, g: -60, v: 150, up: .9 },
   alien: { rgb: '150,214,255', n: 10, gl: 14, g: -50, v: 330, up: .3 } };
 function spBurst(c, sp, x, y, r, k) { // the break itself: a building glow while it gathers, a flash of the event's light thrown wide, sparks smeared along their flight, glitter that drifts and twinkles as it settles
   const F = SPFX[sp], at = (DCAM[sp] || DCAM['']).at; if (!F) return; const u = k - at, R = Math.random;
@@ -2477,7 +2477,7 @@ function spBurst(c, sp, x, y, r, k) { // the break itself: a building glow while
     for (let j = 0; j < F.gl; j++) { const an = -Math.PI / 2 + (R() - .5) * 6.283 * (1 - F.up * .6); c.bf.push({ s: 0, an, v: F.v * (.15 + R() * .4), l: .7 + R() * .7, ph: R() * 7, sz: .6 + R() * .9, dl: R() * .12 }); } }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if (u < 0) { const q = smooth(clamp01(k / Math.max(.01, at))); ctx.globalAlpha = .3 * q * q; ctx.drawImage(softBlob(F.rgb), x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); } // gathering
-  else { const f1 = Math.exp(-u / .06), f2 = Math.exp(-u / .22); if (f2 > .01) { ctx.globalAlpha = .3 * f2; ctx.drawImage(softBlob(F.rgb), x - r * 7, y - r * 6, r * 14, r * 12); ctx.globalAlpha = .7 * f1; ctx.drawImage(softBlob('255,255,255'), x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6); } // the flash, and its light on the air round it
+  else { const f1 = Math.exp(-u / .06), f2 = Math.exp(-u / .22); if (f2 > .01) { ctx.globalAlpha = .3 * f2 * (F.fl || 1); ctx.drawImage(softBlob(F.rgb), x - r * 7, y - r * 6, r * 14, r * 12); ctx.globalAlpha = .7 * f1 * (F.fl || 1); ctx.drawImage(softBlob('255,255,255'), x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6); } // the flash, and its light on the air round it
     ctx.lineCap = 'round';
     for (const p of c.bf) { const tt = u - (p.dl || 0); if (tt <= 0) continue; const D = p.s ? 3.2 : 2.2, dm = (1 - Math.exp(-tt * D)) / D, px = x + Math.cos(p.an) * (r * .6 + p.v * dm) + (p.s ? 0 : Math.sin(tt * 2.3 + p.ph) * 7 * tt), py = y + Math.sin(p.an) * (r * .6 + p.v * dm) + .5 * F.g * tt * tt;
       if (p.s) { if (tt > p.l) continue; const a = 1 - tt / p.l, vv = p.v * Math.exp(-tt * D), vx = Math.cos(p.an) * vv, vy = Math.sin(p.an) * vv + F.g * tt, sp2 = Math.hypot(vx, vy) + 1e-3, L = Math.min(30, sp2 * .05); // a spark, smeared along its flight
