@@ -152,8 +152,9 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       await p.evaluate(() => { const b = [...document.querySelectorAll('.achr.on .tuse')].find(b => b.textContent === 'Use title'); b.click(); }); await p.waitForTimeout(300);
       const t2 = await p.evaluate(() => ({ title: prof.title, using: document.querySelectorAll('.tuse.on').length }));
       ok(t2.title && t2.title !== 'storm' && t2.using === 1, `Use title wears it, and only one shows Using (${t2.title})`);
-      await p.evaluate(() => { const i = document.querySelector('#achq'); i.value = 'money'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(400);
-      ok(await p.evaluate(() => [...document.querySelectorAll('.achres .achr b')].map(b => b.textContent).join() === 'Money Bags'), 'search finds Money Bags');
+      await p.evaluate(() => { const i = document.querySelector('#achq'); i.value = 'money'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+      const found = await until(p, () => [...document.querySelectorAll('.achres .achr b')].map(b => b.textContent).join() === 'Money Bags', null, 8000).then(() => true, () => false);
+      ok(found, 'search finds Money Bags (' + await p.evaluate(() => [...document.querySelectorAll('.achres .achr b')].map(b => b.textContent).join()) + ')');
       // shards: Money Bags and Richest in the World from the balance held
       await p.evaluate(() => { wal.sh = 1000000; saveWallet(); achCheck(); });
       ok(await p.evaluate(() => !!prof.ach.bags && !!prof.ach.richest), 'holding 1,000,000 shards unlocks Money Bags and Richest in the World');
