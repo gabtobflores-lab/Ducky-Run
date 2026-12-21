@@ -105,5 +105,7 @@ final class GameCenter: ObservableObject {
     }
 }
 
-/// one Game Center leaderboard per mode and difficulty
+/// one Game Center leaderboard per mode and difficulty (until 1.4; kept as the fallback)
 func leaderboardId(section: Int, infinite: Bool) -> String { "mirrordrop." + (infinite ? "infinite." : "") + DIFF_NAMES[section].lowercased() }
+/// 1.5: one leaderboard per difficulty and column count, every mode ranked together (e.g. mirrordrop.hard.6col)
+func mergedLeaderboardId(section: Int, columns: Int) -> String { "mirrordrop." + DIFF_NAMES[section].lowercased() + ".\(columns)col" }

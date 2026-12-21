@@ -44,6 +44,7 @@ final class SaveData {
                 board[k] = arr.compactMap { e in guard let s = (e["s"] as? NSNumber)?.intValue, s > 0 else { return nil }; return RunEntry(s: s, d: (e["d"] as? NSNumber)?.doubleValue ?? Date().timeIntervalSince1970 * 1000) } }
         }
         if let arr = json("mirrorPending") as? [[String: Any]] { pending = arr.compactMap { e in guard let id = e["leaderboardId"] as? String, let s = (e["score"] as? NSNumber)?.intValue else { return nil }; return (id, s) } }
+        if str("mirrorLbV") != "2" { mergeBoards() }
         per = str("mirrorPer") == "2" ? 2 : 3
         mode = str("mirrorMode") == "infinite" ? "infinite" : "normal"
         if let s = str("mirrorSlider"), let v = Double(s), v >= 0, v <= 120 { slider = v }
@@ -65,16 +66,28 @@ final class SaveData {
 
     /// a finished run: bests, the top ten for this setting, and Game Center (sent now or later). Returns its rank on this phone (0 if unranked).
     @discardableResult
-    func recordRun(score: Int, key: String, newBest: Bool, maxCombo: Int, leaderboardId: String) -> Int {
+    func recordRun(score: Int, key: String, newBest: Bool, maxCombo: Int, leaderboardId: String, alsoTo: [String] = []) -> Int {
         runs += 1; bestCombo = max(bestCombo, maxCombo)
         if newBest { bests[key] = score }
         saveProfile()
         guard score > 0 else { return 0 }
         var L = board[key] ?? []; let e = RunEntry(s: score, d: Date().timeIntervalSince1970 * 1000)
-        L.append(e); L.sort { $0.s != $1.s ? $0.s > $1.s : $0.d < $1.d }; if L.count > 10 { L.removeLast(L.count - 10) }
+        L.append(e); L.sort { $0.s != $1.s ? $0.s > $1.s : $0.d < $1.d }; if L.count > 20 { L.removeLast(L.count - 20) }
         board[key] = L; saveBoard()
-        pending.append((leaderboardId, score)); if pending.count > 50 { pending.removeFirst(pending.count - 50) }; savePending()
+        for id in [leaderboardId] + alsoTo { queue(id, score) }; if pending.count > 50 { pending.removeFirst(pending.count - 50) }; savePending()
         return (L.firstIndex(of: e) ?? -1) + 1
+    }
+    /// one waiting score per board, the best: a board that doesn't exist yet in App Store Connect can't pile up entries
+    private func queue(_ id: String, _ score: Int) { if let i = pending.firstIndex(where: { $0.id == id }) { if score > pending[i].score { pending[i].score = score } } else { pending.append((id: id, score: score)) } }
+    /// 1.5, once: the Normal and Infinite boards and bests merge into one per difficulty and columns; both old lists are kept (up to 20 runs)
+    private func mergeBoards() {
+        for (k, v) in bests where k.hasSuffix("_inf") { let m = String(k.dropLast(4)); bests[m] = max(bests[m] ?? 0, v) }
+        for (k, v) in board where k.hasSuffix("_inf") {
+            let m = String(k.dropLast(4)); var L = (board[m] ?? []) + v
+            L.sort { $0.s != $1.s ? $0.s > $1.s : $0.d < $1.d }; if L.count > 20 { L.removeLast(L.count - 20) }
+            board[m] = L; board[k] = nil
+        }
+        ud.set("2", forKey: "mirrorLbV"); saveProfile(); saveBoard()
     }
     /// if the app is closed mid-run, a new best is already safe
     func bankBest(score: Int, key: String) { if score > best(key) { bests[key] = score; saveProfile() } }

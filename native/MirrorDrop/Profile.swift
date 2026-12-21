@@ -127,7 +127,7 @@ struct ProfileSheet: View {
     // MARK: leaderboard
     private var leaderboard: some View {
         let _ = store.profileVersion
-        let sc = lbSect ?? store.model.section, key = "\(store.per)_\(sc)" + (store.mode == .infinite ? "_inf" : "")
+        let sc = lbSect ?? store.model.section, key = "\(store.per)_\(sc)"   // 1.5: one board for every mode
         let runs = store.save.board[key] ?? []
         return VStack(spacing: 12) {
             HStack {

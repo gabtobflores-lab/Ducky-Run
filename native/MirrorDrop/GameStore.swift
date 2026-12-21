@@ -88,7 +88,7 @@ final class GameStore: ObservableObject {
             case .wxHide: if note != nil { withAnimation(.easeOut(duration: 0.25)) { note = nil } }
             case let .runEnded(score, newBest, won):
                 let key = model.bestKey
-                save.recordRun(score: score, key: key, newBest: newBest, maxCombo: model.fx.maxCombo, leaderboardId: leaderboardId(section: model.section, infinite: model.mode == .infinite))
+                save.recordRun(score: score, key: key, newBest: newBest, maxCombo: model.fx.maxCombo, leaderboardId: leaderboardId(section: model.section, infinite: model.mode == .infinite), alsoTo: [mergedLeaderboardId(section: model.section, columns: model.per * 2)])
                 gc.flush()
                 over = OverInfo(won: won, score: score, newBest: newBest, maxCombo: model.fx.maxCombo)
                 profileVersion += 1
