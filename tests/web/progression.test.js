@@ -183,7 +183,7 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
           godly: document.querySelector('[data-act=achtier][data-v="6"] small').textContent, secret: document.querySelector('[data-act=achtier][data-v="8"] small').textContent, epic: document.querySelector('[data-act=achtier][data-v="3"] small').textContent }; }, PX);
       let v = await look();
       ok(v.shown.length === 0 && !v.proton, `before Proton is survived none of its achievements is shown, nor its name (${v.shown.join(',') || 'none'})`);
-      ok(v.rows === 170 && /of 170/.test(v.head) && /\/19$/.test(v.epic) && /\/7$/.test(v.godly) && /\/4$/.test(v.secret), `the totals count only what can be seen (${v.rows} rows, "${v.head}", Epic ${v.epic}, Godly ${v.godly}, Secret ${v.secret})`);
+      ok(v.rows === 170 && /of 175/.test(v.head) && /\/20$/.test(v.epic) && /\/10$/.test(v.godly) && /\/5$/.test(v.secret), `Proton's rows stay hidden but the totals are out of all 175 (${v.rows} rows, "${v.head}", Epic ${v.epic}, Godly ${v.godly}, Secret ${v.secret})`);
       ok(await p.evaluate(() => { achFind = 'light speed'; const h = achListHTML(); achFind = ''; return !/Light Speed/.test(h); }), 'search does not find them either');
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
       // crash while Proton is announced (its warning), then during it
@@ -196,7 +196,7 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       await p.evaluate(() => goMenu()); await p.waitForTimeout(300);
       v = await look();
       ok(v.shown.join() === 'fallen,hells' && !v.proton, `once earned they show, still without naming Proton (${v.shown.join()})`);
-      ok(v.rows === 172 && /\/9$/.test(v.godly), `and they join the totals (${v.rows}, Godly ${v.godly})`);
+      ok(v.rows === 172 && /\/10$/.test(v.godly), `and their rows appear (the totals stay out of 175) (${v.rows}, Godly ${v.godly})`);
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
       // survive Proton on Hard: everything about it appears, and the Secret survival title unlocks
       await p.evaluate(() => { mode = 'normal'; sliderV = 70; diff = SECT_DIFF[3]; startGame(); evRidden('light'); });
