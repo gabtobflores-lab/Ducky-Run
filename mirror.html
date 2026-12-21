@@ -3608,19 +3608,19 @@ vec4 frag(vec2 q,float sd,float spin){                              /* one raw t
 void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float A=ck.x,G=ck.y;
   vec2 SUN=vec2(.2*asp,.15);   /* the sun in frame, up to the left: the scene's one great light, the key on every fragment */
   vec3 c=mix(vec3(.005,.006,.009),vec3(.01,.016,.034),smoothstep(.35,.97,uv.y));   // deep space: a near-neutral charcoal black, as the film's, a breath of blue only near the Earth
-  { vec2 nq=P*1.4+vec2(t*.002,0.);float n1=fbm(nq+vec2(fbm(nq*1.7),fbm(nq*1.7+4.))*1.3);   /* a faint warm-grey haze drifting through the void, never a coloured nebula */
+  if(uv.y<.8){ vec2 nq=P*1.4+vec2(t*.002,0.);float n1=fbm(nq+vec2(fbm(nq*1.7),fbm(nq*1.7+4.))*1.3);   /* a faint warm-grey haze drifting through the void, never a coloured nebula (none below .8, so it is not worked out there) */
     c+=vec3(.2,.18,.16)*smoothstep(.5,.95,n1)*(1.-smoothstep(.5,.8,uv.y))*.06; }
   { float sk=smoothstep(.04,.25,length(P-SUN))*(1.-.6*smoothstep(.45,.85,uv.y)*smoothstep(.35,.15,abs(uv.x-.5)));vec3 tA=starfield(P*1.15,.3),tB=starfield(P*2.3+7.,.5),tC=starfield(P*4.6+3.,.62);   /* stars in three tiers: a few bright, some, many faint; warm and cool white; fewer behind the play */
     c+=(tA*mix(vec3(1.,.92,.82),vec3(.82,.88,1.),hs(floor(P*40.)))*.75+tB*.26+tC*vec3(.8,.85,1.)*.13)*sk; }
-  { float mw=dot(P-vec2(.5*asp,.36),normalize(vec2(.42,1.)));float band=exp(-mw*mw/.012)*(.35+.65*fbm(P*5.+3.))*smoothstep(.2,.7,fbm(P*11.+9.)+.3);   /* the Milky Way, faint and colourless, crossing the void behind the crown */
-    c+=vec3(.22,.22,.26)*band*.07+starfield(P*4.+2.,.3)*band*.6; }
-  { vec2 sd=P-SUN;float r=length(sd),an=atan(sd.y,sd.x);   /* the sun as an iPhone camera sees it in space: a small disc blown out to white, a tight hot bloom, a warm glow that dies before it can grey the black, fine diffraction spikes, a faint anamorphic streak */
+  { float mw=dot(P-vec2(.5*asp,.36),normalize(vec2(.42,1.)));if(mw*mw<.08){float band=exp(-mw*mw/.012)*(.35+.65*fbm(P*5.+3.))*smoothstep(.2,.7,fbm(P*11.+9.)+.3);   /* the Milky Way, faint and colourless, crossing the void behind the crown */
+    c+=vec3(.22,.22,.26)*band*.07+starfield(P*4.+2.,.3)*band*.6;} }   /* (beyond that it is under a thousandth: not worked out) */
+  { vec2 sd=P-SUN;float r=length(sd);if(r<.6){float an=atan(sd.y,sd.x);   /* the sun as an iPhone camera sees it in space: a small disc blown out to white, a tight hot bloom, a warm glow that dies before it can grey the black, fine diffraction spikes, a faint anamorphic streak */
     c+=vec3(1.,.99,.97)*smoothstep(.0085,.0062,r)*6.+vec3(1.,.97,.92)*exp(-r*150.)*2.6+vec3(1.,.88,.7)*exp(-r*45.)*.5+vec3(1.,.76,.5)*exp(-r*14.)*.06+vec3(1.,.7,.45)*exp(-r*5.)*.008;   // disc, bloom, glow, the last warmth
     c+=vec3(1.,.9,.76)*exp(-r*22.)*.06*pow(vn(vec2(an*46.,1.)),4.);   // the fine radial glare round it, as light catches the eye's lashes
     float sp=0.;for(int i=0;i<4;i++){float fi=float(i),ai=fi*.7854+.32;vec2 dv=vec2(cos(ai),sin(ai));float al=dot(sd,dv),pr=abs(sd.x*dv.y-sd.y*dv.x),ln=mod(fi,2.)<.5?.075:.04,w=.0007+.005*abs(al);   // eight fine spikes, alternate ones longer, tapering to nothing
       sp+=exp(-pr*pr/(w*w))*exp(-abs(al)/ln)*(.12/(.12+abs(al)*6.));}
     c+=vec3(1.,.95,.88)*sp*.55*smoothstep(.004,.012,r);
-    c+=vec3(.75,.85,1.)*exp(-sd.y*sd.y/.000002)*exp(-abs(sd.x)/.07)*.16*smoothstep(.004,.015,abs(sd.x)); }   // a faint cool anamorphic streak through it
+    c+=vec3(.75,.85,1.)*exp(-sd.y*sd.y/.000002)*exp(-abs(sd.x)/.07)*.16*smoothstep(.004,.015,abs(sd.x));} }   // a faint cool anamorphic streak through it (all of it below a thousandth beyond .6 from the sun: not worked out there)
   /* the Earth: a great arc across the bottom, its day side to the sun, the night side glittering with cities */
   float ER=2.1;vec2 EC=vec2(.62*asp,.845+ER);vec2 eq=(P-EC)/ER;float ed=length(P-EC)-ER;
   float epx=1.5/res.y;if(ed<epx){vec3 c0=c;vec3 n=vec3(eq.x,-eq.y,sqrt(max(0.,1.-dot(eq,eq))));   /* the globe itself: land, sea and cloud sampled on the sphere, so they foreshorten into thin bands toward the limb as from orbit */
@@ -3646,7 +3646,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
   vec2 Lp=mat2(cos(tl),-sin(tl),sin(tl),cos(tl))*(P-BC);vec2 e=Lp/vec2(ra,rb);float rho=length(e),zz=e.y/max(rho,1e-4);   /* the same tilted ellipse as the rocks */
   float dE=(rho-1.)*rho/max(length(vec2(e.x/ra,e.y/rb)),1e-4),bw=.022+.55*th,prof=exp(-dE*dE/(bw*bw));   // distance from the ring's line, and the belt's profile across it
   float sl=length(P-SUN),lane=1.-.8*exp(-pow(max(0.,abs(uv.x-.5)-.2),2.)/.002-pow(uv.y-.79,2.)/.0025);
-  float dust=prof*(.5+.5*fbm3(vec2(Lp.x*30.,dE*90.)+t*.01))+exp(-dE*dE/(bw*bw*6.))*.25;   /* the ring of dust: a bright core and a wide soft haze */
+  float dust=exp(-dE*dE/(bw*bw*6.))*.25;if(prof>.002)dust+=prof*(.5+.5*fbm3(vec2(Lp.x*30.,dE*90.)+t*.01));   /* the ring of dust: a bright core and a wide soft haze */
   c+=mix(vec3(.46,.46,.5),vec3(1.,.82,.6),exp(-sl*5.))*dust*(.075+.04*zz)*(1.+G*.4)*(1.+1.2*exp(-sl*4.))*lane;   // warm-grey, a little gold toward the sun (lit from behind, it scatters forward)
   float gA=(1.-smoothstep(.45,.85,Z))*smoothstep(.0,.06,prof);if(gA>0.){   /* countless specks of titanium glittering along the belt, as the film's wide shot: fine and dense, a few brighter flecks, twinkling; seen nearer, they spread and grow */
     float gz=.55+1.6*Z,px=1./(res.y*gz);vec2 q=Lp/gz-vec2(t*.004,0.);float acc=0.,clump=.35+1.*smoothstep(.3,.72,fbm(q*7.+3.));   /* each speck a point of light a pixel across, as a camera sees a sunlit grain: most faint, a few blazing, those with fine diffraction spikes */
