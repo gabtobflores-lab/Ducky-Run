@@ -1,7 +1,7 @@
 (() => { // Inferno, live, over the painted volcano: embers and sparks thrown up out of the crater and carried off on the wind, glowing fragments
   // arcing out of the burst, pulses of molten light running down the cracks, the crater breathing. Drawn as an anime painter dabs them:
   // small flat flecks with crisp edges and a faint glow, never soft blobs. (The burst itself is painted live in the sky shader.)
-  const XS = .025, YS = .285; // the crater, as the scenery and the sky have it (height units from the screen's middle)
+  const XS = .025, YS = .255; // the crater, as the scenery and the sky have it (height units from the screen's middle)
   const fr = x => x - Math.floor(x), hs = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = fr(x * .1031); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); }; // the scenery shader's own hash
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
   const thR = r => .27 + .06 * Math.sin(r * 17 + 1) + .05 * (vn(r * 11, 2) - .5); // the ridge's angle from the crater, as the scenery paints it
@@ -41,11 +41,11 @@
     for (const e of EM) { const s = fr(t * (.05 + .05 * e.sp) + e.off), up = s * (.18 + .22 * e.k);
       const x = XS + (e.j - .5) * (.03 + .25 * up) + up * up * 2.2 + .01 * Math.sin(t * 1.3 + e.f), y = YS - .01 - up;
       const fl = .6 + .4 * Math.sin(t * (3 + 4 * e.k) + e.f * 5), al = A * Math.min(1, s / .04) * Math.pow(1 - s, 1.3) * fl; if (al < .02) continue;
-      fleck(X(x), Y(y), (.8 + 1.4 * e.k) * dpr * (1 - .4 * s), e.a + t * (1 + e.k), COL[Math.min(3, (e.k * 2.6 + s * 1.2) | 0)], al); }
+      fleck(X(x), Y(y), (1.3 + 2 * e.k) * dpr * (1 - .4 * s), e.a + t * (1 + e.k), COL[Math.min(3, (e.k * 2.6 + s * 1.2) | 0)], al); }
     // embers drifting through the whole sky, slowly, like the reference's scattered sparks
     for (const d of DR) { const x = fr(d.x + t * (.004 + .006 * d.k)) * (1.2 * asp) - .6 * asp, y = .04 + fr(d.y - t * (.003 + .004 * d.k)) * .62;
       const fl = .55 + .45 * Math.sin(t * (1.5 + 2 * d.k) + d.f), al = A * fl * (.35 + .4 * d.k) * Math.min(1, (.66 - y) / .08); if (al < .02) continue;
-      fleck(X(x) - par * (1 - d.k), Y(y), (.6 + 1.3 * d.k) * dpr, d.a + t * .4, d.k > .7 ? COL[2] : d.k > .35 ? COL[1] : COL[0], al); }
+      fleck(X(x) - par * (1 - d.k), Y(y), (1.1 + 1.9 * d.k) * dpr, d.a + t * .4, d.k > .7 ? COL[2] : d.k > .35 ? COL[1] : COL[0], al); }
     // glowing fragments arcing out of the burst, trailing light, falling back onto the slopes
     ctx.lineCap = 'round';
     for (const b of BOMB) { const q = fr(t / b.per + b.off), tt = q * b.per * .8, gx = b.vx * .05, gy = -b.vy * .11, g = .12;

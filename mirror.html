@@ -3839,7 +3839,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
    bk: 1 while the scenery layers are drawn (the sky then leaves its own plain cone out). cam.x: the parallax, so the burst stays on the
    crater as the cone layer shifts. Cost: a few dozen circle distances and about ten value noises a pixel. */
 uniform vec2 sp,ev;uniform float bk;
-const float XS=.025,YS=.285;                                       /* the crater, as the scenery has it (X from the screen's middle, in height units) */
+const float XS=.025,YS=.255;                                       /* the crater, as the scenery has it (X from the screen's middle, in height units) */
 float sat1(float x){return clamp(x,0.,1.);}
 float pl(float v,vec2 a,vec2 b){return mix(a.y,b.y,clamp((v-a.x)/(b.x-a.x),0.,1.));}
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
@@ -3853,15 +3853,18 @@ vec3 COL;float AL;                                                  /* the colou
 vec2 E;                                                             /* where the eruption's light comes from */
 void dab(vec2 p,vec2 c,float r,float sd,float dk,float warm){       /* one billow of a sky cloud */
   vec2 v=(p-c)*vec2(1.,1.08);float l=length(v);if(l>r*1.08)return;
-  float an=atan(v.y,v.x);float re=r*(1.+.025*sin(an*7.+sd*7.)+.015*sin(an*15.+sd*3.));   // never a perfect circle
+  float an=atan(v.y,v.x);float re=r*(.94+.07*abs(sin(an*(3.+floor(2.*hh(sd)))+sd*3.))+.01*sin(an*15.+sd*3.));   // a cumulus outline: round bumps, sharp creases
   re*=1.-.25*smoothstep(.2,.9,v.y/r);                                // flatter beneath
-  float a=smoothstep(re,re-.0025,l);if(a<=0.)return;
-  vec2 n2=v/re;vec3 n=vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));
-  vec2 tl=normalize(E-c);vec3 Lf=normalize(vec3(tl,.55)),Ls=normalize(vec3(-.3,-1.,.65));   // the fire's light; the night sky's, from above (y down)
+  if(l>re)return;
+  vec2 n2=v/re;vec3 n=vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));n.xy+=.2*vec2(vn(p*60.+sd)-.5,vn(p*60.+sd+7.)-.5);n=normalize(n);
+  vec2 tl=normalize(E-c);vec3 Lf=normalize(vec3(tl,.55)),Ls=normalize(vec3(-.25,-1.,.9));   // the fire's light; the night sky's, from above and in front (y down)
   float near=exp(-length(c-E)/.13)*warm;
-  float lf=dot(n,Lf)+.12*(vn(p*vec2(55.,30.)+sd)-.5),ls=dot(n,Ls)+.12*(vn(p*vec2(40.,25.)+sd+5.)-.5);
+  float bn=.2*(vn(n2*vec2(2.2,3.2)+sd*3.)-.5)+.08*(vn(p*vec2(120.,40.)+sd)-.5);   // brush strokes following the billow
+  float lf=dot(n,Lf)+bn,ls=dot(n,Ls)+bn;
+  ls=(floor(ls*3.)+smoothstep(.3,.7,fract(ls*3.)))/3.;lf=(floor(lf*3.)+smoothstep(.3,.7,fract(lf*3.)))/3.;   // laid in as value bands, as paint is
+  float a=smoothstep(re,re-mix(.01,.002,sat1(max(ls,lf*near*2.)+.2)),l);   // crisp on the lit side, a lost, soft edge in the shadow
   vec3 cc=vec3(.11,.1,.15)*dk;                                    // the shadow: charcoal-violet
-  cc=mix(cc,vec3(.22,.2,.29)*dk,smoothstep(.05,.45,ls));            // soft half-light
+  cc=mix(cc,vec3(.25,.225,.32)*dk,smoothstep(-.15,.5,ls));            // soft half-light
   cc=mix(cc,vec3(.41,.38,.48)*dk,smoothstep(.55,.8,ls)*.85);         // lavender-grey tops
   cc=mix(cc,mix(vec3(.4,.21,.25),vec3(.96,.55,.47),near),smoothstep(.3,.6,lf)*smoothstep(.02,.25,near));   // salmon on the faces toward the fire
   cc=mix(cc,vec3(1.,.76,.62),smoothstep(.75,.95,lf)*smoothstep(.35,.7,near)*.5);   // and its brightest rims
@@ -3890,20 +3893,33 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp,Y=uv
   mass(pY,vec2(.12+dr,.35),vec2(.36+dr,.33),.045,.07,4.,.95,1.);     // right, behind the cone's shoulder
   mass(pY,vec2(-.38-dr,.34),vec2(-.06-dr,.4),.09,.05,1.,1.,1.);      // left, behind the cone's flank, lavender-grey
   col=COL;
-  /* the head: a great salmon-pink cloud spreading over the top, soft inside like airbrushed paint, its edge lumpy */
-  { vec2 hp=(pY-vec2(C.x+.1,.025))/vec2(.26,.16);float hr=length(hp);
-    float hn=fbm3(pY*7.+vec2(-t*.01,t*.004));
-    float F=1.-hr+.25*(hn-.5)+.08*(vn(pY*30.+vec2(0.,t*.02))-.5);
-    float g=sat1(1.-length((pY-vec2(C.x+.04,.17))/vec2(.24,.18)));    // the light of the burst below it
-    vec3 hc=mix(vec3(.58,.25,.32),vec3(.95,.47,.41),smoothstep(.0,.5,g+.3*(hn-.45)));
-    hc=mix(hc,vec3(1.,.62,.5),smoothstep(.45,.85,g+.15*(hn-.5))*.8);
-    hc=mix(hc,vec3(.33,.17,.25),smoothstep(.3,.0,F)*.6*(1.-g));       // its rims dusky
-    col=mix(col,hc*fl,smoothstep(0.,.05,F)); }
+  /* the head: a great salmon-pink cloud spreading over the top, built of big billows with a lumpy outline, soft inside like airbrushed
+     paint: coral where the burst lights it from below, dusky rose-violet toward its far edges */
+  { vec2 H0=vec2(C.x+.1,.03);
+    if(abs(pY.x-H0.x)<.42&&pY.y<.26){
+      vec3 lo=vec3(1.,.64,.44),hi=vec3(1.,.5,.38),du=vec3(.62,.25,.33);
+      vec2 hp=(pY-H0)/vec2(.24,.15);float F=1.-length(hp);           // the body behind the billows
+      float g=sat1(1.-length((pY-vec2(C.x+.03,.18))/vec2(.26,.2)));    // the light of the burst below it
+      float hn=fbm3(pY*6.+vec2(-t*.008,t*.003));
+      vec3 hc=mix(du,hi,smoothstep(.0,.45,g+.25*(hn-.45)));hc=mix(hc,lo,smoothstep(.45,.9,g+.15*(hn-.5))*.85);
+      float m=smoothstep(0.,.01,F);vec3 hcol=hc;
+      for(int i=0;i<11;i++){float fi=float(i);float an=-3.3+fi*.42+.08*sin(t*.05+fi);   // billows round the crown and down the sides
+        vec2 c=H0+vec2(cos(an)*.22,sin(an)*.13)*(.88+.12*hh(fi+3.))+vec2(.004*sin(t*.07+fi*2.),0.);
+        float r=(.05+.04*hh(fi*1.9+1.))*(1.+.04*sin(t*.09+fi));
+        vec2 v=pY-c;float l=length(v);if(l>r*1.1)continue;
+        float a2=atan(v.y,v.x);float re=r*(.95+.06*abs(sin(a2*4.+fi*2.)));float al=smoothstep(re,re-.002,l);
+        vec2 n2=v/re;vec3 n=vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));
+        float gi=sat1(1.-length((c-vec2(C.x+.03,.18))/vec2(.26,.2)));
+        vec3 bc=mix(du,hi,smoothstep(.0,.45,gi+.15));bc=mix(bc,lo,smoothstep(.45,.9,gi)*.85);
+        bc*=.82+.3*sat1(dot(n,normalize(vec3(-.3,.8,.5))))+.06*(vn(pY*40.+fi)-.5);   // lit from beneath (y down)
+        hcol=mix(hcol,bc,al);m=max(m,al);}
+      hcol*=1.+.05*(vn(vec2(X*25.+Y*10.,Y*60.))-.5);
+      col=mix(col,hcol*fl,m);}}
   /* the burst: billows born at the vent, rising and swelling as they boil up, the oldest at the back, melting into the head */
   if(q.y>-.02&&q.y<.32&&q.x>-.2&&q.x<.32){
     for(int i=0;i<14;i++){float fi=float(i);float k=t*.05+fi/14.;float ph=fract(k),cy=floor(k);   // oldest first
       float ord=fract(-t*.05-fi/14.);                                // (painting order: the eldest dab first)
-      float hgt=.21*pow(ph,.8)+.006;float R=radB(hgt);
+      float hgt=.19*pow(ph,.8)+.006;float R=radB(hgt);
       float r=R*(.5+.3*hh(fi+cy*3.1));vec2 c=axisB(hgt)+vec2((hh(fi*3.3+cy)-.5)*R*1.,(hh(fi*5.7+cy)-.5)*R*.3);
       vec2 v=q-c;float l=length(v);if(l>r*1.1)continue;
       float an=atan(v.y,v.x);float re=r*(1.+.06*sin(an*6.+fi*3.+cy)+.03*sin(an*13.+fi));
@@ -3918,15 +3934,10 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp,Y=uv
       float fade=smoothstep(.97,.78,ph);                               // the eldest melting into the head
       bc=mix(vec3(.93,.5,.44),bc,smoothstep(0.,.8,fade));
       col=mix(col,bc*fl,a*smoothstep(0.,.25,fade)); }}
-  /* dark ash smoke trailing to the right in front of the head: ragged charcoal shapes with tendrils, their edges reddened by the fire */
-  { float dx=X-C.x;
-    float sn=fbm3(vec2(X*5.-t*.01,Y*7.)),sr=vn(vec2(X*16.-t*.015,Y*5.));
-    float band=1.-abs(Y-(.2-.1*sat1(dx-.05)+.015*sin(X*8.+t*.05)))/.05;
-    float F=band+.8*(sn-.5)+.5*(sr-.5);
-    F*=smoothstep(.08,.16,dx);
-    float rim=smoothstep(.2,0.,F)*smoothstep(.27,.14,Y);
-    vec3 dc=mix(vec3(.085,.07,.1),vec3(.15,.11,.15),sn);dc+=vec3(.6,.17,.1)*rim*.4;
-    col=mix(col,dc,smoothstep(0.,.025,F)); }
+  /* dark ash smoke trailing off to the right in front of the head: charcoal billows, their faces toward the fire reddened */
+  { COL=col;float dr2=.01*sin(t*.06);
+    mass(pY,vec2(C.x+.12+dr2,.215),vec2(C.x+.4+dr2,.16),.03,.055,31.,.4,.45);
+    col=COL; }
   /* the crater's light in the air */
   { vec2 g=(pY-C)*vec2(1.,1.3);float r=length(g);col+=vec3(1.,.5,.15)*(.22/(1.+pow(r/.012,2.))+.05/(1.+pow(r/.06,2.)))*fl; }
   if(bk<.5){float sk=volSkyS(X);if(Y>sk){col=mix(vec3(.85,.22,.08),vec3(.4,.07,.08),smoothstep(sk,sk+.3,Y));col=mix(col,vec3(.3,.18,.25),smoothstep(.58,.68,Y));}}   /* a plain cone until the painted one is ready */
@@ -4999,7 +5010,7 @@ vec4 scene(vec2 uv,vec2 P){
               shadow, molten cracks running down from the crater, its foot lost in salmon mist
    variant 1: dark mountains standing out of the cloud on either side, rimmed by the eruption's light
    variant 2: the sea of cloud below: cel-shaded billows, salmon where the eruption lights them, charcoal-violet and calm where the balls play */
-const float XS=.025,YS=.285;                                      /* the crater, in height units from the screen's middle (X=(uv.x-.5)*asp, Y=uv.y) */
+const float XS=.025,YS=.255;                                      /* the crater, in height units from the screen's middle (X=(uv.x-.5)*asp, Y=uv.y) */
 float sat(float x){return clamp(x,0.,1.);}
 float pl(float v,vec2 a,vec2 b){return mix(a.y,b.y,clamp((v-a.x)/(b.x-a.x),0.,1.));}
 float volSky(float X){                                             /* the volcano's skyline: a long, even left flank; the right one steep, broken by a shoulder */
@@ -5030,8 +5041,8 @@ vec2 volB(vec2 Q){                                                 /* the light 
   /* the lit face, laid out as a painter blocks it in: molten yellow high on the left flank and round the crater, fiery orange across the
      middle, a dark rib of rock running down from the ridge across the face, red-orange toward the foot */
   float e1=.14*(fbm3(vec2(th*5.,r*4.)+1.)-.5),e2=.1*(vn(vec2(th*14.,r*12.))-.5);  // edges broken like brushwork
-  float face=.72-.08*smoothstep(.12,.34,d.y)+.14*exp(-r/.035)+.06*exp(-r/.1);
-  face+=.26*smoothstep(-.12,-.32,s+e1)*smoothstep(.22,.1,d.y+e2*.5);   // the upper left flank: molten yellow
+  float face=.66-.06*smoothstep(.12,.34,d.y)+.12*exp(-r/.03)+.05*exp(-r/.08);
+  face+=.24*smoothstep(-.22,-.42,s+e1)*smoothstep(.2,.06,d.y+e2*.5)*smoothstep(.0,.04,d.y);   // high on the left flank: molten yellow streaks
   face+=.12*smoothstep(-.02,-.1,s+e1)*smoothstep(.2,.04,d.y);           // and a bright streak beside the ridge
   float rib=exp(-pow((s+.22+.55*(d.y-.16)+e1*.8)/.07,2.))*smoothstep(.08,.16,d.y)*smoothstep(.36,.22,d.y);
   face-=.3*rib;                                                      // the dark rib
@@ -5048,8 +5059,8 @@ vec2 volB(vec2 Q){                                                 /* the light 
   face=mix(face,.06+.26*fbm3(Q*24.),rock*.92);
   /* the far face: charcoal-violet in its own shadow up high, maroon lower down, a few rock faces still catching red light */
   float fv=fbm3(vec2(th*8.,r*6.)+9.);
-  float far=.08+.22*fv+.1*exp(-r/.04)+.22*smoothstep(.1,.26,d.y)*smoothstep(.45,.7,fv+.2*smoothstep(.15,.3,d.y));
-  float cool=sh*(1.-.7*smoothstep(.08,.24,d.y));
+  float far=.05+.2*fv+.08*exp(-r/.04)+.3*smoothstep(.12,.28,d.y)*smoothstep(.5,.72,fv+.2*smoothstep(.15,.3,d.y));
+  float cool=sh*(1.-.6*smoothstep(.1,.26,d.y));
   return vec2(mix(face,far,sh),cool);}
 float SH;
 float PRI;
@@ -5094,32 +5105,35 @@ vec4 volcano(vec2 uv,vec2 P){
   col+=vec3(1.,.55,.18)*exp(-r/.022)*.55;
   col=mix(col,vec3(1.,.93,.7),smoothstep(.006,.0,abs(Y-sk-.003))*exp(-abs(X-XS)/.012));
   /* the foot lost in salmon mist, which the sea of cloud below then covers */
-  float mist=smoothstep(.6,.72,Y)*(.55+.45*fbm3(vec2(X*9.,Y*22.)));
+  float mist=smoothstep(.62,.74,Y)*(.55+.45*fbm3(vec2(X*9.,Y*22.)));
   col=mix(col,mix(vec3(.94,.45,.36),vec3(.62,.3,.38),smoothstep(-.05,-.22,X)+smoothstep(.1,.24,X)),mist*.8);
+  /* smoke drifting across the lower flanks, lit salmon by the fire beneath: soft, wind-stretched veils, as the painters lay them in */
+  { float w=fbm(vec2(X*5.5+fbm3(vec2(X*3.,Y*9.))*.6,Y*16.));float band=exp(-pow((Y-.555-.04*sin(X*7.+1.))/.045,2.))*smoothstep(.2,-.1,X);
+    float v=smoothstep(.5,.75,w)*band;col=mix(col,mix(vec3(.97,.52,.42),vec3(1.,.72,.56),smoothstep(.65,.85,w)),v*.75); }
   float a=smoothstep(sk-.0015,sk+.0015,Y);
   return vec4(col,a);}
-/* ---- the dark mountains either side ---- */
+/* ---- the dark mountains either side, standing in front of the sea of cloud, their feet lost in its mist ---- */
 float mtnH(float X,float px0,float py0,float sl,float sr,float sd){  /* a rocky peak's skyline: steep, faceted, with notches and outcrops */
   float d=X-px0;float y=py0+(d<0.?-d*sl:d*sr);
-  y+=.012*(ridge(vec2(X*22.+sd,sd),3)-.5)+.004*(vn(vec2(X*120.,sd))-.5);
+  y+=.03*(ridge(vec2(X*9.+sd,sd),3)-.5)+.008*(vn(vec2(X*60.,sd))-.5)+.003*(vn(vec2(X*200.,sd))-.5);   // notches, outcrops, broken rock
+  y-=.035*exp(-pow((d-(d<0.?-.075:.07))/.022,2.));                   // a lesser summit on its shoulder
   return y;}
 vec4 mountains(vec2 uv,vec2 P){float X=(uv.x-.5)*asp,Y=uv.y;vec4 o=vec4(0.);
-  for(int i=0;i<3;i++){float fi=float(i);
-    float px0=i==0?-.2:i==1?.2:-.02,py0=i==0?.548:i==1?.505:.63,sl=i==0?.9:i==1?1.7:.7,sr=i==0?1.1:i==1?.75:.8;
-    if(i==2&&abs(X+.02)>.2)continue;
+  for(int i=0;i<2;i++){float fi=float(i);
+    float px0=i==0?-.2:.215,py0=i==0?.53:.495,sl=i==0?.5:1.4,sr=i==0?1.1:.5;
     float sk=mtnH(X,px0,py0,sl,sr,fi*7.3);if(Y<sk-.003)continue;
-    float d=X-px0,dd=Y-sk;
-    float tv=sign(-px0+.001);                                         // which way the volcano lies
-    /* faceted planes: a ridge line running down from the summit splits the face toward the fire from the far one; spurs cut across */
-    float rl=px0+(Y-py0)*(.25*tv+.3*(fbm3(vec2(Y*9.,fi))-.5));
-    float faceT=smoothstep(-.003,.003,(X-rl)*tv);
-    float sp=ridge(vec2((X-px0)*26.+Y*14.*tv,Y*10.+fi*3.),3);float spur=smoothstep(.62,.66,sp)*smoothstep(.0,.02,dd);
-    float lt=clamp(faceT*.85+spur*(faceT>.5?-.4:.35),0.,1.);
-    float near=exp(-abs(X-XS)/.2);
-    vec3 c=mix(vec3(.06,.052,.075),mix(vec3(.2,.08,.1),vec3(.42,.13,.1),near),lt);
-    c=mix(c,c*.7,smoothstep(.55,.62,fbm3(vec2(X*40.,Y*50.)+fi))*.7);  // broken rock
-    c+=mix(vec3(.25,.2,.32),vec3(1.,.42,.18),faceT)*exp(-dd/.0025)*(.35+.4*near);   // the rim: fire-lit toward the volcano, cool on the far side
-    c=mix(c,vec3(.15,.11,.16),(i==2?.45:0.)+.25*smoothstep(.56,.68,Y));   // the far one, and their feet, in the haze
+    float d=X-px0,dd=Y-sk;float tv=i==0?1.:-1.;                       // which way the volcano lies
+    /* faceted planes: a ridge line running down from the summit splits the face toward the fire from the far one; gullies cut across */
+    float rl=px0+(Y-py0)*(.35*tv+.25*(fbm3(vec2(Y*9.,fi))-.5));
+    float faceT=smoothstep(-.002,.002,(X-rl)*tv);
+    float gq=(X-px0)*30.+(Y-py0)*18.*tv;float g=fbm3(vec2(gq,Y*6.+fi*3.));
+    float lt=faceT*(.45+.55*smoothstep(.45,.55,g))+(1.-faceT)*.35*smoothstep(.52,.6,g);
+    vec3 c=mix(vec3(.05,.045,.065),vec3(.3,.08,.08),lt);              // charcoal; maroon where the fire reaches
+    c=mix(c,vec3(.55,.14,.08),faceT*smoothstep(.62,.7,g)*exp(-dd/.04)*.8);   // rock faces catching red light high up
+    c*=1.+.12*(vn(vec2(gq*3.,Y*120.))-.5);                            // dry-brush streaks down the slope
+    c+=mix(vec3(.18,.15,.26),vec3(1.,.4,.15),faceT)*exp(-dd/.0022)*.55;   // the rim: fire-lit toward the volcano, cool on the far side
+    float mist=smoothstep(.59,.67,Y+.02*(fbm3(vec2(X*8.,Y*12.))-.5));   // the feet lost in the cloud's mist (the sea of cloud covers them)
+    c=mix(c,mix(vec3(.16,.13,.2),vec3(.45,.2,.25),exp(-abs(X-XS)/.12)),mist*.6);
     o=over(o,vec4(c,smoothstep(sk-.0012,sk+.0012,Y)));}
   return o;}
 /* ---- the sea of cloud ---- */
@@ -5138,18 +5152,21 @@ float rowSD(vec2 p,float fj,float base,float s1,float A){            /* a row of
     d=smin(d,length((p-c)*vec2(1.,1.1))-r,r*.3);}
   return d;}
 vec4 dabC(vec4 o,vec2 p,vec2 c,float r,float sd,float heat,float dep){   /* one billow of the sea of cloud, shaded as a sphere and laid over what is behind it */
-  vec2 v=(p-c)*vec2(1.,1.12);float l=length(v);if(l>r*1.1)return o;
+  vec2 v=(p-c)*vec2(.82,1.15);float l=length(v);if(l>r*1.1)return o;
   float an=atan(v.y,v.x);float nb=6.+floor(4.*hs(vec2(sd,1.)));
   float re=r*(.94+.07*abs(sin(an*nb*.5+sd*3.))+.012*(vn(vec2(an*9.,sd))-.5));   // a cumulus outline: round bumps, sharp creases between them
   re*=1.-.3*smoothstep(.1,.9,v.y/r);                                 // flatter beneath
-  float a=smoothstep(re,re-.0018,l);if(a<=0.)return o;
+  if(l>re)return o;
   vec2 n2=v/re;float n2l=length(n2);vec3 n=vec3(n2,sqrt(max(0.,1.-n2l*n2l)));
-  n.xy+=.35*vec2(vn(p*90.+sd)-.5,vn(p*90.+sd+7.)-.5);n=normalize(n);    // smaller billows within
-  vec3 Lf=normalize(vec3(clamp((XS-c.x)*2.5,-1.,1.)*.6,-.85,.45)),Ls=normalize(vec3(-.3,-1.,.55));   // the fire beyond, above; the night sky
-  float lf=dot(n,Lf)+.12*(vn(p*vec2(50.,28.)+sd)-.5),ls=dot(n,Ls)+.12*(vn(p*vec2(38.,24.)+sd+5.)-.5);
+  n.xy+=.16*vec2(vn(p*55.+sd)-.5,vn(p*55.+sd+7.)-.5);n=normalize(n);   // smaller billows within
+  vec3 Lf=normalize(vec3(clamp((XS-c.x)*2.5,-1.,1.)*.6,-.85,.45)),Ls=normalize(vec3(-.25,-1.,.9));    // the fire beyond, above; the night sky, from above and in front
+  float bn=.2*(vn(n2*vec2(2.2,3.2)+sd*3.)-.5)+.1*(vn(p*vec2(110.,38.)+sd)-.5);   // brush strokes following the billow
+  float lf=dot(n,Lf)+bn,ls=dot(n,Ls)+bn;
+  ls=(floor(ls*3.)+smoothstep(.3,.7,fract(ls*3.)))/3.;lf=(floor(lf*3.)+smoothstep(.3,.7,fract(lf*3.)))/3.;   // laid in as value bands, as paint is
+  float a=smoothstep(re,re-mix(.009,.0018,sat(max(ls,lf*heat*2.)+.2)),l);   // crisp on the lit side, a lost, soft edge in the shadow
   vec3 cc=vec3(.085,.07,.11);                                       // the shadow: charcoal-violet
-  cc=mix(cc,vec3(.17,.14,.22),smoothstep(-.1,.5,ls));                // soft half-light
-  cc=mix(cc,vec3(.31,.28,.39),smoothstep(.55,.9,ls)*.75);            // lavender-grey crowns
+  cc=mix(cc,vec3(.18,.15,.235),smoothstep(-.1,.45,ls));               // soft half-light
+  cc=mix(cc,vec3(.33,.3,.42),smoothstep(.62,.92,ls)*.8);             // lavender-grey crowns
   cc=mix(cc,mix(vec3(.36,.17,.22),vec3(.97,.55,.45),heat),smoothstep(.3,.65,lf)*smoothstep(.04,.3,heat));   // salmon on the faces toward the fire
   float rim=pow(sat(n2l),3.)*sat(dot(normalize(n2+1e-4),normalize(Lf.xy)));   // light glowing through the thin edges facing the fire
   cc+=mix(vec3(.2,.17,.27),vec3(1.,.62,.46),heat)*rim*.45;
@@ -5160,7 +5177,7 @@ vec4 dabC(vec4 o,vec2 p,vec2 c,float r,float sd,float heat,float dep){   /* one 
 vec4 cloudSea(vec2 uv,vec2 P){float X=(uv.x-.5)*asp,Y=uv.y;
   vec4 o=vec4(0.);
   for(int j=0;j<7;j++){float fj=float(j);float dep=1.-fj/6.;            // far rows first, the near ones painted over them (dep 1 = far)
-    float base=.625+pow(fj/6.,1.35)*.43;float s=mix(.16,.035,dep);       // the row's base line, and the spacing of its billows
+    float base=.65+pow(fj/6.,1.35)*.41;float s=mix(.12,.032,dep);       // the row's base line, and the spacing of its billows
     if(Y<base-s*1.6)continue;
     float heat=exp(-abs(X-XS)*mix(2.5,3.5,dep))*pow(dep,1.6);           // the eruption's light: strongest on the far rows round the volcano, gone from the near ones
     float x=X+fj*.37,id0=floor(x/s);
@@ -5168,10 +5185,12 @@ vec4 cloudSea(vec2 uv,vec2 P){float X=(uv.x-.5)*asp,Y=uv.y;
     { float b=smoothstep(base-.002,base+.002,Y);vec3 bc=mix(vec3(.075,.062,.1),vec3(.2,.1,.15),heat);bc=mix(bc,mix(vec3(.17,.13,.22),vec3(.6,.3,.33),heat),dep*dep*.35);
       bc=mix(bc,bc*.7,smoothstep(base,base+s*1.5,Y));o=vec4(mix(o.rgb,bc,b),max(o.a,b)); }
     for(int k=-2;k<=2;k++){float id=id0+float(k);
-      for(int l=0;l<3;l++){float fl=float(l);float h1=hs(vec2(id,fj*3.+fl)),h2=hs(vec2(id+7.,fj+fl*5.)),h3=hs(vec2(id+3.,fj*2.+fl));
-        float r=s*(fl<.5?.6+.45*h1:fl<1.5?.28+.2*h1:.45+.3*h1);float cx=(id+.5+(h2-.5)*.9+(fl>1.5?.5:0.))*s;float cy=fl<.5?base-r*(.25+.45*h3):fl<1.5?base-s*(.6+.5*h3)-r*.4:base-r*(-.05+.3*h3);
+      for(int l=0;l<2;l++){float fl=float(l);float h1=hs(vec2(id,fj*3.+fl)),h2=hs(vec2(id+7.,fj+fl*5.)),h3=hs(vec2(id+3.,fj*2.+fl));
+        float r=s*(fl<.5?.62+.5*h1:.45+.3*h1);float cx=(id+.5+(h2-.5)*.9+fl*.5)*s;float cy=base-r*(fl<.5?.2+.4*h3:-.1+.25*h3);
         o=dabC(o,vec2(x,Y),vec2(cx,cy),r,id*1.7+fl*9.+fj,heat,dep);}}}
-  { float calm=smoothstep(.68,.74,Y)*smoothstep(.92,.86,Y);o.rgb=mix(o.rgb,o.rgb*.82,calm*.45); }   // where the balls play: calmer, darker
+  o.rgb*=mix(.62,1.,smoothstep(.95,.66,Y));                          // darker toward the viewer, so the light stays on the volcano
+  { float calm=smoothstep(.68,.74,Y)*smoothstep(.92,.86,Y);o.rgb=mix(o.rgb,o.rgb*.85,calm*.4); }   // where the balls play: calmer, darker
+  { float gl=exp(-pow((X-XS)/.2,2.))*exp(-pow((Y-.645)/.035,2.));o.rgb+=vec3(.5,.18,.12)*gl*.35*o.a; }   // the eruption's glow pooling on the cloud at the volcano's foot
   return o;}
 vec4 scene(vec2 uv,vec2 P){
   if(variant<.5)return volcano(uv,P);
@@ -5308,7 +5327,7 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
     busy: () => !!job,
   };
 })();
-const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0,"bob":[0.55,0.0,0.0025]},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0,"bob":[0.42,1.7,0.0035]},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.555,0.29],"layers":[{"v":0,"top":0.2,"ov":1.08,"par":0.35,"drift":0},{"v":1,"top":0.4,"ov":1.08,"par":0.5,"drift":0},{"v":2,"top":0.54,"ov":2.0,"par":0.6,"drift":[0.011,1.3]}]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
+const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0,"bob":[0.55,0.0,0.0025]},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0,"bob":[0.42,1.7,0.0035]},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.555,0.29],"layers":[{"v":0,"top":0.2,"ov":1.08,"par":0.35,"drift":0},{"v":1,"top":0.4,"ov":1.08,"par":0.45,"drift":0},{"v":2,"top":0.54,"ov":2.0,"par":0.6,"drift":[0.011,1.3]}]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
 SFS.pocket = /*SFS:pocket*/`/* 1.4 Pocket Size: the garden seen from a ball half its size, at macro scale on a dewy morning. Deep, soft bokeh in gold and green behind;
    giant blades of grass arching in from either side, beaded with dew that holds the sun; a blurred bed of moss and clover below; the sun
    glowing through at the upper right. The middle of the field stays soft and calm, so the blocks and the balls read cleanly over it */
@@ -8151,7 +8170,7 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   ctx.restore(); ctx.globalAlpha = 1; }; V3FX.inferno = (() => { // Inferno, live, over the painted volcano: embers and sparks thrown up out of the crater and carried off on the wind, glowing fragments
   // arcing out of the burst, pulses of molten light running down the cracks, the crater breathing. Drawn as an anime painter dabs them:
   // small flat flecks with crisp edges and a faint glow, never soft blobs. (The burst itself is painted live in the sky shader.)
-  const XS = .025, YS = .285; // the crater, as the scenery and the sky have it (height units from the screen's middle)
+  const XS = .025, YS = .255; // the crater, as the scenery and the sky have it (height units from the screen's middle)
   const fr = x => x - Math.floor(x), hs = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = fr(x * .1031); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); }; // the scenery shader's own hash
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
   const thR = r => .27 + .06 * Math.sin(r * 17 + 1) + .05 * (vn(r * 11, 2) - .5); // the ridge's angle from the crater, as the scenery paints it
@@ -8191,11 +8210,11 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     for (const e of EM) { const s = fr(t * (.05 + .05 * e.sp) + e.off), up = s * (.18 + .22 * e.k);
       const x = XS + (e.j - .5) * (.03 + .25 * up) + up * up * 2.2 + .01 * Math.sin(t * 1.3 + e.f), y = YS - .01 - up;
       const fl = .6 + .4 * Math.sin(t * (3 + 4 * e.k) + e.f * 5), al = A * Math.min(1, s / .04) * Math.pow(1 - s, 1.3) * fl; if (al < .02) continue;
-      fleck(X(x), Y(y), (.8 + 1.4 * e.k) * dpr * (1 - .4 * s), e.a + t * (1 + e.k), COL[Math.min(3, (e.k * 2.6 + s * 1.2) | 0)], al); }
+      fleck(X(x), Y(y), (1.3 + 2 * e.k) * dpr * (1 - .4 * s), e.a + t * (1 + e.k), COL[Math.min(3, (e.k * 2.6 + s * 1.2) | 0)], al); }
     // embers drifting through the whole sky, slowly, like the reference's scattered sparks
     for (const d of DR) { const x = fr(d.x + t * (.004 + .006 * d.k)) * (1.2 * asp) - .6 * asp, y = .04 + fr(d.y - t * (.003 + .004 * d.k)) * .62;
       const fl = .55 + .45 * Math.sin(t * (1.5 + 2 * d.k) + d.f), al = A * fl * (.35 + .4 * d.k) * Math.min(1, (.66 - y) / .08); if (al < .02) continue;
-      fleck(X(x) - par * (1 - d.k), Y(y), (.6 + 1.3 * d.k) * dpr, d.a + t * .4, d.k > .7 ? COL[2] : d.k > .35 ? COL[1] : COL[0], al); }
+      fleck(X(x) - par * (1 - d.k), Y(y), (1.1 + 1.9 * d.k) * dpr, d.a + t * .4, d.k > .7 ? COL[2] : d.k > .35 ? COL[1] : COL[0], al); }
     // glowing fragments arcing out of the burst, trailing light, falling back onto the slopes
     ctx.lineCap = 'round';
     for (const b of BOMB) { const q = fr(t / b.per + b.off), tt = q * b.per * .8, gx = b.vx * .05, gy = -b.vy * .11, g = .12;
