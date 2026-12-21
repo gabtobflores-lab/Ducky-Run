@@ -2462,6 +2462,25 @@ function deathCam() { // the camera: a slow push-in while the death builds, a sh
   const [cx, cy] = key === 'abd' ? apPos() : [c.x0 ?? bx[crash.first || 0], c.y0 ?? BY];
   return { z, cx, cy, dx: sk * Math.sin(u * 58 + 1), dy: sk * .55 * Math.cos(u * 43) }; }
 function camPush() { const d = deathCam(); if (!d) return false; ctx.save(); ctx.translate(d.cx + d.dx, d.cy + d.dy); ctx.scale(d.z, d.z); ctx.translate(-d.cx, -d.cy); return true; }
+const SPFX = { // 1.4 the light and the layered particles every special death shares, in its event's own colours: rgb = the light it throws, n = sparks streaking off (motion-blurred), gl = glitter left hanging in the air, g = their weight, up = how much they rise
+  ice: { rgb: '196,228,255', n: 10, gl: 16, g: 260, v: 420, up: .3 }, ember: { rgb: '255,170,70', n: 6, gl: 18, g: -40, v: 240, up: .8 }, fly: { rgb: '255,214,120', n: 0, gl: 14, g: -20, v: 160, up: .6 },
+  petal: { rgb: '255,196,222', n: 0, gl: 14, g: 40, v: 170, up: .4 }, dark: { rgb: '226,232,255', n: 10, gl: 10, g: 60, v: 380, up: .2 }, clang: { rgb: '255,236,206', n: 0, gl: 14, g: 220, v: 260, up: .5 },
+  light: { rgb: '206,218,255', n: 0, gl: 18, g: -30, v: 200, up: .4 }, puff: { rgb: '244,238,255', n: 0, gl: 16, g: -30, v: 170, up: .5 }, lava: { rgb: '255,120,34', n: 0, gl: 16, g: -60, v: 150, up: .9 },
+  alien: { rgb: '150,214,255', n: 10, gl: 14, g: -50, v: 330, up: .3 } };
+function spBurst(c, sp, x, y, r, k) { // the break itself: a building glow while it gathers, a flash of the event's light thrown wide, sparks smeared along their flight, glitter that drifts and twinkles as it settles
+  const F = SPFX[sp], at = (DCAM[sp] || DCAM['']).at; if (!F) return; const u = k - at, R = Math.random;
+  if (!c.bf) { c.bf = []; for (let j = 0; j < F.n; j++) { const an = -Math.PI / 2 + (R() - .5) * 6.283 * (1 - F.up * .5); c.bf.push({ s: 1, an, v: F.v * (.6 + R() * .8), l: .22 + R() * .22 }); }
+    for (let j = 0; j < F.gl; j++) { const an = -Math.PI / 2 + (R() - .5) * 6.283 * (1 - F.up * .6); c.bf.push({ s: 0, an, v: F.v * (.15 + R() * .4), l: .7 + R() * .7, ph: R() * 7, sz: .6 + R() * .9, dl: R() * .12 }); } }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (u < 0) { const q = smooth(clamp01(k / Math.max(.01, at))); ctx.globalAlpha = .3 * q * q; ctx.drawImage(softBlob(F.rgb), x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); } // gathering
+  else { const f1 = Math.exp(-u / .06), f2 = Math.exp(-u / .22); if (f2 > .01) { ctx.globalAlpha = .3 * f2; ctx.drawImage(softBlob(F.rgb), x - r * 7, y - r * 6, r * 14, r * 12); ctx.globalAlpha = .7 * f1; ctx.drawImage(softBlob('255,255,255'), x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6); } // the flash, and its light on the air round it
+    ctx.lineCap = 'round';
+    for (const p of c.bf) { const tt = u - (p.dl || 0); if (tt <= 0) continue; const D = p.s ? 3.2 : 2.2, dm = (1 - Math.exp(-tt * D)) / D, px = x + Math.cos(p.an) * (r * .6 + p.v * dm) + (p.s ? 0 : Math.sin(tt * 2.3 + p.ph) * 7 * tt), py = y + Math.sin(p.an) * (r * .6 + p.v * dm) + .5 * F.g * tt * tt;
+      if (p.s) { if (tt > p.l) continue; const a = 1 - tt / p.l, vv = p.v * Math.exp(-tt * D), vx = Math.cos(p.an) * vv, vy = Math.sin(p.an) * vv + F.g * tt, sp2 = Math.hypot(vx, vy) + 1e-3, L = Math.min(30, sp2 * .05); // a spark, smeared along its flight
+        const lg = ctx.createLinearGradient(px - vx / sp2 * L, py - vy / sp2 * L, px, py); lg.addColorStop(0, `rgba(${F.rgb},0)`); lg.addColorStop(1, `rgba(255,255,255,${a})`); ctx.globalAlpha = 1; ctx.strokeStyle = lg; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(px - vx / sp2 * L, py - vy / sp2 * L); ctx.lineTo(px, py); ctx.stroke(); }
+      else { if (tt > p.l) continue; const a = smooth(clamp01(tt / .08)) * (1 - smooth(clamp01((tt - p.l * .5) / (p.l * .5)))), tw = .5 + .5 * Math.sin(tt * 19 + p.ph); // glitter drifting on the air, twinkling
+        ctx.globalAlpha = a * .45; ctx.drawImage(softBlob(F.rgb), px - 5 * p.sz, py - 5 * p.sz, 10 * p.sz, 10 * p.sz); if (tw > .75) star4(px, py, (2 + 3 * p.sz) * (tw - .5), a * (tw - .5) * 1.6); else { ctx.globalAlpha = a * .9; ctx.fillStyle = '#fff'; ctx.fillRect(px - .7 * p.sz, py - .7 * p.sz, 1.4 * p.sz, 1.4 * p.sz); } } } }
+  ctx.restore(); ctx.globalAlpha = 1; }
 function drawSpDeath(i, c, r, P) { // each weather takes the ball in its own short, choreographed way
   const k = fx.dead - c.d, x = c.x0, y = c.y0, sp = c.sp, side = i ? 1 : -1; if (k < 0) { drawBall(x, y, r, P, side); return; }
   const R = Math.random;
@@ -2579,7 +2598,8 @@ function drawSpDeath(i, c, r, P) { // each weather takes the ball in its own sho
     const q = clamp01(k / .3), sq = q * q, G = 760;
     if (k < .34) { const fo = 1 - smooth(clamp01((k - .27) / .07)), wob = Math.sin(k * 38) * .04 * q, yy = y + r * .12 * sq, rr = r * (1 + .06 * sq); // heating through, softening, trembling as it gives way
       drawBall(x, yy, rr, P, side, 1 + .16 * sq + wob, 1 - .2 * sq - wob, .6, 0, (1 - q) * fo + .001); drawBall(x, yy, rr, LAVAP, side, 1 + .16 * sq + wob, 1 - .2 * sq - wob, .9, .5 * q, q * fo);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5 * q * fo; ctx.drawImage(softBlob('255,120,30'), x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+      const thr = .7 + .3 * Math.sin(k * (18 + 70 * k)); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55 * q * fo * thr; ctx.drawImage(softBlob('255,120,30'), x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); // 1.4: the heat throbs, faster and faster, as it gives way
+      for (let j = 0; j < 3; j++) { const hq = (k * 2.2 + j / 3) % 1; ctx.globalAlpha = .18 * q * fo * Math.sin(hq * Math.PI); ctx.drawImage(softBlob('255,170,90'), x - r * .5 + Math.sin(j * 2.1 + k * 9) * r * .3, y - r * (1 + hq * 1.6) - r * .5, r, r); } // heat rising off it
       ctx.globalAlpha = .55 * sq * fo; ctx.drawImage(softBlob('255,236,190'), x - r * .8, yy - r * .8, r * 1.6, r * 1.6); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } // a white-hot heart showing through
     if (k > .27) { const tt = k - .27;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -2614,7 +2634,7 @@ function drawSpDeath(i, c, r, P) { // each weather takes the ball in its own sho
       for (let j = 0; j < 6; j++) { const s2 = tt - .1 - j * .07; if (s2 < 0) continue; const q2 = clamp01(s2 / 1.4), sr = r * (.6 + 1.8 * q2), wx2 = x + Math.sin(s2 * 2.2 + j * 1.3) * r * .6 * q2 + (j - 2.5) * r * .15, wy2 = y - s2 * 70 - j * r * .25;
         const warm = clamp01(1 - s2 / .5); ctx.globalAlpha = .26 * Math.sin(q2 * Math.PI) * (1 - .3 * j / 6); ctx.drawImage(softBlob(warm > .3 ? '150,92,86' : '112,100,122'), wx2 - sr, wy2 - sr, sr * 2, sr * 2); }
       ctx.globalAlpha = 1; } }
-  ctx.restore(); ctx.globalAlpha = 1; }
+  ctx.restore(); ctx.globalAlpha = 1; if (sp !== 'spag') spBurst(c, sp, x, y, r, k); }
 function drawAlienDeath(i, c, r, P) { // hit by an alien ship: the ball flickers like a hologram losing its signal, then comes apart, top first, into little tiles of tinted glass that drift up, turning through the iridescence, and fade
   const k = (fx.dead - c.d), x = c.x0, y = c.y0; if (k < 0) { drawBall(x, y, r, P, i ? 1 : -1); return; }
   if (k < .32) { const q = k / .32; // the flicker: offset slices, colour fringing
@@ -2629,7 +2649,7 @@ function drawAlienDeath(i, c, r, P) { // hit by an alien ship: the ball flickers
     ctx.save(); ctx.translate(px, py); ctx.rotate(tl.rot + tl.vr * tt); ctx.globalAlpha = (1 - q) ** 1.3 * .95; ctx.shadowColor = `rgba(${col},.9)`; ctx.shadowBlur = 8; ctx.fillStyle = `rgba(${col},.62)`; ctx.beginPath(); ctx.roundRect(-sz / 2, -sz / 2, sz, sz, sz * .3); ctx.fill(); ctx.shadowBlur = 0;
     const eg = ctx.createLinearGradient(-sz / 2, -sz / 2, sz / 2, sz / 2); eg.addColorStop(0, 'rgba(255,255,255,.95)'); eg.addColorStop(.45, 'rgba(255,255,255,.1)'); eg.addColorStop(1, 'rgba(255,255,255,.45)'); ctx.strokeStyle = eg; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } // each tile is a little piece of Liquid Glass: bright edge at the top left, a soft return at the bottom right
   ctx.globalAlpha = 1;
-  if (k >= .14) { const q = clamp01((k - .14) / .8), rr = r * (1 + (1 - (1 - q) ** 3) * 3); ctx.strokeStyle = `rgba(190,240,255,${.55 * (1 - q)})`; ctx.lineWidth = 1.5 * (1 - q) + .5; ctx.beginPath(); ctx.roundRect(x - rr, y - rr * .7, rr * 2, rr * 1.4, rr * .45); ctx.stroke(); } } // a ring the shape of a block, opening out
+  if (k >= .14) { const q = clamp01((k - .14) / .8), rr = r * (1 + (1 - (1 - q) ** 3) * 3); ctx.strokeStyle = `rgba(190,240,255,${.55 * (1 - q)})`; ctx.lineWidth = 1.5 * (1 - q) + .5; ctx.beginPath(); ctx.roundRect(x - rr, y - rr * .7, rr * 2, rr * 1.4, rr * .45); ctx.stroke(); } spBurst(c, 'alien', x, y, r, k); } // a ring the shape of a block, opening out; 1.4: the shared flash, sparks and glitter in the ship's colours
 function drawPull(x, y, r) { // while the beam pulls: amber light wraps the ball and motes rise off it toward the ship
   const k = ABD.k; if (k <= 0) return; const g = ctx.createRadialGradient(x, y, r * .6, x, y, r * (2.2 + 1.4 * k)); g.addColorStop(0, `rgba(255,185,105,${.55 * k + .12})`); g.addColorStop(1, 'rgba(255,160,80,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * (2.2 + 1.4 * k), 0, 7); ctx.fill();
