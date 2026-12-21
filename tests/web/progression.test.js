@@ -127,6 +127,50 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       ok(r2.pend === 0, 'nothing is left waiting');
       ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
       await ctx.close(); }
+
+    // ---- 4. achievements, titles, Official vs Practice scores, the continue economy ----
+    console.log('Achievements, titles and the continue economy');
+    { const OLD_IDS = ['r1','r50','r500','s100','s500','s1k','c5','c10','g100','g1k','d1','d30','h1','i1','t1','t10','ev8','storm','ecl','duck','fried','tiny1','tiny150','inf1','sky1','prism1','aur3','gold3','ev50','crown1','light1','bh1','ev200','r1k','g10k','top100','h500','ins500','allev','top10','div','legend','zero','top3','unr','myth','secret','lightd','omni'];
+      const { p, errs, ctx } = await page(browser, `(() => { if (sessionStorage.seeded) return; sessionStorage.seeded = 1;
+        localStorage.mirrorProfile = JSON.stringify({ name: 'Old', bests: { '3_2': 400 }, runs: 30, st: { runs: 30, score: 5000, time: 4000, gems: 120, longest: 70, daily: 0, conts: 0, diff: [0,0,30,0,0,0], first: 1, ev: { fog: 2 }, place: {} }, ach: { r1: 5, s100: 6, storm: 7 }, achSeed: 1, title: 'storm' }); })()`);
+      const r = await p.evaluate(() => { const c = {}; ACH.forEach(a => c[a[4] | 0] = (c[a[4] | 0] || 0) + 1); return { n: ACH.length, c, ids: ACH.map(a => a[0]), soonGot: ACH.filter(a => a[5] && a[5].soon).map(a => { try { return a[3](prof.st, 1e9); } catch (e) { return 'err'; } }), first: prof.st.first, title: prof.title, kept: ['r1', 's100', 'storm'].every(k => prof.ach[k]), seeded: !!prof.ach.r25 && !!prof.ach.fog1 }; });
+      ok(r.n === 175, `175 achievements (${r.n})`);
+      ok(JSON.stringify(r.c) === JSON.stringify({ 0: 55, 1: 25, 2: 25, 3: 20, 4: 15, 5: 15, 6: 10, 7: 5, 8: 5 }), `tiers 55/25/25/20/15/15/10/5/5 (${JSON.stringify(r.c)})`);
+      ok(OLD_IDS.every(i => r.ids.includes(i)), 'every earlier achievement id is kept' + (OLD_IDS.filter(i => !r.ids.includes(i)).join(',') ? ': missing ' + OLD_IDS.filter(i => !r.ids.includes(i)).join(',') : ''));
+      ok(r.kept && r.title === 'storm', 'earned achievements and the worn title survive the update');
+      ok(r.seeded, 'what an existing player already did unlocks quietly (Creature of Habit, Into the Mist)');
+      ok(r.soonGot.every(x => x === false), 'achievements waiting for Crews, Duels and the Mythic event cannot be earned');
+      ok(r.first[2] === -1, 'a difficulty played before 1.5 has had its first run (no Prodigy by accident)');
+      // the list: tiers folded, Use title on held rows, secrets hidden
+      await p.evaluate(() => { openSheet('p'); }); await p.waitForTimeout(700);
+      await p.evaluate(() => { document.querySelector('[data-act=ach]').click(); ['0', '2', '8'].forEach(t => document.querySelector(`[data-act=achtier][data-v="${t}"]`).click()); }); await p.waitForTimeout(600);
+      const u = await p.evaluate(() => ({ rows: document.querySelectorAll('.achr').length, use: [...document.querySelectorAll('.achr.on .tuse')].map(b => b.textContent), locked: document.querySelectorAll('.achr:not(.on) .tuse').length, secret: [...document.querySelectorAll('.achg.t8 .achr b')].map(b => b.textContent), head: document.querySelector('[data-act=achtier][data-v="2"]').textContent }));
+      ok(u.rows === 85, `only the opened tiers are built (${u.rows} rows: Common 55 + Rare 25 + Secret 5)`);
+      ok(u.use.includes('Using') && u.locked === 0, `held rows have Use title / Using, locked rows none (${u.use.join(',')})`);
+      ok(u.secret.every(t => t === 'Secret'), 'Secret achievements stay fully hidden');
+      ok(/Rare\s*\d+\/25/.test(u.head), `tier header shows its count (${u.head.trim()})`);
+      await p.evaluate(() => { const b = [...document.querySelectorAll('.achr.on .tuse')].find(b => b.textContent === 'Use title'); b.click(); }); await p.waitForTimeout(300);
+      const t2 = await p.evaluate(() => ({ title: prof.title, using: document.querySelectorAll('.tuse.on').length }));
+      ok(t2.title && t2.title !== 'storm' && t2.using === 1, `Use title wears it, and only one shows Using (${t2.title})`);
+      await p.evaluate(() => { const i = document.querySelector('#achq'); i.value = 'money'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(400);
+      ok(await p.evaluate(() => [...document.querySelectorAll('.achres .achr b')].map(b => b.textContent).join() === 'Money Bags'), 'search finds Money Bags');
+      // shards: Money Bags and Richest in the World from the balance held
+      await p.evaluate(() => { wal.sh = 1000000; saveWallet(); achCheck(); });
+      ok(await p.evaluate(() => !!prof.ach.bags && !!prof.ach.richest), 'holding 1,000,000 shards unlocks Money Bags and Richest in the World');
+      ok(await p.evaluate(() => ECON.packs[0][1] === 10000 && ECON.limit === 1 && ECON.maxLimit === 2 && ECON.vipLimit === 3 && ECON.rankCap[4] === 2 && ECON.rankCap[5] === 1 && SECT_NEED[3] === 0 && HARD_FREE_FOR_ALL), 'a continue costs 10,000; rounds allow 1 / 2 / 3; Insane caps official runs at 2, Impossible at 1; Hard is free');
+      // Impossible, past its one official continue: the run plays on as a Practice Score
+      await p.evaluate(() => { closeSheet(); }); await p.waitForTimeout(600);
+      await p.evaluate(() => { ent = 4; mode = 'normal'; sliderV = 110; diff = SECT_DIFF[5]; wal.cont = 5; startGame(); score = 300; }); await p.waitForTimeout(200);
+      for (const sc of [500, 700]) { await p.evaluate(() => window.__crash()); await until(p, () => state === 'dead' && document.querySelector('#over').classList.contains('on')); await p.evaluate(() => doContinue()); await p.waitForTimeout(200); await p.evaluate(sc => { score = sc; }, sc); }
+      await p.evaluate(() => window.__crash()); await until(p, () => state === 'dead' && document.querySelector('#over').classList.contains('on')); await p.waitForTimeout(300);
+      const x = await p.evaluate(() => ({ best: bests[bkey()], pb: prof.pb[bkey()], top: board[bkey()][0], card: cardInfo(score, true), note: document.querySelector('#onote').textContent, gc: pendingGc.concat(window.__calls.filter(c => c.method === 'submitScore').map(c => c.opts)).filter(s => /impossible/.test(s.leaderboardId)).map(s => s.score) }));
+      ok(x.best === 500 && x.pb === 700, `official best stays at the cap (500), Practice Score 700 (got ${x.best} / ${x.pb})`);
+      ok(x.top.s === 500 && x.top.c === 1 && x.top.px === 700, `the board keeps 500 with 1 continue, noting 700 (${JSON.stringify(x.top)})`);
+      ok(Math.max(...x.gc) === 500, `Game Center gets only the official 500 (${x.gc.join(',')})`);
+      ok(x.card.verified === false && x.card.tiles.some(t => t[1] === 'OFFICIAL SCORE'), 'the share card loses the verified check and shows the official score');
+      ok(/Practice Score/.test(x.note), 'the crash screen says it is a Practice Score');
+      ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+      await ctx.close(); }
   } finally { await browser.close(); }
   console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
