@@ -124,10 +124,10 @@ vec4 mountains(vec2 uv,vec2 P){float X=(uv.x-.5)*asp,Y=uv.y;vec4 o=vec4(0.);
     float faceT=smoothstep(-.002,.002,(X-rl)*tv);
     float gq=(X-px0)*30.+(Y-py0)*18.*tv;float g=fbm3(vec2(gq,Y*6.+fi*3.));
     float lt=faceT*(.45+.55*smoothstep(.45,.55,g))+(1.-faceT)*.35*smoothstep(.52,.6,g);
-    vec3 c=mix(vec3(.05,.045,.065),vec3(.3,.08,.08),lt);              // charcoal; maroon where the fire reaches
-    c=mix(c,vec3(.55,.14,.08),faceT*smoothstep(.62,.7,g)*exp(-dd/.04)*.8);   // rock faces catching red light high up
+    vec3 c=mix(vec3(.04,.036,.052),vec3(.2,.06,.065),lt);             // charcoal; maroon where the fire reaches
+    c=mix(c,vec3(.6,.15,.08),faceT*smoothstep(.62,.7,g)*exp(-dd/.03)*.7);   // rock faces catching red light high up
     c*=1.+.12*(vn(vec2(gq*3.,Y*120.))-.5);                            // dry-brush streaks down the slope
-    c+=mix(vec3(.18,.15,.26),vec3(1.,.4,.15),faceT)*exp(-dd/.0022)*.55;   // the rim: fire-lit toward the volcano, cool on the far side
+    c+=mix(vec3(.2,.17,.3),vec3(1.,.42,.16),faceT)*exp(-dd/.0026)*.7;   // the rim: fire-lit toward the volcano, cool on the far side
     float mist=smoothstep(.59,.67,Y+.02*(fbm3(vec2(X*8.,Y*12.))-.5));   // the feet lost in the cloud's mist (the sea of cloud covers them)
     c=mix(c,mix(vec3(.16,.13,.2),vec3(.45,.2,.25),exp(-abs(X-XS)/.12)),mist*.6);
     o=over(o,vec4(c,smoothstep(sk-.0012,sk+.0012,Y)));}

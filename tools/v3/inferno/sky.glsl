@@ -91,18 +91,18 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp,Y=uv
       col=mix(col,hcol*fl,m);}}
   /* the burst: billows born at the vent, rising and swelling as they boil up, the oldest at the back, melting into the head */
   if(q.y>-.02&&q.y<.32&&q.x>-.2&&q.x<.32){
-    for(int i=0;i<14;i++){float fi=float(i);float k=t*.05+fi/14.;float ph=fract(k),cy=floor(k);   // oldest first
+    for(int i=0;i<15;i++){float fi=float(i);float k=t*.05+fi/14.;float ph=i==14?.035:fract(k),cy=i==14?0.:floor(k);   // oldest first; the last, at the vent, always there
       float ord=fract(-t*.05-fi/14.);                                // (painting order: the eldest dab first)
       float hgt=.19*pow(ph,.9)+.004;float R=radB(hgt);
       float r=R*(.5+.3*hh(fi+cy*3.1));vec2 c=axisB(hgt)+vec2((hh(fi*3.3+cy)-.5)*R*1.,(hh(fi*5.7+cy)-.5)*R*.3);
       vec2 v=q-c;float l=length(v);if(l>r*1.1)continue;
       float an=atan(v.y,v.x);float re=r*(1.+.06*sin(an*6.+fi*3.+cy)+.03*sin(an*13.+fi));
-      float a=smoothstep(re,re-.002,l);if(a<=0.)continue;
+      float a=smoothstep(re,re-.0045,l);if(a<=0.)continue;
       vec2 n2=v/re;vec3 n=vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));
       float li=dot(n,normalize(vec3(-.5,-.3,.75)))+.12*(vn(q*vec2(50.,40.)+fi*7.)-.5);   // lit from the fire beneath and the front
       float hf=sat1(hgt/.2);
       vec3 lit=mix(vec3(1.,.97,.84),vec3(1.,.86,.72),hf),mid=mix(vec3(1.,.85,.56),vec3(.99,.69,.56),hf),shd=mix(vec3(.97,.6,.36),vec3(.88,.46,.45),hf);
-      vec3 bc=mix(shd,mid,smoothstep(.15,.28,li));bc=mix(bc,lit,smoothstep(.6,.7,li));
+      vec3 bc=mix(shd,mid,smoothstep(.1,.32,li));bc=mix(bc,lit,smoothstep(.55,.75,li));
       bc*=1.-.18*smoothstep(.8,1.,length(n2))*(1.-smoothstep(.3,.6,li));
       bc=mix(bc,vec3(1.,.99,.93),exp(-hgt/.02)*.8);                    // white heat at the vent
       float fade=smoothstep(.97,.78,ph);                               // the eldest melting into the head
