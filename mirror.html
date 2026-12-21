@@ -3795,12 +3795,6 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float 
         acc+=g*br*tw;}}
     c+=mix(vec3(.88,.89,.93),vec3(1.,.9,.75),exp(-sl*4.))*acc*gA*1.25*lane; }
   /* (the fragments themselves are real 3D rocks, drawn over the sky by crownBelt) */
-  if(false){ float per=9.,u=t/per,cy=floor(u),ph=fract(u);if(ph<.4){float q=ph/.4,h=hs(vec2(cy,1.));   /* (off: the owner keeps only the belt, no burning meteors) now and then a small fragment breaks away and streaks down the left of the sky, burning, well clear of the play */
-      vec2 a0=vec2((.42+.1*h)*asp,-.02),a1=vec2((.1+.06*h)*asp,.6);vec2 hd=mix(a0,a1,q);vec2 dv=normalize(a1-a0);
-      vec2 r=P-hd;float al=dot(r,dv),pr=dot(r,vec2(-dv.y,dv.x));
-      float tr=exp(-pr*pr/(.000006+.00005*max(-al,0.)))*exp(max(al,-.6)*12.)*step(al,.002);
-      float heat=smoothstep(.2,.8,q),fd=smoothstep(.0,.12,q)*smoothstep(1.,.75,q);
-      c+=(mix(vec3(.8,.82,.86),vec3(1.,.6,.28),heat)*tr*(.3+.5*heat)+vec3(1.,.9,.75)*exp(-dot(r,r)/.000012)*(.5+heat))*fd; } }
   c*=A;c=1.-exp(-c*1.4);gl_FragColor=vec4(c+dith(),1.);}`,
 
     auroravid: `uniform sampler2D vid;uniform vec2 va;void main(){vec2 p=UV();float sa=res.x/res.y;vec2 q=p;if(sa<va.x)q.x=.5+(p.x-.5)*sa/va.x;else q.y=.5+(p.y-.5)*va.x/sa;gl_FragColor=vec4(texture2D(vid,q).rgb*auroraCalm(p.y)+dith(),1.);}`,
