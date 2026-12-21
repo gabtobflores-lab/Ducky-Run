@@ -15,12 +15,12 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   vec2 ld=normalize(vec2(.9,.42));float qa=dot(mq,ld),qb=dot(mq,vec2(-ld.y,ld.x)); /* its lit side turned down toward the afterglow, where the sun has set */
   float term=-.42*sqrt(max(0.,1.-min(qb*qb,1.))),side=smoothstep(-.35,.55,qa-term);
   vec3 mN=vec3(1.,.93,.82),mF=vec3(.74,.72,.96); /* moonlight: cream close in, scattered lilac-blue further out */
-  vec3 glo=mF*exp(-mo*.30)*.12+mix(mF,mN,.55)*exp(-mo*1.4)*.15*(.3+.7*side)+mN*exp(-mo*5.)*.20*side+mN*exp(-mo*20.)*.14*side;
+  vec3 glo=mF*exp(-mo*.30)*.14+mix(mF,mN,.55)*exp(-mo*1.4)*.15*(.3+.7*side)+mN*exp(-mo*5.)*.26*side+mN*exp(-mo*18.)*.20*side;
   c+=glo*(1.-c);   /* screened into the sky: the air round the moon lit by it, brightest on its lit side */
-  float veil=smoothstep(.35,.75,fbm3(vec2(P.x*3.2+t*.004,P.y*9.)+11.))*smoothstep(4.,1.6,rq);   /* thin high veil near it, and the faint corona it makes */
-  c+=(vec3(.70,.80,1.)*exp(-pow((rq-1.9)/.28,2.))+vec3(1.,.78,.62)*exp(-pow((rq-2.55)/.32,2.)))*.035*veil;
+  if(rq<4.){float veil=smoothstep(.35,.75,fbm3(vec2(P.x*3.2+t*.004,P.y*9.)+11.))*smoothstep(4.,1.6,rq);   /* thin high veil near it, and the faint corona it makes (only computed near it) */
+  c+=(vec3(.70,.80,1.)*exp(-pow((rq-1.9)/.28,2.))+vec3(1.,.78,.62)*exp(-pow((rq-2.55)/.32,2.)))*.035*veil;}
   if(rq<1.04){vec3 tc=texture2D(tex,mq*.5*.9875+.5).rgb;float lt=smoothstep(-.2,.22,qa-term);float e0=1.6/(res.y*Rm);float edge=1.-smoothstep(1.-e0*1.8,1.+e0*.4,rq);
-    vec3 mc=(1.-exp(-tc*2.9))*vec3(1.,.96,.88);   /* highlights eased, warmed by the air it shines through */
+    tc=.16+.84*tc;vec3 mc=(1.-exp(-tc*3.0))*vec3(1.,.965,.89);   /* highlights eased, warmed by the air it shines through */
     mc=mc*.9+c*.12+mN*.04;                 /* the blue air in front of it veils it a little: it sits in the sky, not on it */
     mc*=1.-.10*pow(rq,6.);                       /* a whisper of limb softening */
     c=mix(c+mF*tc.g*.035*edge,mc,edge*lt);}       /* the dark side: sky, with a ghost of earthshine */
@@ -33,11 +33,11 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   vec3 wc=mix(vec3(.62,.70,.90),vec3(.98,.72,.70),smoothstep(.40,.56,y));wc+=vec3(.20,.22,.25)*clamp((n1-n0)*4.,0.,1.)*smoothstep(.5,.3,y);
   wc+=vec3(.30,.30,.30)*mr+mN*.35*ml;c=mix(c,wc,w1*(.45-.2*ml));
   for(int i=0;i<2;i++){float fi=float(i);vec4 k=skyCloud(P,1.5+fi*.9,.35+fi*.3,fi*4.3+6.,.3+fi*.07,.17);   /* the game's own soft clouds (as in the storm, meteor and spring skies) drifting behind the islands, moonlit, so the sky matches the sea of cloud below */
-    float band=smoothstep(.2,.36,y)*(1.-smoothstep(.5+fi*.04,.62+fi*.03,y))*mix(1.,.55,smoothstep(2.2,.9,rq));   /* they pass in front of the moon too, thinned there */
+    float band=smoothstep(.2,.36,y)*(1.-smoothstep(.5+fi*.04,.62+fi*.03,y))*mix(1.,.5,smoothstep(5.,1.2,rq));   /* they pass in front of the moon too, thinned there */
     vec3 cl=mix(mix(vec3(.30,.36,.62),vec3(.56,.5,.68),smoothstep(.35,.58,y)),mix(vec3(.86,.88,1.),vec3(1.,.84,.8),smoothstep(.4,.6,y)),k.x);
-    cl+=(vec3(.22,.22,.26)*mr+mN*(.25+.55*(1.-k.y))*ml)*(.4+.6*k.x);   /* silvered by it, the thin edges most: backlit cloud glows */
+    cl+=mN*(.10+.30*(1.-k.y))*ml*(.4+.6*k.x);   /* silvered by it, the thin edges most: backlit cloud glows */
     c=mix(c,cl,k.y*band*(fi<.5?.45:.6));}
-  { float sy=M.y+Rm*.55+(P.x-M.x)*.09+.010*sin(P.x*5.+1.)+.012*(fbm3(vec2(P.x*3.-t*.006,5.))-.5),sw=Rm*(.10+.22*fbm3(vec2(P.x*5.-t*.008,2.)));   /* thin, broken streaks of cloud drifting across the moon's lower edge */
+  if(abs(P.y-M.y-Rm*.55)<Rm*2.3&&abs(P.x-M.x)<.85*asp){ float sy=M.y+Rm*.55+(P.x-M.x)*.09+.010*sin(P.x*5.+1.)+.012*(fbm3(vec2(P.x*3.-t*.006,5.))-.5),sw=Rm*(.10+.22*fbm3(vec2(P.x*5.-t*.008,2.)));   /* thin, broken streaks of cloud drifting across the moon's lower edge */
     float sn=fbm(vec2(P.x*9.-t*.012,(P.y-sy)*55.)),st=exp(-pow((P.y-sy)/sw,2.))*smoothstep(.42,.78,sn)*smoothstep(.75,.2,abs(P.x-M.x-.03)/asp);
     vec3 sc=mix(vec3(.46,.50,.76),vec3(.78,.78,.94),.5)+mN*.7*ml+vec3(.15)*mr;c=mix(c,sc,st*.38);}
   if(bk<.5){float k=clamp((y-HZ)/(1.-HZ),0.,1.); /* a plain moonlit sea of cloud until the scenery is ready */

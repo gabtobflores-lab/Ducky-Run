@@ -43,7 +43,7 @@ vec3 hazeC(float y){vec3 c=mix(vec3(.30,.42,.71),vec3(.50,.51,.75),smoothstep(.2
 const vec3 LK=vec3(-.70,.34,.62);
 vec3 rig(vec3 n,float low){ /* IQ's three-term outdoor rig recast for the blue hour: a cool moon key from the upper left, the sky dome's fill, and the warm
                                 bounce from the glowing cloud below on everything that faces down, stronger nearer the cloud */
-  return vec3(.80,.85,1.)*max(dot(n,normalize(LK)),0.)*1.75+vec3(.34,.40,.70)*(.55+.45*n.y)*.45+vec3(1.,.62,.48)*pow(max(-n.y,0.),.8)*(.45+1.6*low);}
+  return vec3(.80,.85,1.)*max(dot(n,normalize(LK)),0.)*2.0+vec3(.34,.40,.70)*(.55+.45*n.y)*.38+vec3(1.,.62,.48)*pow(max(-n.y,0.),.8)*(.45+1.6*low);}
 float moonNear(vec2 P){return exp(-length(P-vec2(.25*asp,.285))/.28);} /* how close a point is to the moon on screen: its light is strongest on what is nearest it */
 
 // ---------------------------------------------------------------- floating rock, as real rock: one dominant hanging mass of jointed limestone columns
@@ -61,7 +61,7 @@ vec3 colF(float u,float sd,float cn){ /* the joints: x across the column (-1..1)
   float x=u*cn+2.2*vn(vec2(u*1.9,sd+40.))+.7*vn(vec2(u*5.3,sd+41.));float id=floor(x);return vec3(fract(x)*2.-1.,id,hs(vec2(id,sd+31.)));}
 float prof(float u,float sd,float cn){float e=max(1.-abs(u),0.),m=profS(u,sd);vec3 cf=colF(u,sd,cn);
   float top=sd<0.?.22:.34;   // the upper slab stays whole: the columns hang from beneath it
-  float hang=max(m-top*.8,0.);m-=hang*(.30*(1.-cf.z)+.22*abs(cf.x-.4*(cf.z-.5))*(.5+cf.z)+.10*cf.x*(cf.z-.5));   /* each column hangs to its own length, its foot broken to a blunt point */
+  float hang=max(m-top*.8,0.);m-=hang*(.55*pow(1.-cf.z,2.)+.20*abs(cf.x-.4*(cf.z-.5))*(.5+cf.z)+.10*cf.x*(cf.z-.5));   /* each column hangs to its own length, its foot broken to a blunt point */
   m+=pow(e,.4)*(.04*(ridge(vec2(u*15.,sd+2.),4)-.5)+.02*(ridge(vec2(u*44.,sd+5.),3)-.5))*(.3+m);
   return max(m,0.);}
 vec3 vor(vec2 p){ /* broken blocks: the id of the nearest cell, and how far from its edge (F2-F1) */
@@ -97,7 +97,7 @@ vec3 rockC(vec2 P,float u,float yd,float gy,float sd,float cn,float bt,float sc)
   float moss=sv*lip*smoothstep(.22,.0,bf)*smoothstep(.45,.7,vn(P/(sc*.025)+sd))*(1.-rel*.8);   /* moss and ferns on the ledges, where the beds face the sky */
   c=mix(c,vec3(.06,.11,.10)+vec3(.09,.14,.12)*lk,moss*.7);
   c=mix(c,hazeC(P.y)*.85,gully*.18);   /* the air deep in the gullies */
-  return mix(c,vec3(.80,.60,.62),smoothstep(.55,1.05,rel)*.42);}   /* the foot dissolving into the cloud's glow */
+  return mix(c,vec3(.80,.60,.62),smoothstep(.6,1.05,rel)*.30+smoothstep(HZ-.06,HZ+.01,P.y)*.25);}   /* the foot dissolving into the cloud's glow */
 
 // ---------------------------------------------------------------- buildings in three-quarter view, all lit by the same moon
 /* k: 0 square tower and spire roof, 1 round tower and flared cone, 2 round tower and dome, 3 square tower and low hipped roof, 4 hall and pitched roof */
@@ -191,20 +191,20 @@ float frontD(vec2 P,float u,float base,float bot){float f,id,H,rt;float th=max(t
 vec4 greatCol(vec2 P){
   float u=(P.x-GX)/GW,base=GY+gTop(u),cl=glowF(P,u);vec4 o=vec4(0.);
   if(P.y<base+.002&&P.y>GY-.27){o=layerB(P,base,0,cl);o=over(o,layerB(P,base,1,cl));o=over(o,layerB(P,base,2,cl));}
-  float d=1.,dfm=-1.,bot=0.;for(int s=0;s<2;s++){vec2 Q=P+vec2(-1.7*px,-.9*px)*float(s);float uq=(Q.x-GX)/GW,bq=GY+GD*prof(uq,-1.,13.);float q=frontD(Q,uq,base,bq);if(s==0){d=q;bot=bq;if(d>2.*px||d<-3.*px)break;}else dfm=q;}
+  float d=1.,dfm=-1.,bot=0.;for(int s=0;s<2;s++){vec2 Q=P+vec2(-1.7*px,-.9*px)*float(s);float uq=(Q.x-GX)/GW,bq=GY+GD*prof(uq,-1.,9.);float q=frontD(Q,uq,base,bq);if(s==0){d=q;bot=bq;if(d>2.*px||d<-3.*px)break;}else dfm=q;}
   if(d>2.*px)return o;float cov=aa(d);vec3 c;
-  if(P.y>base){float gy=P.y-base;c=rockC(P,u,gy/GD,.07,-1.,13.,(bot-GY)/GD,GD);   // the rock; the city's foundations built into its brow; the garden turf spilling over the rim, vines and roots trailing
+  if(P.y>base){float gy=P.y-base;c=rockC(P,u,gy/GD,.07,-1.,9.,(bot-GY)/GD,GD);   // the rock; the city's foundations built into its brow; the garden turf spilling over the rim, vines and roots trailing
     float ms=mass(u),md=(.003+.013*ms)*(.75+.5*vn(vec2(P.x*90.,7.)));
     if(gy<md&&ms>.05){float row=floor(gy/.0021),bx=P.x/.0042+.5*mod(row,2.)+.3*hs(vec2(row,3.)),bxi=floor(bx),bfx=fract(bx),bfy=fract(gy/.0021);   /* coursed masonry, the city's retaining walls, laid in the same stone */
       float sh=hs(vec2(bxi,row)),jn=smoothstep(.0,.07,bfx)*smoothstep(1.,.93,bfx)*smoothstep(.0,.12,bfy)*smoothstep(1.,.85,bfy);
-      vec3 sn=normalize(vec3(-.25+.3*(sh-.5),.05,1.));vec3 mc=mix(vec3(.20,.19,.21),vec3(.28,.26,.25),sh)*rig(sn,.0)*(.55+.45*jn);
+      vec3 sn=normalize(vec3(-.25+.3*(sh-.5),.05,1.));vec3 mc=mix(vec3(.13,.125,.15),vec3(.20,.19,.19),sh)*rig(sn,.0)*(.72+.28*jn);
       mc+=vec3(.42,.20,.07)*cl*cl*.5*smoothstep(md,.0,gy);mc*=.55+.45*smoothstep(.0,.004,gy);   // lamplight from the town above; the shadow under the houses' eaves
       c=mix(c,mc,smoothstep(md,md-.0012,gy+.0015*(vn(vec2(P.x*400.,gy*300.))-.5)));}
-    float fr=.0026+.0030*vn(vec2(P.x*150.,2.))+.0024*pow(canopy(P.x,520.,4.),2.),vine=0.;
+    float fr=.0018+.0034*pow(vn(vec2(P.x*120.,2.)),2.)+.0030*pow(canopy(P.x,420.,4.),3.),vine=0.;
     {float vx=P.x*260.,vi=floor(vx),vf=fract(vx),pat=smoothstep(.45,.7,vn(vec2(P.x*40.,5.)));   /* curtains of creeper in patches, and a few long roots hanging well down the cliff */
      if(hs(vec2(vi,11.))>.82-.4*pat){float L=.004+(.008+.018*pat)*hs(vec2(vi,12.));vine=smoothstep(.16,.0,abs(vf-.5-.12*sin(gy*240.+vi)))*smoothstep(L,L*.4,gy)*step(fr*.6,gy);}
      float rx=P.x*110.,ri=floor(rx),rf=fract(rx);if(hs(vec2(ri,21.))>.80){float L=.018+.04*hs(vec2(ri,22.));float rw=.05*(1.-.6*gy/L);vine=max(vine,smoothstep(rw,rw*.3,abs(rf-.5-.14*sin(gy*90.+ri*2.)-.25*gy/L*(hs(vec2(ri,23.))-.5)))*smoothstep(L,L*.6,gy)*.9);}}
-    vec3 gc=mix(vec3(.05,.11,.13),vec3(.28,.44,.38),smoothstep(fr,.0,gy)*(.5+.5*vn(vec2(P.x*700.,P.y*900.))));gc+=vec3(.25,.28,.34)*smoothstep(.0012,.0,gy)*.6;   // lit along its brow
+    vec3 gc=mix(vec3(.035,.07,.08),vec3(.15,.25,.22),smoothstep(fr,.0,gy)*(.4+.6*vn(vec2(P.x*700.,P.y*900.))));gc+=vec3(.20,.24,.30)*smoothstep(.0010,.0,gy)*.4*(.4+moonNear(P));   // lit along its brow
     vec3 vc=mix(vec3(.04,.075,.08),vec3(.16,.24,.22),smoothstep(.8,.2,vn(vec2(P.x*900.,gy*500.))));
     c=mix(c,gc,smoothstep(fr,fr-.0012,gy));c=mix(c,vc,vine*.85);}
   else{float f,id,H,rt;float th=townH(P.x,u,f,id,H,rt),tH=treeH(P.x,u),y=base-P.y;
@@ -229,7 +229,7 @@ vec4 puff(vec2 P,float cx,float by,float wd,float A,float fi){ /* soft cloud cau
   float lit=clamp((f-f2)*2.8+.5,0.,1.)*(.55+.45*smoothstep(.6,-1.2,y));
   float mn=moonNear(P);
   vec3 col=mix(vec3(.50,.50,.74),vec3(.95,.95,1.),lit)+vec3(.12,.12,.14)*mn*lit;
-  col=mix(col,vec3(.86,.67,.70),smoothstep(-.3,1.,y)*.55);
+  col=mix(col,mix(col,hazeC(P.y)*1.12,.45),smoothstep(.62,.40,P.y)*.0+.35);col=mix(col,vec3(.90,.70,.70),smoothstep(-.3,1.,y)*.5);   /* taking the colour of the air it floats in, its base warmed by the glow below */
   return vec4(col,d*.9*(.6+.4*smoothstep(.5,.85,f+env*.3)));}
 
 // ---------------------------------------------------------------- the archipelago
@@ -250,7 +250,7 @@ vec4 isle(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float haze,
   float cn=clamp(w*60.,2.5,13.),bot=cy+dep*prof(u,sd,cn),tp=cy-w*(ty==2?.06:.03)*(1.-u*u)+w*.035*(vn(vec2(u*9.,sd))-.5)*smoothstep(.6,1.,abs(u));   /* its brow worn round at the ends */
   float dr=max(max(tp-P.y,P.y-bot),(abs(u)-1.)*w),dt=1.,tl=0.;
   if(ty==1){float nh=w*2.55,t=(cy-P.y)/nh;if(t>-.05&&t<1.){float nw=w*(.28*pow(max(1.-t,0.),.6)+.1)*(1.+.25*(vn(vec2(P.y*240.,sd))-.5)),xc=cx-w*.16*t*t;dt=abs(P.x-xc)-nw;tl=(P.x-xc)/nw;}}
-  float tH=(ty==0?w*.30*canopy(P.x,150.,sd)*smoothstep(.95,.6,abs(u))*step(-.2,u):(ty==2?w*.22*canopy(P.x,170.,sd)*smoothstep(.1,.25,u)*smoothstep(.95,.7,u):0.));
+  float tH=(ty==0?w*(.30*step(-.2,u)+.12*step(u,-.2)*step(.45,vn(vec2(u*6.,sd))))*canopy(P.x,150.,sd)*smoothstep(.98,.7,abs(u)):(ty==2?w*.22*canopy(P.x,170.,sd)*smoothstep(.1,.25,u)*smoothstep(.95,.7,u):0.));
   float dg=tH>0.?max(tp-tH-P.y,P.y-tp-.001):1.;   // trees
   float dm=-1.;{vec2 Q=P+vec2(-1.5*px,-.8*px);float uq=(Q.x-cx)/w;dm=max(max(tp-Q.y,Q.y-(cy+dep*prof(uq,sd,cn))),(abs(uq)-1.)*w);}   // the moonlit rim of the rock
   float D=min(min(dr,dt),min(dg,bd));if(D>1.5*px)return vec4(0.);
@@ -258,7 +258,7 @@ vec4 isle(vec2 P,int ty,float cx,float cy,float w,float dep,float sd,float haze,
   if(bd<=min(min(dr,dt),dg)+px*.0)c=bShade(P,bi,bk,bb-P.y,bh,bw,bid,bd,lights*.8);
   else if(dg<min(dr,dt))c=mix(vec3(.05,.11,.13),vec3(.24,.38,.35),smoothstep(.003,.0,P.y-(tp-tH))*.8);
   else if(dt<dr){float nh=w*2.55;c=rockC(P,tl*.9,(P.y-(cy-nh))/nh,.001,sd+5.,2.,4.,nh*.8);}   /* the tooth: the same jointed, bedded rock, a Zhangjiajie pillar */
-  else{c=rockC(P,u,(P.y-cy)/dep,.08,sd,cn,(bot-cy)/dep,dep);float gy=P.y-tp,fr=.0022+.0015*vn(vec2(P.x*300.,sd));c=mix(c,mix(vec3(.07,.16,.17),vec3(.30,.46,.40),smoothstep(fr,.0,gy)),smoothstep(fr,fr-.0008,gy)*step(-.001,gy));
+  else{c=rockC(P,u,(P.y-cy)/dep,.08,sd,cn,(bot-cy)/dep,dep);float gy=P.y-tp,fr=.0022+.0015*vn(vec2(P.x*300.,sd));c=mix(c,mix(vec3(.04,.08,.09),vec3(.17,.28,.24),smoothstep(fr,.0,gy)),smoothstep(fr,fr-.0008,gy)*step(-.001,gy));
     {float vx=P.x/(w*.035),vi=floor(vx),vf=fract(vx);if(hs(vec2(vi,sd+11.))>.72){float L=w*(.04+.14*hs(vec2(vi,sd+12.)));c=mix(c,vec3(.05,.09,.09),.8*smoothstep(.2,.0,abs(vf-.5-.12*sin(gy/w*40.+vi)))*smoothstep(L,L*.4,gy)*step(fr*.5,gy));}}   /* creepers hanging from its rim */
     c=mix(c,vec3(.62,.70,.95),step(-.5*px,-dr)*clamp(dm/px+.5,0.,1.)*.55*(.35+.9*moonNear(P)));}
   c=mix(c,hazeC(P.y),haze);
@@ -274,13 +274,13 @@ vec4 cable4(vec2 P,vec2 a,vec2 b,float sag,float n,float haze){
 // a waterfall: a moonlit ribbon breaking into strands, glinting, dissolving into a plume of mist
 vec4 fall4(vec2 P,float x,float y0,float len,float wd,float haze){ /* a high fall: a moonlit ribbon of strands that spreads and frays as it drops, glinting, and is gone to spray long before the cloud */
   float k=(P.y-y0)/len;if(k<-.01||k>1.25)return vec4(0.);
-  float w=wd*(1.+2.5*k+5.*k*k),dx=P.x-x-wd*3.*k*k,ax=abs(dx)/w;if(ax>5.)return vec4(0.);
+  float w=wd*(1.2+2.2*k+4.*k*k),dx=P.x-x-wd*3.*k*k,ax=abs(dx)/w;if(ax>3.5)return vec4(0.);
   float str=smoothstep(.35,.8,vn(vec2(dx/(wd*.55),P.y/(len*.10)-k*3.)))*smoothstep(.2,.6,vn(vec2(dx/(wd*1.3)+5.,P.y/(len*.05))));
   float body=smoothstep(1.,.35,ax)*(1.-smoothstep(.25,.85,k))*smoothstep(-.01,.02,k);
-  float spray=exp(-ax*ax*.25)*smoothstep(.15,.6,k)*(1.-smoothstep(.75,1.25,k))*(.4+.6*fbm3(vec2(dx/(wd*3.),P.y/(len*.08))));
+  float spray=exp(-ax*ax*.6)*smoothstep(.2,.65,k)*(1.-smoothstep(.7,1.2,k))*smoothstep(.3,.7,fbm3(vec2(dx/(wd*2.),P.y/(len*.06)-k*2.)));
   float glint=pow(vn(vec2(dx/(wd*.4),P.y/(len*.012))),5.)*body;
   vec3 wc=mix(vec3(.66,.72,.92),vec3(.92,.94,1.),str*smoothstep(.6,-1.,dx/w))+vec3(.3)*glint;wc=mix(wc,vec3(.62,.62,.84),haze);
-  return vec4(wc,clamp(body*(.25+.6*str)+spray*.22+glint*.4,0.,1.)*smoothstep(HZ+.012,HZ-.006,P.y));}
+  return vec4(wc,clamp(body*(.2+.7*str)+spray*.16+glint*.4,0.,1.)*smoothstep(HZ+.012,HZ-.006,P.y));}
 
 vec4 scene(vec2 uv,vec2 P){
   GX=asp-.075;SX=GX-.50*GW;   /* the city a little in from the right edge, so more of it shows */
@@ -291,7 +291,7 @@ vec4 scene(vec2 uv,vec2 P){
   if(variant<1.5){ // the archipelago, far to near, strung with cables of lights
     if(uv.y<.50||uv.y>.72)return o;
     for(int i=0;i<4;i++){int ty=3-i;vec4 q=i==0?vec4(.568*asp,.624,.055,.035):i==1?vec4(.47*asp,.628,.017,.026):i==2?vec4(.35*asp,.612,.020,.034):vec4(.15*asp,.585,.044,.072);
-      vec3 k=i==0?vec3(21.,.62,.5):i==1?vec3(7.,.42,.6):i==2?vec3(3.,.30,.8):vec3(5.,.12,1.);   // further off, further into the haze
+      vec3 k=i==0?vec3(21.,.64,.5):i==1?vec3(7.,.48,.6):i==2?vec3(3.,.36,.8):vec3(5.,.22,1.);   // further off, further into the haze
       o=over(o,isle(P,ty,q.x,q.y,q.z,q.w,k.x,k.y,k.z));}
     for(int i=0;i<3;i++){vec4 q=i==0?vec4(.35*asp+.012,.607,.47*asp-.01,.624):i==1?vec4(.15*asp+.036,.580,.35*asp-.008,.606):vec4(.15*asp+.04,.572,GX-.95*GW,GY-.004);
       vec3 k=i==0?vec3(.008,7.,.38):i==1?vec3(.012,9.,.22):vec3(.016,12.,0.);o=over(o,cable4(P,q.xy,q.zw,k.x,k.y,k.z));}
