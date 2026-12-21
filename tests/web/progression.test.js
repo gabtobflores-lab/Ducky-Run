@@ -145,7 +145,7 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       await p.evaluate(() => { openSheet('p'); }); await p.waitForTimeout(700);
       await p.evaluate(() => { document.querySelector('[data-act=ach]').click(); ['0', '2', '8'].forEach(t => document.querySelector(`[data-act=achtier][data-v="${t}"]`).click()); }); await p.waitForTimeout(600);
       const u = await p.evaluate(() => ({ rows: document.querySelectorAll('.achr').length, use: [...document.querySelectorAll('.achr.on .tuse')].map(b => b.textContent), locked: document.querySelectorAll('.achr:not(.on) .tuse').length, secret: [...document.querySelectorAll('.achg.t8 .achr b')].map(b => b.textContent), head: document.querySelector('[data-act=achtier][data-v="2"]').textContent }));
-      ok(u.rows === 85, `only the opened tiers are built (${u.rows} rows: Common 55 + Rare 25 + Secret 5)`);
+      ok(u.rows === 84, `only the opened tiers are built (${u.rows} rows: Common 55 + Rare 25 + Secret 4, Proton's hidden)`);
       ok(u.use.includes('Using') && u.locked === 0, `held rows have Use title / Using, locked rows none (${u.use.join(',')})`);
       ok(u.secret.every(t => t === 'Secret'), 'Secret achievements stay fully hidden');
       ok(/Rare\s*\d+\/25/.test(u.head), `tier header shows its count (${u.head.trim()})`);
@@ -170,6 +170,46 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       ok(Math.max(...x.gc) === 500, `Game Center gets only the official 500 (${x.gc.join(',')})`);
       ok(x.card.verified === false && x.card.tiles.some(t => t[1] === 'OFFICIAL SCORE'), 'the share card loses the verified check and shows the official score');
       ok(/Practice Score/.test(x.note), 'the crash screen says it is a Practice Score');
+      ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+      await ctx.close(); }
+
+    // ---- 5. Proton, the Mythic event: its achievements stay out of sight until it is survived; crashing during or just before it earns real titles ----
+    console.log('Proton (the Mythic event) and signature title colours');
+    { const { p, errs, ctx } = await page(browser);
+      const PX = ['light1', 'lightd', 'fallen', 'hells', 'lastl'];
+      const look = () => p.evaluate(PX => { achOpen = true; [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(t => { achTOpen.add(t); achTSeen.add(t); }); openSheet('p'); renderSheet(true);
+        const rows = [...document.querySelectorAll('.achr')].map(r => r.dataset.k), txt = document.querySelector('[data-sec=ach]').textContent;
+        return { shown: PX.filter(k => rows.includes(k)), rows: rows.length, proton: /proton/i.test(txt), head: document.querySelector('[data-sec=ach] .ghead small').textContent,
+          godly: document.querySelector('[data-act=achtier][data-v="6"] small').textContent, secret: document.querySelector('[data-act=achtier][data-v="8"] small').textContent, epic: document.querySelector('[data-act=achtier][data-v="3"] small').textContent }; }, PX);
+      let v = await look();
+      ok(v.shown.length === 0 && !v.proton, `before Proton is survived none of its achievements is shown, nor its name (${v.shown.join(',') || 'none'})`);
+      ok(v.rows === 170 && /of 170/.test(v.head) && /\/19$/.test(v.epic) && /\/7$/.test(v.godly) && /\/4$/.test(v.secret), `the totals count only what can be seen (${v.rows} rows, "${v.head}", Epic ${v.epic}, Godly ${v.godly}, Secret ${v.secret})`);
+      ok(await p.evaluate(() => { achFind = 'light speed'; const h = achListHTML(); achFind = ''; return !/Light Speed/.test(h); }), 'search does not find them either');
+      await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
+      // crash while Proton is announced (its warning), then during it
+      for (const ph of ['warn', 'on']) { await p.evaluate(() => { mode = 'normal'; sliderV = 50; diff = SECT_DIFF[2]; startGame(); score = 40; }); await p.waitForTimeout(200);
+        await p.evaluate(ph => { wx.kind = 'light'; wx.phase = ph; wx.t = 0; wx.a = ph === 'warn' ? 0 : 1; window.__crash(); wx.kind = ''; wx.phase = ''; wx.a = 0; }, ph);
+        await until(p, () => state === 'dead' && document.querySelector('#over').classList.contains('on')); await p.waitForTimeout(300); }
+      const e = await p.evaluate(() => ({ hells: !!prof.ach.hells, fallen: !!prof.ach.fallen, w: prof.st.myW, d: prof.st.myD }));
+      ok(e.hells && e.w === 1, 'crashing while Proton is announced earns Equal to the Hells');
+      ok(e.fallen && e.d === 1, 'crashing during Proton earns Fallen Angel');
+      await p.evaluate(() => goMenu()); await p.waitForTimeout(300);
+      v = await look();
+      ok(v.shown.join() === 'fallen,hells' && !v.proton, `once earned they show, still without naming Proton (${v.shown.join()})`);
+      ok(v.rows === 172 && /\/9$/.test(v.godly), `and they join the totals (${v.rows}, Godly ${v.godly})`);
+      await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
+      // survive Proton on Hard: everything about it appears, and the Secret survival title unlocks
+      await p.evaluate(() => { mode = 'normal'; sliderV = 70; diff = SECT_DIFF[3]; startGame(); evRidden('light'); });
+      const k = await p.evaluate(() => ({ lastl: !!prof.ach.lastl, light1: !!prof.ach.light1 })); ok(k.lastl && k.light1, 'surviving Proton on Hard unlocks Last Light (Secret) and Light Speed');
+      await p.evaluate(() => { state = 'menu'; goMenu(); }); await p.waitForTimeout(300);
+      v = await look();
+      ok(v.rows === 175 && v.shown.length === 5 && /of 175/.test(v.head), `after surviving Proton all 175 are listed (${v.rows}, ${v.head})`);
+      // signature colours: themed titles wear their own, generic ones their tier's
+      const c = await p.evaluate(() => { ['slayer', 'bags', 'richest', 'god', 'failure', 'r1', 'myth'].forEach(k => prof.ach[k] = Date.now()); renderSheet(true);
+        const cls = k => (document.querySelector(`.achr[data-k="${k}"] .tn`) || {}).className || '';
+        return { slayer: cls('slayer'), bags: cls('bags'), r1: cls('r1'), myth: cls('myth'), col: [achCol(ACH.find(a => a[0] === 'bags')), achCol(ACH.find(a => a[0] === 'slayer'))], title: titleHTML(ACH.find(a => a[0] === 'richest')) }; });
+      ok(/sg-obsidian/.test(c.slayer) && /sg-money/.test(c.bags) && /sg-diamond/.test(c.title), `Slayer of God obsidian, Money Bags money green, Richest in the World diamond gold (${c.col.join(' ')})`);
+      ok(!/\bsg\b/.test(c.r1) && !/\bsg\b/.test(c.myth), 'generic milestones keep their tier colour');
       ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
       await ctx.close(); }
   } finally { await browser.close(); }

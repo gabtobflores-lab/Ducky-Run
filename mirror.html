@@ -797,6 +797,13 @@
   .tn.gold{background-image:linear-gradient(100deg,#8a5a00,#d4a017 25%,#fff1a8 45%,#d4a017 60%,#8a5a00);filter:drop-shadow(0 0 6px rgba(212,160,23,.5))}
   .achr:not(.on) .tn.t5,.achr:not(.on) .tn.t6,.achr:not(.on) .tn.t7,.achr:not(.on) .tn.t8{animation:none;filter:none;background:none;color:inherit}
   .achgt .tn.t5,.achgt .tn.t6,.achgt .tn.t7,.achgt .tn.t8{animation-duration:8s}
+  .tn.sg{background-image:var(--sgG)!important;-webkit-background-clip:text;background-clip:text;color:transparent;background-size:100% 100%;filter:drop-shadow(0 0 3px var(--sgW));animation:none;text-shadow:none}
+  .tn.sg.t4{filter:drop-shadow(0 0 6px var(--sgW))} .tn.sg.t5,.tn.sg.t6,.tn.sg.t7,.tn.sg.t8{background-size:220% 100%;animation:tShine 5s linear infinite;filter:drop-shadow(0 0 7px var(--sgW))}
+  .tn.sg.t6,.tn.sg.t7{animation:tShine 4s linear infinite,tPulseS 2.4s ease-in-out infinite} @keyframes tPulseS{50%{filter:drop-shadow(0 0 12px var(--sgW))}}
+  .tn.sg-dull{filter:none!important;animation:none!important;opacity:.85} .tn.sg-obsidian{filter:drop-shadow(0 0 5px var(--sgW)) drop-shadow(0 1px 0 rgba(255,255,255,.6))!important}
+  .tn.sg-ash{filter:drop-shadow(0 -3px 6px var(--sgW))!important} .tn.sg-diamond{background-size:300% 100%!important;animation-duration:3.2s!important}
+  .achr.on.sg.sg .ai{background:var(--sgB);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 10px var(--sgW)} .achr.on.sg-dull .ai{box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+  .achr.on.sg .tuse{--tc0:var(--tc)} #wxnote.ach .ic{background:var(--sgB,linear-gradient(160deg,color-mix(in srgb,var(--tc,#e9a23b) 55%,#fff),var(--tc,#e9a23b)))}
   @keyframes tShine{to{background-position:-220% 0}} @keyframes tPulse{50%{filter:drop-shadow(0 0 11px var(--tc))}}
   .achr.on.t5 .ai{background:linear-gradient(140deg,#ff6f93,#c45cff 55%,#4fb6ff);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 12px rgba(255,79,123,.45)}
   .achr.on.t6 .ai{background:linear-gradient(140deg,#7ef3ff,#14b8d9 55%,#a58bff);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 14px rgba(40,210,240,.6)}
@@ -1232,7 +1239,7 @@ prof.st = Object.assign({ runs: 0, score: 0, time: 0, gems: 0, longest: 0, daily
 if (!prof.st.ev || typeof prof.st.ev !== 'object') prof.st.ev = {}; if (!prof.st.place || typeof prof.st.place !== 'object') prof.st.place = {}; /* 1.2: events ridden out, by kind; best world placings */
 { const st = prof.st; for (const k of ['evh', 'cols', 'modes', 'first', 'clean', 'p1', 't100', 'died']) if (!st[k] || typeof st[k] !== 'object' || Array.isArray(st[k])) st[k] = {}; /* 1.5: the statistics behind the 175 achievements */
   if (!Array.isArray(st.chal)) st.chal = []; if (typeof st.lastDay !== 'string') st.lastDay = '';
-  for (const k of ['near', 'lvl', 'zen', 'prac', 'shHi', 'shEarn', 'shSpent', 'days', 'dstr', 'infBest', 'extBest', 'ext', 'wins', 'fail', 'legRun', 'jack', 'twice', 'abduct', 'evo', 'emp', 'p1All', 'king', 'shares', 'titled']) st[k] = Math.max(0, +st[k] || 0);
+  for (const k of ['near', 'lvl', 'zen', 'prac', 'shHi', 'shEarn', 'shSpent', 'days', 'dstr', 'infBest', 'extBest', 'ext', 'wins', 'fail', 'legRun', 'jack', 'twice', 'abduct', 'evo', 'emp', 'p1All', 'king', 'shares', 'titled', 'myW', 'myD']) st[k] = Math.max(0, +st[k] || 0);
   if (!st.v15) { st.v15 = 1; st.diff.forEach((n, d) => { if ((n | 0) > 0 && !(d in st.first)) st.first[d] = -1; }); /* updating: a difficulty already played has had its first run */
     if (st.runs > 0 && !st.days) st.days = 1; st.shHi = Math.max(st.shHi, wal.sh | 0); if (typeof prof.title === 'string' && prof.title) st.titled = 1; } }
 if (!prof.pb || typeof prof.pb !== 'object') prof.pb = {}; /* 1.5: Practice Scores, runs played on past the difficulty's continue cap, kept apart from the official bests */
@@ -1293,6 +1300,7 @@ function recordRun(sc) { // this phone's top ten runs for each setting, plus Gam
     if (real && !runCont) st.clean[d] = Math.max(st.clean[d] | 0, sc | 0); if (mode === 'infinite') st.infBest = Math.max(st.infBest, sc | 0); if (runExt) st.extBest = Math.max(st.extBest, sc | 0);
     if (won && !runExt) st.wins++; if (mode === 'daily') st.dstr = Math.max(st.dstr, dailyStreak()); st.lvl = Math.max(st.lvl, level + 1);
     if (state === 'dead' && !won && wx.kind && wx.a > .3) st.died[wx.kind] = (st.died[wx.kind] | 0) + 1; // 1.5: crashed during an event (Cursed)
+    { const cw = crash.wx; if (state === 'dead' && !won && cw && MYTHEV().includes(cw.k)) { if (cw.p === 'warn') st.myW++; else st.myD++; } } // the Mythic event (Proton): crashed while it was announced but not yet on, or during it
     if (state === 'dead' && crash.ball[0] && crash.ball[0].sp === 'light') st.ltd = (st.ltd | 0) + 1; // 1.2: dissolved into light
     st.tiny = (st.tiny | 0) + (SH.rows | 0); SH.rows = 0; // 1.4: rows slipped past while pocket-sized
     if (state === 'dead' && wx.kind === 'duck' && wx.a > .3) st.fried = (st.fried | 0) + 1; // 1.2: crashed while the rubber ducks were out
@@ -1627,7 +1635,7 @@ function reset() {
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = []; rowLog = []; Object.assign(TURB, { n: 2, k: 9, y: 0, cx: 0, cy: 0 }); Object.assign(BH, { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, sid: null });
   fog = 0; resumeT = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEv = ''; runEvL = []; runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null; runExt = false;
-  crash.ball = [null, null]; crash.shards = []; crash.waves = [];
+  crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.wx = null;
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
   Object.assign(fx, { gem: 0, combo: 0, score: 0, arrow: 0, squash: 0, near: 0, nearCool: 0, freeze: 0, dead: 0, edgePending: false, lastMove: -9, maxCombo: 1, shownScore: 0 });
   rowRng = mode === 'daily' && state !== 'menu' ? mulberry(daySeed()) : null; goldOn = false; goldK = 0; goldAt = -9;
@@ -1833,7 +1841,7 @@ function finish() { // Normal mode: the balls cross the finish line; light washe
   lastRank = recordRun(score); achCheck();
   setTimeout(showOver, 1900);
 }
-function die(x, y, bi = 0, blk = null) {
+function die(x, y, bi = 0, blk = null) { crash.wx = { k: wx.kind, p: wx.phase, a: wx.a }; // 1.5: the sky at the moment of the crash (Fallen Angel, Equal to the Hells)
   state = 'dead'; shake = 0; fx.freeze = .03; fx.dead = 0; // tiny hit-stop; the shatter itself starts on the impact frame
   crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.tmpl = null;
   crash.ball[bi] = { at: 0, burst: false, elec: !!(blk && blk.elec) }; if (blk) blk.hitAt = 0; wxHide(); crash.first = bi;
@@ -9839,6 +9847,7 @@ const evTotal = s => Object.values(s.ev || {}).reduce((a, b) => a + (b | 0), 0);
 // secret (the line shown once found; hidden until then), pre (the name shown until it is earned), stages(stats) (its hint so far),
 // soon (the feature it waits for: such an achievement can't be earned yet and says so). The Secret tier stays fully hidden until unlocked.
 // Ids from 1.2 to 1.4 are kept, so nothing earned is lost; their tiers moved onto the new ladder.
+const MYTHEV = () => { const k = Object.keys(RARITY).filter(k => RARITY[k] >= 5); return k.length ? k : ['light']; }; // the Mythic event(s): Proton (key light), by its rarity, or by its key until that is set
 const LEGEV = () => EVINFO.filter(e => RARITY[e[0]] === 4).map(e => e[0]); // the legendary events (the rarest); a new one joins by its rarity
 const evN = (s, k) => s.ev[k] | 0, evH = (s, k) => s.evh[k] | 0;
 const bestCols = p => Math.max(0, ...Object.entries(bests).filter(([k]) => new RegExp('^' + p + '_\\d(_inf)?$').test(k)).map(([, v]) => +v || 0)); // the best on 4 (p 2) or 6 (p 3) columns
@@ -9890,74 +9899,74 @@ const ACH = [
   C('snow5', 'Snow Angel', 'Ride out the snow 5 times.', s => evN(s, 'snow'), 5, 1), C('day7', 'Loyalist', 'Play on 7 different days.', s => s.days, 7, 1),
   C('cont10', 'Never Say Die', 'Use 10 continues.', s => s.conts, 10, 1), C('lvl10', 'Full Throttle', 'Reach speed level 10 in a run.', s => s.lvl, 10, 1),
   // Rare: tougher survival goals
-  ['c10', 'Untouchable', 'Reach a ×10 combo.', () => prof.combo >= 10, 2], C('g1k', 'Treasure Hunter', 'Catch 1,000 gems.', s => s.gems, 1000, 2),
+  ['c10', 'Untouchable', 'Reach a ×10 combo.', () => prof.combo >= 10, 2], C('g1k', 'Treasure Hunter', 'Catch 1,000 gems.', s => s.gems, 1000, 2, { sig: 'treasure' }),
   C('d30', 'Dedicated', 'Finish 30 Daily Challenges.', s => s.daily, 30, 2), ['i1', 'Fearless', 'Play a run on Impossible.', s => (s.diff[5] | 0) > 0, 2],
   C('t10', 'Lifer', 'Play for ten hours in total.', s => s.time, 36000, 2, { fmt: 't' }), C('ev8', 'Weathered', 'Ride out 8 different events.', s => evKinds(s), 8, 2),
-  C('storm', 'Storm Chaser', 'Ride out 10 storms.', s => evN(s, 'storm'), 10, 2, { icon: 'storm' }),
-  ['ecl', 'Totality', 'Play through a solar eclipse.', s => evN(s, 'eclipse') >= 1, 2, { icon: 'eclipse' }],
-  ['duck', 'J4SHM4SH', 'Play through the rubber ducks on the lake.', s => evN(s, 'duck') >= 1, 2, { icon: 'duck', col: '#f5b800' }],
-  ['fried', 'Fried Chicken', 'Crash while the rubber ducks are out on the lake.', s => (s.fried | 0) >= 1, 2, { col: '#e8792b' }],
+  C('storm', 'Storm Chaser', 'Ride out 10 storms.', s => evN(s, 'storm'), 10, 2, { sig: 'electric', icon: 'storm' }),
+  ['ecl', 'Totality', 'Play through a solar eclipse.', s => evN(s, 'eclipse') >= 1, 2, { sig: 'corona', icon: 'eclipse' }],
+  ['duck', 'J4SHM4SH', 'Play through the rubber ducks on the lake.', s => evN(s, 'duck') >= 1, 2, { sig: 'duck', icon: 'duck', col: '#f5b800' }],
+  ['fried', 'Fried Chicken', 'Crash while the rubber ducks are out on the lake.', s => (s.fried | 0) >= 1, 2, { sig: 'fried', col: '#e8792b' }],
   C('r500', 'Devoted', 'Play 500 runs.', s => s.runs, 500, 2), ['n1k', 'Certified', 'Score 1,000 on Normal difficulty.', () => bestOn(2) >= 1000, 2],
   ['clean1k', 'No Retries', 'Reach 1,000 in one run without a continue.', s => cleanAny(s) >= 1000, 2],
   ['ext15', 'Overachiever', 'Score 1,500 in Extended Normal.', s => s.extBest >= 1500, 2], ['inf2k', 'Marathoner', 'Score 2,000 in an Infinite run.', s => s.infBest >= 2000, 2],
-  C('dstr7', 'Clockwork', 'Keep a 7-day Daily Challenge streak.', s => s.dstr, 7, 2), C('sh25k', 'Deep Pockets', 'Hold 25,000 Mirror Shards at once.', s => s.shHi, 25000, 2),
-  ['bl1', 'Petal Pusher', 'Ride out the cherry blossom.', s => evN(s, 'blossom') >= 1, 2], ['ff1', 'Lantern Bearer', 'Ride out the fireflies.', s => evN(s, 'firefly') >= 1, 2],
-  ['halo1', 'Sundog', 'Ride out the ice halo.', s => evN(s, 'halo') >= 1, 2], ['aut1', 'Leaf Peeper', 'Ride out Autumn.', s => evN(s, 'autumn') >= 1, 2],
+  C('dstr7', 'Clockwork', 'Keep a 7-day Daily Challenge streak.', s => s.dstr, 7, 2), C('sh25k', 'Deep Pockets', 'Hold 25,000 Mirror Shards at once.', s => s.shHi, 25000, 2, { sig: 'mint' }),
+  ['bl1', 'Petal Pusher', 'Ride out the cherry blossom.', s => evN(s, 'blossom') >= 1, 2, { sig: 'blossom' }], ['ff1', 'Lantern Bearer', 'Ride out the fireflies.', s => evN(s, 'firefly') >= 1, 2, { sig: 'firefly' }],
+  ['halo1', 'Sundog', 'Ride out the ice halo.', s => evN(s, 'halo') >= 1, 2, { sig: 'ice' }], ['aut1', 'Leaf Peeper', 'Ride out Autumn.', s => evN(s, 'autumn') >= 1, 2, { sig: 'autumn' }],
   C('ev25', 'Meteorologist', 'Ride out 25 events.', evTotal, 25, 2), C('day30', 'Fixture', 'Play on 30 different days.', s => s.days, 30, 2),
-  ['tiny1', 'Pocket Rocket', 'Play through Pocket Size, from the shrink to the grow.', s => evN(s, 'shrink') >= 1, 2, { col: '#5aa83c' }], ['cols1k', 'Ambidextrous', 'Score 1,000 on both 4 and 6 columns.', () => bestCols(2) >= 1000 && bestCols(3) >= 1000, 2],
+  ['tiny1', 'Pocket Rocket', 'Play through Pocket Size, from the shrink to the grow.', s => evN(s, 'shrink') >= 1, 2, { sig: 'leaf', col: '#5aa83c' }], ['cols1k', 'Ambidextrous', 'Score 1,000 on both 4 and 6 columns.', () => bestCols(2) >= 1000 && bestCols(3) >= 1000, 2],
   // Epic: high-skill challenges
   ['h500', 'Hardened', 'Score 500 on Hard.', () => bestOn(3) >= 500, 3], ['top100', 'Contender', 'Reach the world top 100 on a leaderboard.', s => !!s.place[100], 3],
-  ['inf1', 'Firewalker', 'Play through an Inferno.', s => evN(s, 'inferno') >= 1, 3], ['sky1', 'Cloud Nine', 'Play through Skybound.', s => evN(s, 'skybound') >= 1, 3],
-  ['prism1', 'Refracted', 'Play through the Prism.', s => evN(s, 'prism') >= 1, 3], C('aur3', 'Northern Lights', 'See the aurora three times.', s => evN(s, 'aurora'), 3, 3),
-  C('gold3', 'Golden Light', 'Ride out three golden hours.', s => evN(s, 'golden'), 3, 3), C('ev50', 'Storm Season', 'Ride out 50 events.', evTotal, 50, 3),
+  ['inf1', 'Firewalker', 'Play through an Inferno.', s => evN(s, 'inferno') >= 1, 3, { sig: 'lava' }], ['sky1', 'Cloud Nine', 'Play through Skybound.', s => evN(s, 'skybound') >= 1, 3, { sig: 'sky' }],
+  ['prism1', 'Refracted', 'Play through the Prism.', s => evN(s, 'prism') >= 1, 3, { sig: 'prism' }], C('aur3', 'Northern Lights', 'See the aurora three times.', s => evN(s, 'aurora'), 3, 3, { sig: 'aurora' }),
+  C('gold3', 'Golden Light', 'Ride out three golden hours.', s => evN(s, 'golden'), 3, 3, { sig: 'goldhour' }), C('ev50', 'Storm Season', 'Ride out 50 events.', evTotal, 50, 3, { sig: 'thunder' }),
   C('ev200', 'Forecaster', 'Ride out 200 events.', evTotal, 200, 3), C('r1k', 'Obsessed', 'Play 1,000 runs.', s => s.runs, 1000, 3), C('g10k', 'Hoarder', 'Catch 10,000 gems.', s => s.gems, 10000, 3),
   ['ins500', 'Unshaken', 'Score 500 on Insane.', () => bestOn(4) >= 500, 3],
   soon('crew1', 'Crewmate', 'Join a Crew.', 3, 'Crews'), soon('crew30', 'Full Crew', 'Be part of a Crew of 30 players.', 3, 'Crews'),
   ['prodigy', 'Prodigy', 'Score 1,000 on your very first run on Normal difficulty, without a continue.', s => firstK(s, [2]), 3],
-  ['failure', 'Failure', 'With 25 hours of play behind you, crash in the first 3 seconds of a run.', s => s.fail >= 1, 3],
-  ['c12', 'Full Bloom', 'Reach a ×12 combo (only the cherry blossom lets it climb that high).', () => prof.combo >= 12, 3],
-  C('sh50k', 'High Roller', 'Hold 50,000 Mirror Shards at once.', s => s.shHi, 50000, 3), C('tiny150', 'Small Wonder', 'Slip past 150 rows while pocket-sized.', s => s.tiny, 150, 3, { col: '#7cc24a' }),
-  ['light1', 'Light Speed', 'Ride Light Trails through its rainbow to the end.', s => evN(s, 'light') >= 1, 3],
+  ['failure', 'Failure', 'With 25 hours of play behind you, crash in the first 3 seconds of a run.', s => s.fail >= 1, 3, { sig: 'dull' }],
+  ['c12', 'Full Bloom', 'Reach a ×12 combo (only the cherry blossom lets it climb that high).', () => prof.combo >= 12, 3, { sig: 'blossom' }],
+  C('sh50k', 'High Roller', 'Hold 50,000 Mirror Shards at once.', s => s.shHi, 50000, 3, { sig: 'jade' }), C('tiny150', 'Small Wonder', 'Slip past 150 rows while pocket-sized.', s => s.tiny, 150, 3, { sig: 'leaf', col: '#7cc24a' }),
+  ['light1', 'Light Speed', 'Ride Light Trails through its rainbow to the end.', s => evN(s, 'light') >= 1, 3, { sig: 'proton', proton: 1 }],
   // Legendary: the legendary events conquered, and wealth
-  ['crown1', 'Titanium', 'Fly through the Crown.', s => evN(s, 'crown') >= 1, 4], ['bh1', 'Event Horizon', 'Escape a black hole.', s => evN(s, 'bhole') >= 1, 4],
-  ['eclH', 'Blackout', 'Ride out a solar eclipse on Hard or harder.', s => evH(s, 'eclipse') >= 1, 4], ['alien1', 'Close Encounter', 'Ride out an alien invasion.', s => evN(s, 'alien') >= 1, 4],
+  ['crown1', 'Titanium', 'Fly through the Crown.', s => evN(s, 'crown') >= 1, 4, { sig: 'titanium' }], ['bh1', 'Event Horizon', 'Escape a black hole.', s => evN(s, 'bhole') >= 1, 4, { sig: 'void' }],
+  ['eclH', 'Blackout', 'Ride out a solar eclipse on Hard or harder.', s => evH(s, 'eclipse') >= 1, 4, { sig: 'corona' }], ['alien1', 'Close Encounter', 'Ride out an alien invasion.', s => evN(s, 'alien') >= 1, 4, { sig: 'alien' }],
   ['legall', 'Legend Tamer', 'Ride out every legendary event on Hard or harder.', s => LEGEV().every(k => evH(s, k) > 0), 4, { prog: s => { const L = LEGEV(); return [L.filter(k => evH(s, k) > 0).length, L.length]; } }],
   ['allev', 'Seen It All', 'Ride out every event in Mirror Drop.', s => evKinds(s) >= EVINFO.length, 4, { prog: s => [evKinds(s), EVINFO.length] }],
   ['top10', 'Elite', 'Reach the world top 10 on a leaderboard.', s => !!s.place[10], 4],
   ['div', 'Divine Player', 'Score 1,000 on Hard.', () => bestOn(3) >= 1000, 4], ['legend', 'The Legend', 'Score 1,000 on Insane.', () => bestOn(4) >= 1000, 4],
-  C('bags', 'Money Bags', 'Hold 100,000 Mirror Shards at once.', s => s.shHi, 100000, 4),
+  C('bags', 'Money Bags', 'Hold 100,000 Mirror Shards at once.', s => s.shHi, 100000, 4, { sig: 'money' }),
   ['chosen', 'Chosen One', 'Score 1,000 on your very first run on Hard, Insane or Impossible, without a continue.', s => firstK(s, [3, 4, 5]), 4],
   ['crowned', 'Crowned', 'Reach number one in the world on a leaderboard.', s => !!s.place[1], 4], ['s5k', 'Unstoppable', 'Score 5,000 in one run.', (s, b) => b >= 5000, 4],
   C('t100', 'No Life', 'Play for 100 hours in total.', s => s.time, 360000, 4, { fmt: 't' }), C('r5k', 'Addicted', 'Play 5,000 runs.', s => s.runs, 5000, 4),
   // Mythic: elite skill and the leaderboard crowns
-  ['zero', 'Absolute Zero', 'Score 500 on Impossible without a single continue.', s => cleanBest(s, 5) >= 500, 5], ['top3', 'Podium', 'Reach the world top 3 on a leaderboard.', s => !!s.place[3], 5],
+  ['zero', 'Absolute Zero', 'Score 500 on Impossible without a single continue.', s => cleanBest(s, 5) >= 500, 5, { sig: 'frost' }], ['top3', 'Podium', 'Reach the world top 3 on a leaderboard.', s => !!s.place[3], 5],
   ['unr', 'Unrivaled', 'Be number one in the world on a leaderboard.', s => !!s.place[1], 5], ['myth', 'The Myth', 'Score 2,500 on Impossible.', () => bestOn(5) >= 2500, 5],
   ['mainc', 'Main Character', 'Score 1,000 on your very first run on Insane or Impossible, without a continue.', s => firstK(s, [4, 5]), 5],
-  C('richest', 'Richest in the World', 'Hold 1,000,000 Mirror Shards at once.', s => s.shHi, 1000000, 5),
-  ['emperor', 'Emperor', 'Be number one in the world on a Hard, Insane or Impossible leaderboard.', s => s.emp >= 1, 5],
-  C('empress', 'Empress', 'Be number one in the world on three different leaderboards.', s => Object.keys(s.p1).length, 3, 5),
-  ['imp1k', 'Untamed', 'Score 1,000 on Impossible.', () => bestOn(5) >= 1000, 5], ['phantom', 'Phantom', 'Score 2,500 on Insane without a continue.', s => cleanBest(s, 4) >= 2500, 5],
+  C('richest', 'Richest in the World', 'Hold 1,000,000 Mirror Shards at once.', s => s.shHi, 1000000, 5, { sig: 'diamond' }),
+  ['emperor', 'Emperor', 'Be number one in the world on a Hard, Insane or Impossible leaderboard.', s => s.emp >= 1, 5, { sig: 'royal' }],
+  C('empress', 'Empress', 'Be number one in the world on three different leaderboards.', s => Object.keys(s.p1).length, 3, 5, { sig: 'rose' }),
+  ['imp1k', 'Untamed', 'Score 1,000 on Impossible.', () => bestOn(5) >= 1000, 5], ['phantom', 'Phantom', 'Score 2,500 on Insane without a continue.', s => cleanBest(s, 4) >= 2500, 5, { sig: 'ghost' }],
   ['s10k', 'Transcendent', 'Score 10,000 in one run.', (s, b) => b >= 10000, 5],
   C('omnip', 'Omnipresent', 'Reach the world top 100 on every difficulty.', s => Object.keys(s.t100).length, 6, 5), C('timeless', 'Timeless', 'Play on 365 different days.', s => s.days, 365, 5),
   soon('crewtop', 'Crew Royalty', 'Finish a Crew season in the top five Crews.', 5, 'Crews'),
   ['omni', 'Omnipotent', 'Unlock every other achievement that can be earned today.', () => ACH.every(a => a[0] === 'omni' || (a[5] && a[5].soon) || prof.ach[a[0]]), 5],
   // Godly: extreme luck and mystery encounters
   ['evo', 'Evolved', 'Three stages, each rarer than the last.', s => s.evo >= 3, 6, { pre: 'Evolving ???', prog: s => [s.evo, 3], stages: s => ['Something is out there. Ride out the rarest event of all.', 'Stage 1/3 lit. Now meet the light that plays tricks, straight after the visitors.', 'Stage 2/3 lit. One last pull, straight after the light that plays tricks, in that same run.'][Math.min(2, s.evo)] }],
-  ['secret', 'Duck Whisperer', 'A secret. Keep playing and you may stumble on it.', s => evN(s, 'duck') >= 3, 6, { secret: 'Quack. You met the rubber ducks three times.' }],
-  soon('fallen', 'Fallen Angel', 'Crash during the Mythic event.', 6, 'the Mythic event'), soon('hells', 'Equal to the Hells', 'Crash just before a queued Mythic event arrives.', 6, 'the Mythic event'),
+  ['secret', 'Duck Whisperer', 'A secret. Keep playing and you may stumble on it.', s => evN(s, 'duck') >= 3, 6, { sig: 'duck', secret: 'Quack. You met the rubber ducks three times.' }],
+  ['fallen', 'Fallen Angel', 'Crash during Proton, the Mythic event.', s => s.myD >= 1, 6, { sig: 'ash', proton: 1, pdesc: 'Crash during the Mythic event.' }], ['hells', 'Equal to the Hells', 'Crash while Proton, the Mythic event, is announced and about to arrive.', s => s.myW >= 1, 6, { sig: 'hell', proton: 1, pdesc: 'Crash while the Mythic event is announced and about to arrive.' }],
   ['leg2', 'Twice Blessed', 'Ride out two legendary events in one run.', s => s.legRun >= 2, 6], ['leg3', 'Fate\'s Favourite', 'Ride out three legendary events in one run.', s => s.legRun >= 3, 6],
-  ['jackpot', 'Jackpot', 'Ride out golden hour and the fireflies back to back in one run.', s => s.jack >= 1, 6], ['lightd', 'Into the Light', 'A secret. Keep playing and you may stumble on it.', s => (s.ltd | 0) >= 1, 6, { secret: 'Into the Light. You dissolved into strands of light.' }],
-  ['cursed', 'Cursed', 'Crash during every legendary event.', s => LEGEV().every(k => (s.died[k] | 0) > 0), 6, { prog: s => { const L = LEGEV(); return [L.filter(k => (s.died[k] | 0) > 0).length, L.length]; } }],
-  ['abduct', 'Abducted', 'Have an alien invasion as the first event of a run.', s => s.abduct >= 1, 6],
+  ['jackpot', 'Jackpot', 'Ride out golden hour and the fireflies back to back in one run.', s => s.jack >= 1, 6, { sig: 'jackpot' }], ['lightd', 'Into the Light', 'A secret. Keep playing and you may stumble on it.', s => (s.ltd | 0) >= 1, 6, { sig: 'proton', proton: 1, secret: 'Into the Light. You dissolved into strands of light.' }],
+  ['cursed', 'Cursed', 'Crash during every legendary event.', s => LEGEV().every(k => (s.died[k] | 0) > 0), 6, { sig: 'cursed', prog: s => { const L = LEGEV(); return [L.filter(k => (s.died[k] | 0) > 0).length, L.length]; } }],
+  ['abduct', 'Abducted', 'Have an alien invasion as the first event of a run.', s => s.abduct >= 1, 6, { sig: 'alien' }],
   // Divine: the crowns of competition
-  ['god', 'God', 'Reach number one in the world on a leaderboard.', s => !!s.place[1], 7],
-  ['slayer', 'Slayer of God', 'Challenge a friend who is number one in the world, then beat their score with a new best.', s => s.chal.some(c => c.god && (bests[c.k] | 0) > c.s && (bests[c.k] | 0) > (c.b0 | 0)), 7],
-  ['king', 'King', 'Hold number one in the world on every leaderboard for 72 hours.', s => s.king >= 1, 7, { gold: true, col: '#d4a017' }],
-  ['demon', 'Raging Demon', 'Challenge the developer, then beat their score with a new best.', s => s.chal.some(c => c.dev && (bests[c.k] | 0) > c.s && (bests[c.k] | 0) > (c.b0 | 0)), 7],
-  soon('heavens', 'Equal to the Heavens', 'Draw exactly with your rival in a Duel.', 7, 'Duels'),
+  ['god', 'God', 'Reach number one in the world on a leaderboard.', s => !!s.place[1], 7, { sig: 'radiant' }],
+  ['slayer', 'Slayer of God', 'Challenge a friend who is number one in the world, then beat their score with a new best.', s => s.chal.some(c => c.god && (bests[c.k] | 0) > c.s && (bests[c.k] | 0) > (c.b0 | 0)), 7, { sig: 'obsidian' }],
+  ['king', 'King', 'Hold number one in the world on every leaderboard for 72 hours.', s => s.king >= 1, 7, { sig: 'gold', gold: true, col: '#d4a017' }],
+  ['demon', 'Raging Demon', 'Challenge the developer, then beat their score with a new best.', s => s.chal.some(c => c.dev && (bests[c.k] | 0) > c.s && (bests[c.k] | 0) > (c.b0 | 0)), 7, { sig: 'crimson' }],
+  soon('heavens', 'Equal to the Heavens', 'Draw exactly with your rival in a Duel.', 7, 'Duels', { sig: 'heaven' }),
   // Secret: fully hidden until found
-  ['mdrop', 'Mirror Drop', 'Score 5,000 on Impossible without a single continue.', s => cleanBest(s, 5) >= 5000, 8],
-  soon('lastl', 'Last Light', 'Survive the Mythic event on Hard or harder.', 8, 'the Mythic event'),
+  ['mdrop', 'Mirror Drop', 'Score 5,000 on Impossible without a single continue.', s => cleanBest(s, 5) >= 5000, 8, { sig: 'mirror' }],
+  ['lastl', 'Last Light', 'Survive Proton, the Mythic event, on Hard or harder.', s => MYTHEV().some(k => evH(s, k) > 0), 8, { sig: 'proton', proton: 1 }],
   soon('boss1', 'Boss Slayer', 'A friend of the developer challenged you, and lost.', 8, 'friend challenges'),
   soon('boss2', 'Party Crasher', 'A second friend of the developer challenged you, and lost.', 8, 'friend challenges'),
   soon('boss3', 'Inner Circle', 'A third friend of the developer challenged you, and lost.', 8, 'friend challenges')];
@@ -9966,6 +9975,10 @@ const evKinds = s => EVINFO.filter(e => (s.ev[e[0]] | 0) > 0).length;
 const bestOn = d => Math.max(0, ...Object.entries(bests).filter(([k]) => new RegExp('^\\d+_' + d + '(_inf)?$').test(k)).map(([, v]) => +v || 0)); // the best on one difficulty, any columns (Zen and Practice never count)
 const cleanOn = d => Math.max(0, ...Object.entries(board).filter(([k]) => new RegExp('^\\d+_' + d + '(_inf)?$').test(k)).flatMap(([, L]) => Array.isArray(L) ? L : []).filter(e => !(e.c | 0)).map(e => +e.s || 0)); // with no continues
 const achGot = a => !!prof.ach[a[0]];
+// 1.5: Proton, the Mythic event, is a secret until survived. Its achievements (marked proton) are left out entirely, rows, counts and search alike,
+// until then; one earned before that (Fallen Angel, Equal to the Hells: crashing during or just before it) shows from the moment it is earned
+const protonOK = () => { try { if (typeof protonKnown === 'function') return !!protonKnown(); } catch (e) {} return (prof.st.ev.light | 0) >= 1; };
+const achVis = a => !(a[5] && a[5].proton) || achGot(a) || protonOK(), achShownL = () => ACH.filter(achVis);
 let achQ = [];
 function achBest() { return Math.max(0, ...Object.entries(bests).filter(([k]) => k !== 'practice').map(([, v]) => +v || 0)); }
 function achCheck() { // anything newly earned is kept for good (a placing can slip later; the achievement stays) and announced, one at a time
@@ -10003,13 +10016,39 @@ function loadRanks(force) { if (!IS_NATIVE || !gc.ok || rkBusy || (!force && ran
       saveBests(); achCheck(); })
     .catch(() => {}).finally(() => { rkBusy = false; }); }
 function achNext() { if (!achQ.length || achNext.busy) return; const a = achQ.shift(), n = $('#wxnote'), t = a[4] | 0, [tn] = TIER[t], tc = achCol(a); achNext.busy = true;
-  n.className = 'ach at' + t + (a[5] && a[5].gold ? ' gold' : '') + (state !== 'play' ? ' top' : ''); wxNote.dk = false; n.style.setProperty('--tc', tc); // off the crash screen's title when a run has just ended; in the achievement's colour, glowing from Mythic up
-  n.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.5l-5.4 3 1.2-6.1L3.3 9.2l6.1-.8z"/></svg></span><span class="tx"><b class="tn t${t}">${esc(a[1])}</b><small>${tn} achievement · new title${a[5] && a[5].icon ? ' · new app icon' : ''}</small></span>`;
+  n.className = 'ach at' + t + (state !== 'play' ? ' top' : ''); n.style.cssText = sigVars(a); wxNote.dk = false; n.style.setProperty('--tc', tc); // off the crash screen's title when a run has just ended; in the achievement's colour, glowing from Mythic up
+  n.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.5l-5.4 3 1.2-6.1L3.3 9.2l6.1-.8z"/></svg></span><span class="tx"><b class="tn t${t}${sigCls(a)}">${esc(a[1])}</b><small>${tn} achievement · new title${a[5] && a[5].icon ? ' · new app icon' : ''}</small></span>`;
   void n.offsetWidth; n.classList.add('show'); haptic('success'); bell(1046.5, .02, 1.4, 'fx', .6); bell(1568, .016, 1.8, 'fx', .6, .12); bell(2093, .012, 2.2, 'fx', .6, .24); if (t >= 5) bell(2637, .01, 2.6, 'fx', .6, .36);
   clearTimeout(wxNote.h); wxNote.h = setTimeout(() => { n.classList.remove('show'); setTimeout(() => { achNext.busy = false; achNext(); }, 450); }, t >= 5 ? 4200 : 3200); }
-const achCol = a => (a[5] && a[5].col) || TIER[a[4] | 0][1]; // an achievement's colour: its own if it has one, else its tier's
+const achCol = a => (a[5] && a[5].sig && SIG[a[5].sig] ? SIG[a[5].sig][0] : a[5] && a[5].col) || TIER[a[4] | 0][1]; // an achievement's colour: its own if it has one, else its tier's
 function titleOf(id) { const a = ACH.find(x => x[0] === (id === undefined ? prof.title : id)); return a && achGot(a) ? a : null; } // 1.5: every achievement you hold is a title
-function titleHTML(a, cls = 'ptitle') { return a ? `<span class="${cls} tn t${a[4] | 0}${a[5] && a[5].gold ? ' gold' : ''}" style="--tc:${achCol(a)}">${esc(a[1])}</span>` : ''; }
+function titleHTML(a, cls = 'ptitle') { return a ? `<span class="${cls} tn t${a[4] | 0}${sigCls(a)}" style="--tc:${achCol(a)};${sigVars(a)}">${esc(a[1])}</span>` : ''; }
+// 1.5: signature colours. Themed titles wear their own look whatever their tier (Slayer of God in obsidian, Money Bags in money green, event titles
+// in their event's colours); generic milestones keep their tier's. [solid, text gradient (symmetric, so it can shimmer), glow]. Every one is dark enough
+// at its ends to read on the light sheet, and the cards draw their medal and title pill from the same colours
+const SIG = {
+  electric: ['#1a6cf0', ['#0b4fd6', '#2f8cff', '#29b8f5', '#2f8cff', '#0b4fd6'], 'rgba(56,150,255,.5)'], corona: ['#3a2a52', ['#2a1f3d', '#6b4a2a', '#e9a53a', '#6b4a2a', '#2a1f3d'], 'rgba(240,170,60,.45)'],
+  duck: ['#e0a800', ['#c98f00', '#f2b400', '#e6a100', '#f2b400', '#c98f00'], 'rgba(245,184,0,.35)'], fried: ['#d0661c', ['#a8501a', '#e8792b', '#c9731c', '#e8792b', '#a8501a'], 'rgba(232,121,43,.35)'],
+  leaf: ['#4f9a34', ['#3f8a2a', '#5aa83c', '#7cc24a', '#5aa83c', '#3f8a2a'], 'rgba(110,190,70,.35)'], blossom: ['#e0588a', ['#d1457a', '#ef7aa6', '#e8608f', '#ef7aa6', '#d1457a'], 'rgba(240,120,165,.4)'],
+  firefly: ['#a8a012', ['#6f8a10', '#c2b21a', '#e0b520', '#c2b21a', '#6f8a10'], 'rgba(230,210,60,.5)'], ice: ['#2a9fc9', ['#1f86b3', '#43bfe3', '#7fd3ea', '#43bfe3', '#1f86b3'], 'rgba(120,210,240,.5)'],
+  autumn: ['#c8501e', ['#b03f16', '#e0702a', '#d4561c', '#e0702a', '#b03f16'], 'rgba(224,112,42,.35)'], treasure: ['#c48a0e', ['#9e6c06', '#d9a018', '#e8b830', '#d9a018', '#9e6c06'], 'rgba(230,180,40,.4)'],
+  mint: ['#2e9e6a', ['#228a5a', '#3cb57a', '#5cc993', '#3cb57a', '#228a5a'], 'rgba(60,181,122,.35)'], jade: ['#0f8a5f', ['#0a6e4a', '#14a06c', '#c9a227', '#14a06c', '#0a6e4a'], 'rgba(20,160,108,.45)'],
+  money: ['#1f9a4f', ['#137a3c', '#22a95a', '#3fc46f', '#22a95a', '#137a3c'], 'rgba(40,190,95,.5)'], diamond: ['#c99a10', ['#9a6c00', '#dba312', '#2fb3dc', '#e8b420', '#9a6c00'], 'rgba(150,225,255,.6)'],
+  lava: ['#e0480f', ['#c2320a', '#ff6a1a', '#ff9a2a', '#ff6a1a', '#c2320a'], 'rgba(255,100,30,.5)'], sky: ['#2f8fe0', ['#1f66bd', '#3a98e6', '#63b2ee', '#3a98e6', '#1f66bd'], 'rgba(110,190,245,.45)'],
+  prism: ['#8b5cf6', ['#ff4f7b', '#f5a524', '#3ec46d', '#3f8fe8', '#8b5cf6', '#ff4f7b'], 'rgba(160,120,255,.4)'], aurora: ['#13a57a', ['#0c8a66', '#20c48a', '#2fb8c9', '#20c48a', '#0c8a66'], 'rgba(40,220,150,.5)'],
+  goldhour: ['#d9821a', ['#c0620f', '#f0a030', '#f5b84a', '#f0a030', '#c0620f'], 'rgba(245,170,60,.45)'], thunder: ['#4b4a8c', ['#34346e', '#5b5aa8', '#7f8cf0', '#5b5aa8', '#34346e'], 'rgba(120,130,240,.45)'],
+  proton: ['#5a6bd8', ['#3d4fc4', '#7a5cf0', '#d07cff', '#38b6ff', '#3d4fc4'], 'rgba(150,170,255,.6)'], dull: ['#9a9a9a', ['#a3a3a3', '#a3a3a3'], 'rgba(0,0,0,0)'],
+  titanium: ['#6d7684', ['#4e5663', '#8a94a3', '#b9c1cc', '#8a94a3', '#4e5663'], 'rgba(150,160,175,.45)'], void: ['#2a1640', ['#160b26', '#3d1f5c', '#e0702a', '#3d1f5c', '#160b26'], 'rgba(224,112,42,.45)'],
+  alien: ['#2fae3a', ['#1f8a2c', '#3fd04a', '#9af03c', '#3fd04a', '#1f8a2c'], 'rgba(110,240,80,.5)'], frost: ['#1f78c9', ['#1458a8', '#3fa0e8', '#a8dcf5', '#3fa0e8', '#1458a8'], 'rgba(140,210,250,.6)'],
+  royal: ['#5b21b6', ['#4a148c', '#7b3fe4', '#b48cff', '#7b3fe4', '#4a148c'], 'rgba(140,80,240,.55)'], rose: ['#d63a6e', ['#b52a5a', '#ec5f8e', '#f7a1bd', '#ec5f8e', '#b52a5a'], 'rgba(240,110,150,.55)'],
+  ghost: ['#7c7a9e', ['#5e5c80', '#9d9bc0', '#c9c7e6', '#9d9bc0', '#5e5c80'], 'rgba(200,195,240,.6)'], ash: ['#6e6e74', ['#56565c', '#8a8a90', '#b8b8be', '#8a8a90', '#56565c'], 'rgba(255,240,190,.8)'],
+  hell: ['#b3140f', ['#7a0a06', '#d61e12', '#ff5a1a', '#d61e12', '#7a0a06'], 'rgba(255,60,20,.6)'], crimson: ['#a3112c', ['#6e0a1c', '#c4143a', '#e8394f', '#c4143a', '#6e0a1c'], 'rgba(220,20,60,.55)'],
+  jackpot: ['#1f8a4f', ['#137a3c', '#d9a018', '#3fc46f', '#f2c440', '#137a3c'], 'rgba(240,200,60,.5)'], cursed: ['#4b2a6b', ['#2a1440', '#5e2f86', '#8a3fbf', '#5e2f86', '#2a1440'], 'rgba(120,60,180,.55)'],
+  radiant: ['#d4a017', ['#b8860b', '#f2c94c', '#ffe9a8', '#f2c94c', '#b8860b'], 'rgba(255,220,120,.75)'], obsidian: ['#141218', ['#08070a', '#2b2733', '#4a4458', '#2b2733', '#08070a'], 'rgba(90,70,130,.55)'],
+  gold: ['#c9960c', ['#8a5a00', '#d4a017', '#f5d36b', '#d4a017', '#8a5a00'], 'rgba(212,160,23,.55)'], heaven: ['#4a8ad8', ['#2f5fb0', '#5f98e6', '#93bdf2', '#5f98e6', '#2f5fb0'], 'rgba(200,225,255,.8)'],
+  mirror: ['#e0587a', ['#ff6b81', '#c45cff', '#2ec4d6', '#c45cff', '#ff6b81'], 'rgba(150,120,255,.55)'] };
+const sigOf = a => a && a[5] && SIG[a[5].sig], sigCls = a => sigOf(a) ? ' sg sg-' + a[5].sig : '';
+const sigVars = a => { const g = sigOf(a); return g ? `--sgG:linear-gradient(90deg,${g[1].join(',')});--sgB:linear-gradient(140deg,${g[1][1]},${g[1][0]});--sgW:${g[2]}` : ''; };
 // ---------- 1.5 the Achievements list: grouped by tier, folded until opened (each tier's rows are only built the first time it opens), a search,
 // and a Use title button on every achievement you hold ----------
 let achTOpen = new Set(), achTSeen = new Set(), achFind = '', achF = 'all';
@@ -10017,27 +10056,27 @@ const ACH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2
 const achHidden = a => !achGot(a) && ((a[4] | 0) === 8 || !!(a[5] && a[5].secret)); // Secrets (and the old duck secret) keep their name and how until found
 const achName = a => achGot(a) ? a[1] : (a[4] | 0) === 8 ? 'Secret' : a[5] && a[5].secret ? '???' : a[5] && a[5].pre || a[1];
 function achDesc(a) { const x = a[5] || {}, on = achGot(a); if ((a[4] | 0) === 8 && !on) return 'Fully hidden until you find it.';
-  if (x.secret) return on ? x.secret : 'A secret. Keep playing and you may stumble on it.'; if (x.stages && !on) return x.stages(prof.st); return a[2]; }
+  if (x.secret) return on ? x.secret : 'A secret. Keep playing and you may stumble on it.'; if (x.stages && !on) return x.stages(prof.st); return x.pdesc && !protonOK() ? x.pdesc : a[2]; }
 function achRow(a, tag) { const t = a[4] | 0, on = achGot(a), x = a[5] || {}, use = on && prof.title === a[0], wait = x.soon && !on, hid = achHidden(a);
   let pg = ''; if (!on && !wait && !hid && x.prog) { const [v, n] = x.prog(prof.st); if (v > 0) pg = `<span class="apg"><i style="--w:${Math.round(100 * v / n)}%"></i><small>${x.fmt === 't' ? fmtT(v) + ' of ' + fmtT(n) : v.toLocaleString() + ' / ' + n.toLocaleString()}</small></span>`; }
-  return `<div class="achr${on ? ' on' : ''} t${t}${x.gold ? ' gold' : ''}${hid ? ' hid' : ''}" data-k="${a[0]}" style="--tc:${achCol(a)}"><span class="ai">${hid ? '?' : ACH_ICON}</span><span class="tx"><b class="tn t${t}${x.gold && on ? ' gold' : ''}">${esc(achName(a))}</b>`
+  return `<div class="achr${on ? ' on' : ''} t${t}${on ? sigCls(a) : ''}${hid ? ' hid' : ''}" data-k="${a[0]}" style="--tc:${achCol(a)};${on ? sigVars(a) : ''}"><span class="ai">${hid ? '?' : ACH_ICON}</span><span class="tx"><b class="tn t${t}${on ? sigCls(a) : ''}">${esc(achName(a))}</b>`
     + `<small>${tag ? `<span class="atag t${t}">${TIER[t][0]}</span>` : ''}${esc(achDesc(a))}${x.icon && !hid ? ` <em>Unlocks the ${{ storm: 'Storm', eclipse: 'Eclipse', duck: 'Ducks' }[x.icon]} app icon.</em>` : ''}${wait && !hid ? ` <span class="soon">Coming soon with ${esc(x.soon)}</span>` : ''}</small>${pg}</span>`
     + (on ? `<button type="button" class="tuse${use ? ' on' : ''}" data-act="title" data-v="${a[0]}" aria-pressed="${use}" aria-label="${use ? 'Using' : 'Use title'}: ${esc(a[1])}">${use ? 'Using' : 'Use title'}</button>` : '') + `</div>`; }
-function achSec(t) { const L = ACH.filter(a => (a[4] | 0) === t), open = achTOpen.has(t);
+function achSec(t) { const L = ACH.filter(a => (a[4] | 0) === t && achVis(a)), open = achTOpen.has(t);
   return `<div class="achg t${t}${open ? ' open' : ''}" data-sec="at${t}" style="--tc:${TIER[t][1]}"><button type="button" class="achgt" data-act="achtier" data-v="${t}" aria-expanded="${open}"><span class="tn t${t}">${TIER[t][0]}</span><small>${L.filter(achGot).length}/${L.length}</small><span class="chev" aria-hidden="true">›</span></button>`
     + `<div class="achb"><div>${open || achTSeen.has(t) ? L.map(a => achRow(a)).join('') : ''}</div></div></div>`; }
 function achListHTML() { // the tiers, or (while searching or filtering) one list of what matches
   const q = achFind.trim().toLowerCase();
   if (!q && achF === 'all') return [0, 1, 2, 3, 4, 5, 6, 7, 8].map(achSec).join('');
-  const hits = ACH.filter(a => (achF === 'all' || (achF === 'got') === achGot(a)) && (!q || (!achHidden(a) && (a[1] + ' ' + a[2] + ' ' + TIER[a[4] | 0][0]).toLowerCase().includes(q))));
+  const hits = achShownL().filter(a => (achF === 'all' || (achF === 'got') === achGot(a)) && (!q || (!achHidden(a) && (a[1] + ' ' + a[2] + ' ' + TIER[a[4] | 0][0]).toLowerCase().includes(q))));
   return hits.length ? `<div class="achres">${hits.slice(0, 80).map(a => achRow(a, true)).join('')}</div>${hits.length > 80 ? `<div class="foot">${hits.length - 80} more: search to narrow it down</div>` : ''}` : `<div class="empty">${q ? `Nothing matches “${esc(achFind.trim())}”.` : 'None yet.'}</div>`; }
 function achHTML() { // Achievement Center: your title first, then a search, then every tier, rarest last; secrets stay hidden until found
-  const got = ACH.filter(achGot), cur = titleOf();
+  const VIS = achShownL(), got = VIS.filter(achGot), cur = titleOf(); // the totals count what can be seen (175 once Proton has been survived)
   const top = `<div class="tsel"><div class="tselh">Your title<small>${cur ? 'Shown under your name and on your share cards' : got.length ? 'Tap Use title on any achievement you hold' : 'Unlock an achievement to wear its title'}</small></div>`
     + `<div class="tcur">${cur ? `${titleHTML(cur, 'tbig')}<button type="button" class="tuse off" data-act="title" data-v="" aria-label="Remove title">Remove</button>` : `<span class="tnone">No title</span>`}</div></div>`;
-  const tools = `<div class="achtools"><label class="achsrch">${SRCH_ICON}<input id="achq" type="search" value="${esc(achFind)}" placeholder="Search ${ACH.length} achievements" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search achievements"></label>`
+  const tools = `<div class="achtools"><label class="achsrch">${SRCH_ICON}<input id="achq" type="search" value="${esc(achFind)}" placeholder="Search ${VIS.length} achievements" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search achievements"></label>`
     + `<span class="sseg achf" role="group" aria-label="Show" data-sel="${achF}"><i class="pill" aria-hidden="true"></i>${[['all', 'All'], ['got', 'Unlocked'], ['left', 'Locked']].map(([k, l]) => `<button type="button" data-act="achf" data-v="${k}" class="${achF === k ? 'on' : ''}" aria-pressed="${achF === k}">${l}</button>`).join('')}</span></div>`;
-  return `<div class="sgrp stat${achOpen ? ' open' : ''}" data-sec="ach"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="gi g-ach" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.8l2.45 5 5.5.8-4 3.9.95 5.5L12 16.4 7.1 19l.95-5.5-4-3.9 5.5-.8z"/></svg></span><span class="nm">Achievements<small>${got.length} of ${ACH.length} unlocked${cur ? ' · ' + esc(cur[1]) : ''}</small></span><span class="chev">›</span></button><div class="gbody"><div><div class="gpad"><div class="achbar"><i style="--w:${Math.round(100 * got.length / ACH.length)}%"></i></div>${top}${tools}<div class="achlist">${achListHTML()}</div></div></div></div></div></div>`; }
+  return `<div class="sgrp stat${achOpen ? ' open' : ''}" data-sec="ach"><div class="slist"><button type="button" class="ghead" data-act="ach" aria-expanded="${achOpen}"><span class="gi g-ach" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.8l2.45 5 5.5.8-4 3.9.95 5.5L12 16.4 7.1 19l.95-5.5-4-3.9 5.5-.8z"/></svg></span><span class="nm">Achievements<small>${got.length} of ${VIS.length} unlocked${cur ? ' · ' + esc(cur[1]) : ''}</small></span><span class="chev">›</span></button><div class="gbody"><div><div class="gpad"><div class="achbar"><i style="--w:${Math.round(100 * got.length / VIS.length)}%"></i></div>${top}${tools}<div class="achlist">${achListHTML()}</div></div></div></div></div></div>`; }
 const SRCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></svg>';
 function achRefresh() { const box = srows.querySelector('.achlist'); if (box) { morph(box, achListHTML(), true); riseIn([...box.querySelectorAll('.achres .achr')].slice(0, 12)); } } // only the list changes while you search: the rest of the sheet stays put
 function playHTML() { // 1.2: how the balls are moved
@@ -10622,7 +10661,7 @@ function infoCard(o) {
   if (o.kind === 'ach' || o.kind === 'title') { // a medal (the achievement) or your initial on a ring (the title), the tier's colour all round it
     const tc = o.tc || acc, rgb = hex(tc), cy = PY + 150; glow(W0 / 2, cy, 140, rgb, .32);
     g.save(); g.shadowColor = `rgba(${rgb},.45)`; g.shadowBlur = 26; g.shadowOffsetY = 10; g.fillStyle = lin(0, cy - 62, 0, cy + 62, [[0, '#ffffff'], [1, `rgba(${rgb},.35)`]]); g.beginPath(); g.arc(W0 / 2, cy, 64, 0, 7); g.fill(); g.restore();
-    g.fillStyle = lin(W0 / 2 - 50, cy - 50, W0 / 2 + 50, cy + 50, o.mythic ? [[0, '#ff4f7b'], [.5, '#c45cff'], [1, '#4fb6ff']] : [[0, `rgba(${rgb},.75)`], [1, tc]]); g.beginPath(); g.arc(W0 / 2, cy, 52, 0, 7); g.fill();
+    g.fillStyle = lin(W0 / 2 - 50, cy - 50, W0 / 2 + 50, cy + 50, o.mythic ? [[0, '#ff4f7b'], [.5, '#c45cff'], [1, '#4fb6ff']] : [[0, `rgba(${rgb},.75)`], [1, tc]]); if (o.grad) g.fillStyle = lin(W0 / 2 - 50, cy - 50, W0 / 2 + 50, cy + 50, o.grad.slice(0, -1).map((c, i, A) => [i / Math.max(1, A.length - 1), c])); g.beginPath(); g.arc(W0 / 2, cy, 52, 0, 7); g.fill();
     g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.beginPath(); g.arc(W0 / 2, cy, 52, 0, 7); g.stroke();
     if (o.kind === 'ach') star(W0 / 2, cy + 3, 30, '#fff'); else ctr(initial(who), cy + 17, `800 46px ${F}`, '#fff');
     if (o.kind === 'ach') { ctr('ACHIEVEMENT UNLOCKED', PY + 262, `800 10.5px ${F}`, `rgba(${INK},.5)`, 2.6); ctr(o.tier.toUpperCase(), PY + 284, `800 11px ${F}`, tc, 2.4);
@@ -10630,7 +10669,7 @@ function infoCard(o) {
       ctr(`Played by ${who}`, PY + 448, `600 13px ${F}`, `rgba(${INK},.55)`); ctr(o.count, PY + 468, `700 11px ${F}`, `rgba(${INK},.4)`, 1.2); }
     else { const z = fit(who, 900, 36, PW - 40, 20); ctr(who, PY + 268, `900 ${z}px ${F}`, '#23253a', -.6);
       const tw = (() => { g.font = `800 14px ${F}`; sp(2.4); const w = g.measureText(o.title.toUpperCase()).width + 34; sp(0); return w; })();
-      g.fillStyle = o.mythic ? lin(W0 / 2 - tw / 2, 0, W0 / 2 + tw / 2, 0, [[0, '#ff4f7b'], [.5, '#c45cff'], [1, '#4fb6ff']]) : tc; g.beginPath(); g.roundRect(W0 / 2 - tw / 2, PY + 286, tw, 32, 16); g.fill();
+      g.fillStyle = o.grad ? lin(W0 / 2 - tw / 2, 0, W0 / 2 + tw / 2, 0, o.grad.slice(0, -1).map((c, i, A) => [i / Math.max(1, A.length - 1), c])) : o.mythic ? lin(W0 / 2 - tw / 2, 0, W0 / 2 + tw / 2, 0, [[0, '#ff4f7b'], [.5, '#c45cff'], [1, '#4fb6ff']]) : tc; g.beginPath(); g.roundRect(W0 / 2 - tw / 2, PY + 286, tw, 32, 16); g.fill();
       ctr(o.title.toUpperCase(), PY + 307, `800 14px ${F}`, '#fff', 2.4);
       ctr('EARNED BY', PY + 360, `800 10px ${F}`, `rgba(${INK},.45)`, 2.4); wrap(o.desc, PY + 384, `600 15px ${F}`, `rgba(${INK},.7)`, PW - 56, 21);
       ctr(o.count, PY + 458, `700 11px ${F}`, `rgba(${INK},.42)`, 1.2); } }
@@ -10699,7 +10738,7 @@ srows.addEventListener('click', e => {
   if (a === 'frchal') { chalNote(b.dataset.n, +b.dataset.s); closeSheet(); setTimeout(() => shareScore(null, null, b.dataset.n, +b.dataset.s), 380); return; }
   if (a === 'achtier') { const t = +b.dataset.v, sec = b.closest('.achg'); haptic('selection'); if (!sec) return; // a tier folds open; its rows are built the first time
     if (achTOpen.has(t)) { achTOpen.delete(t); sec.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); return; }
-    achTOpen.add(t); if (!achTSeen.has(t)) { achTSeen.add(t); sec.querySelector('.achb>div').innerHTML = ACH.filter(x => (x[4] | 0) === t).map(x => achRow(x)).join(''); void sec.offsetHeight; }
+    achTOpen.add(t); if (!achTSeen.has(t)) { achTSeen.add(t); sec.querySelector('.achb>div').innerHTML = ACH.filter(x => (x[4] | 0) === t && achVis(x)).map(x => achRow(x)).join(''); void sec.offsetHeight; }
     sec.classList.add('open'); b.setAttribute('aria-expanded', 'true'); return; }
   if (a === 'stats' || a === 'ach') { if (a === 'stats') statsOpen = !statsOpen; else achOpen = !achOpen; b.closest('.sgrp').classList.toggle('open'); b.setAttribute('aria-expanded', b.closest('.sgrp').classList.contains('open')); haptic('selection'); return; }
   if (a === 'guide') { guideOpen = !guideOpen; b.closest('.guide').classList.toggle('open', guideOpen); b.setAttribute('aria-expanded', guideOpen); haptic('selection'); }
@@ -11061,11 +11100,11 @@ function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card
   { const ks = cvEvKeys(); if (asRun && runEv && ks.includes(runEv)) cvEv = runEv; else if (!ks.includes(cvEv) || !cvEvOpen(cvEv)) cvEv = ks.includes(prof.sup.cardEv) && cvEvOpen(prof.sup.cardEv) ? prof.sup.cardEv : ks.find(cvEvOpen); // Events: one card, its event picked underneath (the run's own event first)
     L.push({ key: 'event', label: 'Events', gold: false, text: tail(text), make: S => eventCard(Object.assign({}, info, { ev: cvEv, diff: NAMES[bucket()], scale: S })) }); // a poster of the event itself
     cvEvKeys().forEach(evHero); const hi = evHero(cvEv); if (hi && !(hi.complete && hi.naturalWidth)) hi.addEventListener('load', () => { const i = cvCards.findIndex(c => c.key === 'event'); if (i < 0) return; cvCards[i].img = null; const im = cvStage.children[i] && cvStage.children[i].querySelector('img'); if (im) { im.src = cvCards[i].make(1.2); im.dataset.full = '0'; } if (cvIdx === i) { cvData = null; cvSel(i); } }, { once: true }); }
-  const got = ACH.filter(a => prof.ach[a[0]]).sort((a, b) => prof.ach[b[0]] - prof.ach[a[0]] || (b[4] | 0) - (a[4] | 0)), cnt = `${got.length} OF ${ACH.length} ACHIEVEMENTS`;
+  const got = ACH.filter(a => prof.ach[a[0]]).sort((a, b) => prof.ach[b[0]] - prof.ach[a[0]] || (b[4] | 0) - (a[4] | 0)), cnt = `${got.length} OF ${achShownL().length} ACHIEVEMENTS`;
   if (got.length) { const a = got[0], t = a[4] | 0, sec = a[5] && a[5].secret;
-    L.push({ key: 'ach', label: 'Achievement', text: tail(`I unlocked “${a[1]}” in Mirror Drop, a ${TIER[t][0].toLowerCase()} achievement.`), make: S => infoCard({ kind: 'ach', scale: S, head: 'ACHIEVEMENT', title: a[1], desc: sec ? a[5].secret : a[2], tier: TIER[t][0], tc: achCol(a), mythic: t >= 5, name: who, count: cnt, theme: t >= 4 ? (t === 4 ? 'ev_golden' : 'purple') : undefined }) }); }
+    L.push({ key: 'ach', label: 'Achievement', text: tail(`I unlocked “${a[1]}” in Mirror Drop, a ${TIER[t][0].toLowerCase()} achievement.`), make: S => infoCard({ kind: 'ach', scale: S, head: 'ACHIEVEMENT', title: a[1], desc: achDesc(a), tier: TIER[t][0], tc: achCol(a), grad: sigOf(a) && sigOf(a)[1], mythic: t >= 5, name: who, count: cnt, theme: t >= 4 ? (t === 4 ? 'ev_golden' : 'purple') : undefined }) }); }
   const ti = titleOf(); if (ti) { const t = ti[4] | 0;
-    L.push({ key: 'title', label: 'Title', text: tail(`${who}: ${ti[1]} in Mirror Drop.`), make: S => infoCard({ kind: 'title', scale: S, head: 'TITLE', title: ti[1], desc: ti[5] && ti[5].secret ? ti[5].secret : ti[2], tc: achCol(ti), mythic: t >= 5, name: who, count: cnt, theme: t >= 4 ? (t === 4 ? 'ev_golden' : 'purple') : undefined }) }); }
+    L.push({ key: 'title', label: 'Title', text: tail(`${who}: ${ti[1]} in Mirror Drop.`), make: S => infoCard({ kind: 'title', scale: S, head: 'TITLE', title: ti[1], desc: achDesc(ti), tc: achCol(ti), grad: sigOf(ti) && sigOf(ti)[1], mythic: t >= 5, name: who, count: cnt, theme: t >= 4 ? (t === 4 ? 'ev_golden' : 'purple') : undefined }) }); }
   let fv = vsName ? { alias: vsName, score: +vsScore } : null; // head to head: the friend you challenged, or the friend whose best is nearest yours
   if (!fv) { const B = fr && fr.boards || {}, E = (B[lbId()] || (fr && fr.id === lbId() ? fr.entries : []) || []).filter(e => !e.me && +e.score > 0); if (E.length) fv = E.slice().sort((a, b) => Math.abs(a.score - sc) - Math.abs(b.score - sc))[0]; }
   if (!fv && !IS_NATIVE && MD_TEST) fv = { alias: 'sam_drops', score: Math.round(sc * 1.15) + 7 }; // the tester shows it with a sample friend
