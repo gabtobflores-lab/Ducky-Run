@@ -1,7 +1,7 @@
 // Renders each event's own scene (no balls, blocks, HUD or divider), sharp at story size, for its share card: node tools/evcards/render.js outdir [event ...]
 // Needs Playwright with Chromium. Then: python3 tools/evcards/embed.py outdir (crops to 9:16 at 1080x1920, saves WebP here, embeds them in mirror.html)
 const path = require('path'), { chromium } = require('playwright');
-const EV = { inferno: 8, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden: 9, halo: 8, firefly: 10, skybound: 10, crown: 12, bhole: 0, prism: 10, autumn: 10, meteor: 10, duck: 10 }; // the moment of each event to show
+const EV = { inferno: 8, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden: 9, halo: 8, firefly: 10, skybound: 10, crown: 12, bhole: 0, prism: 10, autumn: 10, meteor: 10, duck: 10, shrink: 10, light: 9 }; // the moment of each event to show
 (async () => {
   const out = process.argv[2], list = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(EV), DPR = +(process.env.DPR || 1080 / 390);
   const one = async k => { // each event in its own browser (pages sharing one run out of WebGL contexts)
