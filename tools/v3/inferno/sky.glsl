@@ -44,7 +44,7 @@ void mass(vec2 p,vec2 a,vec2 b,float r0,float r1,float sd,float dk,float warm){ 
     dab(p,c,r,fi+sd,dk,warm);}}
 /* ---- the burst: billows rising out of the crater ---- */
 vec2 axisB(float h){return vec2(.008*h/.1+1.4*h*h+.004*sin(t*.3),h);}   /* the column's axis: leaning right with the wind as it climbs */
-float radB(float h){return .018+.5*h+.6*h*h;}                         /* widening fast as it rises */
+float radB(float h){return .034+.42*h+.6*h*h;}                         /* widening fast as it rises */
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp,Y=uv.y;vec2 pY=vec2(X,Y);
   vec2 C=vec2(XS-cam.x*.0105*asp,YS-.003);                           // the crater, tracking the cone layer's parallax
   vec2 q=vec2(X-C.x,C.y-Y);                                          // from the crater: x right, y up
@@ -59,6 +59,14 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp,Y=uv
   mass(pY,vec2(.12+dr,.35),vec2(.36+dr,.33),.045,.07,4.,.95,1.);     // right, behind the cone's shoulder
   mass(pY,vec2(-.38-dr,.34),vec2(-.06-dr,.4),.09,.05,1.,1.,1.);      // left, behind the cone's flank, lavender-grey
   col=COL;
+  /* soft smoke filling the air between the masses: airbrushed charcoal-violet veils, warmed round the eruption, and a pale wisp
+     streaming off the crater to the left */
+  { vec2 sp2=pY*vec2(3.,5.)+vec2(t*.006,0.);float sv=fbm3(sp2+fbm3(sp2*1.7+3.)*.8);
+    float v=smoothstep(.42,.72,sv)*smoothstep(.6,.3,Y)*.55;float near=exp(-length(pY-E)/.16);
+    col=mix(col,mix(vec3(.13,.11,.16),vec3(.5,.24,.26),near),v);
+    vec2 w=pY-C;float wy=-w.y;float wx=w.x+.15*wy+1.8*wy*wy;         // the wisp: up from the crater, curling off to the left
+    float wm=exp(-pow((wx+.035+.02*sin(wy*40.-t*.6))/(.012+.12*wy),2.))*smoothstep(.0,.02,wy)*smoothstep(.16,.05,wy)*smoothstep(.3,.6,fbm3(vec2(wx*30.,wy*14.-t*.2)));
+    col=mix(col,vec3(.85,.72,.64),wm*.55); }
   /* the head: a great salmon-pink cloud spreading over the top, built of big billows with a lumpy outline, soft inside like airbrushed
      paint: coral where the burst lights it from below, dusky rose-violet toward its far edges */
   { vec2 H0=vec2(C.x+.1,.03);
@@ -85,7 +93,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp,Y=uv
   if(q.y>-.02&&q.y<.32&&q.x>-.2&&q.x<.32){
     for(int i=0;i<14;i++){float fi=float(i);float k=t*.05+fi/14.;float ph=fract(k),cy=floor(k);   // oldest first
       float ord=fract(-t*.05-fi/14.);                                // (painting order: the eldest dab first)
-      float hgt=.19*pow(ph,.8)+.006;float R=radB(hgt);
+      float hgt=.19*pow(ph,.9)+.004;float R=radB(hgt);
       float r=R*(.5+.3*hh(fi+cy*3.1));vec2 c=axisB(hgt)+vec2((hh(fi*3.3+cy)-.5)*R*1.,(hh(fi*5.7+cy)-.5)*R*.3);
       vec2 v=q-c;float l=length(v);if(l>r*1.1)continue;
       float an=atan(v.y,v.x);float re=r*(1.+.06*sin(an*6.+fi*3.+cy)+.03*sin(an*13.+fi));
@@ -104,6 +112,8 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp,Y=uv
   { COL=col;float dr2=.01*sin(t*.06);
     mass(pY,vec2(C.x+.12+dr2,.215),vec2(C.x+.4+dr2,.16),.03,.055,31.,.4,.45);
     col=COL; }
+  /* the burst's own light in the smoky air: a soft bloom round it */
+  col+=vec3(1.,.55,.32)*.16*exp(-length((pY-(C+vec2(.03,-.09)))*vec2(1.,.8))/.09)*fl;
   /* the crater's light in the air */
   { vec2 g=(pY-C)*vec2(1.,1.3);float r=length(g);col+=vec3(1.,.5,.15)*(.22/(1.+pow(r/.012,2.))+.05/(1.+pow(r/.06,2.)))*fl; }
   if(bk<.5){float sk=volSkyS(X);if(Y>sk){col=mix(vec3(.85,.22,.08),vec3(.4,.07,.08),smoothstep(sk,sk+.3,Y));col=mix(col,vec3(.3,.18,.25),smoothstep(.58,.68,Y));}}   /* a plain cone until the painted one is ready */

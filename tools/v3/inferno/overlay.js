@@ -4,7 +4,7 @@
   const XS = .025, YS = .255; // the crater, as the scenery and the sky have it (height units from the screen's middle)
   const fr = x => x - Math.floor(x), hs = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = fr(x * .1031); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); }; // the scenery shader's own hash
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
-  const thR = r => .27 + .06 * Math.sin(r * 17 + 1) + .05 * (vn(r * 11, 2) - .5); // the ridge's angle from the crater, as the scenery paints it
+  const thR = r => .35 + .06 * Math.sin(r * 17 + 1) + .05 * (vn(r * 11, 2) - .5); // the ridge's angle from the crater, as the scenery paints it
   const crack = (i, r) => { const r0 = i === 0 ? .008 : .05 + .045 * i, base = i === 0 ? thR(r) - .035 : thR(r0) - .06 - .05 * i + (r - r0) * (i - 1.5) * .5; // a molten crack's path, as painted
     const u = r * 24 + i * 3.7, n = Math.floor(u), f = u - n, off = ((hs(n, i) - .5) * (1 - f) + (hs(n + 1, i) - .5) * f) * .012;
     return [XS + r * Math.sin(base) + off * Math.cos(base), YS + r * Math.cos(base) - off * Math.sin(base)]; };

@@ -29,7 +29,7 @@ vec3 palV(float L,float cl){                                                /* t
   c=mix(c,vec3(1.,.97,.82),smoothstep(.98,1.12,L));
   return mix(c,mix(vec3(.075,.066,.1),vec3(.2,.15,.22),smoothstep(0.,.3,L))+vec3(.35,.04,.02)*smoothstep(.25,.5,L),cl*(1.-smoothstep(.35,.55,L)));}   // in the far face's shadow: charcoal-violet
 float postz(float L,float n){float q=L*n;return (floor(q)+smoothstep(.3,.7,fract(q)))/n;}   /* posterised value bands with soft, hand-like transitions */
-float thR(float r){return .27+.06*sin(r*17.+1.)+.05*(vn(vec2(r*11.,2.))-.5);}   /* the ridge's angle from the crater (0 = straight down): it wanders */
+float thR(float r){return .35+.06*sin(r*17.+1.)+.05*(vn(vec2(r*11.,2.))-.5);}   /* the ridge's angle from the crater (0 = straight down): it wanders */
 vec2 volB(vec2 Q){                                                 /* the light value of the volcano's surface at Q (x), and how cool its shadow is (y): what every stroke is mixed from */
   vec2 d=Q-vec2(XS,YS);float r=length(d)+1e-4,th=atan(d.x,max(d.y,.002));
   float s=th-thR(r);                                               // < 0 on the lit face
@@ -41,7 +41,7 @@ vec2 volB(vec2 Q){                                                 /* the light 
   face+=.24*smoothstep(-.22,-.42,s+e1)*smoothstep(.2,.06,d.y+e2*.5)*smoothstep(.0,.04,d.y);   // high on the left flank: molten yellow streaks
   face+=.12*smoothstep(-.02,-.1,s+e1)*smoothstep(.2,.04,d.y);           // and a bright streak beside the ridge
   float rib=exp(-pow((s+.22+.55*(d.y-.16)+e1*.8)/.07,2.))*smoothstep(.08,.16,d.y)*smoothstep(.36,.22,d.y);
-  face-=.3*rib;                                                      // the dark rib
+  face-=.2*rib;                                                      // the dark rib
   float rv=fbm3(vec2(th*6.,r*4.5)+vec2(.3,1.7));face+=(rv-.5)*.28;    // broad bands along the fall lines
   /* lava: molten channels pouring from the crater down the lit face, fading as they cool */
   float lv=0.;
@@ -50,7 +50,7 @@ vec2 volB(vec2 Q){                                                 /* the light 
     lv=max(lv,exp(-lat*lat/(w*w))*run*(1.-.25*fi));}
   face=min(face,.92)+lv*.26;
   /* dark rock: crusted outcrops in clusters, thickest along the ridge, in the rib, and round the lower face */
-  float rk=fbm3(vec2(th*5.,r*3.6)+vec2(5.1,2.3))+.4*smoothstep(-.12,-.01,s)*smoothstep(.03,.1,d.y)+.12*smoothstep(.14,.3,d.y)+.25*rib-.4*lv-.2*exp(-r/.04)-.15*smoothstep(-.15,-.35,s)*smoothstep(.2,.1,d.y);
+  float rk=fbm3(vec2(th*5.,r*3.6)+vec2(5.1,2.3))+.3*smoothstep(-.1,-.01,s)*smoothstep(.03,.1,d.y)+.12*smoothstep(.14,.3,d.y)+.25*rib-.4*lv-.2*exp(-r/.04)-.15*smoothstep(-.15,-.35,s)*smoothstep(.2,.1,d.y);
   float rock=smoothstep(.66,.72,rk+e2);
   face=mix(face,.06+.26*fbm3(Q*24.),rock*.92);
   /* the far face: charcoal-violet in its own shadow up high, maroon lower down, a few rock faces still catching red light */
@@ -62,19 +62,19 @@ float SH;
 float PRI;
 vec4 strokesV(vec2 Q,float k,float hl,float hw,float dens,float jit,float sd){   /* one layer of brush strokes in log-polar space round the crater, so they run down the fall lines and
                                                                    grow with the slope: fine near the summit, broad and sweeping toward the foot. Each stroke is a tapered dab of one flat colour */
-  vec2 d=Q-vec2(XS,YS-.02);float r=length(d);vec2 g=vec2(atan(d.x,d.y)*k,log(r+.03)*k);vec2 id=floor(g);float bp=-1.;vec4 res=vec4(0.);
+  vec2 d=Q-vec2(XS,YS-.02);float r=length(d);float th0=atan(d.x,d.y);vec2 g=vec2(th0*k,log(r+.03)*k*.5);   /* (cells twice as long down the slope as across it) */vec2 id=floor(g);float bp=-1.;vec4 res=vec4(0.);
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=id+vec2(float(i),float(j));
     float h0=hs(c+sd);if(h0>dens)continue;
     float h1=hs(c+sd+1.7),h2=hs(c+sd+4.3),h3=hs(c+sd+8.1),h4=hs(c+sd+2.9);
-    vec2 cg=c+vec2(h1,h2);float an=(h3-.5)*.5;vec2 fd=vec2(sin(an),cos(an));
+    vec2 cg=c+vec2(h1,h2);float an=(cg.x/k<thR(.15)?-.32:.12)+(h3-.5)*.45;vec2 fd=vec2(sin(an),cos(an));   /* (on the lit face swept down and to the left, as the painter's arm moves) */
     vec2 dd=g-cg;float a=dot(dd,fd),b=dot(dd,vec2(-fd.y,fd.x));
     float L=hl*(.55+.5*h4),Wd=hw*(.6+.7*h3);
     float ta=clamp(a,-L,L),tp=1.-.6*pow(abs(ta)/L,2.5)-.2*(ta/L);  // tapered, heavier where the brush landed
     float dist=length(vec2(a-ta,b))/(Wd*max(tp,.15));
     dist+=.35*(vn(vec2(a*7.,b*14.)+c*3.1)-.5);                      // a dry, ragged edge
     float cov=smoothstep(1.,.82,dist);
-    if(cov>0.){float pr=hs(c+sd+5.5);if(pr>bp){bp=pr;float rc=exp(cg.y/k)-.03,tc=cg.x/k;vec2 ctr=vec2(XS,YS-.02)+rc*vec2(sin(tc),cos(tc));
-      vec2 B=volB(ctr);B.x+=(h0/dens-.5)*jit;
+    if(cov>0.){float pr=hs(c+sd+5.5);if(pr>bp){bp=pr;float rc=exp(cg.y/(k*.5))-.03,tc=cg.x/k;vec2 ctr=vec2(XS,YS-.02)+rc*vec2(sin(tc),cos(tc));
+      vec2 B=volB(ctr);B.x+=(h0/dens-.5)*jit;if(hs(c+sd+11.3)>.88)B.x-=.32;else if(hs(c+sd+12.7)>.86)B.x+=.14;   // now and then a dark stroke of rock, or a hot one
       vec3 col=palV(postz(B.x,9.),B.y);col*=1.+.07*(vn(vec2(a*3.,b*30.)+c)-.5);   // bristle streaks along the stroke
       res=vec4(col,cov);}}}
   return res;}
@@ -85,9 +85,9 @@ vec4 volcano(vec2 uv,vec2 P){
   /* the underpainting: the value field in soft posterised bands */
   vec2 B=volB(Q);vec3 col=palV(postz(B.x,7.),B.y);
   /* strokes, coarse to fine */
-  vec4 s1=strokesV(Q,4.,.95,.2,.9,.14,1.);col=mix(col,s1.rgb,s1.a);
-  vec4 s2=strokesV(Q,8.,.95,.18,.75,.18,7.);col=mix(col,s2.rgb,s2.a);
-  vec4 s3=strokesV(Q,16.,.95,.16,.5,.22,13.);col=mix(col,s3.rgb,s3.a);
+  vec4 s1=strokesV(Q,3.5,.95,.24,.92,.2,1.);col=mix(col,s1.rgb,s1.a);
+  vec4 s2=strokesV(Q,7.,.95,.2,.72,.18,7.);col=mix(col,s2.rgb,s2.a);
+  vec4 s3=strokesV(Q,15.,.95,.18,.38,.22,13.);col=mix(col,s3.rgb,s3.a);
   /* molten cracks: thin zigzag lines of white-gold running down from the crater along the ridge's lit side, and their branches */
   float cr=0.;
   for(int i=0;i<4;i++){float fi=float(i);float r0=i==0?.008:.05+.045*fi,r1=i==0?.27:r0+.06+.03*fi;if(r<r0-.01||r>r1+.01)continue;
