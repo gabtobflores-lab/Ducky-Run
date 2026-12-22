@@ -17,7 +17,7 @@ const EV = { inferno: 8, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden:
       if (k === 'bhole') { BH.st = 'app'; BH.T = 6; BH.z = .6; }
       setInterval(() => { BY = H + 900; hudDY = -4000; speed = 300; if (wx.phase === 'on') wx.t = wt; wx.a = 1; things = []; nextY = -1e9; trail[0] = []; trail[1] = []; if (k === 'bhole') { BH.st = 'app'; BH.T = 6; } if (k === 'storm') wx.nextBolt = 99; if (k === 'light') { skyQ = skyQs = 1; skyHalf = false; t = 10; } }, 20); // Light Trails' fine strands need the sky at full sharpness (slow software GL would otherwise lower it)
     }, [k, EV[k]]);
-    await p.waitForTimeout(+process.env.WAIT || (k === 'crown' ? 60000 : 150000)); // WAIT=ms for scenes whose painted layers take longer under software GL
+    await p.waitForTimeout(+process.env.WAIT || (k === 'crown' ? 60000 : k === 'inferno' ? 35000 : 150000)); // WAIT=ms for scenes whose painted layers take longer under software GL
     if (k === 'storm') await p.evaluate(([SD, X0, X1]) => { // the game's own lightning, held at the instant of the return stroke: a full channel from the cloud with its forks, one crawler lighting the deck
       const R0 = Math.random; let sd = SD; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 9; i++) Math.random();
       const pts = boltPts(W * X0, -30, W * X1, H + 60, .27), br = forks(pts, 6), cp = boltPts(W * .1, cloudH() * .42, W * .86, cloudH() * .30, .38), cb = forks(cp, 3, true); Math.random = R0;

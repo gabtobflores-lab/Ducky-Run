@@ -88,13 +88,13 @@ Free download, four one-time purchases on one screen (design preview: appstore/u
 | Plus | $0.99 | real but looks small | Chill and Zen mode |
 | Pro | $1.79 | decoy | Chill, Zen, Hard, plus storms (lightning) and hail |
 | Max | $1.99 | main pick | Everything: Chill, Zen, Hard, Insane, Impossible, Infinite, every weather event (aurora, meteors, wind, sun, heat), Daily Challenge |
-| Supporter | $4.99 | for fans | All of Max, plus the Golden Run, a gold app icon, gold share cards, and a gold profile ring with a Founding Supporter badge (launch year only) |
+| Supporter | $4.99 | for fans | All of Max, plus the Golden Run, a gold app icon, gold share cards, and the Supporter ring and badge (Founding Supporter in the launch year) |
 
 Golden Run (Supporter): the moment the score passes the old best there is a soft white flash and a ring of light with sparks around each ball; both balls turn to liquid gold (moving reflection, bright rim, twinkling glints, warm halo) and leave a trail of gold dust; the score turns gold, a 'Golden Run · New best' tag appears, and a warm chime and success haptic play.
 Upgrades cost only the difference (for example Pro → Max $0.20, Max → Supporter $3.00).
 The offer appears only when tapping a locked difficulty, after the free daily Hard run, and once after a new best on Normal.
 No fake timers or fake "was" prices. No ads; the game stays fully offline. Locked difficulties stay visible on the slider with a lock.
-Supporter settings (profile, Supporters only): switches for Golden Run, gold profile ring, Supporter badge and gold share cards, plus an App Icon picker (Classic / Gold, via iOS alternate app icons). Turning them off changes only the look; the purchase stays.
+Supporter settings (profile, Supporters only): switches for Golden Run, Supporter ring, Supporter badge and gold share cards, plus an App Icon picker (Classic / Gold, via iOS alternate app icons). Turning them off changes only the look; the purchase stays.
 
 ### In-app purchases to create in App Store Connect (all Non-Consumable)
 

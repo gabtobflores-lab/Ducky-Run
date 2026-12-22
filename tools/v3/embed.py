@@ -8,12 +8,17 @@ Each event lives in tools/v3/<event>/:
   scene.glsl   the scenery, rendered once on the phone in tiles: a SCENE shader body that defines vec4 scene(vec2 uv, vec2 P)
                (straight colour + alpha; prelude: hs, vn, fbm, fbm3, ridge, canopy, conifer, over, px, asp; uniforms variant, sunp).
   layers.json  {"sun": [x, y], "layers": [{"v": 0, "top": .44, "ov": 1.08, "par": .4, "drift": [speed, phase] or 0}, ...]}
-  overlay.js   optional: a JS function expression (a) => { ... } drawing live details over the scenery each frame.
+  overlay.js   optional: a JS function expression (a) => { ... } drawing live details over the scenery each frame. Its .art() may give
+               a picture for the sky shader's `art` sampler ('@asset:name.webp' becomes that file).
   paint.js     optional: an expression for an object with tick(key) that paints the scenery on a 2D canvas a little each frame and
                hands it to SCENE.put (it then replaces scene.glsl, which must still exist). '@asset:name.webp' in it becomes that file.
 An event is embedded only when sky.glsl, scene.glsl and layers.json all exist. Usage: python3 tools/v3/embed.py
 """
 import base64, fcntl, json, os, re, sys
+
+def assets(d, js):  # '@asset:name.webp' becomes that file
+    return re.sub(r'@asset:([\w.-]+)', lambda m: 'data:image/%s;base64,%s' % (m.group(1).rsplit('.', 1)[1], base64.b64encode(open(os.path.join(d, m.group(1)), 'rb').read()).decode()), js)
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HTML = os.path.join(ROOT, 'mirror.html')
@@ -47,10 +52,10 @@ with open(HTML + '.lock', 'w') as lk:
         cfg[k] = json.load(open(need[2]))
         o = os.path.join(d, 'overlay.js')
         if os.path.exists(o):
-            fx.append('V3FX.%s = %s;' % (k, open(o).read().strip().rstrip(';')))
+            fx.append('V3FX.%s = %s;' % (k, assets(d, open(o).read()).strip().rstrip(';')))
         pj = os.path.join(d, 'paint.js')  # optional: scenery painted stroke by stroke on a 2D canvas instead of rendered by scene.glsl
         if os.path.exists(pj):
-            js = re.sub(r'@asset:([\w.-]+)', lambda m: 'data:image/%s;base64,%s' % (m.group(1).rsplit('.', 1)[1], base64.b64encode(open(os.path.join(d, m.group(1)), 'rb').read()).decode()), open(pj).read())
+            js = assets(d, open(pj).read())
             pt.append('V3PAINT.%s = %s;' % (k, js.strip().rstrip(';')))
     s = put(s, 'V3SKY', ''.join(sky) + ('\n    ' if sky else ''))
     s = put(s, 'V3SFS', ''.join(sfs) + ('\n  ' if sfs else ''))
