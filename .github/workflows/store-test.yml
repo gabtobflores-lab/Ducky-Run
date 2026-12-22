@@ -57,6 +57,6 @@ jobs:
           for i in $(seq 1 150); do kill -0 $pid 2>/dev/null || break; sleep 10; done
           if kill -0 $pid 2>/dev/null; then echo "still running after 25 minutes: stopping it"; pkill -f "xcodebuild test" || true; sleep 5; echo 124 > code.txt; fi
           code=$(cat code.txt 2>/dev/null || echo 1)
-          grep -E "Test Case .*(started|passed|failed)|error:|XCTAssert|restore answered|Executed|TEST (SUCCEEDED|FAILED)|exceeded|Restarting" test.log | head -200
+          grep -E "Test Case .*(started|passed|failed)|error:|XCTAssert|restore answered|test store ready|Executed|TEST (SUCCEEDED|FAILED)|exceeded|Restarting" test.log | head -200
           [ "$code" = 0 ] || { grep -E "error|failed|Failing|Testing failed" test.log | sort -u | head -60; tail -60 test.log; }
           exit $code

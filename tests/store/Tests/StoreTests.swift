@@ -22,7 +22,23 @@ final class StoreTests: XCTestCase {
         SaveVault.write("md.continues.pending", nil)   // and the Keychain copies, so nothing carries over from another test
         SaveVault.write("md.continues.seen", nil)
         await Store.shared.refresh()
+        if !StoreTests.ready { try await StoreTests.waitForTheTestStore(); session.clearTransactions(); return try await freshStore() }
         return session
+    }
+
+    /// On a simulator that has only just started, the test store's first purchase can come back unverified: the simulator has not yet
+    /// settled its trust in the store's own certificate ("failedToVerifyCertificateChain"). One throwaway purchase is made straight
+    /// through StoreKit, and repeated until it verifies, before any test begins. Nothing of the app's is involved or excused.
+    @MainActor private static var ready = false
+    @MainActor private static func waitForTheTestStore() async throws {
+        for n in 1...30 {
+            if let product = try? await Product.products(for: ["mirrordrop.continues.1"]).first, let result = try? await product.purchase(),
+               case .success(let check) = result, case .verified(let transaction) = check {
+                await transaction.finish(); ready = true; print("test store ready at try \(n)"); return
+            }
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+        ready = true   // never verified: let the tests run and say what is wrong
     }
 
     @MainActor private func assertNothingUnfinished(_ line: UInt = #line) async {
