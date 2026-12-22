@@ -134,8 +134,8 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       const { p, errs, ctx } = await page(browser, `(() => { if (sessionStorage.seeded) return; sessionStorage.seeded = 1;
         localStorage.mirrorProfile = JSON.stringify({ name: 'Old', bests: { '3_2': 400 }, runs: 30, st: { runs: 30, score: 5000, time: 4000, gems: 120, longest: 70, daily: 0, conts: 0, diff: [0,0,30,0,0,0], first: 1, ev: { fog: 2 }, place: {} }, ach: { r1: 5, s100: 6, storm: 7 }, achSeed: 1, title: 'storm' }); })()`);
       const r = await p.evaluate(() => { const c = {}; ACH.forEach(a => c[a[4] | 0] = (c[a[4] | 0] || 0) + 1); return { n: ACH.length, c, ids: ACH.map(a => a[0]), soonGot: ACH.filter(a => a[5] && a[5].soon).map(a => { try { return a[3](prof.st, 1e9); } catch (e) { return 'err'; } }), first: prof.st.first, title: prof.title, kept: ['r1', 's100', 'storm'].every(k => prof.ach[k]), seeded: !!prof.ach.r25 && !!prof.ach.fog1 }; });
-      ok(r.n === 175, `175 achievements (${r.n})`);
-      ok(JSON.stringify(r.c) === JSON.stringify({ 0: 55, 1: 25, 2: 25, 3: 20, 4: 15, 5: 15, 6: 10, 7: 5, 8: 5 }), `tiers 55/25/25/20/15/15/10/5/5 (${JSON.stringify(r.c)})`);
+      ok(r.n === 250, `250 achievements (${r.n})`);
+      ok(JSON.stringify(r.c) === JSON.stringify({ 0: 80, 1: 40, 2: 35, 3: 25, 4: 20, 5: 20, 6: 15, 7: 10, 8: 5 }), `tiers 80/40/35/25/20/20/15/10/5 (${JSON.stringify(r.c)})`);
       ok(OLD_IDS.every(i => r.ids.includes(i)), 'every earlier achievement id is kept' + (OLD_IDS.filter(i => !r.ids.includes(i)).join(',') ? ': missing ' + OLD_IDS.filter(i => !r.ids.includes(i)).join(',') : ''));
       ok(r.kept && r.title === 'storm', 'earned achievements and the worn title survive the update');
       ok(r.seeded, 'what an existing player already did unlocks quietly (Creature of Habit, Into the Mist)');
@@ -145,10 +145,10 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       await p.evaluate(() => { openSheet('p'); }); await p.waitForTimeout(700);
       await p.evaluate(() => { document.querySelector('[data-act=ach]').click(); ['0', '2', '8'].forEach(t => document.querySelector(`[data-act=achtier][data-v="${t}"]`).click()); }); await p.waitForTimeout(600);
       const u = await p.evaluate(() => ({ rows: document.querySelectorAll('.achr').length, use: [...document.querySelectorAll('.achr.on .tuse')].map(b => b.textContent), locked: document.querySelectorAll('.achr:not(.on) .tuse').length, secret: [...document.querySelectorAll('.achg.t8 .achr b')].map(b => b.textContent), head: document.querySelector('[data-act=achtier][data-v="2"]').textContent }));
-      ok(u.rows === 84, `only the opened tiers are built (${u.rows} rows: Common 55 + Rare 25 + Secret 4, Proton's hidden)`);
+      ok(u.rows === 119, `only the opened tiers are built (${u.rows} rows: Common 80 + Rare 35 + Secret 4, Proton's hidden)`);
       ok(u.use.includes('Using') && u.locked === 0, `held rows have Use title / Using, locked rows none (${u.use.join(',')})`);
       ok(u.secret.every(t => t === 'Secret'), 'Secret achievements stay fully hidden');
-      ok(/Rare\s*\d+\/25/.test(u.head), `tier header shows its count (${u.head.trim()})`);
+      ok(/Rare\s*\d+\/35/.test(u.head), `tier header shows its count (${u.head.trim()})`);
       await p.evaluate(() => { const b = [...document.querySelectorAll('.achr.on .tuse')].find(b => b.textContent === 'Use title'); b.click(); }); await p.waitForTimeout(300);
       const t2 = await p.evaluate(() => ({ title: prof.title, using: document.querySelectorAll('.tuse.on').length }));
       ok(t2.title && t2.title !== 'storm' && t2.using === 1, `Use title wears it, and only one shows Using (${t2.title})`);
@@ -183,7 +183,7 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
           godly: document.querySelector('[data-act=achtier][data-v="6"] small').textContent, secret: document.querySelector('[data-act=achtier][data-v="8"] small').textContent, epic: document.querySelector('[data-act=achtier][data-v="3"] small').textContent }; }, PX);
       let v = await look();
       ok(v.shown.length === 0 && !v.proton, `before Proton is survived none of its achievements is shown, nor its name (${v.shown.join(',') || 'none'})`);
-      ok(v.rows === 170 && /of 175/.test(v.head) && /\/20$/.test(v.epic) && /\/10$/.test(v.godly) && /\/5$/.test(v.secret), `Proton's rows stay hidden but the totals are out of all 175 (${v.rows} rows, "${v.head}", Epic ${v.epic}, Godly ${v.godly}, Secret ${v.secret})`);
+      ok(v.rows === 245 && /of 250/.test(v.head) && /\/25$/.test(v.epic) && /\/15$/.test(v.godly) && /\/5$/.test(v.secret), `Proton's rows stay hidden but the totals are out of all 250 (${v.rows} rows, "${v.head}", Epic ${v.epic}, Godly ${v.godly}, Secret ${v.secret})`);
       ok(await p.evaluate(() => { achFind = 'light speed'; const h = achListHTML(); achFind = ''; return !/Light Speed/.test(h); }), 'search does not find them either');
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
       // crash while Proton is announced (its warning), then during it
@@ -196,14 +196,14 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       await p.evaluate(() => goMenu()); await p.waitForTimeout(300);
       v = await look();
       ok(v.shown.join() === 'fallen,hells' && !v.proton, `once earned they show, still without naming Proton (${v.shown.join()})`);
-      ok(v.rows === 172 && /\/10$/.test(v.godly), `and their rows appear (the totals stay out of 175) (${v.rows}, Godly ${v.godly})`);
+      ok(v.rows === 247 && /\/15$/.test(v.godly), `and their rows appear (the totals stay out of 250) (${v.rows}, Godly ${v.godly})`);
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
       // survive Proton on Hard: everything about it appears, and the Secret survival title unlocks
       await p.evaluate(() => { mode = 'normal'; sliderV = 70; diff = SECT_DIFF[3]; startGame(); evRidden('light'); });
       const k = await p.evaluate(() => ({ lastl: !!prof.ach.lastl, light1: !!prof.ach.light1 })); ok(k.lastl && k.light1, 'surviving Proton on Hard unlocks Last Light (Secret) and Light Speed');
       await p.evaluate(() => { state = 'menu'; goMenu(); }); await p.waitForTimeout(300);
       v = await look();
-      ok(v.rows === 175 && v.shown.length === 5 && /of 175/.test(v.head), `after surviving Proton all 175 are listed (${v.rows}, ${v.head})`);
+      ok(v.rows === 250 && v.shown.length === 5 && /of 250/.test(v.head), `after surviving Proton all 250 are listed (${v.rows}, ${v.head})`);
       // signature colours: themed titles wear their own, generic ones their tier's
       const c = await p.evaluate(() => { ['slayer', 'bags', 'richest', 'god', 'failure', 'r1', 'myth'].forEach(k => prof.ach[k] = Date.now()); renderSheet(true);
         const cls = k => (document.querySelector(`.achr[data-k="${k}"] .tn`) || {}).className || '';

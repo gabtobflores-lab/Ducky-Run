@@ -1,10 +1,7 @@
-/* 1.6 Christmas: the scenery, rendered once. Moonlit alpine peaks far off (variant 0); a snowy village in the valley below them, chalets
-   under deep snow with warm windows, a little church, a dark spruce wood behind (variant 1); and close by, snowy spruces on the left, the
-   great Christmas tree on the right with its baubles, gold garlands, star and presents, on soft snow lit by its glow (variant 2).
-   The moon is high on the right, so every snow face that turns right is silvered and the others fall into deep blue; the warm light is
-   the village's own. The tree's lights, the star's twinkle, the snow and the sleigh are live (overlay.js); the tree's shape here and the
-   lights there share TREE (x, apex, base, half width at the base, all screen fractions; also in layers.json) */
-const vec4 TREE=vec4(.800,.440,.790,.165);
+/* 1.6 Winter Night: the scenery, rendered once. Moonlit alpine peaks far off (variant 0); a snowy village in the valley below them, chalets
+   under deep snow with warm windows, a little church, a dark spruce wood behind (variant 1); and close by, soft drifts of snow with a few
+   laden spruces at the edges (variant 2). The moon is high on the right, so every snow face that turns right is silvered and the others fall
+   into deep blue; the warm light is the village's own. The snow and Santa's team are live (overlay.js) */
 vec3 SKYH(float y,float x){return mix(vec3(.25,.28,.50),mix(vec3(.58,.46,.52),vec3(.78,.56,.48),exp(-pow((x-.46)*1.8,2.))),smoothstep(.50,.66,y));}   /* the haze: the sky's own colour there */
 float dth(){return (hs(gl_FragCoord.xy*1.37+.5)+hs(gl_FragCoord.xy*.91+17.3)-1.)/255.;}
 vec3 snowL(float lit){return mix(mix(vec3(.20,.25,.50),vec3(.40,.46,.72),smoothstep(.0,.45,lit)),vec3(.86,.90,1.),smoothstep(.4,1.,lit));}   /* snow: deep blue in shade, lilac in half light, moon-silver lit */
@@ -140,70 +137,20 @@ vec4 village(vec2 uv,vec2 P){
   return vec4(o.rgb+dth(),o.a);}
 /* ---------- variant 2: the foreground ---------- */
 float groundY(float x){return .772+.016*smoothstep(.5,.0,abs(x-.47))-.034*smoothstep(.28,-.05,x)-.018*smoothstep(.74,1.05,x)+.005*(vn(vec2(x*9.,5.))-.5);}
-vec4 xtree(vec2 uv,vec2 P,inout vec3 glow){   /* the great Christmas tree: a full spruce lit from within, baubles, gold garlands, a star; its lights are live */
-  float cx=TREE.x,ty=TREE.y,by=TREE.z,hw=TREE.w;float x=uv.x-cx,y=uv.y;vec4 o=vec4(0.);
-  if(abs(x)<hw*.08&&y>by-.03&&y<by+.012){o=vec4(mix(vec3(.10,.06,.05),vec3(.22,.14,.10),smoothstep(-.5,1.,x/(hw*.08))),1.);}   /* the trunk */
-  float sn,s;vec4 tr=spruce(uv,cx,ty,by,hw,5.,9.,.55,1.,sn,s);
-  if(tr.a>0.){float u=(y-ty)/(by-ty);vec3 c=mix(tr.rgb*vec3(1.15,2.0,1.25)+vec3(.0,.012,.004),tr.rgb,sn);
-    float inner=(1.-s)*smoothstep(.05,.3,u);c+=vec3(.62,.34,.12)*inner*.34*(1.-sn)*(.6+.4*fbm3(vec2(x*500.,y*400.)));   /* the warm glow of its own lights deep among the boughs */
-    for(int g=0;g<6;g++){float fg=float(g);float gu=.17+fg*.135;float gw=hw*pow(gu,.82)*.86;   /* gold bead garlands swagging across, round the front */
-      float ox=x/max(gw,1e-4);float yy=ty+gu*(by-ty)+.014*(1.-ox*ox)+.004*ox;float dd=abs(y-yy);
-      if(abs(ox)<1.){float bead=.55+.45*sin(x*2900.);float gm=smoothstep(.0021,.0008,dd)*bead*smoothstep(1.,.85,abs(ox));
-        float lit=smoothstep(-.6,.9,ox);c=mix(c,mix(vec3(.50,.32,.10),vec3(1.,.88,.50),lit*.65+.35*bead),gm);glow+=vec3(1.,.72,.3)*gm*.04;}}
-    o=over(o,vec4(c,tr.a));}
-  if(y>ty&&y<by+.01){float u=(y-ty)/(by-ty);   /* baubles hanging among the boughs */
-    for(int j=0;j<34;j++){float fj=float(j);float bu=.10+.86*pow((fj+hs(vec2(fj,3.1)))/34.,.72);float bw=hw*pow(bu,.82);float bx=bw*(fract(fj*.618+.2*hs(vec2(fj,4.7)))*1.6-.8);
-      float byy=ty+bu*(by-ty);if(abs(y-byy)>.02)continue;float br=.0048+.0024*hs(vec2(fj,7.3));
-      vec2 q=vec2((x-bx)*asp,(y-byy))/br;float rr=length(q);if(rr<1.2){
-        float hc=hs(vec2(fj,13.));vec3 bc=hc<.40?vec3(.72,.06,.09):hc<.68?vec3(.88,.64,.20):hc<.85?vec3(.74,.76,.84):vec3(.16,.34,.66);
-        float nz=sqrt(max(0.,1.-rr*rr));vec3 nrm=vec3(q.x,-q.y,nz);float dif=clamp(dot(nrm,normalize(vec3(.55,.45,.7))),0.,1.);
-        vec3 c=bc*(.16+.62*dif)+bc*vec3(1.,.62,.32)*.45*clamp(dot(nrm,vec3(-.5,-.35,.75)),0.,1.);        /* moonlight from the upper right, the tree's warm light from inside */
-        c+=vec3(1.,.97,.9)*pow(clamp(dot(nrm,normalize(vec3(.45,.55,.9))),0.,1.),40.)*.95;               /* a sharp glint */
-        c+=vec3(1.,.78,.45)*pow(clamp(dot(nrm,normalize(vec3(-.6,-.5,.6))),0.,1.),12.)*.3;
-        float ma=smoothstep(1.,.86,rr);if(q.y<-.82&&q.y>-1.25&&abs(q.x)<.34){c=mix(vec3(.55,.40,.18),vec3(.95,.8,.45),smoothstep(-.34,.34,q.x));ma=1.;}   /* its little gold cap */
-        o=over(o,vec4(c,ma));glow+=bc*.03*ma;}}}
-  { vec2 q=vec2(x*asp,y-(ty-.010))/.0155;float an=atan(q.x,-q.y);float rr=length(q);float a5=fract(an/1.2566+.5)-.5;   /* the star: gold, faceted, five-pointed */
-    float sr=.42+.58*pow(1.-abs(a5)*2.,1.6);float m=smoothstep(sr+.05,sr-.05,rr);
-    if(m>0.){float facet=a5>0.?1.:0.;float lit=.5+.5*dot(normalize(vec2(sin(an),-cos(an))),normalize(vec2(.6,-.8)));
-      vec3 c=mix(vec3(.62,.38,.08),vec3(1.,.90,.55),clamp(lit*.6+facet*.35,0.,1.));c=mix(c,vec3(1.,.98,.85),smoothstep(.35,.0,rr)*.8);o=over(o,vec4(c,m));}
-    glow+=vec3(1.,.80,.45)*exp(-rr*rr*.8)*.22;}
-  return o;}
-vec4 present(vec2 uv,float cx,float by,float w,float h,vec3 col,vec3 rib,float sd){float x=uv.x-cx,y=uv.y;   /* a wrapped present under the tree, lit by its glow */
-  if(abs(x)>w*.62||y<by-h-.008||y>by)return vec4(0.);float s=x/(w*.5);vec4 o=vec4(0.);
-  if(abs(x)<w*.5&&y>by-h){float lid=smoothstep(by-h*.76,by-h*.78,y);
-    vec3 c=col*(.30+.50*smoothstep(-1.,1.,-s*.6+.4))*(1.+.25*lid);c*=.85+.3*fbm3(vec2(x*800.,y*800.+sd));
-    c+=vec3(1.,.6,.3)*.18*(1.-smoothstep(-1.,.4,s));
-    float rb=max(smoothstep(w*.09,w*.07,abs(x)),smoothstep(h*.08,h*.06,abs(y-(by-h*.45))));c=mix(c,rib*(.45+.55*smoothstep(1.,-1.,s)),rb);
-    o=vec4(c,1.);}
-  vec2 bq=vec2(abs(x)*asp,y-(by-h))/(w*asp*.22);float bl=length(bq-vec2(.9,-.55));if(bl<.75&&bq.x<1.6)o=over(o,vec4(rib*(.6+.4*smoothstep(.8,0.,bl)),smoothstep(.75,.6,bl)));   /* the bow */
-  return o;}
 vec4 fore(vec2 uv,vec2 P){
   vec4 o=vec4(0.);float x=uv.x;float gy=groundY(x);vec3 tg=vec3(0.);float sn,s;
-  o=over(o,spruce(uv,-.035,.36,gy+.02,.11,17.,13.,1.,.3,sn,s));   /* the snowy spruces on the left, framing the valley */
-  o=over(o,spruce(uv,.075,.43,gy+.012,.085,3.,12.,1.,.2,sn,s));
-  o=over(o,spruce(uv,.175,.56,gy+.006,.05,11.,10.,1.,.2,sn,s));
-  o=over(o,spruce(uv,.985,.52,gy+.012,.065,23.,11.,1.,.2,sn,s));
-  o=over(o,xtree(uv,P,tg));
+  o=over(o,spruce(uv,-.02,.60,gy+.02,.075,17.,11.,1.,.55,sn,s));o=over(o,spruce(uv,.085,.665,gy+.014,.050,3.,10.,1.,.55,sn,s));   /* a few snow-laden spruces at the edges, framing the valley */
+  o=over(o,spruce(uv,1.01,.615,gy+.02,.070,23.,11.,1.,.55,sn,s));o=over(o,spruce(uv,.925,.69,gy+.012,.042,29.,9.,1.,.55,sn,s));
   { float cov=smoothstep(gy-px,gy+px,uv.y);if(cov>0.){float d=uv.y-gy;   /* the snow: soft wind-shaped drifts, silvered on their crests, blue in the hollows, warm round the tree */
       float k=x*2.6+.4*fbm3(vec2(x*3.,d*8.));float dr=fbm3(vec2(k*1.2,d*7.)),dr2=fbm3(vec2(k*1.2,d*7.-.25));float sl=clamp((dr-dr2)*3.+.5,0.,1.);
       float lit=.50+.30*sl-.16*smoothstep(.0,.22,d)+.08*smoothstep(.06,.0,d);
       vec3 c=snowL(lit);
-      float sh=exp(-pow((x-(TREE.x-.06-d*.9))/(.05+d*.35),2.))*smoothstep(.0,.015,d)*.5;c=mix(c,c*vec3(.62,.68,.9),sh);   /* the trees' shadows, cast away from the moon */
       for(int i=0;i<3;i++){float fi=float(i);float sx=-.02+fi*.10-d*.8;c=mix(c,c*vec3(.62,.68,.9),.45*exp(-pow((x-sx)/(.04+d*.3),2.))*smoothstep(.0,.02,d));}
-      float tglow=exp(-pow((x-TREE.x)/.17,2.)-pow(d/.075,2.));c+=vec3(1.,.56,.26)*tglow*.32;
       c+=vec3(.55,.34,.2)*.10*exp(-pow((x-.46)*2.,2.))*exp(-d/.05);
       c+=vec3(.9,.95,1.)*exp(-d/.0018)*.16;
       {float px2=.44+.10*sin(d*16.+.6)*smoothstep(.0,.1,d)-d*.35,pw=.020+d*.42;float pa=exp(-pow((x-px2)/pw,2.));c=mix(c,c*vec3(.86,.84,.97),pa*.55);c+=vec3(1.,.60,.30)*pa*.10*exp(-d/.09);}   /* a trodden path winding down from the lit village */
       float gl=step(.9965,hs(floor(uv*vec2(900.,1900.))))*smoothstep(.0,.01,d);c+=vec3(.85,.9,1.)*gl*.55;   /* a few crystals glinting in the snow */
       o=over(o,vec4(c,cov));}}
-  { float bx=TREE.x,by=TREE.z+.004;   /* presents under the tree */
-    for(int i=0;i<5;i++){float fi=float(i);float sx=bx+(i==0?-.105:i==1?.108:i==2?-.040:i==3?.050:.004);o.rgb=mix(o.rgb,o.rgb*vec3(.46,.42,.62),.75*exp(-pow((x-sx)/.045,2.)-pow((uv.y-by-.012-.004*fi)/.0055,2.))*o.a);}   /* each sits in its own soft shadow on the snow */
-    o=over(o,present(uv,bx-.100,by+.010,.074,.036,vec3(.74,.08,.10),vec3(.98,.84,.46),1.));
-    o=over(o,present(uv,bx+.104,by+.012,.078,.030,vec3(.10,.42,.24),vec3(.96,.88,.78),2.));
-    o=over(o,present(uv,bx-.034,by+.016,.056,.046,vec3(.90,.86,.76),vec3(.78,.10,.12),3.));
-    o=over(o,present(uv,bx+.040,by+.021,.070,.030,vec3(.20,.31,.68),vec3(.98,.84,.46),4.));
-    o=over(o,present(uv,bx-.004,by+.027,.040,.020,vec3(.80,.12,.14),vec3(1.,.94,.84),5.)); }
-  o.rgb+=tg*o.a;o=over(vec4(vec3(1.,.70,.38),clamp(dot(tg,vec3(.33)),0.,1.)*.8*(1.-o.a)),o);
   return vec4(o.rgb+dth(),o.a);}
 vec4 scene(vec2 uv,vec2 P){
   if(variant<.5) return peaksL(uv,P);

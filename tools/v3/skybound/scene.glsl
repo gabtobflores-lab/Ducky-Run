@@ -97,7 +97,7 @@ vec3 rockC(vec2 P,float u,float yd,float gy,float sd,float cn,float bt,float sc)
   float moss=sv*lip*smoothstep(.22,.0,bf)*smoothstep(.45,.7,vn(P/(sc*.025)+sd))*(1.-rel*.8);   /* moss and ferns on the ledges, where the beds face the sky */
   c=mix(c,vec3(.06,.11,.10)+vec3(.09,.14,.12)*lk,moss*.7);
   c=mix(c,hazeC(P.y)*.85,gully*.18);   /* the air deep in the gullies */
-  return mix(c,vec3(.80,.60,.62),smoothstep(.6,1.05,rel)*.30+smoothstep(HZ-.06,HZ+.01,P.y)*.25);}   /* the foot dissolving into the cloud's glow */
+  return c;}   /* the foot dissolving into the cloud's glow */
 
 // ---------------------------------------------------------------- buildings in three-quarter view, in the cliff's own stone and light
 /* k: 0 square tower, tall pyramidal spire roof; 1 round tower, flared conical roof; 2 round tower, dome; 3 square tower, low hipped roof; 4 hall, pitched roof;
@@ -369,9 +369,10 @@ vec4 fall4(vec2 P,float x,float y0,float len,float wd,float haze){ /* a high fal
 vec3 inAir(vec3 c,vec2 P,float dep,float moon,float under){ /* the islands take the colour of the air they stand in and the light around them, so everything belongs to one sky */
   float lum=dot(c,vec3(.30,.59,.11)),warm=smoothstep(.10,.35,c.r-c.b);                      /* (lamplit windows stay clear and bright) */
   vec3 air=mix(vec3(.30,.40,.66),vec3(.52,.50,.72),smoothstep(.28,.46,P.y));air=mix(air,vec3(.80,.60,.68),smoothstep(.47,.64,P.y));
-  vec3 g=mix(c,mix(vec3(lum),c,.72)*vec3(.92,.98,1.16),.8);g=g*.86+air*.17;                  /* no true black at this distance: shadows are filled with sky */
-  g=mix(g,air,dep);g+=vec3(.115,.115,.125)*moon*smoothstep(.10,.45,lum)*(1.-warm);            /* the moon, up to the left, on every face that catches it */
-  g+=vec3(.24,.115,.060)*under;                                                               /* the afterglow on the cloud, lighting the rock from below */
+  float l2=smoothstep(.02,.62,lum);                                                           /* one palette for stone, roofs and rock: deep indigo in the shade, slate violet between, moon-washed lilac in the light */
+  vec3 g=mix(vec3(.085,.095,.235),vec3(.30,.305,.52),smoothstep(0.,.45,l2));g=mix(g,vec3(.72,.73,.90),smoothstep(.40,1.,l2));g=mix(g,c*vec3(.95,.97,1.12),.46);
+  g=mix(g,air,dep);g+=vec3(.15,.155,.18)*moon*smoothstep(.12,.48,lum)*(1.-warm);              /* the moon, up to the left, on every face that catches it */
+  float lo=smoothstep(.02,.40,lum);g=mix(g,g*vec3(1.10,.90,.84)+vec3(.27,.155,.085)*(.15+1.*lo),clamp(under*.52,0.,1.));   /* the afterglow on the cloud lights the rock from below, amber on its lower faces */
   return mix(g,c*1.06+.03,warm*.85);}
 vec4 scene(vec2 uv,vec2 P){
   GX=asp-.075;SX=GX-.50*GW;   /* the city a little in from the right edge, so more of it shows */
@@ -390,9 +391,9 @@ vec4 scene(vec2 uv,vec2 P){
   if(P.x<GX-GW-.05||uv.y>.8)return o;   // the great island city
   vec4 L=greatCol(P);
   L=over(L,fall4(P,X(-.60),GY+.003,.19,.0011,.0));L=over(L,fall4(P,X(.06),GY+.003,.15,.0008,.0));   /* two falls pouring off the rim, breaking into spray long before they reach the cloud */
-  L.rgb=inAir(L.rgb,P,.10+.14*smoothstep(GX-GW*.2,GX+GW*.9,P.x)+.17*smoothstep(GY+.01,GY+GD*1.02,P.y),smoothstep(GX+GW*.35,GX-GW*.95,P.x),smoothstep(GY+GD*.25,GY+GD*1.05,P.y)*exp(-pow((P.x-X(-.30))/.17,2.)));
+  L.rgb=inAir(L.rgb,P,.10+.14*smoothstep(GX-GW*.2,GX+GW*.9,P.x)+.17*smoothstep(GY+.01,GY+GD*1.02,P.y),smoothstep(GX+GW*.35,GX-GW*.95,P.x),smoothstep(GY+GD*.10,GY+GD*.95,P.y)*(.45+.55*exp(-pow((P.x-X(-.30))/.20,2.))));
   L=over(puff(P,X(-.30),GY+GD*.92,.20,.016,4.),L);   /* cloud behind the rock as well as before it: the island stands IN the cloud */
-  float glow=.12*exp(-pow((P.x-X(-.45))/.10,2.)-pow((P.y-(GY-.025))/.035,2.))+.10*exp(-pow((P.x-X(-.35))/.17,2.)-pow((P.y-(GY-.008))/.014,2.)); // the city's warm light in the air: round its core, and along the town
-  o=vec4(1.,.62,.32,glow*(1.-L.a));o=over(o,L);
-  o=over(o,puff(P,X(-.90),GY+GD*.40,.075,.011,1.));o=over(o,puff(P,X(-.10),GY+GD*.70,.11,.013,2.));o=over(o,puff(P,X(.42),GY+GD*.36,.08,.011,3.));
+  float glow=.24*exp(-pow((P.x-X(-.45))/.10,2.)-pow((P.y-(GY-.025))/.035,2.))+.20*exp(-pow((P.x-X(-.35))/.17,2.)-pow((P.y-(GY-.008))/.014,2.)); // the city's warm light in the air: round its core, and along the town
+  glow*=smoothstep(GX-GW-.05,GX-GW+.03,P.x);o=vec4(1.,.62,.32,glow*(1.-L.a));o=over(o,L);
+  o=over(o,puff(P,X(-.90),GY+GD*.40,.075,.011,1.));o=over(o,puff(P,X(-.10),GY+GD*.70,.11,.013,2.));o=over(o,puff(P,X(-.33),GY+GD*.90,.13,.020,6.));o=over(o,puff(P,X(.42),GY+GD*.36,.08,.011,3.));
   return o;}

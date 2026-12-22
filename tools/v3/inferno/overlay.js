@@ -1,7 +1,7 @@
 (() => { // Inferno, live, over the painted mountain (the billowing eruption itself is the live sky): embers and sparks thrown out of
   // the crater and carried off on the wind, glowing fragments arcing out, pulses of molten light running down the painted cracks, the crater
   // breathing. Drawn as a painter dabs them: small, short, angular flecks with crisp edges and a faint glow, never soft blobs.
-  const CR = [[[.021, .303], [.027, .328], [.036, .362], [.027, .394], [.045, .420], [.090, .468], [.126, .520]], [[.045, .420], [.020, .446], [-.008, .466]]], XS = .02, YS = .3; // the crater, as the painting has it (height units from the screen's middle)
+  const CR = [[[0.0338, 0.2959], [0.0378, 0.3041], [0.0311, 0.3189], [0.0284, 0.3392], [0.0162, 0.3541], [0.0230, 0.3743], [0.0500, 0.3986], [0.0811, 0.4351], [0.1149, 0.4932]], [[0.0284, 0.3392], [0.0405, 0.3676], [0.0284, 0.3811]], [[0.0500, 0.3986], [0.0365, 0.4189]], [[0.0203, 0.4081], [-0.0041, 0.4297], [-0.0284, 0.4459]], [[-0.0878, 0.8608], [-0.0635, 0.8716], [-0.0378, 0.8784], [-0.0676, 0.8973], [-0.1014, 0.9095]]], XS = .02, YS = .289, KS = () => Math.max(1, cv.width / cv.height * .5 / .3); // the crater, as the painting has it (height units from the screen's middle)
   const fr = x => x - Math.floor(x);
   const EM = Array.from({ length: 70 }, () => ({ off: Math.random(), k: Math.random(), j: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3, sp: Math.random() })); // embers off the crater
   const DR = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), k: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3 })); // embers drifting through the whole sky
@@ -10,7 +10,7 @@
   return (a) => {
     const L = SCENE.get('inferno0'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450), A = a * fin * clamp01(skyE * 1.15);
     const cw = cv.width, ch = cv.height, z = 1 + .04 * camZ(), dpr = ch / H;
-    const par = -scPar * .35 * cw * .03, X = u => cw / 2 + u * ch + par, Y = v => v * ch; // height units to canvas pixels, on the painted layer (its parallax)
+    const par = -scPar * .35 * cw * .03, ks = KS(), X = u => cw / 2 + (XS + (u - XS) * ks) * ch + par, Y = v => (YS + (v - YS) * ks) * ch; // height units to canvas pixels, on the painted layer (its parallax)
     const sx = X(XS), sy = Y(YS);
     ctx.save(); ctx.setTransform(z, 0, 0, z, cw * .5 * (1 - z), ch * .62 * (1 - z));
     const warm = softBlob('255,104,38'), hot = softBlob('255,190,110');
@@ -31,11 +31,11 @@
     for (const e of EM) { const s = fr(t * (.05 + .05 * e.sp) + e.off), up = s * (.2 + .24 * e.k);
       const x = XS + (e.j - .5) * (.03 + .25 * up) + up * up * 2 + .01 * Math.sin(t * 1.3 + e.f), y = YS - .01 - up;
       const fl = .6 + .4 * Math.sin(t * (3 + 4 * e.k) + e.f * 5), al = A * smooth(clamp01((s - .10) / .25)) * Math.pow(1 - s, 1.1) * fl * clamp01(Math.abs(x - XS - .5 * up) / .06 - .25); if (al < .02) continue;
-      fleck(X(x), Y(y), (1.3 + 2 * e.k) * dpr * (1 - .4 * s), e.a + t * (1 + e.k), COL[Math.min(3, (e.k * 2.6 + s * 1.2) | 0)], al); }
+      fleck(X(x), Y(y), (1.5 + 3.2 * e.k * e.k) * dpr * (1 - .35 * s), e.a + t * (1 + e.k), COL[Math.min(3, (e.k * 2.6 + s * 1.2) | 0)], al); }
     // embers drifting through the whole sky, slowly, as the reference scatters them
     for (const d of DR) { const asp = cw / ch, x = fr(d.x + t * (.004 + .006 * d.k)) * (1.2 * asp) - .6 * asp, y = .04 + fr(d.y - t * (.003 + .004 * d.k)) * .8;
       const fl = .55 + .45 * Math.sin(t * (1.5 + 2 * d.k) + d.f), al = A * fl * (.35 + .4 * d.k); if (al < .02) continue;
-      fleck(X(x) - par * (1 - d.k), Y(y), (1.1 + 1.9 * d.k) * dpr, d.a + t * .4, d.k > .7 ? COL[2] : d.k > .35 ? COL[1] : COL[0], al); }
+      fleck(X(x) - par * (1 - d.k), Y(y), (1.1 + 3 * d.k * d.k) * dpr, d.a + t * .4, d.k > .7 ? COL[2] : d.k > .35 ? COL[1] : COL[0], al); }
     // glowing fragments arcing out of the burst, trailing light, falling back onto the slopes
     ctx.lineCap = 'round';
     for (const b of BOMB) { const q = fr(t / b.per + b.off), tt = q * b.per * .8, gx = b.vx * .05, gy = -b.vy * .11, g = .12;
