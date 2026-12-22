@@ -24,7 +24,7 @@
   const vsky = X => { const d = X - XS; const y = d < 0 ? pl(LS, -d) : pl(RS, d); return YS + y + .004 * (vn(X * 90, 3) - .5) + .002 * (vn(X * 260, 5) - .5); };
   const RG = [[0, .0], [.04, .026], [.07, .04], [.1, .066], [.13, .082], [.17, .118], [.2, .132], [.25, .17], [.32, .22], [.5, .34]]; // the ridge: X right of the crater by depth, broken into steps
   const ridgeX = Y => XS + pl(RG, Y - YS) + .006 * (vn(Y * 40, 7) - .5);
-  const butX = Y => XS + .07 + .05 * (Y - .5), butW = Y => cl((Y - .5) * .45, 0, .075); // the dark rock buttress emerging mid-slope beside the ridge, widening as it falls
+  const butX = Y => XS + .1 + .12 * (Y - .5), butW = Y => cl((Y - .48) * .45, 0, .08); // the dark rock buttress emerging mid-slope beside the ridge, widening as it falls
   const volD = (X, Y) => (Y - vsky(X)) * 12;
   const volCol = (X, Y) => {
     const dx = X - XS, dy = Y - YS, r = Math.hypot(dx, dy), s = X - ridgeX(Y);
@@ -93,17 +93,17 @@
       return (Y - top - .01 * (fbm(X * 40, 1, 3) - .5) - .004 * (vn(X * 160, 2) - .5)) * 12; },
     col(X, Y) { const d = this.D(X, Y) / 12, inner = X < 0 ? sm(-.24, -.12, X) : sm(.26, .14, X), g = fbm(X * 30 + Y * 18, Y * 10, 3); // near-black rock: a cool rim on the outer crags, the fire's on the inner ones, a few planes catching it
       let c = mix(hex('0b0a0f'), hex('1c1218'), sm(.5, .65, g) * sm(.95, .8, Y)); c = mix(c, mix(hex('3a3450'), hex('c8502a'), inner), Math.exp(-d / .004) * .55); return c; }, edge: () => .0012, flow: (X, Y) => (X < 0 ? .9 : 2.2) });
-  const BURST = (() => { const B = [[XS, YS - .014, .028, .016], [XS + .002, YS - .038, .032, .024], [XS + .012, YS - .066, .038, .03], [XS - .028, YS - .06, .026, .018], [XS + .028, YS - .1, .05, .038], [XS - .02, YS - .11, .042, .034], [XS + .085, YS - .115, .038, .03], [XS + .05, YS - .158, .075, .055], [XS - .02, YS - .165, .05, .04], [XS + .12, YS - .16, .05, .04], [XS + .09, YS - .21, .07, .045], [XS + .02, YS - .215, .06, .04], [XS - .058, YS - .055, .032, .016], [XS - .088, YS - .07, .024, .012]];
+  const BURST = (() => { const B = [[XS, YS - 0.011, 0.022, 0.013], [XS + 0.002, YS - 0.030, 0.026, 0.019], [XS + 0.010, YS - 0.053, 0.030, 0.024], [XS - 0.022, YS - 0.048, 0.021, 0.014], [XS + 0.022, YS - 0.080, 0.040, 0.030], [XS - 0.016, YS - 0.088, 0.034, 0.027], [XS + 0.068, YS - 0.092, 0.030, 0.024], [XS + 0.040, YS - 0.126, 0.060, 0.044], [XS - 0.016, YS - 0.132, 0.040, 0.032], [XS + 0.096, YS - 0.128, 0.040, 0.032], [XS + 0.072, YS - 0.168, 0.056, 0.036], [XS + 0.016, YS - 0.172, 0.048, 0.032], [XS - 0.046, YS - 0.044, 0.026, 0.013], [XS - 0.070, YS - 0.056, 0.019, 0.010]];
     const m = mass(B, 9, .12, { lit: hex('fff3d2'), body: hex('ffd08e'), shade: hex('e07a60'), warm: hex('ffe6b0'), hot: hex('fffbe8'), reach: .07, glow: 0 }, 22);
     m.col = (X, Y) => { // each billow of the burst shaded as a ball lit from the fire beneath and the front: cream on its lit side, peach and salmon in its creases
       let best = null, bz = -1e9; for (const [x, y, rx, ry] of B) { const dx = (X - x) / rx, dy = (Y - y) / ry, d2 = dx * dx + dy * dy; if (d2 >= 1) continue; const z = y * 2 + Math.sqrt(1 - d2) * ry; if (z > bz) { bz = z; best = [dx, dy, Math.sqrt(1 - d2)]; } }
       let c = hex('e8906a'); if (best) { const [nx, ny, nz] = best, li = cl(nx * -.45 + ny * .3 + nz * .75 + .15 + .12 * (bil(X * 40, Y * 40) - .5));
         c = mix(hex('ec8e66'), hex('ffd696'), sm(.0, .35, li)); c = mix(c, hex('fff4d2'), sm(.35, .65, li)); }
-      const up = sm(YS - .08, YS - .24, Y); c = mix(c, mix(hex('ffd2a0'), hex('f49478'), sm(.0, .1, X - XS - .04)), up * .3);
+      const up = sm(YS - .07, YS - .2, Y); c = mix(c, mix(hex('ffc29a'), hex('f08a70'), sm(.0, .1, X - XS - .04)), up * .5);
       return mix(c, hex('fffdf0'), Math.exp(-Math.hypot(X - XS, Y - YS) / .025) * .8); };
     m.smooth = 1; m.al = .7; m.jt = .3; m.big = .7; m.fat = 1.2;
     m.edge = (X, Y) => (X - XS - .03 < 0 && Y > YS - .15 ? .0012 : .006) + .02 * sm(YS - .15, YS - .21, Y); m.flow = (X, Y) => { const g = grad(m.D, X, Y); return Math.atan2(g[0], -g[1]) + .5 * (vn(X * 30, Y * 30) - .5); };
-    return Object.assign({ name: 'burst', box: [XS - .13, YS - .29, XS + .2, YS + .01], w: 1.6 }, m); })();
+    return Object.assign({ name: 'burst', box: [XS - .11, YS - .25, XS + .17, YS + .01], w: 1.6 }, m); })();
   const sky = (X, Y) => { let c = mix(C.ink, C.smoke, sm(.0, .62, Y)); c = mix(c, hex('120f18'), sm(.75, 1, Y)); const f = fbm(X * 3 + 1, Y * 4, 3); c = mix(c, hex('1e1a26'), (f - .5) * .8 + .2);
     const te = Math.hypot(X - E[0], (Y - E[1]) * 1.1); return mix(c, hex('5a2a30'), Math.exp(-te / .13) * .55); };
   /* the cracks: thin molten lines kinked down the ridge's lit side, and a few branches (the overlay pulses light along them) */
