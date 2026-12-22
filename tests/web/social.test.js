@@ -114,6 +114,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
     console.log('Your own card: status and showcase');
     { const { p, ctx, errs } = await open(browser, seed(), B({ '2_2': 500 }));
       await p.evaluate(() => openSheet('p')); await p.waitForTimeout(700);
+      await p.evaluate(() => document.querySelector('#srows [data-act="pic"]').click()); await p.waitForTimeout(300); // 4.1: tapping your picture opens everything about you that can be changed
       await p.evaluate(() => document.querySelector('#srows [data-act="sost"]').click()); await p.waitForTimeout(200);
       await p.evaluate(() => document.querySelector('#srows [data-act="sostset"][data-i="7"]').click());
       ok(await p.evaluate(() => prof.soc.status === 7), 'picking a status line');
