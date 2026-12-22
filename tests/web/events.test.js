@@ -30,6 +30,13 @@ async function open(browser, seed) { const ctx = await browser.newContext({ view
     ok(await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = evTopHTML('aurora'); return /WORLD TOP 5/.test(d.textContent) && /tester/.test(d.textContent) && /260/.test(d.textContent) && !/player5/.test(d.textContent); }), 'the event\'s page shows the five, you among them');
     ok(await p.evaluate(() => { const was = prof.st.evS.storm; mode = 'zen'; state = 'play'; reset(); wx.kind = 'storm'; wx.phase = 'on'; wx.t = WX.storm.dur - .001; score = 50; update(1 / 60); state = 'menu'; mode = 'normal'; return prof.st.evS.storm === was; }), 'Zen never counts');
 
+    console.log('Crown');
+    { const r = await p.evaluate(() => { const at = q => CRN.scene(q, 741, 1603), C = [CRN.cam(0), CRN.cam(CRN.T0 + 3)], a = at(0).runs.reduce((n, x) => n + x[2], 0), b = at(9).runs.reduce((n, x) => n + x[2], 0);
+      const H = [.2, .5, .9].map(asd => { const o = { asd, l: 2, ay0: -300, y: 0 }, S = []; let j = 0, p0 = null; for (let y = -300; y < BY; y += 4) { o.y = y; const s = astSpot(o); if (p0) j = Math.max(j, Math.hypot(s.x - p0.x, s.y - p0.y)); p0 = s; S.push([y, s]); } const e = S.filter(x => x[0] >= BY - 340); return { ok: e.every(([y, s]) => s.x === LX[2] && s.y === y && s.k === 1), small: S[2][1].k < .2, j }; });
+      wx.kind = 'crown'; wx.phase = 'on'; wx.t = CRN.T0 + .12; const k = CRN.quake(); wx.t = 1; const k0 = CRN.quake(); wx.kind = ''; wx.phase = ''; wx.t = 0; return { z0: C[0].z, w0: C[0].w, z1: C[1].z, a, b, H, k, k0 }; });
+      ok(r.z0 === 6 && r.w0 === 0, 'it opens on the share card\'s own shot'); ok(r.z1 > 25 && r.b > r.a * 2, `then the camera is thrown back and the belt is there (${r.a} fragments, then ${r.b})`); ok(r.k > 5 && r.k0 === 0, 'with a jolt, and only then');
+      ok(r.H.every(h => h.small && h.ok), 'a rock that breaks away starts small and is exactly in its column well before the balls'); ok(r.H.every(h => h.j < 14), `and never jumps on the way (${Math.max(...r.H.map(h => h.j)).toFixed(1)} at most a step)`); }
+
     console.log('Quiet while you use it');
     ok(await p.evaluate(() => { busyT = 0; const a = calm(); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); const b = calm(); busyT = 0; state = 'menu'; openSheet('s'); const c = calm(); closeSheet(); return a && !b && !c; }), 'background work waits while a finger is down or a page is opening');
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
