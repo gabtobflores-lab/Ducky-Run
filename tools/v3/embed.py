@@ -16,7 +16,8 @@ An event is embedded only when sky.glsl, scene.glsl and layers.json all exist. U
 """
 import base64, fcntl, json, os, re, sys
 
-def assets(d, js):  # '@asset:name.webp' becomes that file
+def assets(d, js):  # '@asset:name.webp' becomes that file, /*@js:name.js*/ that code
+    js = re.sub(r'/\*@js:([\w.-]+)\*/', lambda m: open(os.path.join(d, m.group(1))).read().strip().rstrip(';'), js)
     return re.sub(r'@asset:([\w.-]+)', lambda m: 'data:image/%s;base64,%s' % (m.group(1).rsplit('.', 1)[1], base64.b64encode(open(os.path.join(d, m.group(1)), 'rb').read()).decode()), js)
 
 

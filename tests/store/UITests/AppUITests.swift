@@ -20,6 +20,9 @@ final class AppUITests: XCTestCase {
     }
     @MainActor private func launch() -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
+        // the test before this one leaves the game open, drawing, with a payment sheet over it: closing it like that can take a slow simulator
+        // longer than iOS allows ("Failed to terminate"). Go to the home screen first, as a player would: the game goes quiet, then it is closed
+        if app.state == .runningForeground { XCUIDevice.shared.press(.home); _ = app.wait(for: .runningBackground, timeout: 10); sleep(3) }
         app.launch()
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 40), "the game's page didn't appear")

@@ -44,6 +44,15 @@ async function open(browser, seed) { const ctx = await browser.newContext({ view
     const o = await open(browser); await o.p.waitForTimeout(2600);
     ok(await o.p.evaluate(() => !!AB && srows.querySelectorAll('[data-sec="ach"]').length === 1 && !pSheet.classList.contains('on') && pSheet.style.visibility === ''), 'sound and the profile page are ready before the first tap');
     ok(!o.errs.length, 'no page errors on a fresh start'); await o.ctx.close();
+
+    console.log('Supernova');
+    { const gb = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), gp = await gb.newPage({ viewport: { width: 240, height: 520 } }), ge = []; gp.on('pageerror', e => ge.push(e.message)); await gp.goto(FILE); await gp.waitForTimeout(700); // with a GPU, on a small screen
+      const r = await gp.evaluate(async () => { const X = V3FX.supernova, cv = document.getElementById('sky'); mode = 'normal'; show('#menu', false); state = 'play'; reset(); wx.kind = 'supernova'; wx.phase = 'on'; wx.t = 0; wx.a = 1;
+        const look = async T => { wx.t = T; state = 'play'; things = []; SKYGL.fresh(); draw(); const gl = cv.getContext('webgl'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); let warm = 0; for (let i = 0; i < a.length; i += 4) if (a[i] > 150 && a[i] > a[i + 2] * 1.5) warm++; return { warm: warm / (w * h), err: gl.getError(), a, w, h }; };
+        X.ready(); for (let i = 0; i < 100 && !X.art(); i++) await new Promise(r => setTimeout(r, 50)); const early = await look(14); wx.t = 2; const t0 = performance.now(); for (let i = 0; i < 1500 && !X.laid(); i++) { wx.t = 2; await new Promise(r => setTimeout(r, 10)); } const took = performance.now() - t0;
+        const A = await look(14), B = await look(14.5); let d = 0; for (let i = 0; i < A.a.length; i += 4) if (Math.abs(A.a[i] - B.a[i]) > 24) d++; wx.kind = ''; wx.phase = ''; wx.t = 0; state = 'menu'; return { early: early.err, laid: X.laid(), took, warm: A.warm, err: A.err || B.err, moved: d / (A.w * A.h) }; });
+      ok(r.early === 0, 'the sky is drawn even if the gas is not laid out yet'); ok(r.laid, `the gas is laid out (${(r.took / 1000).toFixed(1)} s)`); ok(r.warm > .04 && r.err === 0, `the blast is on screen, drawn live (${(r.warm * 100).toFixed(0)}% of the sky aflame)`); ok(r.moved > .04, `and it moves all the time (${(r.moved * 100).toFixed(0)}% of the sky changed in half a second)`);
+      ok(await gp.evaluate(() => { const X = V3FX.supernova, U = T => ({ cam: [0, 0], ev: [1, T / WX.supernova.dur] }), a = X.view(U(9.3), 390, 844), b = X.view(U(10), 390, 844), c = X.view(U(25), 390, 844); return a.e === 0 && a.RN === 0 && b.RN > 1 && c.RN > b.RN && c.e > .99 && X.light.length === 0; }), 'nothing before the star goes; then it only ever grows'); ok(!ge.length, 'no page errors with the GPU' + (ge.length ? ': ' + ge.join(' | ') : '')); await gb.close(); }
   } catch (e) { failed++; console.log('  FAIL ' + (e && e.stack || e)); }
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);

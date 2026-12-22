@@ -2,7 +2,7 @@
    of shadow through the cloud. The star swells, falls in on itself and explodes; the blast ploughs out through the dust and reaches the planets one after another, and what is
    left is a glowing remnant round a neutron star. One real space (the star at the origin, the disk on the plane y = 0): light, shadow and blast all agree. The dust is a true
    volume, marched through; its wisps and the surfaces come from our own atlas (tools/v3/supernova/atlas.py). ev.y runs 0..1 over DUR seconds */
-uniform vec2 sp,ev;uniform float bk,fla;uniform vec3 kf;uniform sampler2D art,ka,kb,flow;
+uniform vec2 sp,ev;uniform float bk,fla;uniform sampler2D art;
 const float DUR=26.,TB=9.4;const vec3 C0=vec3(0.00000,5.56231,17.11902),CF=vec3(0.08902,-0.42640,-0.90014),CR=vec3(0.99159,-0.04734,0.12048),CU=vec3(0.09399,0.90330,-0.41860);
 vec4 PL(int i){return i==0?vec4(0.902,0.498,0.018,1.031):i==1?vec4(1.324,-0.071,0.037,1.326):i==2?vec4(1.374,1.090,0.060,1.754):i==3?vec4(0.579,2.137,0.048,2.214):i==4?vec4(2.419,1.385,0.193,2.787):i==5?vec4(3.334,0.974,0.134,3.474):i==6?vec4(3.987,0.642,0.079,4.038):vec4(4.501,0.221,0.074,4.507);} /* x, z, size, distance from the star */
 float dustT(float r,float a){r=r>12.8?25.6-r:r;return texture2D(art,vec2(a/6.28318,sqrt(clamp(r,0.,12.9)/13.)*.4985+.0008)).r;}
@@ -12,13 +12,6 @@ vec3 marsT(vec2 q){return texture2D(art,vec2(.006+clamp(q.x,0.,1.)*.238,.8145+cl
 float cl(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(264.+p.x,1672.+p.y)/vec2(1024.,2048.)).r;}                    /* ready-made cloud noise */
 float cl_(vec2 p){return cl(p);}
 float ridged(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(648.+p.x,1672.+p.y)/vec2(1024.,2048.)).r;}                /* and threads */
-/* the blast: a simulated one, seen in the round (tools/v3/supernova/blast3d.py): thin sheets of gas followed by tens of millions of points. Two of its key frames at a time, and a
-   small map of where every part of the gas is on its way to, so that between them it truly moves. kf: the first one's number, how far on to the next, 1 once they are here */
-const float NK=20.,HALF=1.16;
-vec2 go(vec2 q,float k,float s){vec2 u=clamp(q,.0085,.9915);return (vec2(texture2D(flow,(vec2(s,k)+u)/vec2(4.,NK)).r,texture2D(flow,(vec2(s+1.,k)+u)/vec2(4.,NK)).r)*2.-1.004)*.09;}
-vec3 lg(vec3 c){c*=c;return -log(1.-min(c,vec3(.990)));}
-vec3 gas(vec2 s){vec2 q=vec2(s.x,-s.y)/HALF*.5+.5;vec2 e=smoothstep(.5,.485,abs(q-.5));return e.x*e.y*mix(lg(texture2D(ka,q-go(q,kf.x,0.)*kf.y).rgb),lg(texture2D(kb,q+go(q,kf.x+1.,2.)*(1.-kf.y)).rgb),kf.y);}
-float rid3(vec3 q){float i=floor(q.z),f=q.z-i;f=f*f*(3.-2.*f);return mix(ridged(q.xy+i*vec2(1.37,2.61)),ridged(q.xy+(i+1.)*vec2(1.37,2.61)),f);}   /* the same threads as a volume */
 void main(){
   vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 p=vec2((uv.x-.5)*asp-cam.x*.006,.5-uv.y);p*=max(1.,asp*1.55);
   float tq=ev.y*DUR-TB;if(tq>0.){float e=1.-exp(-tq*.85);p=vec2(-.1385,.165)+(p-mix(vec2(-.1385,.165),vec2(-.012,.120),e*e*(3.-2.*e)))*(1.+.34*e);}   /* the blast throws the camera back: it recoils and turns to face the star, so all of it can be seen */
@@ -26,7 +19,7 @@ void main(){
   vec3 rd=normalize(CF*1.370+CR*p.x+CU*p.y),ro=C0;
   float T=ev.y*DUR,tb=T-TB,sw=smoothstep(3.5,8.5,T),fall=smoothstep(8.6,9.4,T),on=step(0.,tb),Rs=tb>0.?2.15*pow(tb,.70):0.;
   float beat=sw*(1.-fall)*(.5+.5*sin(T*T*.62));float R0=.558*(1.+.26*sw+.045*beat)*(1.-.94*fall)*(1.-on)+.012*on;
-  float dark=smoothstep(8.5,9.25,T)*(1.-on),flash=fla*on*(smoothstep(0.,.07,tb)*exp(-max(tb-.16,0.)*2.3));
+  
   float Lm=(1.+.35*sw+.25*beat)*(1.-.93*fall)*(1.-on)+on*(2.6*exp(-tb*.95)+1.5*exp(-tb*.12)+.55);
   vec3 warm=mix(vec3(1.,.80,.56),vec3(1.,.62,.36),sw*(1.-on));warm=mix(warm,mix(vec3(.80,.90,1.10),vec3(.86,.70,1.02),smoothstep(.6,4.,tb)),on);
   float arc=(ev.y-.13)*.12,ca=cos(arc),sa0=sin(arc);                                                     /* the camera's slow arc round the star */
@@ -106,15 +99,9 @@ void main(){
   /* the star's light in the air */
   {float d=max(dm-R0,0.),g=exp(-d*30.)*1.75+exp(-d*3.5)*.48+exp(-d*.55)*.065,ry=on>0.?0.:vn(vec2(sa*5.,t*.10))*.6+vn(vec2(sa*13.,t*.16+4.))*.4;g*=.86+.30*ry*smoothstep(0.,.8,d);
     col+=mix(vec3(1.,.66,.42),vec3(1.,.69,.52),exp(-d*7.))*g*(1.-.9*(id==9?sA:0.))*(1.-on)*(1.-.75*fall)*(1.+.35*sw+.35*beat);}
-  /* the blast: first only light, a white-hot ball with a blue edge; as it cools its body appears, gold and copper gas folding over itself round a violet heart, behind the torn blue edge of the shock */
+  /* the blast itself is drawn live over this picture (gas.js): here, how far it has come */
   float RN=4.75*(1.-exp(-.60*pow(max(tb,0.),.78)))+.062*tb;
-  float fade=mix(1.,.58,smoothstep(.50,.84,uv.y));
-  if(on>0.&&dm<RN*1.2+.2){vec2 s=sd/max(RN,.02);float x=dm/max(RN,.02),in0=(id>=0&&id<9&&ts<-bb)?mix(.0,.20,smoothstep(-.25,.35,RN-Q.w)):1.;   /* a planet the blast has not reached yet stands dark against it */
-    vec3 l=vec3(0.);if(kf.z>.5){if(tb<1.6){float sm=.05*exp(-tb*1.9),jt=hs(gl_FragCoord.xy*.37);for(int j=0;j<5;j++)l+=gas(s*(1.+(float(j)+jt-2.5)*sm));l*=.2;}else l=gas(s);float mg=max(min(l.r,l.b)-l.g,0.);l-=vec3(.42,.0,.06)*mg;}   /* rushing outward: smeared along its flight */
-    float lu=dot(l,vec3(.36,.44,.20)),X=1.12+10.*exp(-tb*2.6)+1.25*exp(-tb*.55);X*=1.-.40*smoothstep(3.5,15.,tb)*smoothstep(.10,.55,x);l=mix(lu*mix(vec3(.72,.95,1.40),vec3(1.25,.98,.62),smoothstep(.95,.35,x))*1.25,l,smoothstep(.20,1.7,tb));
-    float w=cl(s*1.1+vec2(2.2,5.1+tb*.02))+cl(s*1.1+vec2(4.7-tb*.02,.6))-1.,fill=smoothstep(1.02,.30,x+.45*w)*exp(-tb*2.5);
-    vec3 g=l*X+vec3(.66,.88,1.12)*fill*(2.+26.*exp(-tb*2.4));
-    float cv=1.-exp(-(lu*2.6+fill*8.)),bd=.62*smoothstep(1.02,.55,x)*smoothstep(.3,2.2,tb);col=mix(col,col*(1.-cv)*(1.-bd),fade*in0)+g*fade*in0;   /* (inside it the disc has been blown away: only a dim ghost of it is left under the gas) */}
+  float in0=(id>=0&&id<9&&ts<-bb)?mix(.0,.20,smoothstep(-.25,.35,RN-Q.w)):1.;   /* a planet the blast has not reached yet stands dark against it */
   /* what the blast tears off each planet, streaming away from the star */
   if(on>0.)for(int i=0;i<8;i++){vec4 q=W[i];float h=smoothstep(0.,.7,Rs-q.w)*exp(-max(0.,Rs-q.w)*.16);if(h<.01)continue;vec3 c=vec3(q.x,0.,q.y),u=c/q.w,w0=ro-c;float b=dot(rd,u),d=dot(rd,w0),e=dot(u,w0),D=1.-b*b,s=(e-b*d)/D,tc=(b*e-d)/D;if(s<-q.z||tc>ts+q.z)continue;
       vec3 g=w0+rd*tc-u*s;float k=length(g)/(q.z*(1.02+.077*max(s,0.)/q.z)),sg=dot(g,CR)*.8+dot(g,CU);float Ls=s/q.z,fl=cl(vec2(Ls*.9-t*5.5,sg/q.z*3.5+float(i)*9.))*1.3-.15;
@@ -123,13 +110,4 @@ void main(){
   if(on>0.){float o0=max(dm-RN*.80,0.)/(.35+RN*.62);col+=(vec3(.10,.62,1.05)*exp(-o0*5.5)*2.1*smoothstep(.1,.5,tb)*exp(-tb*.80)+vec3(.16,.38,1.)*exp(-o0*1.5)*1.25*exp(-tb*.75)+vec3(.10,.16,.52)*exp(-o0*1.1)*.30*exp(-tb*.10))*mix(1.,.6,smoothstep(.45,.8,uv.y));
     float n=cl(sd/max(dm,.01)*1.9+vec2(2.,tb*.03)),n2=cl(sd/max(dm,.01)*5.2+vec2(5.,1.)),x=dm/(Rs*(1.+.030*(n-.5))),w=.007+.020*smoothstep(0.,5.,tb),e=exp(-pow((x-1.)/w,2.))+.22*smoothstep(.72,1.,x)*step(x,1.);
     col+=vec3(.60,.80,1.)*e*smoothstep(.40,.72,n*.7+n2*.3)*1.25*exp(-tb*.46)*mix(1.,.5,smoothstep(.5,.8,uv.y));}
-  /* the flash: a burst thrown out in shafts, never a flat white screen; and the ember the star leaves behind */
-  if(on>0.||dark>0.){float sx=abs(sd.x),sy=abs(sd.y),be=on>0.?(1.+.22*sin(tb*5.2)*smoothstep(3.,5.,tb))*(1.+4.5*exp(-tb*.9)):.9*dark,sk=vn(vec2(sa*9.,3.))*.6+vn(vec2(sa*23.,9.))*.4;
-    col+=vec3(.80,.90,1.)*(exp(-dm*38.)*3.+exp(-dm*(11.-4.5*sk)/(.6+.4*be))*.40*be)+vec3(.55,.74,1.)*(exp(-sy*58.)*exp(-sx*1.5)+.35*exp(-sx*80.)*exp(-sy*3.2))*.55*be+vec3(1.,.80,.72)*on*exp(-sy*30.)*exp(-sx*.75)*.95*smoothstep(.1,.6,tb)*exp(-tb*.55);}
-  flash*=mix(.20,1.,smoothstep(.03,.24,uv.y));   /* the score stays readable even then */
-  if(flash>.002){float sk=vn(vec2(sa*13.,3.))*.40+vn(vec2(sa*37.,9.))*.35+vn(vec2(sa*90.,5.))*.25,d=dm*(1.10-.34*sk*sk),R=4.0*smoothstep(0.,.20,tb)*exp(-max(tb-.2,0.)*.9);   /* one overwhelming burst: a white disc with a fringe of shafts, a long level flare, and the air lit up behind */
-    col+=vec3(.93,.97,1.)*flash*(4.4*exp(-pow(d/(R+.05),2.2)*1.1)+1.35*exp(-d*.42)*(.70+.75*sk))+vec3(.62,.80,1.)*flash*exp(-abs(sd.y)*1.6)*exp(-abs(sd.x)*.10)*1.3+vec3(.34,.40,.80)*flash*.55;}
-  col*=1.-.72*dark*smoothstep(.15,1.6,dm);   /* a breath held: the light goes out of everything but one point */
-  col=1.-exp(-col*1.22);
-  col*=mix(1.,.74,smoothstep(.80,1.,uv.y));
-  gl_FragColor=vec4(grade(col)+dith(),1.);}
+  col=sqrt(1.-exp(-max(col,vec3(0.))*.62));gl_FragColor=vec4(col+dith(),in0);}   /* light, kept fine in the dark parts; gas.js adds the blast and the flash and turns it into the picture */
