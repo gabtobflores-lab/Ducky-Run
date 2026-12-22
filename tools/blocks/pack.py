@@ -10,5 +10,7 @@ P = [[Image.open(f'{out}/puff{v}{e}.png').convert('RGBA') for e in range(4)] for
 for v in range(2):
     for e in range(4): sh.paste(P[v][e], (e * w, v * h))
 D['puff'] = enc(sh, 80)
+M = [Image.open(f'{out}/mol{i:02d}.png').convert('RGBA') for i in range(20)]; w = M[0].width; sh = Image.new('RGBA', (w * 5, w * 4)); [sh.paste(m, (i % 5 * w, i // 5 * w)) for i, m in enumerate(M)]; D['mol'] = enc(sh, 82) # the molten burst, twenty moments
+M = [Image.open(f'{out}/lmp{v}{e}.png').convert('RGBA') for e in range(2) for v in range(4)]; w = M[0].width; sh = Image.new('RGBA', (w * 4, w * 2)); [sh.paste(m, (i % 4 * w, i // 4 * w)) for i, m in enumerate(M)]; D['lump'] = enc(sh, 86)
 js = '/*BLKART*/const BLKDATA = {' + ','.join(f"{k}:'{v}'" for k, v in D.items()) + '};/*END BLKART*/'
 assert s.count('/*BLKART*/') == 1; s = re.sub(r'/\*BLKART\*/.*?/\*END BLKART\*/', lambda m: js, s, flags=re.S); open(src, 'w', encoding='utf8').write(s); print(len(D), 'pictures,', tot // 1024, 'KB')
