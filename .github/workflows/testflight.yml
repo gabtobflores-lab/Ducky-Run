@@ -42,11 +42,18 @@ jobs:
           BUILD=$(( ${{ github.run_number }} + 100 ))
           if [ -n "$TEAM" ] && [ -n "$KID" ] && [ -n "$ISS" ] && [ -n "$P8" ]; then
             mkdir -p ~/keys && printf '%s\n' "$P8" > ~/keys/AuthKey_$KID.p8
-            xcodebuild -project MirrorDrop.xcodeproj -scheme MirrorDrop -configuration Release -destination 'generic/platform=iOS' \
+            signed() { rm -rf MD.xcarchive; xcodebuild -project MirrorDrop.xcodeproj -scheme MirrorDrop -configuration Release -destination 'generic/platform=iOS' \
               -archivePath $PWD/MD.xcarchive archive \
               DEVELOPMENT_TEAM="$TEAM" PRODUCT_BUNDLE_IDENTIFIER="$BID" CURRENT_PROJECT_VERSION=$BUILD CODE_SIGN_STYLE=Automatic \
               -allowProvisioningUpdates -authenticationKeyPath ~/keys/AuthKey_$KID.p8 -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
-              2>&1 | grep -E "error|warning: .*sign|ARCHIVE|BUILD" | tail -40
+              2>&1 | grep -E "error|warning: .*sign|ARCHIVE|BUILD" | tail -40; }
+            # crews and the world boards need iCloud (CloudKit) on the App ID. Until it is enabled there, signing with it fails:
+            # then the build goes out without iCloud (the game says crews aren't available) instead of not going out at all
+            if ! signed; then
+              echo "::warning::Signing with iCloud failed. Enable iCloud (CloudKit, container iCloud.$BID) for the App ID; archiving again without iCloud."
+              /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.icloud-container-identifiers" -c "Delete :com.apple.developer.icloud-services" MirrorDrop.entitlements
+              signed
+            fi
           else
             echo "No App Store Connect secrets yet: archiving unsigned to check the build."
             xcodebuild -project MirrorDrop.xcodeproj -scheme MirrorDrop -configuration Release -destination 'generic/platform=iOS' \

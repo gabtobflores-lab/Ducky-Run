@@ -9,6 +9,8 @@ Each event lives in tools/v3/<event>/:
                (straight colour + alpha; prelude: hs, vn, fbm, fbm3, ridge, canopy, conifer, over, px, asp; uniforms variant, sunp).
   layers.json  {"sun": [x, y], "layers": [{"v": 0, "top": .44, "ov": 1.08, "par": .4, "drift": [speed, phase] or 0}, ...]}
   overlay.js   optional: a JS function expression (a) => { ... } drawing live details over the scenery each frame.
+  paint.js     optional: an expression for an object with tick(key) that paints the scenery on a 2D canvas a little each frame and
+               hands it to SCENE.put (it then replaces scene.glsl, which must still exist).
 An event is embedded only when sky.glsl, scene.glsl and layers.json all exist. Usage: python3 tools/v3/embed.py
 """
 import fcntl, json, os, re, sys
@@ -34,7 +36,7 @@ def put(s, tag, text):
 with open(HTML + '.lock', 'w') as lk:
     fcntl.flock(lk, fcntl.LOCK_EX)  # the three event builders embed at the same time: one at a time
     s = open(HTML).read()
-    sky, sfs, cfg, fx = [], [], {}, []
+    sky, sfs, cfg, fx, pt = [], [], {}, [], []
     for k in EVENTS:
         d = os.path.join(ROOT, 'tools', 'v3', k)
         need = [os.path.join(d, f) for f in ('sky.glsl', 'scene.glsl', 'layers.json')]
@@ -46,9 +48,13 @@ with open(HTML + '.lock', 'w') as lk:
         o = os.path.join(d, 'overlay.js')
         if os.path.exists(o):
             fx.append('V3FX.%s = %s;' % (k, open(o).read().strip().rstrip(';')))
+        pj = os.path.join(d, 'paint.js')  # optional: scenery painted stroke by stroke on a 2D canvas instead of rendered by scene.glsl
+        if os.path.exists(pj):
+            pt.append('V3PAINT.%s = %s;' % (k, open(pj).read().strip().rstrip(';')))
     s = put(s, 'V3SKY', ''.join(sky) + ('\n    ' if sky else ''))
     s = put(s, 'V3SFS', ''.join(sfs) + ('\n  ' if sfs else ''))
     s = put(s, 'V3CFG', json.dumps(cfg, separators=(',', ':')))
     s = put(s, 'V3FX', ' '.join(fx))
+    s = put(s, 'V3PAINT', ' '.join(pt))
     tmp = HTML + '.tmp'; open(tmp, 'w').write(s); os.replace(tmp, HTML)  # atomic: a screenshot never reads a half-written game
     print('embedded:', ', '.join(cfg) or 'none')

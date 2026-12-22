@@ -10,7 +10,9 @@ for v in all free; do
   python3 - "$v" <<'PY'
 import sys
 v = sys.argv[1]
-tag = '<head>\n<script>window.__mdTest = %r;</script>' % v
+mock = open('tests/web/social-mock.js').read().split('module.exports')[0]; demo = open('tools/tester-social.js').read()   # sample players and crews, so profiles and crews can be tried outside the app
+assert '</script' not in mock + demo
+tag = '<head>\n<script>window.__mdTest = %r;</script>\n<script>\n%s\n%s</script>' % (v, mock, demo)
 for src, dst in (('app-update/index.html', 'app-update/tester-%s/index.html' % v), ('release/index.html', 'release/tester-%s.html' % v)):
     s = open(src).read()
     assert '<head>' in s

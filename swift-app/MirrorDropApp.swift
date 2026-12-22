@@ -10,6 +10,7 @@ import StoreKit
 import AVFoundation
 import LinkPresentation
 import MessageUI
+import CloudKit
 
 @main
 struct MirrorDropApp: App {
@@ -127,12 +128,13 @@ struct PlayerInfo: Sendable {
     var alias = ""
     var displayName = ""
     var playerId = ""
+    var teamPlayerId = ""   // 3.x the key of the player's card in CloudKit: the same for this player in all of the developer's games
     var underage = false
     var error: String?
 
     var dictionary: [String: Any] {
         var d: [String: Any] = ["authenticated": authenticated]
-        if authenticated { d["alias"] = alias; d["displayName"] = displayName; d["playerId"] = playerId; d["underage"] = underage }
+        if authenticated { d["alias"] = alias; d["displayName"] = displayName; d["playerId"] = playerId; d["teamPlayerId"] = teamPlayerId; d["underage"] = underage }
         if let error { d["error"] = error }
         return d
     }
@@ -280,13 +282,13 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             if let id = opts["leaderboardId"] as? String,
                let board = try? await GKLeaderboard.loadLeaderboards(IDs: [id]).first,
                let got = try? await board.loadEntries(for: .friendsOnly, timeScope: .allTime, range: NSRange(location: 1, length: 50)) {
-                for e in got.1 { out.append(["alias": e.player.alias, "score": e.score, "rank": e.rank, "context": e.context, "me": e.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID]) }
+                for e in got.1 { out.append(entry(e)) }
             }
             var boards: [String: [[String: Any]]] = [:] // 1.2: every difficulty at once, for friend profiles and the activity feed
             if let ids = opts["leaderboardIds"] as? [String], !ids.isEmpty, let all = try? await GKLeaderboard.loadLeaderboards(IDs: ids) {
                 for board in all {
                     guard let got = try? await board.loadEntries(for: .friendsOnly, timeScope: .allTime, range: NSRange(location: 1, length: 50)) else { continue }
-                    boards[board.baseLeaderboardID] = got.1.map { ["alias": $0.player.alias, "score": $0.score, "rank": $0.rank, "context": $0.context, "me": $0.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID] }
+                    boards[board.baseLeaderboardID] = got.1.map { entry($0) }
                 }
             }
             var names: [String] = []
@@ -299,12 +301,30 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             if let ids = opts["leaderboardIds"] as? [String], !ids.isEmpty, let all = try? await GKLeaderboard.loadLeaderboards(IDs: ids) {
                 for board in all {
                     guard let got = try? await board.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: 5)) else { continue }
-                    var b: [String: Any] = ["total": got.2, "top": got.1.map { ["alias": $0.player.alias, "score": $0.score, "rank": $0.rank, "context": $0.context, "me": $0.player.gamePlayerID == GKLocalPlayer.local.gamePlayerID] }]
+                    var b: [String: Any] = ["total": got.2, "top": got.1.map { entry($0) }]
                     if let me = got.0 { b["rank"] = me.rank; b["score"] = me.score }
                     boards[board.baseLeaderboardID] = b
                 }
             }
             return (["boards": boards], nil)
+        // 3.x the world's top players on one board, only when the game's own boards (CloudKit) can't be reached
+        case ("GameCenter", "top"):
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            guard let id = opts["leaderboardId"] as? String else { return (nil, "leaderboardId is required") }
+            let count = max(1, min(100, (opts["limit"] as? NSNumber)?.intValue ?? 50))
+            do {
+                guard let board = try await GKLeaderboard.loadLeaderboards(IDs: [id]).first else { return (["entries": [[String: Any]]()], nil) }
+                let got = try await board.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: count))
+                return (["entries": got.1.map { entry($0) }, "total": got.2], nil)
+            } catch {
+                return (nil, error.localizedDescription)
+            }
+        // 3.x a player's Game Center picture for their card (a player met on a leaderboard or friends list this session)
+        case ("GameCenter", "photoFor"):
+            guard let pid = opts["pid"] as? String, let player = players[pid],
+                  let image = try? await player.loadPhoto(for: .normal),
+                  let data = image.jpegData(compressionQuality: 0.85) else { return ([String: Any](), nil) }
+            return (["dataUrl": "data:image/jpeg;base64," + data.base64EncodedString()], nil)
         case ("GameCenter", "addFriend"):
             guard GKLocalPlayer.local.isAuthenticated, let vc = topViewController() else { return (nil, "not signed in") }
             do { try GKLocalPlayer.local.presentFriendRequestCreator(from: vc); return ([String: Any](), nil) } catch { return (nil, error.localizedDescription) }
@@ -423,6 +443,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             }
             #endif
             return (nil, "Glass is not available")
+
+        // 3.x player cards, the game's own world leaderboards and crews: the CloudKit public database (see Social below)
+        case ("Social", _):
+            return await Social.shared.handle(method, opts)
 
         // Haptics: the Taptic Engine, at the same moments as the game's sounds
         case ("Haptics", "feedback"):
@@ -553,10 +577,21 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         }
     }
 
+    /// 3.x the players met on leaderboards this session, by teamPlayerID, so their card can show their Game Center picture
+    private var players: [String: GKPlayer] = [:]
+
+    /// one leaderboard entry for the game; "pid" (the teamPlayerID) opens the player's card
+    private func entry(_ e: GKLeaderboard.Entry) -> [String: Any] {
+        let p = e.player
+        if players.count > 600 { players.removeAll() }
+        players[p.teamPlayerID] = p
+        return ["alias": p.alias, "score": e.score, "rank": e.rank, "context": e.context, "pid": p.teamPlayerID, "me": p.gamePlayerID == GKLocalPlayer.local.gamePlayerID]
+    }
+
     private func currentPlayer(error: String? = nil) -> PlayerInfo {
         let p = GKLocalPlayer.local
         guard p.isAuthenticated else { return PlayerInfo(error: error) }
-        return PlayerInfo(authenticated: true, alias: p.alias, displayName: p.displayName, playerId: p.gamePlayerID, underage: p.isUnderage, error: error)
+        return PlayerInfo(authenticated: true, alias: p.alias, displayName: p.displayName, playerId: p.gamePlayerID, teamPlayerId: p.teamPlayerID, underage: p.isUnderage, error: error)
     }
 
     /// Signs in with the Apple ID's Game Center account. iOS shows its own sign-in sheet only if the player has never signed in.
@@ -593,6 +628,349 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         var vc = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
         while let presented = vc?.presentedViewController { vc = presented }
         return vc
+    }
+}
+
+// MARK: - 3.x Social: player cards, the game's own world leaderboards and crews
+
+/// Does this build carry the iCloud (CloudKit) entitlement? Without it, touching CKContainer ends the app at once (unsigned simulator
+/// builds, the UI-test project, a build signed before iCloud was enabled for the App ID), so Social touches nothing until this says yes.
+/// The signed entitlements are plain text inside the app's own executable (the code signature on a device, the __entitlements section
+/// in the simulator). The key is written backwards here, so this check never finds its own text.
+enum CloudCheck {
+    static let entitled: Bool = {
+        guard let url = Bundle.main.executableURL,
+              let data = try? Data(contentsOf: url, options: .alwaysMapped),
+              let needle = String("secivres-duolci.repoleved.elppa.moc".reversed()).data(using: .utf8) else { return false }
+        return data.range(of: needle) != nil
+    }()
+}
+
+enum SocialError: Error {
+    case unavailable
+    case bad(String)
+    case full
+    case notFound
+}
+
+/// Other players' cards, scores and crews live in the CloudKit public database of the container iCloud.<bundle id> (no server of ours).
+/// Record types (deploy them to Production in the CloudKit Console; see the report): Profile, Crew, AdminConfig, Gift, Ban, Duel, DuelScore.
+/// Each player writes only their own Profile (recordName p_<hex of the Game Center teamPlayerID>); CloudKit lets only the iCloud user who
+/// created a record change it. Crew membership is the crew field of the member's own Profile, so one player is in one crew at most.
+/// Who wrote a record (creatorUserRecordID) is set by Apple's servers, never by the app, and is what admin checks rely on.
+@MainActor
+final class Social {
+    static let shared = Social()
+    static let crewMax = 30
+    static let boards: [String] = [2, 3].flatMap { p in (0..<6).map { "b\(p)_\($0)" } }
+    static let texts: [String: Int] = ["alias": 40, "name": 24, "title": 24, "show": 80, "achShow": 120, "av": 12, "crew": 200, "crewName": 24, "rankK": 8, "gifts": 80]
+    static let numbers: Set<String> = Set(["tier", "vip", "status", "shards", "runs", "achN", "achT", "combo", "crewAt", "rank", "total", "at"] + Social.boards)
+
+    private var container: CKContainer?
+    private var user: String?   // this iCloud user's record name, to tell records you wrote from other players'
+
+    private func db() throws -> CKDatabase {
+        guard CloudCheck.entitled else { throw SocialError.unavailable }
+        let c = container ?? CKContainer.default()
+        container = c
+        return c.publicCloudDatabase
+    }
+
+    func handle(_ method: String, _ opts: [String: Any]) async -> (Any?, String?) {
+        guard CloudCheck.entitled else {
+            if method == "status" { return (["available": false, "account": "unknown", "user": "", "why": "this build has no iCloud"], nil) }
+            return (nil, "unavailable: this build has no iCloud")
+        }
+        do {
+            switch method {
+            case "status":
+                return (try await status(), nil)
+            case "saveProfile":
+                guard let pid = Social.pid(opts["pid"]), let fields = opts["fields"] as? [String: Any] else { throw SocialError.bad("pid and fields are required") }
+                return (["profile": dict(try await saveProfile(pid, fields))], nil)
+            case "fetchProfile":
+                guard let pid = Social.pid(opts["pid"]) else { throw SocialError.bad("pid is required") }
+                let rec = try await fetch(Social.profileID(pid))
+                return (["profile": rec.map { dict($0) as Any } ?? NSNull()], nil)
+            case "fetchProfiles":
+                let pids = (opts["pids"] as? [String] ?? []).compactMap { Social.pid($0) }.prefix(100)
+                return (["profiles": try await fetchMany(pids.map { Social.profileID($0) }).map { dict($0) }], nil)
+            case "board":
+                guard let field = opts["field"] as? String, Social.boards.contains(field) else { throw SocialError.bad("unknown board") }
+                let limit = max(1, min(200, (opts["limit"] as? NSNumber)?.intValue ?? 100))
+                let recs = try await query("Profile", NSPredicate(format: "%K > 0", field), sort: [NSSortDescriptor(key: field, ascending: false)], limit: limit)
+                return (["entries": recs.map { dict($0) }], nil)
+            case "createCrew":
+                return try await createCrew(opts)
+            case "joinCrew":
+                return try await joinCrew(opts)
+            case "leaveCrew":
+                return try await leaveCrew(opts)
+            case "fetchCrew":
+                guard let id = Social.crewID(opts["id"]) else { throw SocialError.bad("crew id is required") }
+                let rec = try await fetch(id)
+                return (["crew": rec.map { dict($0) as Any } ?? NSNull()], nil)
+            case "searchCrews":
+                let q = String((opts["q"] as? String ?? "").prefix(40))
+                guard q.count >= 2 else { return (["crews": [[String: Any]]()], nil) }
+                let recs = try await query("Crew", NSPredicate(format: "key BEGINSWITH %@", q), limit: 20)
+                return (["crews": recs.map { dict($0) }], nil)
+            case "crewLeaderboard":
+                let limit = max(1, min(200, (opts["limit"] as? NSNumber)?.intValue ?? 100))
+                let recs = try await query("Crew", NSPredicate(format: "score >= 0"), sort: [NSSortDescriptor(key: "score", ascending: false)], limit: limit)
+                return (["crews": recs.map { dict($0) }], nil)
+            case "crewMembers":
+                guard let id = Social.crewID(opts["id"]) else { throw SocialError.bad("crew id is required") }
+                let recs = try await query("Profile", NSPredicate(format: "crew == %@", id.recordName), sort: [NSSortDescriptor(key: "crewAt", ascending: true)], limit: Social.crewMax * 2)
+                return (["members": recs.map { dict($0) }], nil)
+            case "crewMembersMany":
+                let ids = (opts["ids"] as? [String] ?? []).compactMap { Social.crewID($0)?.recordName }.prefix(200)
+                var all: [CKRecord] = []
+                var i = ids.startIndex
+                while i < ids.endIndex {   // a few crews per query, so one query never holds too many values
+                    let part = Array(ids[i..<min(i + 20, ids.endIndex)])
+                    all += try await query("Profile", NSPredicate(format: "crew IN %@", argumentArray: [part]), limit: part.count * (Social.crewMax + 5))
+                    i += 20
+                }
+                return (["members": all.map { dict($0) }], nil)
+            case "updateCrew":   // the crew's cached total, written by its founder (CloudKit refuses anyone else)
+                guard let id = Social.crewID(opts["id"]), let crew = try await fetch(id) else { throw SocialError.notFound }
+                crew["score"] = (opts["score"] as? NSNumber)?.int64Value ?? 0
+                crew["members"] = (opts["members"] as? NSNumber)?.int64Value ?? 0
+                return (["crew": dict(try await save(crew, policy: .ifServerRecordUnchanged))], nil)
+            case "admin":   // made by hand in the CloudKit Console; players can't create or change it (see the security roles in the report)
+                guard let r = try await fetch(CKRecord.ID(recordName: "admins")) else { return (["admins": [String](), "owner": "", "mom": "", "momTitle": ""], nil) }
+                return (["admins": r["admins"] as? [String] ?? [], "owner": r["owner"] as? String ?? "", "mom": r["mom"] as? String ?? "", "momTitle": r["momTitle"] as? String ?? ""], nil)
+            case "gifts":
+                guard let pid = Social.pid(opts["pid"]) else { throw SocialError.bad("pid is required") }
+                let recs = try await query("Gift", NSPredicate(format: "to == %@", pid), limit: 20)
+                return (["gifts": recs.map { dict($0) }], nil)
+            case "giveTitle":   // only an admin's gift counts: every phone checks the gift's server-set creator against AdminConfig
+                guard let pid = Social.pid(opts["pid"]), let title = opts["title"] as? String, Social.plain(title, 24) else { throw SocialError.bad("pid and title are required") }
+                let g = CKRecord(recordType: "Gift", recordID: CKRecord.ID(recordName: "g_" + UUID().uuidString))
+                g["to"] = pid
+                g["title"] = title
+                g["at"] = Social.now()
+                return (["gift": dict(try await save(g, policy: .ifServerRecordUnchanged))], nil)
+            case "bans":
+                let recs = try await query("Ban", NSPredicate(format: "at > 0"), limit: 200)
+                return (["bans": recs.map { dict($0) }], nil)
+            // duels: the data only (two players, one shared seed, a score each); the duel screens come later
+            case "createDuel":
+                guard let a = Social.pid(opts["a"]), let b = Social.pid(opts["b"]) else { throw SocialError.bad("a and b are required") }
+                let d = CKRecord(recordType: "Duel", recordID: CKRecord.ID(recordName: "d_" + UUID().uuidString))
+                d["a"] = a
+                d["b"] = b
+                d["seed"] = (opts["seed"] as? NSNumber)?.int64Value ?? Int64.random(in: 1...Int64(Int32.max))
+                d["cfg"] = String((opts["cfg"] as? String ?? "").prefix(40))
+                d["at"] = Social.now()
+                return (["duel": dict(try await save(d, policy: .ifServerRecordUnchanged))], nil)
+            case "postDuelScore":
+                guard let duel = opts["duel"] as? String, duel.hasPrefix("d_"), Social.plain(duel, 60), let pid = Social.pid(opts["pid"]) else { throw SocialError.bad("duel and pid are required") }
+                let s = CKRecord(recordType: "DuelScore", recordID: CKRecord.ID(recordName: "ds_" + String(duel.dropFirst(2)) + "_" + Social.hex(pid)))
+                s["duel"] = duel
+                s["pid"] = pid
+                s["score"] = (opts["score"] as? NSNumber)?.int64Value ?? 0
+                s["at"] = Social.now()
+                return (["score": dict(try await save(s, policy: .changedKeys))], nil)
+            case "fetchDuel":
+                guard let id = opts["id"] as? String, id.hasPrefix("d_"), Social.plain(id, 60) else { throw SocialError.bad("duel id is required") }
+                let duel = try await fetch(CKRecord.ID(recordName: id))
+                let scores = try await query("DuelScore", NSPredicate(format: "duel == %@", id), limit: 4)
+                return (["duel": duel.map { dict($0) as Any } ?? NSNull(), "scores": scores.map { dict($0) }], nil)
+            default:
+                return (nil, "Social.\(method) is not available")
+            }
+        } catch {
+            return (nil, Social.describe(error))
+        }
+    }
+
+    private func status() async throws -> [String: Any] {
+        _ = try db()
+        guard let c = container else { throw SocialError.unavailable }
+        let st = try await c.accountStatus()
+        if st == .available, user == nil { user = try? await c.userRecordID().recordName }
+        return ["available": true, "account": Social.accountName(st), "user": user ?? ""]
+    }
+
+    // MARK: crews
+
+    private func createCrew(_ opts: [String: Any]) async throws -> (Any?, String?) {
+        guard let pid = Social.pid(opts["pid"]),
+              let name = (opts["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), (3...20).contains(name.count),
+              let key = opts["key"] as? String, (2...40).contains(key.count) else { throw SocialError.bad("name and key are required") }
+        let id = CKRecord.ID(recordName: "c_" + Social.hex(key))   // one crew per name: the name is the record's name
+        let crew = CKRecord(recordType: "Crew", recordID: id)
+        let now = Social.now()
+        crew["name"] = name
+        crew["key"] = key
+        crew["owner"] = pid
+        crew["ownerAlias"] = String((opts["alias"] as? String ?? "").prefix(40))
+        crew["members"] = Int64(1)
+        crew["score"] = Int64(0)
+        crew["at"] = now
+        let saved = try await save(crew, policy: .ifServerRecordUnchanged)   // a name already taken fails here ("exists")
+        var fields = opts["fields"] as? [String: Any] ?? [:]
+        fields["crew"] = id.recordName
+        fields["crewName"] = name
+        fields["crewAt"] = NSNumber(value: now)
+        _ = try await saveProfile(pid, fields)
+        return (["crew": dict(saved), "crewAt": now], nil)
+    }
+
+    private func joinCrew(_ opts: [String: Any]) async throws -> (Any?, String?) {
+        guard let pid = Social.pid(opts["pid"]), let id = Social.crewID(opts["id"]) else { throw SocialError.bad("pid and crew id are required") }
+        guard let crew = try await fetch(id) else { throw SocialError.notFound }
+        // no transactions without a server: two players can take the 30th place at once; every phone then counts only the first 30 by join time
+        let members = try await query("Profile", NSPredicate(format: "crew == %@", id.recordName), limit: Social.crewMax + 1)
+        let others = members.filter { ($0["pid"] as? String) != pid }.count
+        if others >= Social.crewMax { throw SocialError.full }
+        let now = Social.now()
+        var fields = opts["fields"] as? [String: Any] ?? [:]
+        fields["crew"] = id.recordName
+        fields["crewName"] = crew["name"] as? String ?? ""
+        fields["crewAt"] = NSNumber(value: now)
+        _ = try await saveProfile(pid, fields)
+        return (["crew": dict(crew), "crewAt": now, "members": others + 1], nil)
+    }
+
+    private func leaveCrew(_ opts: [String: Any]) async throws -> (Any?, String?) {
+        guard let pid = Social.pid(opts["pid"]) else { throw SocialError.bad("pid is required") }
+        _ = try await saveProfile(pid, ["crew": "", "crewName": "", "crewAt": NSNumber(value: 0)])
+        // the founder leaving the last seat removes the crew (queries can lag a few seconds behind writes: an empty crew left behind is
+        // simply never shown, since every phone counts the members itself)
+        if let id = Social.crewID(opts["id"]), let crew = try await fetch(id), isMine(crew) {
+            let left = try await query("Profile", NSPredicate(format: "crew == %@", id.recordName), limit: 2)
+            if left.allSatisfy({ ($0["pid"] as? String) == pid }) {
+                _ = try await db().modifyRecords(saving: [], deleting: [id], savePolicy: .ifServerRecordUnchanged, atomically: true)
+            }
+        }
+        return (["ok": true], nil)
+    }
+
+    // MARK: records
+
+    private func saveProfile(_ pid: String, _ fields: [String: Any]) async throws -> CKRecord {
+        let rec = CKRecord(recordType: "Profile", recordID: Social.profileID(pid))
+        for (k, v) in fields {
+            if let max = Social.texts[k] { rec[k] = String((v as? String ?? "").prefix(max)) }
+            else if Social.numbers.contains(k), let n = v as? NSNumber { rec[k] = n.int64Value }
+        }
+        rec["pid"] = pid
+        // changed keys only, no change tag: creates your record the first time and updates it after; CloudKit refuses it if another
+        // iCloud user created a record under this name
+        return try await save(rec, policy: .changedKeys)
+    }
+
+    private func save(_ rec: CKRecord, policy: CKModifyRecordsOperation.RecordSavePolicy) async throws -> CKRecord {
+        let result = try await db().modifyRecords(saving: [rec], deleting: [], savePolicy: policy, atomically: true)
+        guard let saved = result.saveResults[rec.recordID] else { throw SocialError.notFound }
+        return try saved.get()
+    }
+
+    private func fetch(_ id: CKRecord.ID) async throws -> CKRecord? {
+        do {
+            return try await db().record(for: id)
+        } catch let e as CKError where e.code == .unknownItem {
+            return nil
+        }
+    }
+
+    private func fetchMany(_ ids: [CKRecord.ID]) async throws -> [CKRecord] {
+        guard !ids.isEmpty else { return [] }
+        let got = try await db().records(for: ids, desiredKeys: nil)
+        var out: [CKRecord] = []
+        for id in ids {
+            if let result = got[id], case .success(let rec) = result { out.append(rec) }
+        }
+        return out
+    }
+
+    private func query(_ type: String, _ predicate: NSPredicate, sort: [NSSortDescriptor] = [], limit: Int) async throws -> [CKRecord] {
+        let q = CKQuery(recordType: type, predicate: predicate)
+        q.sortDescriptors = sort
+        let database = try db()
+        var out: [CKRecord] = []
+        var page = try await database.records(matching: q, inZoneWith: nil, desiredKeys: nil, resultsLimit: min(limit, 200))
+        while true {
+            for (_, result) in page.matchResults {
+                if case .success(let rec) = result { out.append(rec) }
+            }
+            guard out.count < limit, let cursor = page.queryCursor else { break }
+            page = try await database.records(continuingMatchFrom: cursor, desiredKeys: nil, resultsLimit: min(limit - out.count, 200))
+        }
+        return Array(out.prefix(limit))
+    }
+
+    private func isMine(_ rec: CKRecord) -> Bool {
+        guard let c = rec.creatorUserRecordID?.recordName else { return false }
+        return c == CKCurrentUserDefaultName || (user != nil && c == user)
+    }
+
+    /// a record for the game: its fields, its name ("id"), who created it ("creator": set by Apple's servers) and when it last changed
+    private func dict(_ r: CKRecord) -> [String: Any] {
+        var d: [String: Any] = ["id": r.recordID.recordName]
+        for k in r.allKeys() {
+            let v = r.object(forKey: k)
+            if let s = v as? String { d[k] = s }
+            else if let n = v as? Int64 { d[k] = n }
+            else if let x = v as? Double { d[k] = x }
+            else if let a = v as? [String] { d[k] = a }
+        }
+        if let c = r.creatorUserRecordID?.recordName { d["creator"] = c == CKCurrentUserDefaultName ? (user ?? c) : c }
+        if let m = r.modificationDate { d["modified"] = m.timeIntervalSince1970 * 1000 }
+        return d
+    }
+
+    // MARK: helpers
+
+    static func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+    static func hex(_ s: String) -> String { s.utf8.map { String(format: "%02x", $0) }.joined() }
+    static func profileID(_ pid: String) -> CKRecord.ID { CKRecord.ID(recordName: "p_" + hex(pid)) }
+    static func pid(_ v: Any?) -> String? {
+        guard let s = v as? String, !s.isEmpty, s.count <= 100 else { return nil }
+        return s
+    }
+    /// ASCII letters, digits, _ and - only, and not too long (record names and ids made from what the page sends)
+    static func plain(_ s: String, _ max: Int) -> Bool {
+        !s.isEmpty && s.count <= max && s.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "_" || $0 == "-") }
+    }
+    static func crewID(_ v: Any?) -> CKRecord.ID? {
+        guard let s = v as? String, s.hasPrefix("c_"), plain(s, 200) else { return nil }
+        return CKRecord.ID(recordName: s)
+    }
+    static func accountName(_ s: CKAccountStatus) -> String {
+        switch s {
+        case .available: return "available"
+        case .noAccount: return "noAccount"
+        case .restricted: return "restricted"
+        case .couldNotDetermine: return "couldNotDetermine"
+        case .temporarilyUnavailable: return "temporarilyUnavailable"
+        @unknown default: return "unknown"
+        }
+    }
+    /// short codes the game understands: offline, noAccount, permission, exists, notFound, full, unavailable: ...
+    static func describe(_ error: Error) -> String {
+        if let e = error as? SocialError {
+            switch e {
+            case .unavailable: return "unavailable: this build has no iCloud"
+            case .bad(let m): return m
+            case .full: return "full"
+            case .notFound: return "notFound"
+            }
+        }
+        guard let ck = error as? CKError else { return error.localizedDescription }
+        if ck.code == .partialFailure, let first = ck.partialErrorsByItemID?.values.first { return describe(first) }
+        switch ck.code {
+        case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy: return "offline"
+        case .notAuthenticated: return "noAccount"
+        case .permissionFailure: return "permission"
+        case .serverRecordChanged: return "exists"
+        case .unknownItem: return "notFound"
+        case .badContainer, .missingEntitlement, .badDatabase: return "unavailable: iCloud is not set up for this app yet"
+        default: return ck.localizedDescription
+        }
     }
 }
 

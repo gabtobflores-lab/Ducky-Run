@@ -12,7 +12,7 @@ Copy each field into App Store Connect. Character counts are within Apple's limi
 | Primary category | Games → **Arcade** |
 | Secondary category | Games → **Casual** |
 | Age rating | **4+** (answer "None" to every content question) |
-| Privacy ("App Privacy" section) | **Data Not Collected** |
+| Privacy ("App Privacy" section) | **Data Collected** since player cards and crews (3.x): User ID (the Game Center player ID), Gameplay Content (scores, achievements, crew) and Name (display name), all **linked to the user**, **not used for tracking**, purpose **App Functionality** |
 | Copyright | 2026 *your name* |
 
 If "Mirror Drop" is already taken, use **Mirror Drop: Offline Arcade** (27 characters).
