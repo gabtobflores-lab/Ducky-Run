@@ -183,7 +183,7 @@
   #ocombo{font-size:14px;font-weight:800;letter-spacing:.06em;color:var(--gold);min-height:18px;margin-top:-6px}
 
   /* home preview canvas: the real balls, idling */
-  #pv{width:calc(min(300px,80vw) + 80px);height:142px;margin:-40px -40px;display:block}
+  #pv{cursor:pointer;touch-action:manipulation;width:calc(min(300px,80vw) + 80px);height:142px;margin:-40px -40px;display:block}
 
   .swap{display:inline-block;animation:swap .32s var(--ios)}
   .best.swap{display:flex}
@@ -484,7 +484,12 @@
   .dfoot button{border:0;background:none;padding:2px 0;font:inherit;font-weight:800;color:var(--teal-lo);cursor:pointer;white-space:nowrap}
   #mode .pill{width:calc((100% - 6px) / 3)} .seg.sm#mode{flex-basis:72%}
   /* columns + mode read like an iOS grouped section: quiet secondary values, a hairline between the two rows */
-  #modename{display:none!important}
+  #modename,#pername{display:none!important}
+  /* the run's settings as two matching rows; and the three places the menu leads to, each named, on one card */
+  #menu .runc{padding:12px 14px 12px 16px} #menu .runc .mrow{margin-top:0} #menu .runc .mrow+.mrow{margin-top:8px} #menu .runc .seg.sm{flex:0 0 72%}
+  #menu .bestwrap .card{min-height:86px;justify-content:center;padding-left:74px;padding-right:74px} #menu #dcal,#menu #pfp{top:calc(50% - 8px);width:42px;height:42px} #menu #dcal{left:18px} #menu #pfp{right:18px}
+  .bwl{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);font-size:11px;font-weight:700;line-height:1.2;font-style:normal;letter-spacing:.01em;color:var(--ink-2);white-space:nowrap;text-shadow:none}
+  #menu .hint{transition:opacity .4s var(--ease)} #menu.seen .hint{display:none} /* the one rule, until it has been played a few times */
   /* one column: every block on the menu shares the cards' width, radius and glass */
   #menu .daily{border-radius:var(--r-card);background:var(--card);box-shadow:var(--sh-card),0 0 0 1px rgba(255,255,255,.85) inset;padding:9px 16px}
   .best{padding:9px 18px 10px}
@@ -1072,6 +1077,7 @@
      on screen the HTML button's own look steps aside, keeping its place, label and taps. Elsewhere (browser, older iOS) nothing changes. */
   html.native-glass .gx-on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:transparent!important}
   html.native-glass .gx-on>*,html.native-glass #pbtn.gx-on::after{opacity:0!important}
+  html.native-glass .gx-on>.bwl{opacity:1!important} /* the name under a menu button stays: the native glass is only the round part */
   /* 3.x player cards: a frosted Liquid Glass card that springs open from the row that was tapped; the membership colour washes in from the top */
   #pcard{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
   #pcard.on{display:grid}
@@ -1201,10 +1207,10 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
   <div class="sub">two balls. one tap.</div>
   <canvas id="pv" aria-hidden="true"></canvas>
   <div class="card diff"><div class="dl"><span class="label">DIFFICULTY</span><b class="dname">Normal</b></div><input class="drange" type="range" min="0" max="120" step="any" value="50" aria-label="Difficulty"><div class="dlocks" aria-hidden="true"></div><div class="dticks"><span>Chill</span><span>Impossible</span></div><div class="dfoot"><div><span class="dft"></span><button type="button" class="dfl">See Packs</button></div></div></div>
-  <div class="card diff"><div class="dl"><span class="label">COLUMNS</span><b id="pername">6 columns</b></div><div class="seg" data-sel="3"><span class="pill"></span><button data-per="2">2 per side</button><button data-per="3">3 per side</button></div><div class="mrow"><span class="label">MODE</span><div class="seg sm" id="mode" data-mode="normal"><span class="pill"></span><button data-mode="normal">Normal</button><button data-mode="infinite">Infinite</button><button data-mode="zen">Zen</button></div></div><b id="modename" hidden></b></div>
+  <div class="card diff runc"><b id="pername" hidden>6 columns</b><div class="mrow"><span class="label">COLUMNS</span><div class="seg sm" data-sel="3"><span class="pill"></span><button data-per="2">2 per side</button><button data-per="3">3 per side</button></div></div><div class="mrow"><span class="label">MODE</span><div class="seg sm" id="mode" data-mode="normal"><span class="pill"></span><button data-mode="normal">Normal</button><button data-mode="infinite">Infinite</button><button data-mode="zen">Zen</button></div></div><b id="modename" hidden></b></div>
   <button class="btn btx" id="play">PLAY</button>
   <button class="daily" id="daily" type="button"><span class="dic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M10 15l1.5 1.5L15 13"/></svg></span><span class="dtx"><b>Daily Challenge</b><small id="dsub">A new run every day</small></span><span class="dlk" id="dlk" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="dgo" id="dgo" aria-hidden="true">›</span></button>
-  <div class="bestwrap"><button id="dcal" type="button" aria-label="Daily Challenge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M10 15l1.5 1.5L15 13"/></svg><i aria-hidden="true"></i></button><div class="card best" id="mbest" role="button" tabindex="0" aria-label="Your best runs"></div><button id="pfp" aria-label="Profile and leaderboard"><span id="pfpi"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.6 13 5 5 0 0 1 4 8V5h3zm0 4H6v1a3 3 0 0 0 1.4 2.5A6 6 0 0 1 7 8.6zm10 0v1.6a6 6 0 0 1-.4 1.9A3 3 0 0 0 18 8V7z"/></svg></button></div>
+  <div class="bestwrap"><button id="dcal" type="button" aria-label="Daily Challenge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M10 15l1.5 1.5L15 13"/></svg><i aria-hidden="true"></i><em class="bwl" aria-hidden="true">Daily</em></button><div class="card best" id="mbest" role="button" tabindex="0" aria-label="Your best runs"></div><button id="pfp" aria-label="Profile and leaderboard"><span id="pfpi"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.6 13 5 5 0 0 1 4 8V5h3zm0 4H6v1a3 3 0 0 0 1.4 2.5A6 6 0 0 1 7 8.6zm10 0v1.6a6 6 0 0 1-.4 1.9A3 3 0 0 0 18 8V7z"/></svg><em class="bwl" aria-hidden="true">Profile</em></button></div>
   <div class="hint">Tap to move the balls one step.<br>At the edge, they turn around.</div>
 </div>
 
@@ -1548,6 +1554,7 @@ function syncDiffUI() {
   ['#mbest', '#obest'].forEach(id => swapHTML($(id), bh));
   document.querySelectorAll('.seg:not(#mode)').forEach(s => { s.dataset.sel = per; });
   document.querySelectorAll('.seg button[data-per]').forEach(b => b.classList.toggle('on', +b.dataset.per === per));
+  $('#menu').classList.toggle('seen', (prof.runs | 0) >= 3);
   const mm = mode === 'practice' ? (beforePractice ? beforePractice.mode : 'normal') : mode; $('#mode').dataset.mode = mm === 'daily' ? 'normal' : mm; document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mm)); swapText($('#pername'), N + ' columns'); swapText($('#modename'), {normal:'Race to 1,000', infinite:'No finish line', zen:'No crashes', daily:'Daily Challenge'}[mm] || 'Race to 1,000');
   syncLocks();
 }
@@ -2048,6 +2055,8 @@ function slideTo(cx, settle) { if (shSmall()) { const hw = W / N / 2, gx = (cx *
 cv.addEventListener('pointerdown', e => { e.preventDefault(); if (BH.st === 'esc' && bhDown(e)) return; if (ctl !== 'slide') return cycle(); slideId = e.pointerId; slideTo(e.clientX, false); });
 addEventListener('pointermove', e => { if (ctl === 'slide' && slideId === e.pointerId && state === 'play') slideTo(e.clientX, true); }, { passive: true });
 ['pointerup', 'pointercancel'].forEach(k => addEventListener(k, e => { if (slideId === e.pointerId) slideId = null; }, { passive: true }));
+pv.addEventListener('pointerdown', e => { const q = pv.getBoundingClientRect(), y = e.clientY - q.top; if (state !== 'menu' || y < 24 || y > q.height - 24) return; e.preventDefault(); // the menu's balls answer a tap just as they do in play
+  if (pos + dirv > per - 1 || pos + dirv < 0) dirv = -dirv; pos += dirv; demoT = -1.6; audioWake(); beep(380 + pos * 90, .08, 'triangle', .04, dirv * 80); haptic('light'); });
 function bhDown(e) { return bhTry(); } // 1.2 Black Hole, during the prompt: every tap anywhere (any finger, any control style) pushes against the pull
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
@@ -5294,7 +5303,7 @@ vec4 scene(vec2 uv,vec2 P){
   GX=asp-.075;SX=GX-.50*GW;   /* the city a little in from the right edge, so more of it shows */
   if(variant<.5||variant>2.5){bool nr=variant>2.5; // the sea of cloud: far rows (the rows in front cover everything below .87) or near rows
     if(nr?uv.y<.68:(uv.y<HZ-.02||uv.y>.87))return vec4(0.);
-    return sea(uv,P,nr?4.:0.,nr?6.:3.);}
+    vec4 q=sea(uv,P,nr?4.:0.,nr?6.:3.);if(!nr)q.a*=smoothstep(.87,.825,uv.y);return q;} // the far rows melt away under the near ones: no edge, even while the scene fades in
   vec4 o=vec4(0.);
   if(variant<1.5){ // the archipelago, far to near, strung with cables of lights
     if(uv.y<.50||uv.y>.72)return o;
@@ -5582,17 +5591,31 @@ vec4 sea(vec2 uv,vec2 P,float lo,float hi){
     acc+=rem*m*col;rem*=1.-m;if(rem<.004)break;}
   float a=1.-rem;return a>1e-4?vec4(acc/a,a):vec4(0.);}
 
+/* the mountain's foot: cloud banked up against it, higher here and lower there, and thin mist climbing its lower slopes, so rock and cloud meet softly */
+vec4 foot(vec2 uv,vec2 P,vec4 o){
+  if(uv.y>.80)return o;float mn=exp(-abs(uv.x-.70)/.42);
+  float sw=fbm(vec2(P.x*3.1+2.,uv.y*9.)),ht=.045+.05*fbm(vec2(P.x*4.3+7.,1.5));
+  float mist=smoothstep(.755-ht,.757,uv.y)*(.35+.75*smoothstep(.3,.7,sw));mist*=smoothstep(.80,.765,uv.y);
+  vec3 mc=mix(vec3(.27,.34,.60),vec3(.44,.51,.76),mn*.6+.4*sw);
+  for(int i=0;i<2;i++){float fi=float(i),s1=.085+.03*fi,x=P.x+fi*.53+3.7,A=.036-.006*fi,b=.756+.012*fi;
+    float hh=bankC(x,fi+9.,s1)*(.35+.9*smoothstep(.32,.68,fbm(vec2(P.x*3.7+fi*5.,4.)))),fl=fbm(vec2(x/(s1*.16),uv.y/(A*.45)+fi*7.))-.5;
+    float top=b-A*hh,dd=uv.y-top,m=smoothstep(-.004,.012,dd+fl*.016)*smoothstep(.80,.768,uv.y);
+    float e=s1*.22,sl=(bankC(x+e,fi+9.,s1)-bankC(x-e,fi+9.,s1))/(2.*e)*s1,ll=clamp(exp(-max(dd,0.)/(A*.6))*(.55-.5*sl)+(fl)*.5,0.,1.);
+    vec3 c=mix(vec3(.25,.32,.57),mix(vec3(.55,.63,.88),vec3(.78,.84,.99),mn),ll);
+    mc=mix(mc,c,m*.85);mist=mist+(1.-mist)*m*.85;}
+  mist=clamp(mist,0.,1.);float a=mist+o.a*(1.-mist);return a>1e-4?vec4((mc*mist+o.rgb*o.a*(1.-mist))/a,a):vec4(0.);}
 vec4 scene(vec2 uv,vec2 P){
   if(variant<.5){vec2 Q=vec2(.40*asp+(P.x-.40*asp)/1.16,.735-(.79-P.y)/1.16);vec4 o=dayS(vec2(1.-Q.x/asp,Q.y),vec2(asp-Q.x,Q.y));if(o.a<=0.)return o;   /* its daylight, turned to moonlight: every plane and stroke kept, the values lowered and cooled */
     float l=clamp(dot(o.rgb,vec3(.3,.59,.11)),0.,1.),mn=exp(-length(P-vec2(.70*asp,.235))/.60);
     vec3 g=mix(vec3(.050,.072,.180),vec3(.235,.305,.560),smoothstep(.12,.62,l));g=mix(g,mix(vec3(.60,.69,.93),vec3(.80,.87,1.),mn),smoothstep(.58,1.04,l)*(.62+.34*mn));
     g=mix(g,vec3(.30,.36,.61),smoothstep(.62,.79,uv.y)*.62);g*=1.+.22*(fbm(vec2((P.x+.55*abs(P.x-.40*asp))*34.,P.y*11.))-.5)+.10*(ridge(vec2(P.x*60.+P.y*30.,P.y*22.),4)-.5);return vec4(g+(hs(gl_FragCoord.xy*1.37+.5)-.5)/255.,o.a);}
-  bool nr=variant>1.5;float y=HZC+(uv.y-.745)*1.353;if(nr?y<.68:(y<HZC-.02||y>.87))return vec4(0.);
-  vec4 o=sea(vec2(1.-uv.x,y),vec2(asp-P.x,y),nr?4.:0.,nr?6.:3.);if(o.a<=0.)return o;   /* turned round, to face this moon */
+  bool nr=variant>1.5;float y=HZC+(uv.y-.745)*1.353;if(nr?y<.68:(y<HZC-.02||y>.87)){if(nr||uv.y>.8)return vec4(0.);return foot(uv,P,vec4(0.));}
+  vec4 o=sea(vec2(1.-uv.x,y),vec2(asp-P.x,y),nr?4.:0.,nr?6.:3.);if(o.a<=0.)return nr?o:foot(uv,P,vec4(0.));   /* turned round, to face this moon */
   float l=dot(o.rgb,vec3(.3,.59,.11)),mn=exp(-abs(uv.x-.70)/.42);
   vec3 g=mix(vec3(.095,.135,.330),vec3(.300,.375,.640),smoothstep(.42,.74,l));g=mix(g,mix(vec3(.62,.70,.93),vec3(.84,.89,1.),mn),smoothstep(.70,.98,l)*(.62+.25*mn));
   g=mix(g,vec3(.46,.50,.73),smoothstep(.80,.745,uv.y)*.55);g*=1.-.28*smoothstep(.84,1.,uv.y);
-  return vec4(g+((hs(gl_FragCoord.xy*1.37+.5)-.5)/255.),o.a);}
+  vec4 q=vec4(g+((hs(gl_FragCoord.xy*1.37+.5)-.5)/255.),o.a);
+  return nr?q:foot(uv,P,vec4(q.rgb,q.a*smoothstep(.87,.835,y)));} /* the far rows melt away under the near ones: no edge, even while the scene fades in */
 `,
   /*END V3SFS*/ /* 1.2: the new events' scenery, rendered once on the phone like the ice halo's (tools/v3/<event>/scene.glsl) */
 };
@@ -5669,7 +5692,7 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
     put(key, c, top, ov) { done[key] = { c, top, ov, t0: performance.now() }; },
   };
 })();
-const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0,"bob":[0.55,0.0,0.0025]},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0,"bob":[0.42,1.7,0.0035]},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"supernova":{"sun":[0.2,0.335],"layers":[]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]},"christmas":{"sun":[0.7,0.235],"layers":[{"v":0,"top":0.44,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.725,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":2,"top":0.755,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
+const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0,"bob":[0.55,0.0,0.0025]},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0,"bob":[0.42,1.7,0.0035]},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"supernova":{"sun":[0.2,0.335],"layers":[]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]},"christmas":{"sun":[0.7,0.235],"layers":[{"v":0,"top":0.44,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.64,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":2,"top":0.755,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
 SFS.pocket = /*SFS:pocket*/`/* 1.4 Pocket Size: the garden seen from a ball half its size, at macro scale on a dewy morning. Deep, soft bokeh in gold and green behind;
    giant blades of grass arching in from either side, beaded with dew that holds the sun; a blurred bed of moss and clover below; the sun
    glowing through at the upper right. The middle of the field stays soft and calm, so the blocks and the balls read cleanly over it */

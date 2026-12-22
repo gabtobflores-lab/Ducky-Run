@@ -381,7 +381,7 @@ vec4 scene(vec2 uv,vec2 P){
   GX=asp-.075;SX=GX-.50*GW;   /* the city a little in from the right edge, so more of it shows */
   if(variant<.5||variant>2.5){bool nr=variant>2.5; // the sea of cloud: far rows (the rows in front cover everything below .87) or near rows
     if(nr?uv.y<.68:(uv.y<HZ-.02||uv.y>.87))return vec4(0.);
-    return sea(uv,P,nr?4.:0.,nr?6.:3.);}
+    vec4 q=sea(uv,P,nr?4.:0.,nr?6.:3.);if(!nr)q.a*=smoothstep(.87,.825,uv.y);return q;} // the far rows melt away under the near ones: no edge, even while the scene fades in
   vec4 o=vec4(0.);
   if(variant<1.5){ // the archipelago, far to near, strung with cables of lights
     if(uv.y<.50||uv.y>.72)return o;
