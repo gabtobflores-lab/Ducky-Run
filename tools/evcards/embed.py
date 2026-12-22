@@ -2,13 +2,13 @@
 import sys, os, base64, json, re
 from PIL import Image
 src = sys.argv[1] if len(sys.argv) > 1 else None; here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here))
-TOP = {'shrink': 60, 'duck': 0, 'duck_event': 150, 'golden': 151, 'halo': 70, 'blossom': 90, 'firefly': 100, 'bhole': 10, 'crown': 0, 'eclipse': 20, 'inferno': 60, 'skybound': 8, 'autumn': 90, 'storm': 0, 'aurora': 40, 'meteor': 40, 'prism': 40, 'light': 0, 'christmas': 0}  # where each crop starts (CSS px of the 390x844 frame)
+TOP = {'shrink': 60, 'duck': 0, 'golden': 151, 'halo': 70, 'blossom': 90, 'firefly': 100, 'bhole': 10, 'crown': 0, 'eclipse': 20, 'inferno': 60, 'skybound': 8, 'autumn': 90, 'storm': 0, 'aurora': 40, 'meteor': 40, 'prism': 40, 'light': 0, 'christmas': 0}  # where each crop starts (CSS px of the 390x844 frame)
 GRADE = {'storm': (1.6, (.84, .92, 1.0))}  # a still's grade: gamma, tint (the storm darker, so its lightning is what lights the card)
 Q = int(os.environ.get('Q', 80))
 if src:
     for f in sorted(os.listdir(src)):
         if not f.endswith('.png'): continue
-        k = f[:-4]; im = Image.open(os.path.join(src, f)).convert('RGB'); s = im.width / 390  # (duck.png comes from duck_render.js, already 9:16)
+        k = f[:-4]; im = Image.open(os.path.join(src, f)).convert('RGB'); s = im.width / 390  # (duck.png is the print drawn by duck_print.js, already 9:16)
         h = round(im.width * 16 / 9); y0 = min(im.height - h, round(TOP.get(k, 60) * s))
         im = im.crop((0, y0, im.width, y0 + h)).resize((1080, 1920), Image.LANCZOS)
         if k in GRADE:
@@ -20,7 +20,7 @@ out = {f[:-5]: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(he
 mp = os.path.join(root, 'mirror.html'); s = open(mp).read()
 s2 = re.sub(r'/\*EVHERO\*/.*?/\*EVHERO END\*/', lambda m: '/*EVHERO*/window.EVHERO = ' + json.dumps(out, separators=(',', ':')).replace('"', "'") + ';/*EVHERO END*/', s, count=1, flags=re.S)
 # the event picker's chips: a small square of each scene round its subject, so the share screen never decodes the full heroes just for a dot
-FOC = {'aurora': .3, 'autumn': .4, 'bhole': .25, 'blossom': .72, 'crown': .45, 'duck': .5, 'eclipse': .2, 'firefly': .7, 'golden': .7, 'halo': .62, 'inferno': .33, 'light': .4, 'meteor': .35, 'prism': .3, 'shrink': .5, 'skybound': .35, 'storm': .4}
+FOC = {'aurora': .3, 'autumn': .4, 'bhole': .25, 'blossom': .72, 'crown': .45, 'duck': .56, 'eclipse': .2, 'firefly': .7, 'golden': .7, 'halo': .62, 'inferno': .33, 'light': .4, 'meteor': .35, 'prism': .3, 'shrink': .5, 'skybound': .35, 'storm': .4}
 import io
 th = {}
 for f in sorted(os.listdir(here)):
