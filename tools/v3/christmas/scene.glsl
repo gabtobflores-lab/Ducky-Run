@@ -136,28 +136,14 @@ vec4 sea(vec2 uv,vec2 P,float lo,float hi){
     acc+=rem*m*col;rem*=1.-m;if(rem<.004)break;}
   float a=1.-rem;return a>1e-4?vec4(acc/a,a):vec4(0.);}
 
-/* the mountain's foot: cloud banked up against it, higher here and lower there, and thin mist climbing its lower slopes, so rock and cloud meet softly */
-vec4 foot(vec2 uv,vec2 P,vec4 o){
-  if(uv.y>.80)return o;float mn=exp(-abs(uv.x-.70)/.42);
-  float sw=fbm(vec2(P.x*3.1+2.,uv.y*9.)),ht=.045+.05*fbm(vec2(P.x*4.3+7.,1.5));
-  float mist=smoothstep(.755-ht,.757,uv.y)*(.35+.75*smoothstep(.3,.7,sw));mist*=smoothstep(.80,.765,uv.y);
-  vec3 mc=mix(vec3(.27,.34,.60),vec3(.44,.51,.76),mn*.6+.4*sw);
-  for(int i=0;i<2;i++){float fi=float(i),s1=.085+.03*fi,x=P.x+fi*.53+3.7,A=.036-.006*fi,b=.756+.012*fi;
-    float hh=bankC(x,fi+9.,s1)*(.35+.9*smoothstep(.32,.68,fbm(vec2(P.x*3.7+fi*5.,4.)))),fl=fbm(vec2(x/(s1*.16),uv.y/(A*.45)+fi*7.))-.5;
-    float top=b-A*hh,dd=uv.y-top,m=smoothstep(-.004,.012,dd+fl*.016)*smoothstep(.80,.768,uv.y);
-    float e=s1*.22,sl=(bankC(x+e,fi+9.,s1)-bankC(x-e,fi+9.,s1))/(2.*e)*s1,ll=clamp(exp(-max(dd,0.)/(A*.6))*(.55-.5*sl)+(fl)*.5,0.,1.);
-    vec3 c=mix(vec3(.25,.32,.57),mix(vec3(.55,.63,.88),vec3(.78,.84,.99),mn),ll);
-    mc=mix(mc,c,m*.85);mist=mist+(1.-mist)*m*.85;}
-  mist=clamp(mist,0.,1.);float a=mist+o.a*(1.-mist);return a>1e-4?vec4((mc*mist+o.rgb*o.a*(1.-mist))/a,a):vec4(0.);}
 vec4 scene(vec2 uv,vec2 P){
-  if(variant<.5){vec2 Q=vec2(.40*asp+(P.x-.40*asp)/1.16,.735-(.79-P.y)/1.16);vec4 o=dayS(vec2(1.-Q.x/asp,Q.y),vec2(asp-Q.x,Q.y));if(o.a<=0.)return o;   /* its daylight, turned to moonlight: every plane and stroke kept, the values lowered and cooled */
+  if(variant<.5){vec2 Q=vec2(.40*asp+(P.x-.40*asp)/1.16,.735-(.808-P.y)/1.16);vec4 o=dayS(vec2(1.-Q.x/asp,Q.y),vec2(asp-Q.x,Q.y));if(o.a<=0.)return o;   /* its daylight, turned to moonlight: every plane and stroke kept, the values lowered and cooled */
     float l=clamp(dot(o.rgb,vec3(.3,.59,.11)),0.,1.),mn=exp(-length(P-vec2(.70*asp,.235))/.60);
     vec3 g=mix(vec3(.050,.072,.180),vec3(.235,.305,.560),smoothstep(.12,.62,l));g=mix(g,mix(vec3(.60,.69,.93),vec3(.80,.87,1.),mn),smoothstep(.58,1.04,l)*(.62+.34*mn));
     g=mix(g,vec3(.30,.36,.61),smoothstep(.62,.79,uv.y)*.62);g*=1.+.22*(fbm(vec2((P.x+.55*abs(P.x-.40*asp))*34.,P.y*11.))-.5)+.10*(ridge(vec2(P.x*60.+P.y*30.,P.y*22.),4)-.5);return vec4(g+(hs(gl_FragCoord.xy*1.37+.5)-.5)/255.,o.a);}
-  bool nr=variant>1.5;float y=HZC+(uv.y-.745)*1.353;if(nr?y<.68:(y<HZC-.02||y>.87)){if(nr||uv.y>.8)return vec4(0.);return foot(uv,P,vec4(0.));}
-  vec4 o=sea(vec2(1.-uv.x,y),vec2(asp-P.x,y),nr?4.:0.,nr?6.:3.);if(o.a<=0.)return nr?o:foot(uv,P,vec4(0.));   /* turned round, to face this moon */
+  bool nr=variant>1.5;float y=HZC+(uv.y-.745)*1.353;if(nr?y<.68:(y<HZC-.02||y>.87))return vec4(0.);
+  vec4 o=sea(vec2(1.-uv.x,y),vec2(asp-P.x,y),nr?4.:0.,nr?6.:3.);if(o.a<=0.)return o;   /* turned round, to face this moon */
   float l=dot(o.rgb,vec3(.3,.59,.11)),mn=exp(-abs(uv.x-.70)/.42);
   vec3 g=mix(vec3(.095,.135,.330),vec3(.300,.375,.640),smoothstep(.42,.74,l));g=mix(g,mix(vec3(.62,.70,.93),vec3(.84,.89,1.),mn),smoothstep(.70,.98,l)*(.62+.25*mn));
   g=mix(g,vec3(.46,.50,.73),smoothstep(.80,.745,uv.y)*.55);g*=1.-.28*smoothstep(.84,1.,uv.y);
-  vec4 q=vec4(g+((hs(gl_FragCoord.xy*1.37+.5)-.5)/255.),o.a);
-  return nr?q:foot(uv,P,vec4(q.rgb,q.a*smoothstep(.87,.835,y)));} /* the far rows melt away under the near ones: no edge, even while the scene fades in */
+  return vec4(g+((hs(gl_FragCoord.xy*1.37+.5)-.5)/255.),nr?o.a:o.a*smoothstep(.87,.835,y));} /* the far rows melt away under the near ones: no edge while the scene fades in */

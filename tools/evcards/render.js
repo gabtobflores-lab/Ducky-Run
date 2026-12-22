@@ -1,14 +1,14 @@
 // Renders each event's own scene (no balls, blocks, HUD or divider), sharp at story size, for its share card: node tools/evcards/render.js outdir [event ...]
 // Needs Playwright with Chromium. Then: python3 tools/evcards/embed.py outdir (crops to 9:16 at 1080x1920, saves WebP here, embeds them in mirror.html)
 const path = require('path'), { chromium } = require('playwright');
-const EV = { supernova: 11, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden: 9, halo: 8, firefly: 10, skybound: 10, bhole: 0, prism: 10, autumn: 10, meteor: 10, shrink: 10, light: 9, christmas: 7.7 }; // the moment of each event to show
+const EV = { supernova: 8.2, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden: 9, halo: 8, firefly: 10, skybound: 10, bhole: 0, prism: 10, autumn: 10, meteor: 10, shrink: 10, light: 9, christmas: 7.7 }; // the moment of each event to show
 (async () => {
   const out = process.argv[2], list = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(EV), DPR = +(process.env.DPR || 1080 / 390);
   const one = async k => { // each event in its own browser (pages sharing one run out of WebGL contexts)
     const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
     const p = await b.newPage({ viewport: { width: 390, height: k === 'christmas' ? 694 : 844 }, deviceScaleFactor: DPR });
     p.on('pageerror', e => console.log(k, 'ERR', e.message));
-    if (k === 'supernova') await p.addInitScript(() => { const f = WebGLRenderingContext.prototype.shaderSource; WebGLRenderingContext.prototype.shaderSource = function (o, q) { return f.call(this, o, q.includes('vec4 PL(int i)') ? q.replace('.5-uv.y);', '.60-uv.y);') : q); }; }); // its card is framed with the star lower, so the title stands in open space
+    if (k === 'supernova') await p.addInitScript(() => { const f = WebGLRenderingContext.prototype.shaderSource; WebGLRenderingContext.prototype.shaderSource = function (o, q) { return f.call(this, o, q.includes('vec4 PL(int i)') ? q.replace('.5-uv.y);p*=max(1.,asp*1.55);', '.5-uv.y);p=vec2((uv.x-.215)*asp,.60-uv.y)/1.17;p=mat2(cos(.33),-sin(.33),sin(.33),cos(.33))*p+vec2(-.1385,.165);').replace('float flash=', 'float flash=.07+') : q); }; }); // its card comes closer and leans, so the planets climb across it from the star (render it at 9:16, e.g. 1080x1920)
     await p.goto('file://' + path.resolve(__dirname, '../../mirror.html')); await p.waitForTimeout(1200);
     if (k === 'crown') await p.evaluate(() => { ROCKS(); }); if (k === 'supernova') await p.evaluate(() => { V3FX.supernova.ready(); });
     await p.evaluate(([k, wt]) => {

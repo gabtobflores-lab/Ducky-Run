@@ -36,26 +36,26 @@ void main(){
     if(r0<13.4){
       float sh=1.,pk=1.;for(int i=0;i<8;i++){vec4 q=W[i];vec2 e=P0.xz-q.xy,u=q.xy/q.w;float s2=dot(e,u);if(i>1)pk*=.10+.90*smoothstep(1.,i==5?3.1:1.9,length(e)/q.z);if(s2<0.)continue;float w=abs(e.x*u.y-e.y*u.x),kk=q.z*1.02,pn=q.z*(.22+.20*s2)+.012;sh*=1.-.92*smoothstep(kk+pn,kk-pn,w)*smoothstep(0.,q.z,s2)*exp(-s2*.045/q.z);}   /* the shadows; and each big planet has swept its own path clear */
       sh=mix(sh,1.,on*smoothstep(0.,1.2,tb)*.6);
-      float ed=pow(smoothstep(R0*.80,R0+.34,r0),1.1)*smoothstep(13.4,9.,r0),gp=1.-.45*exp(-pow((r0-3.45)/.17,2.))-.35*exp(-pow((r0-5.75)/.16,2.)),fw=.5+.5*dot(P0.xz,C0.xz)/(r0*length(C0.xz)),fl=(1.42/(1.+.105*pow(r0,2.40))+.030)*mix(.40,1.22,fw)+.250*fw*fw*smoothstep(2.6,5.0,r0)*smoothstep(13.2,6.0,r0);
-      vec3 alb=mix(vec3(1.,.86,.66),vec3(.80,.77,.74),smoothstep(1.5,4.6,r0)),lt=alb*mix(warm,vec3(.98,.95,.92),(.10+.80*smoothstep(1.4,3.8,r0))*(1.-on))*Lm*fl*sh;
+      float ed=pow(smoothstep(R0*.80,R0+.34,r0),1.1)*smoothstep(13.4,9.,r0),gp=1.-.45*exp(-pow((r0-3.45)/.17,2.))-.35*exp(-pow((r0-5.75)/.16,2.)),fw=.5+.5*dot(P0.xz,C0.xz)/(r0*length(C0.xz)),fl=(1.38/(1.+.082*pow(r0,2.45))+.022)*mix(.40,1.22,fw)+.060*fw*fw*smoothstep(2.6,5.0,r0)*smoothstep(13.2,6.0,r0);
+      vec3 alb=mix(vec3(.98,.84,.70),vec3(.79,.765,.745),smoothstep(1.3,4.2,r0)),lt=alb*mix(warm,vec3(.98,.95,.92),(.10+.80*smoothstep(1.4,3.8,r0))*(1.-on))*Lm*fl*sh;
       float cl=1.,fr0=0.,wE=0.;if(on>0.){cl=smoothstep(Rs-.8,Rs+.2,r0);fr0=(r0-Rs)/(.07+.035*Rs);wE=exp(-tb*.09);}
       float nr=smoothstep(1.2,4.2,r0),rw=sqrt(r0)*3.55;rw=abs(fract(rw*.5)*2.-1.)*.94+.03;                                              /* the finest streaks, drawn along the orbits */
-      float fa=mix(dustT(rw*rw*13.,an0*2.+wd*(f1-.5)*14.+.7),dustT(rw*rw*13.,an0*2.+2.9+wd*(f2-.5)*14.),mx),fine=(fa-.42)*mix(.32,.15,nr)*(1.-.5*smoothstep(4.,7.,r0));
+      float fa=mix(dustT(rw*rw*13.,an0*2.+wd*(f1-.5)*14.+.7),dustT(rw*rw*13.,an0*2.+2.9+wd*(f2-.5)*14.),mx),fine=(fa-.42)*mix(.60,.34,nr)*(1.-.5*smoothstep(4.,7.,r0));
       float jw=mix(.45,.10,smoothstep(2.6,4.6,r0));for(int k=0;k<6;k++){float s=(float(k)+.5+jt*jw)/6.*2.-1.,tk=tp+s*ds;vec3 P=ro+rd*tk;float r=length(P.xz),an=an0+(dot(P.xz-P0.xz,vec2(-P0.z,P0.x))/(r0*r0)),y=P.y/hh,ln=y*.020;
-        float n1=dustT(r+ln*r,an+wd*(f1-.5)*7.),n2=dustT(r+ln*r,an+2.2+wd*(f2-.5)*7.),n=mix(n1,n2,mx);n=clamp((n-.5)*(1.28+.42*(1.-abs(2.*mx-1.)))+.49,0.,1.);
+        float n1=dustT(r+ln*r,an+wd*(f1-.5)*7.),n2=dustT(r+ln*r,an+2.2+wd*(f2-.5)*7.),n=mix(n1,n2,mx);n=clamp((n-.5)*(1.28+.42*(1.-abs(2.*mx-1.)))*(1.-.42*nr)+.49,0.,1.);
         n=clamp(n*(1.-.22*nr)+fine*(.40+.8*n),0.,1.);
         float up=mx<.5?dustT(r*.965,an+wd*(f1-.5)*7.):dustT(r*.965,an+2.2+wd*(f2-.5)*7.);                 /* what stands between this wisp and the star */
         float dn=exp(-y*y*1.4)*(.42+1.7*n*n)*ed*gp*pk;vec3 em=lt*(.34+.92*exp(-up*up*1.5))*(.22+1.10*n);
         if(on>0.){float wv=exp(-fr0*fr0)*(.04+1.9*n*n)+exp(-max(-fr0,0.)*.55)*step(fr0,0.)*.36*n*n;wv*=wE;dn=dn*mix(.13,1.,cl)+wv*.5*exp(-y*y);em=mix(em,mix(vec3(1.,.34,.10),vec3(1.,.86,.62),exp(-fr0*fr0*2.2)*exp(-tb*.12)*n)*2.0,clamp(wv*1.6,0.,1.));}   /* the blast ploughing through: a burning front, the dust behind it swept thin */
-        float al=1.-exp(-dn*(1.15+.10*r)),fr=clamp((tk-ts)/(ds*.33)+.5,0.,1.);if(id==9)al*=mix(.10+.5*n*n*smoothstep(1.2,2.4,r),1.,fr);                             /* in front of the solid thing, or behind it */
+        float al=1.-exp(-dn*(1.15+.10*r)),fr=clamp((tk-ts)/(ds*.33)+.5,0.,1.);if(id>=0&&id<9)al*=mix(.30,1.,fr);if(id==9)al*=mix(.10+.5*n*n*smoothstep(1.2,2.4,r),1.,fr);                             /* in front of the solid thing, or behind it */
         dc+=tr*em*al*(1.-fr);tr*=1.-al*(1.-fr);dB+=tB*em*al*fr;tB*=1.-al*fr;}}
   }
   /* solids */
   vec3 so=vec3(0.);float sA=0.;
   if(id==9){vec3 n=vec3(dot(N,CR),dot(N,CU),-dot(N,CF));vec2 q=vec2(atan(n.x,n.z)/6.28318+.5,acos(clamp(n.y,-1.,1.))/3.14159);vec2 wv=vec2(vn(q*vec2(26.,13.)+t*.10),vn(q*vec2(26.,13.)+7.-t*.10))-.5;
     float a=starT(q+vec2(t*.0040,0.)+wv*.010),b=starT(vec2(q.x*2.-t*.0060,fract(q.y*1.7+.13))+wv*.016),k=a*.66+b*.34;k=clamp((k-.53)*1.05+.46+.05*n.z,0.,1.);
-    float big=cl(vec2(q.x*9.+t*.03,q.y*6.));k=clamp(k*.62+(big-.5)*1.70+.08+.20*smoothstep(.1,-.8,n.y),0.,1.);so=mix(vec3(.74,.30,.06),vec3(.93,.50,.14),smoothstep(.05,.34,k));so=mix(so,vec3(1.,.70,.30),smoothstep(.26,.58,k));so=mix(so,vec3(1.06,.86,.56),smoothstep(.54,.82,k));so=mix(so,vec3(1.3,1.24,1.05),smoothstep(.78,1.,k));
-    so*=1.16+.25*beat;so=mix(so,so*vec3(1.05,.72,.50),sw*(1.-fall)*.6);so=mix(so,vec3(1.,.95,.88)*1.7,smoothstep(.55,1.,fall));so+=vec3(1.2,.96,.76)*pow(1.-n.z,2.4)*1.05;sA=smoothstep(0.,.10,n.z);}
+    float big=cl(vec2(q.x*9.+t*.03,q.y*6.));k=clamp(k*.62+(big-.5)*1.70+.08+.20*smoothstep(.1,-.8,n.y),0.,1.);so=mix(vec3(.84,.40,.10),vec3(1.0,.58,.20),smoothstep(.05,.36,k));so=mix(so,vec3(1.10,.80,.42),smoothstep(.32,.60,k));so=mix(so,vec3(1.24,1.04,.76),smoothstep(.56,.84,k));so=mix(so,vec3(1.6,1.52,1.26),smoothstep(.76,1.,k));
+    so*=1.16+.25*beat;so=mix(so,so*vec3(1.05,.72,.50),sw*(1.-fall)*.6);so=mix(so,vec3(1.,.95,.88)*1.7,smoothstep(.55,1.,fall));so+=vec3(1.5,1.12,.80)*pow(1.-n.z,1.7)*1.25;sA=smoothstep(0.,.22,n.z);}
   else if(id>=0){vec3 c=vec3(Q.x,0.,Q.y),L=normalize(-c/Q.w-CF*.50-CR*.30+CU*.12);float day=dot(N,L),lit=smoothstep(-.10,.85,day);vec3 n=vec3(dot(N,CR),dot(N,CU),-dot(N,CF));vec2 m=mat2(.94,.34,-.34,.94)*n.xy;float mz=n.z,roll=t*.012;vec2 g=vec2(atan(m.x,mz)/6.28318+roll,.5-asin(clamp(m.y,-1.,1.))/3.14159);vec3 b=vec3(.5);
     float ht=on*smoothstep(-.10,.8,Rs-Q.w),hot=ht*(.55+.45*exp(-max(0.,Rs-Q.w)*.22));                 /* the blast has reached it */
     float fb=cl(vec2(g.x*9.+Q.x*7.,g.y*6.+Q.y*3.));
@@ -65,7 +65,7 @@ void main(){
     else if(id==8)b=vec3(.60,.58,.56)*(.6+.7*fb);
     else if(id==3){vec3 a=marsT(vec2(.5,.52)+m/(.62+.52*mz)*vec2(.41,-.42)+vec2(sin(t*.05)*.03,0.));float l=dot(a,vec3(.35,.5,.15));                /* Mars, painted with our own volcano's rock */
       b=mix(mix(vec3(.20,.070,.050),vec3(.72,.27,.13),smoothstep(.08,.50,l)),vec3(1.,.62,.34),smoothstep(.46,.80,l));b=mix(b,a*1.05,.35+.65*ht);b*=.84+.32*fb;}
-    else if(id==4){b=jupT(vec2(g.x,g.y));b=mix(vec3(dot(b,vec3(.3,.6,.1))),b,.42);b=b*(b*.55+.55);}
+    else if(id==4){b=jupT(vec2(g.x,g.y));b=mix(vec3(dot(b,vec3(.3,.6,.1))),b,.42);float k=vn(vec2(g.y*19.+.35*(fb-.5),9.))*.7+vn(vec2(g.y*47.+.5*fb,3.))*.3;vec3 bd=mix(vec3(.44,.29,.21),vec3(.94,.82,.69),smoothstep(.22,.74,k));bd=mix(bd,vec3(.56,.27,.17),smoothstep(.022,.008,abs(g.y-.52))*.8);bd=mix(bd,vec3(.95,.87,.78),smoothstep(.56,.70,g.y)*.75);b=mix(b,bd,.72);b=b*(b*.45+.62)*vec3(.80,.76,.80);}
     else if(id==5){float k=vn(vec2(g.y*26.+.2*fb,4.));b=mix(vec3(.72,.55,.34),vec3(1.,.88,.64),k);}
     else if(id==6)b=mix(vec3(.24,.74,.96),vec3(.46,.92,1.08),vn(vec2(g.y*9.,1.)));
     else b=mix(vec3(.02,.14,.95),vec3(.08,.32,1.35),vn(vec2(g.y*12.+fb,3.)));
@@ -77,26 +77,26 @@ void main(){
       if(id==3){float gg=smoothstep(.20,.75,dot(b,vec3(.5,.4,.1)));so=mix(so,b*(.42+1.15*lit+.55*hot)+lv*.35*gg*hot,ht);}else so=mix(so,so*.45+lv*(.45+1.1*dot(b,vec3(.34)))*(.30+.9*lit+.5*hot),ht*.95);so+=vec3(1.,.45,.15)*fr*(.5+.8*smoothstep(-.3,.6,day))*hot;}
     sA=aa;}
   /* Saturn's rings */
-  vec4 ri=vec4(0.);{vec4 q=W[5];vec3 c=vec3(q.x,0.,q.y),ax=normalize(vec3(.16,.95,.26));float dn=dot(rd,ax),tt=dot(c-ro,ax)/dn;vec3 h=ro+rd*tt-c;float r=length(h)/q.z;if(r>1.25&&r<2.35){float k=vn(vec2(r*26.,1.))*.6+vn(vec2(r*61.,5.))*.4,a=smoothstep(1.25,1.32,r)*smoothstep(2.35,2.27,r)*(.40+.55*k)*(1.-.85*smoothstep(.045,.02,abs(r-1.98)));
-      vec3 u=c/q.w;float s=dot(h,u),w=length(h-u*s);float sh=1.-.9*smoothstep(q.z*1.03,q.z*.94,w)*step(0.,s),ht=on*smoothstep(0.,.8,Rs-q.w);ri=vec4(mix(vec3(.40,.32,.25),vec3(.92,.80,.64),k)*warm*min(1.35*Lm,2.2)*sh,a*(1.-ht*.75));ri.rgb+=vec3(1.,.4,.1)*ht*k*1.4;if(id>=0&&ts<tt)ri.a=0.;}}
+  vec4 ri=vec4(0.);{vec4 q=W[5];vec3 c=vec3(q.x,0.,q.y),ax=normalize(vec3(.16,.95,.26));float dn=dot(rd,ax),tt=dot(c-ro,ax)/dn;vec3 h=ro+rd*tt-c;float r=length(h)/q.z;if(r>1.32&&r<2.22){float k=vn(vec2(r*26.,1.))*.6+vn(vec2(r*61.,5.))*.4,a=smoothstep(1.32,1.40,r)*smoothstep(2.22,2.15,r)*(.70+.30*k)*(1.-.80*smoothstep(.040,.018,abs(r-1.95)));
+      vec3 u=c/q.w;float s=dot(h,u),w=length(h-u*s);float sh=1.-.9*smoothstep(q.z*1.03,q.z*.94,w)*step(0.,s),ht=on*smoothstep(0.,.8,Rs-q.w);ri=vec4(mix(vec3(.46,.34,.26),vec3(.98,.80,.62),k)*warm*min(1.35*Lm,2.2)*sh,a*(1.-ht*.75));ri.rgb+=vec3(1.,.4,.1)*ht*k*1.4;if(id>=0&&ts<tt)ri.a=0.;}}
   /* by depth: the dust behind, the solid thing, the dust in front */
   if(tp<34.)col*=mix(1.,.04,smoothstep(13.4,10.,length((ro+rd*tp).xz))*(1.-.9*on*smoothstep(-.5,.5,Rs-length((ro+rd*tp).xz))));  /* no star shines through the disk */
   col=col*tB+dB;
   col=mix(col,so,sA);col=mix(col,ri.rgb,ri.a);
   col=col*tr+dc;
   /* broken rock in the belts: dark, jagged, a lit edge toward the star */
-  if(tp<ts){vec3 P=ro+rd*tp;float r=length(P.xz),bl=exp(-pow((r-1.22)/.10,2.))*2.4+exp(-pow((r-2.36)/.15,2.))*3.0+exp(-pow((r-3.30)/.16,2.))*.9+.045*smoothstep(1.,2.,r)*smoothstep(7.5,5.,r);if(bl>.03){float gone=on*smoothstep(0.,.4,Rs-r);
+  if(tp<ts){vec3 P=ro+rd*tp;float r=length(P.xz),bl=exp(-pow((r-1.22)/.10,2.))*2.4+exp(-pow((r-2.36)/.15,2.))*3.0+exp(-pow((r-3.30)/.16,2.))*.9+.016*smoothstep(1.,2.,r)*smoothstep(7.5,5.,r);if(bl>.03){float gone=on*smoothstep(0.,.4,Rs-r);
     vec2 er=P.xz/r,ei=normalize(vec2(er.x,er.y*.36));
-    for(int k=0;k<2;k++){float den=k==0?5.5:12.,ring=floor(r*den),rr=(ring+.5)/den,cn=floor(6.28318*rr*den),av=(atan(P.z,P.x)-arc)/6.28318+t*.012/(rr*sqrt(rr))+hs(vec2(ring,3.)),cx=av*cn;vec2 c=vec2(ring,mod(floor(cx),cn)+float(k)*77.),o=vec2(fract(r*den)-.5,fract(cx)-.5);float h=hs(c);
-      if(h<bl*(k==0?.42:.78)*(.35+1.5*smoothstep(.35,.7,vn(vec2(cx*.21+ring*.08,ring*.5))))){vec2 z=o-(vec2(hs(c+2.),hs(c+9.))-.5)*.36,e=er*z.x+vec2(-er.y,er.x)*z.y;e.y*=.36;float a=atan(e.y,e.x),sz=(.030+.100*pow(hs(c+4.),2.6))*(k==0?1.:1.15),jag=1.+.26*(vn(vec2(a*1.6+h*90.,h*30.))-.5)*2.+.14*sin(a*3.+h*50.),m=smoothstep(sz,sz*.74,length(e)*jag);   /* solid lumps, as round from here as from above */
+    for(int k=0;k<2;k++){float den=k==0?8.5:15.,ring=floor(r*den),rr=(ring+.5)/den,cn=floor(6.28318*rr*den),av=(atan(P.z,P.x)-arc)/6.28318+t*.012/(rr*sqrt(rr))+hs(vec2(ring,3.)),cx=av*cn;vec2 c=vec2(ring,mod(floor(cx),cn)+float(k)*77.),o=vec2(fract(r*den)-.5,fract(cx)-.5);float h=hs(c);
+      if(h<bl*(k==0?.60:1.15)*(.12+2.1*smoothstep(.38,.68,vn(vec2(cx*.21+ring*.08,ring*.5))))){vec2 z=o-(vec2(hs(c+2.),hs(c+9.))-.5)*.36,e=er*z.x+vec2(-er.y,er.x)*z.y;e.y*=.36;float a=atan(e.y,e.x),sz=(.030+.100*pow(hs(c+4.),2.6))*(k==0?1.:1.15),jag=1.+.26*(vn(vec2(a*1.6+h*90.,h*30.))-.5)*2.+.14*sin(a*3.+h*50.),m=smoothstep(sz,sz*.74,length(e)*jag);   /* solid lumps, as round from here as from above */
         vec3 rc=mix(vec3(.022,.016,.013),vec3(.46,.34,.24)*Lm*1.5/(r*.55+.6),smoothstep(-.15*sz,-1.0*sz,dot(e,ei)+(vn(e*4./sz+h*9.)-.5)*sz*.7)*.75);col=mix(col,rc,m*(1.-gone)*.92);}}}}
   /* what the blast tears off each planet, streaming away from the star */
   if(on>0.)for(int i=0;i<8;i++){vec4 q=W[i];float h=smoothstep(0.,.7,Rs-q.w)*exp(-max(0.,Rs-q.w)*.16);if(h<.01)continue;vec3 c=vec3(q.x,0.,q.y),u=c/q.w,w0=ro-c;float b=dot(rd,u),d=dot(rd,w0),e=dot(u,w0),D=1.-b*b,s=(e-b*d)/D,tc=(b*e-d)/D;if(s<-q.z||tc>ts+q.z)continue;
       vec3 g=w0+rd*tc-u*s;float k=length(g)/(q.z*(1.02+.077*max(s,0.)/q.z)),sg=dot(g,CR)*.8+dot(g,CU);float Ls=s/q.z,fl=cl(vec2(Ls*.9-t*5.5,sg/q.z*3.5+float(i)*9.))*1.3-.15;
       float m=exp(-k*k*1.7)*smoothstep(.55,1.5,Ls)*exp(-max(Ls,0.)*.24)*smoothstep(.22,.75,fl+.25*exp(-Ls*.8));col+=mix(vec3(1.,.30,.08),vec3(1.,.82,.50),exp(-k*k*3.)*exp(-max(Ls,0.)*.35))*m*h*1.5;}
   /* the star's light in the air */
-  {float d=max(dm-R0,0.),g=exp(-d*15.)*1.25+exp(-d*4.6)*.50+exp(-d*1.15)*.15+exp(-d*.42)*.045,ry=on>0.?0.:vn(vec2(sa*5.,t*.10))*.6+vn(vec2(sa*13.,t*.16+4.))*.4;g*=.86+.30*ry*smoothstep(0.,.8,d);
-    col+=mix(vec3(1.,.64,.38),vec3(1.,.82,.62),exp(-d*6.))*g*(1.-.9*(id==9?sA:0.))*(1.-on)*(1.-.75*fall)*(1.+.7*sw+.4*beat);}
+  {float d=max(dm-R0,0.),g=exp(-d*14.)*1.8+exp(-d*4.4)*.50+exp(-d*1.15)*.15+exp(-d*.42)*.045,ry=on>0.?0.:vn(vec2(sa*5.,t*.10))*.6+vn(vec2(sa*13.,t*.16+4.))*.4;g*=.86+.30*ry*smoothstep(0.,.8,d);
+    col+=mix(vec3(1.,.58,.32),vec3(1.,.80,.60),exp(-d*7.))*g*(1.-.9*(id==9?sA:0.))*(1.-on)*(1.-.75*fall)*(1.+.7*sw+.4*beat);}
   /* the fireball, then the remnant it thins into: a shell of torn, glowing gas, its threads coloured by what the star had made */
   float RN=3.55*(1.-exp(-tb*.42))+.035*tb;
   if(on>0.&&dm<RN*1.12){float x0=dm/RN;vec2 d0=sd/RN;float tn=cl(d0*3.3+vec2(3.,tb*.05))*.62+cl(d0*9.+vec2(tb*.08,5.))*.38;                       /* its edge is torn, with puffs and gaps, and nowhere a drawn line */

@@ -20,7 +20,7 @@ out = {f[:-5]: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(he
 mp = os.path.join(root, 'mirror.html'); s = open(mp).read()
 s2 = re.sub(r'/\*EVHERO\*/.*?/\*EVHERO END\*/', lambda m: '/*EVHERO*/window.EVHERO = ' + json.dumps(out, separators=(',', ':')).replace('"', "'") + ';/*EVHERO END*/', s, count=1, flags=re.S)
 # the event picker's chips: a small square of each scene round its subject, so the share screen never decodes the full heroes just for a dot
-FOC = {'aurora': .3, 'autumn': .4, 'bhole': .25, 'blossom': .72, 'crown': .45, 'duck': .56, 'eclipse': .2, 'firefly': .7, 'golden': .7, 'halo': .62, 'supernova': .5, 'light': .4, 'meteor': .35, 'prism': .3, 'shrink': .5, 'skybound': .35, 'storm': .4}
+FOC = {'aurora': .3, 'autumn': .4, 'bhole': .25, 'blossom': .72, 'crown': .45, 'duck': .56, 'eclipse': .2, 'firefly': .7, 'golden': .7, 'halo': .62, 'supernova': .6, 'light': .4, 'meteor': .35, 'prism': .3, 'shrink': .5, 'skybound': .35, 'storm': .4}
 import io
 th = {}
 for f in sorted(os.listdir(here)):
