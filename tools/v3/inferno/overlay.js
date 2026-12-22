@@ -1,14 +1,14 @@
 (() => { // Inferno, live, over the mountain (the billowing eruption, the clouds and the running lava are the live sky): a fountain of molten rock thrown
   // out of the crater in surges and falling back in arcs, embers carried off on the wind, heat breathing over the slope. Small, short, angular flecks with crisp edges and a faint glow, never soft blobs.
   const XS = .0274, YS = .3295, KS = () => 1; // the crater, as the painting has it (height units from the screen's middle)
-  const IMG = new Image(); let okAt = 0; IMG.onload = () => { okAt = performance.now(); }; IMG.src = '@asset:art.webp'; // the painting, in parts on one sheet: the sky shader puts it together and moves it
+  const IMG = new Image(); let okAt = 0; let BMP = null, asked = false; IMG.src = '@asset:art.webp'; const ready = () => { if (asked) return; asked = true; for (let i = 0; i < 3; i++) setTimeout(() => smkSheet(i), 60 + 90 * i); const go = () => { okAt = performance.now(); }; (IMG.decode ? IMG.decode() : Promise.resolve()).catch(() => {}).then(() => createImageBitmap(IMG, { premultiplyAlpha: 'premultiply' })).then(b => { BMP = b; go(); }).catch(() => { if (IMG.complete && IMG.naturalWidth) go(); else IMG.onload = go; }); }; // the painting, in parts on one sheet: the sky shader puts it together and moves it
   const fr = x => x - Math.floor(x);
   const EM = Array.from({ length: 70 }, () => ({ off: Math.random(), k: Math.random(), j: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3, sp: Math.random() })); // embers off the crater
   const DR = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), k: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3 })); // embers drifting through the whole sky
   const BOMB = Array.from({ length: 34 }, () => ({ off: Math.random(), per: 2.2 + Math.random() * 2.2, vx: (Math.random() - .35) * 1.2, vy: .7 + Math.random() * .6, k: Math.random() })); // glowing fragments thrown out in arcs
   const COL = ['255,74,22', '255,120,40', '255,212,90', '255,236,170'];
   const fx = (a) => {
-    if (!okAt || a <= .004) return; const A = a * clamp01(skyE * 1.15);
+    if (!okAt || a <= .004) return; const A = a * (skyE > 0 ? clamp01(skyE * 1.15) : 1);
     const cw = cv.width, ch = cv.height, z = 1 + .04 * camZ(), dpr = ch / H;
     const par = -scPar * .35 * cw * .03, ks = KS(), X = u => cw / 2 + (XS + (u - XS) * ks) * ch + par, Y = v => (YS + (v - YS) * ks) * ch; // height units to canvas pixels, on the painted layer (its parallax)
     const sx = X(XS), sy = Y(YS);
@@ -44,5 +44,11 @@
       fleck(X(bx), Y(by), (1 + b.k) * dpr, Math.atan2(Y(by) - Y(py), X(bx) - X(px)), b.k > .5 ? COL[3] : COL[2], al); }
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
-  fx.art = () => okAt ? IMG : null; return fx;
+  // the painting put together without the GPU, for a frame when its live sky is not there (its memory taken back, or a phone that will not draw it): the same parts in the same places, drifting gently
+  const PARTS = [[-340, 0, 1420, 1700, 0, 1272, .45, .12, 5, .10], [490, 0, 1420, 650, 1194, 0, .7, .22, 9, .16], [540, 400, 980, 800, 1194, 460, .85, .30, 5, .31], [-200, 760, 1200, 1700, 0, 0, .85, .36, 0, 0], [316, 700, 640, 915, 1572, 460, .85, .30, 4, .4], [-340, 1270, 1420, 1870, 1412, 803, .35, .6, 22, .061], [-340, 1424, 1420, 2004, 0, 803, .8, 1, 0, 0]];
+  fx.still = a => { ready(); const cw = cv.width, ch = cv.height, z = 1 + .04 * camZ(), k = ch / 2337; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
+    const g = ctx.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, '#111116'); g.addColorStop(.62, '#3a2c3a'); g.addColorStop(.84, '#060508'); g.addColorStop(1, '#060508'); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+    if (okAt) { ctx.setTransform(z, 0, 0, z, cw * .5 * (1 - z), ch * .62 * (1 - z)); ctx.imageSmoothingQuality = 'high'; for (const [x0, y0, x1, y1, ax, ay, q, par, d, sp] of PARTS) { const w = x1 - x0, h = y1 - y0, wide = Math.max(1, cw / k / 1700); ctx.drawImage(IMG, ax + 1, ay + 1, w * q - 2, h * q - 2, cw / 2 + ((x0 - 540) * wide + d * Math.sin(t * sp)) * k - scPar * par * cw * .03, y0 * k, w * k * wide, h * k); } }
+    ctx.restore(); ctx.globalAlpha = 1; fx(a); };
+  fx.ready = ready; fx.art = () => { ready(); return okAt ? BMP || IMG : null; }; return fx;
 })()

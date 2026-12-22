@@ -9,7 +9,7 @@ const EV = { inferno: 8, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden:
     const p = await b.newPage({ viewport: { width: 390, height: k === 'christmas' ? 694 : 844 }, deviceScaleFactor: DPR });
     p.on('pageerror', e => console.log(k, 'ERR', e.message));
     await p.goto('file://' + path.resolve(__dirname, '../../mirror.html')); await p.waitForTimeout(1200);
-    if (k === 'crown') await p.evaluate(() => { ROCKS(); if (rocksC) while (!rocksC.hiDone) rocksC.step(8); });
+    if (k === 'crown') await p.evaluate(() => { ROCKS(); });
     await p.evaluate(([k, wt]) => {
       for (const el of document.body.children) if (el.tagName !== 'CANVAS') el.style.visibility = 'hidden';
       drawBall = () => {}; drawGoldBall = () => {}; drawGate = () => {}; drawDivider = () => {};
