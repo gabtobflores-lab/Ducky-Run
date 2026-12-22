@@ -79,7 +79,7 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       const s0 = await p.evaluate(() => score);
       await until(p, s0 => score >= s0 + 60, s0, 60000);
       await p.evaluate(() => window.__crash()); await until(p, () => state === 'dead' && document.querySelector('#over').classList.contains('on'));
-      await p.waitForTimeout(500);
+      await p.waitForTimeout(500); await until(p, () => +document.querySelector('#oscore').textContent === score, null, 8000).catch(() => {}); // the score counts up on the crash screen: let it settle (a wrong final number still fails below)
       const r = await p.evaluate(() => ({ score, best: bests[bkey()], L: board[bkey()], subs: window.__calls.filter(c => c.method === 'submitScore').map(c => c.opts), pend: pendingGc.slice(), info: cardInfo(score, true), shown: document.querySelector('#oscore').textContent }));
       ok(r.score > s0, `the continued run kept scoring (${s0} → ${r.score})`);
       ok(r.best === r.score, `the saved best is the final score ${r.score} (got ${r.best})`);
