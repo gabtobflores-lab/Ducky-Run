@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Embeds the 1.2 new events (Skybound, Autumn, Inferno), built the way the Ice Halo is, into mirror.html.
+"""Embeds the 1.2 new events (Skybound, Autumn, Supernova and the rest), built the way the Ice Halo is, into mirror.html.
 
 Each event lives in tools/v3/<event>/:
   sky.glsl     the live sky: a SKYGL fragment shader body (the shared sky prelude is prepended: UV, camUV, fbm, fbm3, vn, hs,
@@ -22,7 +22,7 @@ def assets(d, js):  # '@asset:name.webp' becomes that file
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HTML = os.path.join(ROOT, 'mirror.html')
-EVENTS = ['skybound', 'autumn', 'inferno', 'duck', 'christmas']
+EVENTS = ['skybound', 'autumn', 'supernova', 'duck', 'christmas']
 
 
 def body(path):

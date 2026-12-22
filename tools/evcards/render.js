@@ -1,15 +1,16 @@
 // Renders each event's own scene (no balls, blocks, HUD or divider), sharp at story size, for its share card: node tools/evcards/render.js outdir [event ...]
 // Needs Playwright with Chromium. Then: python3 tools/evcards/embed.py outdir (crops to 9:16 at 1080x1920, saves WebP here, embeds them in mirror.html)
 const path = require('path'), { chromium } = require('playwright');
-const EV = { inferno: 8, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden: 9, halo: 8, firefly: 10, skybound: 10, bhole: 0, prism: 10, autumn: 10, meteor: 10, shrink: 10, light: 9, christmas: 7.7 }; // the moment of each event to show
+const EV = { supernova: 11, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden: 9, halo: 8, firefly: 10, skybound: 10, bhole: 0, prism: 10, autumn: 10, meteor: 10, shrink: 10, light: 9, christmas: 7.7 }; // the moment of each event to show
 (async () => {
   const out = process.argv[2], list = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(EV), DPR = +(process.env.DPR || 1080 / 390);
   const one = async k => { // each event in its own browser (pages sharing one run out of WebGL contexts)
     const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
     const p = await b.newPage({ viewport: { width: 390, height: k === 'christmas' ? 694 : 844 }, deviceScaleFactor: DPR });
     p.on('pageerror', e => console.log(k, 'ERR', e.message));
+    if (k === 'supernova') await p.addInitScript(() => { const f = WebGLRenderingContext.prototype.shaderSource; WebGLRenderingContext.prototype.shaderSource = function (o, q) { return f.call(this, o, q.includes('vec4 PL(int i)') ? q.replace('.5-uv.y);', '.60-uv.y);') : q); }; }); // its card is framed with the star lower, so the title stands in open space
     await p.goto('file://' + path.resolve(__dirname, '../../mirror.html')); await p.waitForTimeout(1200);
-    if (k === 'crown') await p.evaluate(() => { ROCKS(); });
+    if (k === 'crown') await p.evaluate(() => { ROCKS(); }); if (k === 'supernova') await p.evaluate(() => { V3FX.supernova.ready(); });
     await p.evaluate(([k, wt]) => {
       for (const el of document.body.children) if (el.tagName !== 'CANVAS') el.style.visibility = 'hidden';
       drawBall = () => {}; drawGoldBall = () => {}; drawGate = () => {}; drawDivider = () => {};
@@ -17,7 +18,7 @@ const EV = { inferno: 8, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden:
       if (k === 'bhole') { BH.st = 'app'; BH.T = 6; BH.z = .6; }
       setInterval(() => { BY = H + 900; hudDY = -4000; speed = 300; if (wx.phase === 'on') wx.t = wt; wx.a = 1; things = []; nextY = -1e9; trail[0] = []; trail[1] = []; if (k === 'bhole') { BH.st = 'app'; BH.T = 6; } if (k === 'storm') wx.nextBolt = 99; if (k === 'light') { skyQ = skyQs = 1; skyHalf = false; t = 10; } }, 20); // Light Trails' fine strands need the sky at full sharpness (slow software GL would otherwise lower it)
     }, [k, EV[k]]);
-    await p.waitForTimeout(+process.env.WAIT || (k === 'crown' ? 60000 : k === 'inferno' ? 35000 : 150000)); // WAIT=ms for scenes whose painted layers take longer under software GL
+    await p.waitForTimeout(+process.env.WAIT || (k === 'crown' ? 60000 : k === 'supernova' ? 25000 : 150000)); // WAIT=ms for scenes whose painted layers take longer under software GL
     if (k === 'storm') await p.evaluate(([SD, X0, X1]) => { // the game's own lightning, held at the instant of the return stroke: a full channel from the cloud with its forks, one crawler lighting the deck
       const R0 = Math.random; let sd = SD; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 9; i++) Math.random();
       const pts = boltPts(W * X0, -30, W * X1, H + 60, .27), br = forks(pts, 6), cp = boltPts(W * .1, cloudH() * .42, W * .86, cloudH() * .30, .38), cb = forks(cp, 3, true); Math.random = R0;
