@@ -663,7 +663,7 @@ final class Social {
     static let shared = Social()
     static let crewMax = 30
     static let boards: [String] = [2, 3].flatMap { p in (0..<6).map { "b\(p)_\($0)" } }
-    static let texts: [String: Int] = ["alias": 40, "name": 24, "title": 24, "show": 80, "achShow": 120, "av": 12, "crew": 200, "crewName": 24, "rankK": 8, "gifts": 80]
+    static let texts: [String: Int] = ["alias": 40, "aliasKey": 40, "name": 24, "title": 24, "show": 80, "achShow": 120, "av": 12, "crew": 200, "crewName": 24, "rankK": 8, "gifts": 80]
     static let numbers: Set<String> = Set(["tier", "vip", "status", "shards", "runs", "achN", "achT", "combo", "crewAt", "rank", "total", "at"] + Social.boards)
 
     private var container: CKContainer?
@@ -715,6 +715,11 @@ final class Social {
                 guard q.count >= 2 else { return (["crews": [[String: Any]]()], nil) }
                 let recs = try await query("Crew", NSPredicate(format: "key BEGINSWITH %@", q), limit: 20)
                 return (["crews": recs.map { dict($0) }], nil)
+            case "findPlayers":   // Add a friend: players whose username starts with what was typed (aliasKey is the username in lower case)
+                let q = String((opts["q"] as? String ?? "").lowercased().prefix(40))
+                guard q.count >= 2 else { return (["profiles": [[String: Any]]()], nil) }
+                let recs = try await query("Profile", NSPredicate(format: "aliasKey BEGINSWITH %@", q), limit: 20)
+                return (["profiles": recs.map { dict($0) }], nil)
             case "crewLeaderboard":
                 let limit = max(1, min(200, (opts["limit"] as? NSNumber)?.intValue ?? 100))
                 let recs = try await query("Crew", NSPredicate(format: "score >= 0"), sort: [NSSortDescriptor(key: "score", ascending: false)], limit: limit)

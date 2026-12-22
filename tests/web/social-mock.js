@@ -15,7 +15,7 @@ function SOCIAL_MOCK(seed) {
   if (seed.admin) put('AdminConfig', 'admins', seed.admin, '_developer');
   (seed.gifts || []).forEach((g, i) => put('Gift', 'g_' + i, g, g.user));
   (seed.bans || []).forEach((b, i) => put('Ban', 'b_' + i, b, b.user));
-  const PROFILE_KEYS = ['alias', 'name', 'title', 'tier', 'vip', 'status', 'show', 'shards', 'runs', 'achN', 'achT', 'achShow', 'combo', 'av', 'crew', 'crewName', 'crewAt', 'rank', 'rankK', 'gifts', 'total', 'at']
+  const PROFILE_KEYS = ['alias', 'aliasKey', 'name', 'title', 'tier', 'vip', 'status', 'show', 'shards', 'runs', 'achN', 'achT', 'achShow', 'combo', 'av', 'crew', 'crewName', 'crewAt', 'rank', 'rankK', 'gifts', 'total', 'at']
     .concat([2, 3].flatMap(p => [0, 1, 2, 3, 4, 5].map(d => 'b' + p + '_' + d)));
   const clone = x => x ? JSON.parse(JSON.stringify(x)) : x;
   const fail = m => Promise.reject(new Error(m));
@@ -41,6 +41,7 @@ function SOCIAL_MOCK(seed) {
       case 'leaveCrew': { saveProfile(o.pid, { crew: '', crewName: '', crewAt: 0 }); const c = DB.Crew[o.id]; if (c && c.creator === me.user && !members(o.id).length) delete DB.Crew[o.id]; return Promise.resolve({ ok: true }); }
       case 'fetchCrew': return Promise.resolve({ crew: clone(DB.Crew[o.id] || null) });
       case 'searchCrews': return Promise.resolve({ crews: Object.values(DB.Crew).filter(c => String(c.key).startsWith(o.q)).slice(0, 20).map(clone) });
+      case 'findPlayers': return Promise.resolve({ profiles: Object.values(DB.Profile).filter(p => String(p.aliasKey || p.alias || '').toLowerCase().startsWith(o.q)).slice(0, 20).map(clone) });
       case 'crewLeaderboard': return Promise.resolve({ crews: Object.values(DB.Crew).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, o.limit || 100).map(clone) });
       case 'crewMembers': return Promise.resolve({ members: members(o.id).slice(0, 60).map(clone) });
       case 'crewMembersMany': return Promise.resolve({ members: Object.values(DB.Profile).filter(p => (o.ids || []).includes(p.crew)).map(clone) });
