@@ -1,11 +1,9 @@
-// Crown's titanium fragments for the game, made with the share card's own renderer (tools/evcards/crown.glsl): each turning rock as a strip of frames on a clear ground.
+// Crown's asteroid blocks, made with the share card's own renderer (tools/evcards/crown.glsl): each turning rock as a strip of frames on a clear ground.
 // node tools/crown/bake.js out set[,set] [samples] : sets are in SETS. Then python3 tools/crown/pack.py out
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const SETS = { // shape, frame size, frames, turn from / by (radians: x tilt, y yaw, z roll), light, tint, how much of the frame the rock fills, veins (the burning cores)
   r0: { shape: 3, px: 200, n: 36, a: [.3, 0, 0], b: [0, 6.2832, 0], sun: [.52, .62, .46], tint: [.84, .79, .72], fr: 1.30 }, // the asteroid blocks: lit from the front, so they always read
   r1: { shape: 5, px: 200, n: 36, a: [-.2, 1, .3], b: [0, 6.2832, 0], sun: [.52, .62, .46], tint: [.86, .86, .87], fr: 1.30 },
-  b0: { shape: 3, px: 196, n: 48, a: [.5, .6, .4], b: [0, 6.2832, 0], sun: [.70, .52, -.02], tint: [.56, .53, .49], fr: 1.34 }, // the belt behind them: against the light, mostly shadow and bright edges
-  b1: { shape: 8, px: 196, n: 48, a: [.1, 2, -.4], b: [0, 6.2832, 0], sun: [.70, .52, -.02], tint: [.52, .50, .48], fr: 1.34 },
   core: { shape: 5, px: 200, n: 24, a: [-.2, 1, .3], b: [0, 6.2832, 0], sun: [.52, .62, .46], tint: [.30, .30, .32], fr: 1.30 },
   vein: { shape: 5, px: 200, n: 24, a: [-.2, 1, .3], b: [0, 6.2832, 0], sun: [.52, .62, .46], tint: [0, 0, 0], fr: 1.30, vein: 1 } };
 (async () => { const out = process.argv[2], N = +process.argv[4] || 4; let src = fs.readFileSync(path.join(__dirname, '../evcards/crown.glsl'), 'utf8');

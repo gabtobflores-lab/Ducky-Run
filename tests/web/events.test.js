@@ -19,7 +19,7 @@ async function open(browser, seed) { const ctx = await browser.newContext({ view
     ok(await p.evaluate(() => { prof.st.ev.duck = 1; prof.st.ev.light = 1; const r = cvEvOpen('duck') && cvEvOpen('light'); prof.st.ev.duck = prof.st.ev.light = 0; return r; }), 'riding one of those two out opens its card');
 
     console.log('Event boards');
-    await p.evaluate(() => evFlush()); await p.waitForTimeout(300);
+    await p.waitForFunction(() => socRead(), null, { timeout: 15000 }); await p.evaluate(() => evFlush()); await p.waitForTimeout(300);
     ok(await p.evaluate(async () => (await evBoard('aurora', true)).map(e => e.score).join() === '300,250,200,150,100'), 'an event\'s page lists the five best');
     ok(await p.evaluate(async () => (await evBoard('storm', true)).length === 1), 'an impossible score is left out');
     await p.evaluate(async () => { mode = 'normal'; show('#menu', false); state = 'play'; reset(); runRanked = null; score = 40; wx.kind = 'aurora'; wx.phase = 'on'; wx.t = WX.aurora.dur - .001; wx.s0 = 15; score = 275; update(1 / 60); state = 'menu'; });

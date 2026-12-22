@@ -2,7 +2,7 @@
    of shadow through the cloud. The star swells, falls in on itself and explodes; the blast ploughs out through the dust and reaches the planets one after another, and what is
    left is a glowing remnant round a neutron star. One real space (the star at the origin, the disk on the plane y = 0): light, shadow and blast all agree. The dust is a true
    volume, marched through; its wisps and the surfaces come from our own atlas (tools/v3/supernova/atlas.py). ev.y runs 0..1 over DUR seconds */
-uniform vec2 sp,ev;uniform float bk,fla;uniform sampler2D art,blast;
+uniform vec2 sp,ev;uniform float bk,fla;uniform vec3 kf;uniform sampler2D art,ka,kb,flow;
 const float DUR=26.,TB=9.4;const vec3 C0=vec3(0.00000,5.56231,17.11902),CF=vec3(0.08902,-0.42640,-0.90014),CR=vec3(0.99159,-0.04734,0.12048),CU=vec3(0.09399,0.90330,-0.41860);
 vec4 PL(int i){return i==0?vec4(0.902,0.498,0.018,1.031):i==1?vec4(1.324,-0.071,0.037,1.326):i==2?vec4(1.374,1.090,0.060,1.754):i==3?vec4(0.579,2.137,0.048,2.214):i==4?vec4(2.419,1.385,0.193,2.787):i==5?vec4(3.334,0.974,0.134,3.474):i==6?vec4(3.987,0.642,0.079,4.038):vec4(4.501,0.221,0.074,4.507);} /* x, z, size, distance from the star */
 float dustT(float r,float a){r=r>12.8?25.6-r:r;return texture2D(art,vec2(a/6.28318,sqrt(clamp(r,0.,12.9)/13.)*.4985+.0008)).r;}
@@ -12,10 +12,12 @@ vec3 marsT(vec2 q){return texture2D(art,vec2(.006+clamp(q.x,0.,1.)*.238,.8145+cl
 float cl(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(264.+p.x,1672.+p.y)/vec2(1024.,2048.)).r;}                    /* ready-made cloud noise */
 float cl_(vec2 p){return cl(p);}
 float ridged(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(648.+p.x,1672.+p.y)/vec2(1024.,2048.)).r;}                /* and threads */
-/* the blast's own layers (tools/v3/supernova/blast.py): x, y, size of a tile; what comes back is light, unsqueezed */
-float bq(vec2 q,vec3 T){q=clamp(q/1.42,-.985,.985)*vec2(.5,-.5)+.5;return texture2D(blast,(T.xy+q*T.z)/vec2(2048.,1024.)).r;}
-float bl(vec2 q,vec3 T){float v=bq(q,T);return -log(1.-min(v*sqrt(v)*1.02,.9965));}
-const vec3 WEB=vec3(0.,0.,1024.),FL0=vec3(1024.,0.,512.),FL1=vec3(1536.,0.,512.),HRT=vec3(1024.,512.,512.),HRO=vec3(1536.,512.,512.);
+/* the blast: a simulated one, seen in the round (tools/v3/supernova/blast3d.py): thin sheets of gas followed by tens of millions of points. Two of its key frames at a time, and a
+   small map of where every part of the gas is on its way to, so that between them it truly moves. kf: the first one's number, how far on to the next, 1 once they are here */
+const float NK=20.,HALF=1.16;
+vec2 go(vec2 q,float k,float s){vec2 u=clamp(q,.0085,.9915);return (vec2(texture2D(flow,(vec2(s,k)+u)/vec2(4.,NK)).r,texture2D(flow,(vec2(s+1.,k)+u)/vec2(4.,NK)).r)*2.-1.004)*.09;}
+vec3 lg(vec3 c){c*=c;return -log(1.-min(c,vec3(.990)));}
+vec3 gas(vec2 s){vec2 q=vec2(s.x,-s.y)/HALF*.5+.5;vec2 e=smoothstep(.5,.485,abs(q-.5));return e.x*e.y*mix(lg(texture2D(ka,q-go(q,kf.x,0.)*kf.y).rgb),lg(texture2D(kb,q+go(q,kf.x+1.,2.)*(1.-kf.y)).rgb),kf.y);}
 float rid3(vec3 q){float i=floor(q.z),f=q.z-i;f=f*f*(3.-2.*f);return mix(ridged(q.xy+i*vec2(1.37,2.61)),ridged(q.xy+(i+1.)*vec2(1.37,2.61)),f);}   /* the same threads as a volume */
 void main(){
   vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 p=vec2((uv.x-.5)*asp-cam.x*.006,.5-uv.y);p*=max(1.,asp*1.55);
@@ -47,7 +49,7 @@ void main(){
       sh=mix(sh,1.,on*smoothstep(0.,1.2,tb)*.6);
       float ed=pow(smoothstep(R0*.72,R0+.28,r0),1.1)*smoothstep(ou,9.+3.4*on,r0),gp=1.-.45*exp(-pow((r0-3.45)/.17,2.))-.35*exp(-pow((r0-5.75)/.16,2.)),fw=.5+.5*dot(P0.xz,C0.xz)/(r0*length(C0.xz)),fx=dot(P0.xz,CR.xz)/r0,fl=(1.62/(1.+.070*pow(r0,2.75))+.022)*mix(.46,1.18,fw)*(1.-.95*fx*(fw*2.-1.)*smoothstep(1.,2.2,r0)*mix(1.,.15,smoothstep(3.0,5.0,r0)))+.044*fw*fw*smoothstep(2.6,5.0,r0)*smoothstep(13.2,6.0,r0);
       vec3 alb=mix(vec3(.98,.84,.70),vec3(.765,.765,.76),smoothstep(1.3,4.0,r0)),lt=alb*mix(warm,vec3(.97,.96,.95),(.10+.80*smoothstep(1.4,3.8,r0))*(1.-on))*Lm*fl*sh;
-      vec3 gw=vec3(0.);if(on>0.){float g0=smoothstep(.5,3.4,tb)*(.42+.58*exp(-tb*.05)),nr0=smoothstep(13.5,4.,r0),kk=cl_(P0.xz*.30+vec2(3.1,t*.012)),kr=ridged(P0.xz*vec2(.34,.62)+(vec2(kk,cl_(P0.xz*.21+7.))-.5)*1.3+vec2(t*.010,0.));gw=(mix(vec3(.20,.13,.62),vec3(.80,.20,.52),clamp(nr0*nr0+(kk-.5)*1.5,0.,1.))*(.62+.55*nr0)+vec3(.05,.12,.34)*exp(-tb*.18))*g0*(.55+1.2*smoothstep(.30,.75,kk)+3.4*pow(kr,3.5))*(.75+.45*fw);}   /* the cloud overhead lights the dust below: rose close to it, violet and blue further out */
+      vec3 gw=vec3(0.);if(on>0.){float g0=smoothstep(.5,3.4,tb)*(.42+.58*exp(-tb*.05)),nr0=smoothstep(13.5,4.,r0),kk=cl_(P0.xz*.30+vec2(3.1,t*.012)),kr=ridged(P0.xz*vec2(.34,.62)+(vec2(kk,cl_(P0.xz*.21+7.))-.5)*1.3+vec2(t*.010,0.));gw=(mix(vec3(.13,.12,.60),vec3(.44,.15,.56),clamp(nr0*nr0+(kk-.5)*1.5,0.,1.))*(.62+.55*nr0)+vec3(.05,.12,.34)*exp(-tb*.18))*g0*(.55+1.2*smoothstep(.30,.75,kk)+3.4*pow(kr,3.5))*(.75+.45*fw);}   /* the cloud overhead lights the dust below: rose close to it, violet and blue further out */
       float cl=1.,fr0=0.,wE=0.;if(on>0.){cl=smoothstep(Rs-.8,Rs+.2,r0);fr0=(r0-Rs)/(.07+.035*Rs);wE=exp(-tb*.09);}
       float nr=smoothstep(1.2,4.2,r0),rw=sqrt(r0)*3.55;rw=abs(fract(rw*.5)*2.-1.)*.94+.03;                                              /* the finest streaks, drawn along the orbits */
       float fa=mix(dustT(rw*rw*13.,an0*2.+wd*(f1-.5)*14.+.7),dustT(rw*rw*13.,an0*2.+2.9+wd*(f2-.5)*14.),mx),fine=(fa-.42)*mix(.60,.34,nr)*(1.-.5*smoothstep(4.,7.,r0));
@@ -104,31 +106,15 @@ void main(){
   /* the star's light in the air */
   {float d=max(dm-R0,0.),g=exp(-d*30.)*1.75+exp(-d*3.5)*.48+exp(-d*.55)*.065,ry=on>0.?0.:vn(vec2(sa*5.,t*.10))*.6+vn(vec2(sa*13.,t*.16+4.))*.4;g*=.86+.30*ry*smoothstep(0.,.8,d);
     col+=mix(vec3(1.,.66,.42),vec3(1.,.69,.52),exp(-d*7.))*g*(1.-.9*(id==9?sA:0.))*(1.-on)*(1.-.75*fall)*(1.+.35*sw+.35*beat);}
-  /* the blast, as the best films of one show it: first only light, a white-hot ball with a blue edge; as it cools its body appears, tongues of blue gas peeling off a rose and violet heart; and round
-     it all the shell, a crumpled skin of gold and red threads, which thins and drifts on for ever round the blue ember. Three layers made beforehand (blast.py), each growing at its own pace */
-  float RN=4.75*(1.-exp(-.60*pow(max(tb,0.),.78)))+.050*tb;
-  float fade=mix(1.,.50,smoothstep(.50,.80,uv.y))*(1.-.30*smoothstep(10.,16.6,tb));
-  if(on>0.&&dm<RN*1.5+.2){vec2 s=sd/max(RN,.02);float x=dm/max(RN,.02);vec2 w=vec2(cl(s*1.1+vec2(2.2,5.1+tb*.020)),cl(s*1.1+vec2(4.7-tb*.020,.6)))-.5;
-    float old=smoothstep(1.0,6.0,tb),X=34.*exp(-tb*2.05)+2.3*exp(-tb*.42),in0=(id>=0&&id<9&&ts<-bb)?mix(.0,.20,smoothstep(-.25,.35,RN-Q.w)):1.;   /* a planet the blast has not reached yet stands dark against it */
-    vec2 qf=s*(1.10-.06*old)+w*.13*(.4+old),qh=s*(1.16+.05*old+.05*old*sin(tb*.55))+w*.09+(vec2(cl(s*.8+vec2(tb*.10,1.1)),cl(s*.8+vec2(3.9,tb*.09)))-.5)*.22*old;float f=0.,sm=.085*exp(-tb*1.6),k1=smoothstep(.9,4.6,tb);
-if(tb<1.9){for(int j=0;j<5;j++){float k=1.+(float(j)-2.)*sm;f+=mix(bl(qf*k,FL0),bl(qf*k*1.02,FL1),k1);}f*=.2;}   /* rushing outward: smeared along its flight */
-    else{float fp=tb*.115,p1=fract(fp),p2=fract(fp+.5),m1=abs(p1-.5)*2.;vec2 cu=vec2(cl(s*2.3+vec2(1.1,6.3)),cl(s*2.3+vec2(3.7,.4)))-.5;float st=smoothstep(1.9,3.4,tb);vec2 qa=qf*(1.-(p1-.5)*.15*st)+cu*(p1-.5)*.16*st,qb=qf*(1.-(p2-.5)*.15*st)+cu*(p2-.5)*.16*st;
-      f=mix(mix(bl(qa,FL0),bl(qa*1.02,FL1),k1),mix(bl(qb,FL0),bl(qb*1.02,FL1),k1),m1);}   /* then it goes on streaming away, curling as it goes: two copies half a beat apart, one fading in as the other fades out */
-    /* the shell never stands still: its threads stream outward and curl as they go (two copies in turn, each place at its own moment, so nothing pulses as one), the whole skin billows and turns, and
-       light runs out along it in waves */
-    float wb,wi,wr,wa=smoothstep(1.2,3.6,tb),tu=tb*.150+cl(s*.55+vec2(1.7,2.9))*.9,u1=fract(tu),u2=fract(tu+.5),wm=smoothstep(.12,.88,abs(u1-.5)*2.),ro_=.030*tb*wa;vec2 cw_=vec2(cl(s*1.35+vec2(5.2,1.4+tb*.030)),cl(s*1.35+vec2(2.6-tb*.030,4.8)))-.5,bw=(vec2(cl(s*.62+vec2(tb*.085,3.3)),cl(s*.62+vec2(5.7,-tb*.075)))-.5)*.30*wa;
-    vec2 sr=mat2(cos(ro_),sin(ro_),-sin(ro_),cos(ro_))*s+bw,sa1=sr*(1.-(u1-.5)*.30*wa)+cw_*(u1-.5)*.26*wa,sa2=sr*(1.-(u2-.5)*.30*wa)+cw_*(u2-.5)*.26*wa;
-    wb=mix(bl(sa1+w*.020,WEB),bl(sa2+w*.020,WEB),wm);wr=mix(bl(sa1*.988+w*.020,WEB),bl(sa2*.988+w*.020,WEB),wm);vec2 si=mat2(cos(ro_*1.7),-sin(ro_*1.7),sin(ro_*1.7),cos(ro_*1.7))*vec2(s.y,-s.x);wi=bl(si*(1.30-.22*(u2-.5)*wa)+bw*1.6+w*.05,WEB);
-    float run=pow(.5+.5*sin(x*8.5-tb*2.1+cl(s*1.1+vec2(tb*.05,.9))*9.),3.),glint=smoothstep(.48,.80,cl(s*2.4+vec2(-tb*.16,tb*.13)));wb*=1.+wa*(.75*run+.55*glint-.30);
-    float h=bl(qh,HRT),ho=bq(qh,HRO),fill=smoothstep(1.02,.45,x+.5*(w.x+w.y))*exp(-tb*1.5)*1.6;
-    vec3 fc=mix(vec3(.42,.78,1.10),vec3(.08,.46,1.25),smoothstep(.7,2.6,tb));fc=mix(fc,vec3(.055,.15,.80),smoothstep(3.2,9.,tb));
-    vec3 hc=mix(vec3(1.35,.20,.30),vec3(.42,.20,1.05),smoothstep(.10,.60,x+w.x*.7));hc=mix(vec3(1.35,.46,.24),hc,smoothstep(-.05,.26,x+w.y*.4));hc=mix(hc,vec3(.62,.80,1.10),exp(-tb*1.1));
-    float rim=smoothstep(.62,1.0,x),wt=wb*(.45+wb)*3.0/(1.+wb*.9),kn=smoothstep(.45,.62,cl(s*1.7+vec2(.7,3.9)));vec3 wc=mix(vec3(1.,.60,.20),vec3(1.,.17,.06),smoothstep(.45,.62,cl(s*1.25+vec2(4.1,1.3)))*.85);wc=mix(wc,vec3(.16,.78,.62),kn*(1.-rim)*.55*old);
-    float wo=smoothstep(.55,1.9,tb)*(.30+.70*exp(-max(tb-1.9,0.)*.12));
-    float wk=clamp(wt*wo*(rim*1.1-.05),0.,1.);   /* a second, slightly larger print of the shell: its red outer edge */
-    vec3 g=(fc*f*(.75+X))*(1.-.80*wk)+vec3(1.,.10,.05)*max(wr*1.3-wb*.8,0.)*mix(.05,.80,rim)*wo+vec3(.62,.86,1.10)*fill*X+hc*h*sqrt(h+.02)*(1.-.7*wk)*(.40+.42*X+.26*exp(-tb*.22))+wc*(wt*mix(.16,1.35,rim*rim)*wo+wi*.12*wo*old)+vec3(1.,.70,.26)*pow(max(wt-1.1,0.),1.3)*mix(.04,.40,rim)*wo;
-    float cv=1.-exp(-(ho*1.35*(1.-.35*old)+f*(.35+X*.5)+fill*X));
-    col=mix(col,col*(1.-cv),fade*in0)+g*fade*in0;}
+  /* the blast: first only light, a white-hot ball with a blue edge; as it cools its body appears, gold and copper gas folding over itself round a violet heart, behind the torn blue edge of the shock */
+  float RN=4.75*(1.-exp(-.60*pow(max(tb,0.),.78)))+.062*tb;
+  float fade=mix(1.,.58,smoothstep(.50,.84,uv.y));
+  if(on>0.&&dm<RN*1.2+.2){vec2 s=sd/max(RN,.02);float x=dm/max(RN,.02),in0=(id>=0&&id<9&&ts<-bb)?mix(.0,.20,smoothstep(-.25,.35,RN-Q.w)):1.;   /* a planet the blast has not reached yet stands dark against it */
+    vec3 l=vec3(0.);if(kf.z>.5){if(tb<1.6){float sm=.05*exp(-tb*1.9),jt=hs(gl_FragCoord.xy*.37);for(int j=0;j<5;j++)l+=gas(s*(1.+(float(j)+jt-2.5)*sm));l*=.2;}else l=gas(s);float mg=max(min(l.r,l.b)-l.g,0.);l-=vec3(.42,.0,.06)*mg;}   /* rushing outward: smeared along its flight */
+    float lu=dot(l,vec3(.36,.44,.20)),X=1.12+10.*exp(-tb*2.6)+1.25*exp(-tb*.55);X*=1.-.40*smoothstep(3.5,15.,tb)*smoothstep(.10,.55,x);l=mix(lu*mix(vec3(.72,.95,1.40),vec3(1.25,.98,.62),smoothstep(.95,.35,x))*1.25,l,smoothstep(.20,1.7,tb));
+    float w=cl(s*1.1+vec2(2.2,5.1+tb*.02))+cl(s*1.1+vec2(4.7-tb*.02,.6))-1.,fill=smoothstep(1.02,.30,x+.45*w)*exp(-tb*2.5);
+    vec3 g=l*X+vec3(.66,.88,1.12)*fill*(2.+26.*exp(-tb*2.4));
+    float cv=1.-exp(-(lu*2.6+fill*8.)),bd=.62*smoothstep(1.02,.55,x)*smoothstep(.3,2.2,tb);col=mix(col,col*(1.-cv)*(1.-bd),fade*in0)+g*fade*in0;   /* (inside it the disc has been blown away: only a dim ghost of it is left under the gas) */}
   /* what the blast tears off each planet, streaming away from the star */
   if(on>0.)for(int i=0;i<8;i++){vec4 q=W[i];float h=smoothstep(0.,.7,Rs-q.w)*exp(-max(0.,Rs-q.w)*.16);if(h<.01)continue;vec3 c=vec3(q.x,0.,q.y),u=c/q.w,w0=ro-c;float b=dot(rd,u),d=dot(rd,w0),e=dot(u,w0),D=1.-b*b,s=(e-b*d)/D,tc=(b*e-d)/D;if(s<-q.z||tc>ts+q.z)continue;
       vec3 g=w0+rd*tc-u*s;float k=length(g)/(q.z*(1.02+.077*max(s,0.)/q.z)),sg=dot(g,CR)*.8+dot(g,CU);float Ls=s/q.z,fl=cl(vec2(Ls*.9-t*5.5,sg/q.z*3.5+float(i)*9.))*1.3-.15;

@@ -22,11 +22,13 @@ s2 = re.sub(r'/\*EVHERO\*/.*?/\*EVHERO END\*/', lambda m: '/*EVHERO*/window.EVHE
 # the event picker's chips: a small square of each scene round its subject, so the share screen never decodes the full heroes just for a dot
 FOC = {'aurora': .3, 'autumn': .4, 'bhole': .25, 'blossom': .72, 'crown': .45, 'duck': .56, 'eclipse': .2, 'firefly': .7, 'golden': .7, 'halo': .62, 'supernova': .6, 'light': .4, 'meteor': .35, 'prism': .3, 'shrink': .5, 'skybound': .35, 'storm': .4}
 import io
+BOX = {'aurora': (.5, .32, 1.1), 'autumn': (.52, .44, 1.15), 'bhole': (.62, .36, 1.25), 'blossom': (.5, .74, 1.25), 'christmas': (.36, .66, 1.5), 'crown': (.56, .42, 1.15), 'duck': (.32, .52, 1.35), 'eclipse': (.62, .2, 1.9), 'firefly': (.6, .72, 1.3), 'golden': (.5, .72, 1.1), 'halo': (.52, .62, 1.15), 'light': (.62, .52, 1.25), 'meteor': (.36, .36, 1.35), 'prism': (.36, .2, 1.25), 'shrink': (.56, .86, 2.9), 'skybound': (.66, .48, 1.35), 'storm': (.68, .5, 1.3), 'supernova': (.32, .6, 1.4)}  # closer in: centre x, y (parts of the picture) and zoom
 th = {}
 for f in sorted(os.listdir(here)):
     if not f.endswith('.webp') or '_' in f: continue
-    k = f[:-5]; im = Image.open(os.path.join(here, f)).convert('RGB'); w = im.width; y = min(im.height - w, max(0, round(FOC.get(k, .5) * im.height - w / 2)))
-    b = io.BytesIO(); im.crop((0, y, w, y + w)).resize((72, 72), Image.LANCZOS).save(b, 'WEBP', quality=72, method=6); th[k] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
+    k = f[:-5]; im = Image.open(os.path.join(here, f)).convert('RGB'); cx, cy, z = BOX.get(k, (.5, FOC.get(k, .5), 1)); w = round(im.width / z); x = min(im.width - w, max(0, round(cx * im.width - w / 2))); y = min(im.height - w, max(0, round(cy * im.height - w / 2)))
+    b = io.BytesIO(); im.crop((x, y, x + w, y + w)).resize((96, 96), Image.LANCZOS).save(b, 'WEBP', quality=76, method=6); th[k] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
+for f in sorted(os.listdir(os.path.join(here, 'thumb'))): th[f[:-5]] = 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(here, 'thumb', f), 'rb').read()).decode()  # events without a card: painted small (thumbs.py)
 s2 = re.sub(r'/\*EVTHUMB\*/.*?/\*EVTHUMB END\*/', lambda m: '/*EVTHUMB*/window.EVTHUMB = ' + json.dumps(th, separators=(',', ':')).replace('"', "'") + ';/*EVTHUMB END*/', s2, count=1, flags=re.S)
 open(mp, 'w').write(s2)
 print({k: len(v) * 3 // 4 // 1024 for k, v in out.items()}, 'KB total', sum(len(v) * 3 // 4 for v in out.values()) // 1024)
