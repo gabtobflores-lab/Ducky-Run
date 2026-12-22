@@ -2493,25 +2493,20 @@ function ltUpdate(dt) {
   if (wx.phase === 'out' && wx.ltF === 1 && state === 'play') { wx.ltF = 2; if (sndOn('fx')) [1318.5, 1567.98, 1975.5, 2637].forEach((f, i) => bell(f, .01, 2.2, 'fx', .9, i * .08)); haptic('success'); } // out the other side
   if (!on || (wx.lsT -= dt) > 0) return;
   wx.lsT = ltShift() ? (ltFinOn() ? 1.6 : .95) + Math.random() * 1.2 : .2; }
-const LT_COL = ['238,242,255', '226,232,246', '255,150,72', '214,222,240', '124,172,255', '200,208,228', '170,178,198']; // the strands of a block of light, outside in: silver-white, a warm orange and a cool blue among them
-const ltHue = (l, n) => { const x = .12 + (l + .5) / n * .8, c = [1.5 - Math.abs(6 * x - 1.5) + .6 * Math.max(0, x - .78) / .22, 1.5 - Math.abs(6 * x - 3), 1.5 - Math.abs(6 * x - 4.5)].map(v => Math.round(255 * Math.min(1, Math.max(0, v)))); return c.join(','); }; // the finale's lanes, red to violet (as the sky's track)
-const ltTex = (w, h, hue) => sprite('lt' + w + hue, Math.round((w + 36) * 3), Math.round((h + 36) * 3), g => { // a block made of light, rendered once at 3x: a dark core inside concentric strands of light, glowing softly
-  g.scale(3, 3); g.translate(18, 18); const R = 12;
-  g.fillStyle = 'rgba(5,6,10,.94)'; g.beginPath(); g.roundRect(0, 0, w, h, R); g.fill();
-  for (let i = 0; i < 7; i++) { const ins = .6 + i * 1.75, col = hue && i > 0 && i !== 2 && i !== 4 ? hue : LT_COL[i], a = [1, .8, .75, .62, .7, .45, .32][i];
-    g.save(); if (i === 0) { g.shadowColor = `rgba(${hue || '200,215,255'},.9)`; g.shadowBlur = 9; }
-    g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = i === 0 ? 1.3 : .75; g.beginPath(); g.roundRect(ins, ins, w - ins * 2, h - ins * 2, Math.max(2, R - ins)); g.stroke(); g.restore(); }
-  const bg = g.createLinearGradient(0, h / 2 - 3.5, 0, h / 2 + 3.5); bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, hue ? `rgb(${hue})` : '#cfd8ff'); // its bar, white-hot
-  g.save(); g.shadowColor = `rgba(${hue || '210,222,255'},1)`; g.shadowBlur = 8; g.fillStyle = bg; g.beginPath(); g.roundRect(w * .21, h / 2 - 3, w * .58, 6, 3); g.fill(); g.restore(); });
-function drawLt(o, x, y, w, h) { // a block of light: its glow, a dark shadow so it reads on the brightest track, the strands, and a spark of light running round its edge
-  const fin = ltFin() * wx.a, hue = o.lc ? ltHue(Math.min(o.l, N - 1), N) : '', x0 = x - w / 2, y0 = y - h / 2;
-  ctx.globalAlpha = .55 + .4 * fin; ctx.drawImage(softBlob('0,0,2'), x - w * .95, y - h * 1.7, w * 1.9, h * 3.4); // the track dims under it
-  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .22 + .06 * Math.sin(t * 2 + o.lph); ctx.drawImage(softBlob(hue || '170,190,255'), x - w * .9, y - h * 1.3, w * 1.8, h * 2.6); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  ctx.drawImage(ltTex(w, h, hue), x0 - 18, y0 - 18, w + 36, h + 36);
-  const per2 = 2 * (w + h) - 8 * 3.43, run = RM ? 0 : t * 150 + o.lph * 40; // the spark: a short dash of white light travelling round the outer strand
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.setLineDash([per2 * .16, per2 * .84]); ctx.lineDashOffset = -run;
-  ctx.strokeStyle = `rgba(${hue || '200,215,255'},.55)`; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(x0 + .6, y0 + .6, w - 1.2, h - 1.2, 11.4); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore(); }
+const ltTex = (w, h) => sprite('ltw' + w, Math.round((w + 36) * 3), Math.round((h + 36) * 3), g => { // a block made of light, rendered once at 3x: solid white, its form shown only in cool silver, fine strands nested inside its edge as in the ribbons
+  g.scale(3, 3); g.translate(18, 18); const R = 12, rr = (i, r) => { g.beginPath(); g.roundRect(i, i, w - i * 2, h - i * 2, Math.max(2, r ?? R - i)); };
+  for (const [bl, al] of [[16, .55], [7, .8]]) { g.save(); g.shadowColor = `rgba(205,220,255,${al})`; g.shadowBlur = bl * 3; g.fillStyle = '#fff'; rr(1); g.fill(); g.restore(); } // its light
+  const bd = g.createLinearGradient(0, 0, 0, h); bd.addColorStop(0, '#ffffff'); bd.addColorStop(.5, '#f6f8ff'); bd.addColorStop(1, '#d5def2'); g.fillStyle = bd; rr(0); g.fill();
+  const RG = [[2.2, '150,166,204', .5], [3.6, '176,190,222', .42], [5, '255,150,70', .75], [6.3, '178,192,224', .36], [7.8, '96,150,255', .6], [9.2, '184,197,226', .3]]; for (const [i, c, al] of RG) { const wm = i === 5, cl = i === 7.8; if (wm || cl) { const q = wm ? g.createLinearGradient(0, h, w * .75, 0) : g.createLinearGradient(w, 0, w * .3, h); q.addColorStop(0, `rgba(${wm ? '255,96,48' : c},${al})`); q.addColorStop(.55, `rgba(${wm ? '255,184,96' : c},${al * .7})`); q.addColorStop(1, `rgba(${c},0)`); g.strokeStyle = q; } else g.strokeStyle = `rgba(${c},${al})`; g.lineWidth = .65; rr(i); g.stroke(); } // nested strands: silver, one warm, one cool
+  const lip = g.createLinearGradient(0, 0, 0, h); lip.addColorStop(0, 'rgba(255,255,255,1)'); lip.addColorStop(.6, 'rgba(255,255,255,.5)'); lip.addColorStop(1, 'rgba(142,160,204,.8)'); g.strokeStyle = lip; g.lineWidth = 1.2; rr(.6); g.stroke();
+  const bw0 = w * .5, bx = (w - bw0) / 2, by = h / 2 - 3; g.fillStyle = 'rgba(120,138,184,.28)'; g.beginPath(); g.roundRect(bx - 1.2, by - 1.2, bw0 + 2.4, 8.4, 4.2); g.fill(); // its bar, set in: a line of clear blue light
+  const bg = g.createLinearGradient(0, by, 0, by + 6); bg.addColorStop(0, '#7d9cf0'); bg.addColorStop(1, '#a9c4ff'); g.fillStyle = bg; g.beginPath(); g.roundRect(bx, by, bw0, 6, 3); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.roundRect(bx + 3, by + 3.4, bw0 - 6, 1.3, .65); g.fill(); });
+function drawLt(o, x, y, w, h) { // a block of light: the stage darkens round it so white reads on the brightest ribbon, then its body, and a glint sweeping across its face
+  const x0 = x - w / 2, y0 = y - h / 2;
+  ctx.globalAlpha = .8; ctx.drawImage(softBlob('0,0,4'), x - w * .95, y - h * 1.5, w * 1.9, h * 3); ctx.globalAlpha = 1;
+  ctx.drawImage(ltTex(w, h), x0 - 18, y0 - 18, w + 36, h + 36);
+  if (!RM) { const q = ((t * .45 + o.lph / 6.283) % 1) * 1.9 - .45; if (q > -.3 && q < 1.3) { ctx.save(); ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 12); ctx.clip(); const gx = x0 + q * w, lg = ctx.createLinearGradient(gx - 12, y0, gx + 12, y0 + 7); // the glint, a soft cool band
+      lg.addColorStop(0, 'rgba(150,178,255,0)'); lg.addColorStop(.5, 'rgba(150,178,255,.2)'); lg.addColorStop(1, 'rgba(150,178,255,0)'); ctx.fillStyle = lg; ctx.fillRect(x0, y0, w, h); ctx.restore(); } } }
 function ltStreak(o, x, y) { // a slide, made visible: a streak of fine light strands from where it was, fading as it settles
   const L = o.ls, q = L.t / LT_SLIDE, a = q < 1 ? 1 : 1 - smooth((L.t - LT_SLIDE) / .45); if (a <= .01) return;
   const gem = o.k !== 'b', hh = gem ? 16 : 34, dir = Math.sign(L.b - L.a) || 1, tail = L.a - dir * (gem ? 10 : 24), head = x - dir * (gem ? 6 : bw() * .35);
@@ -3790,67 +3785,6 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);
   { vec2 d=P-O;float core=exp(-dot(d,d)/.00004),halo2=exp(-r*9.)*.22+exp(-r*22.)*.35,streak=(exp(-abs(d.y)*110.)*.35+exp(-abs(d.y)*30.)*.12)*exp(-abs(d.x)*6.); /* the light source: a crisp core, a fine horizontal streak and soft star rays, as a lens sees a bright light */
     float rays=pow(abs(cos(atan(d.y,d.x)*3.+t*.25)),10.)*exp(-r*12.)*.22+pow(abs(cos(atan(d.y,d.x)*5.-t*.18+1.)),24.)*exp(-r*9.)*.12;c+=(vec3(1.,.98,.95)*(core*1.4+streak+rays)+vec3(.75,.68,1.)*halo2)*pulse+spec(fract(atan(d.y,d.x)/6.283+.5+t*.05))*exp(-pow((r-.035-.004*sin(t*1.7))/.006,2.))*.14; } /* with a faint rainbow ring, turning */
   c=1.-exp(-c*1.2);gl_FragColor=vec4(c+dith(),1.);}`,
-    light: `/* 1.2 Proton: long-exposure light on a pure black stage, as in a keynote film. Each ribbon is a wide band of very many fine parallel
-   strands packed like the grooves of a record: silver-white at its lit outer edge, falling through cool blue-grey to a dark inner edge, with
-   a thin warm orange or cool blue strand here and there. Where a band turns, its strands bunch together and brighten; a soft sheen runs along
-   it and a wide cool bloom surrounds it. The bands flow and sweep across the screen. In the finale they move into a road: each band slides,
-   turns and straightens until it lies along a lane running from a bright vanishing point to the balls (each splitting in two, so there is one
-   lane per column), and the road rushes on, white to the end */
-uniform vec4 lf;   /* x: how far the event has arrived, y: unused (once the rainbow), z: how far the event has gone, w: reduced motion */
-uniform vec4 lr;   /* x: how far the bands have moved into the road (0..1), y: its horizon, z: the balls' line (screen fractions, down), w: columns */
-uniform vec2 lx;   /* the field's left and right edges (screen fractions) */
-vec3 spec(float x){x=clamp(x,0.,1.);return clamp(vec3(1.5-abs(6.*x-1.5)+.6*max(0.,x-.78)/.22,1.5-abs(6.*x-3.),1.5-abs(6.*x-4.5)),0.,1.);}
-float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
-vec3 band(vec2 P,float fi,float an,vec2 o,float A,float k,float w0,float ns,float side,float spd,float R,float M,vec2 vp,vec2 dT,float hT,float lh){
-  float aT=atan(dT.y,dT.x),da=aT-an,sg=1.;da=mod(da+3.1416,6.2832)-3.1416;if(da>1.5708){da-=3.1416;sg=-1.;}else if(da<-1.5708){da+=3.1416;sg=-1.;} /* the lane it moves to: turning the short way */
-  an+=da*M;o=mix(o,vp,M);A*=1.-M;                                                /* it slides, turns and straightens */
-  float ca=cos(an),sa=sin(an);vec2 q=vec2(dot(P-o,vec2(ca,sa)),dot(P-o,vec2(-sa,ca)));
-  float dist=q.x*sg;                                                             /* on the road: how far down the lane from the vanishing point */
-  float ph=t*(.11+.03*fi)*spd+fi*2.1,ph2=t*(.07+.02*fi)*spd-fi*1.3;
-  float a1=q.x*k+ph,a2=q.x*k*1.9-ph2*1.4+fi,a3=q.x*k*3.1+ph2;
-  float y0=A*sin(a1)+A*.42*sin(a2)+A*.12*sin(a3);
-  float sl=A*k*(cos(a1)+.42*1.9*cos(a2)+.12*3.1*cos(a3));
-  float cv=-A*k*k*(sin(a1)+.42*3.61*sin(a2)+.12*9.61*sin(a3));                 /* how sharply it turns here */
-  float tn=abs(cv)/pow(1.+sl*sl,1.5);
-  float bunch=1./(1.+tn*w0*2.2);                                                /* at a turn the strands crowd together */
-  float w=mix(w0*(.68+.32*bunch)*(.94+.08*sin(q.x*k*.7-ph*.6+fi*3.)),max(hT*dist,.0006),M);   /* on the road it widens toward the player, in perspective */
-  float vis=mix(1.,smoothstep(0.,.04,dist),M);
-  float d=(q.y-y0)/sqrt(1.+sl*sl),u=d/w,x=(side*u+1.)*.5;                    /* x: 0 at the inner edge, 1 at the lit outer edge */
-  float e=max(abs(d)-w,0.);
-  float bl=(exp(-e*e/.0007)*.11+exp(-e/.035)*.02)*(side*d>0.?1.:.45);         /* the soft, wide bloom, mostly on the lit side */
-  vec3 c=mix(vec3(.55,.65,.92),vec3(.9,.6,.8),R*.5)*bl*(1.+.6*(1.-bunch))*vis*(1.-.5*M);
-  if(abs(u)<1.){
-    float sv=x*ns+.3*sin(q.x*4.+x*5.+t*.25*spd+fi)+.12*sin(q.x*11.-x*3.);       /* the strands wander a little along the band */
-    float id=floor(sv),f=fract(sv)-.5,px=ns/(2.*w)/res.y*1.4;
-    float ln=pow(cos(3.1416*f),2.6);ln=mix(ln,.55,smoothstep(.25,.65,px));    /* each groove, blending to a sheen where it is finer than a pixel */
-    float hg=hs(vec2(id,fi)),grp=(.22+.88*vn(vec2(id*.19,fi*7.)))*(.65+.7*hg*hg)*(hg>.9?1.55:1.);          /* the grooves come in brighter and darker groups */
-    float sparse=mix(smoothstep(.22,.0,abs(f)),1.,smoothstep(.02,.16,x));        /* toward the inner edge, fewer strands, more black between them */
-    float body=mix(smoothstep(0.,.12,x)*(.5+.5*x),smoothstep(0.,.06,x)*smoothstep(1.,.94,x)*(.7+.3*x),M); /* on the road each lane is lit right across */
-    float rim=(exp(-pow((x-.955)/.03,2.))*1.3+exp(-pow((x-.9)/.08,2.))*.25)*(1.-.45*M);      /* the silver-white lit edge */
-    float sheen=.72+.28*sin(q.x*1.6-t*.35*spd+fi*2.)+.35*exp(-pow(fract(q.x*.22-t*.05*spd+fi*.37)-.5,2.)*60.); /* a smooth sheen along it, and light travelling down it */
-    float turn=1.+.9*(1.-bunch);
-    float zz=1./max(dist,.02),rush=mix(1.,.55+.9*pow(.5+.5*sin(zz*2.2-t*mix(7.,1.5,lf.w)+hs(vec2(id,fi))*6.),5.),M); /* on the road, light rushes down every strand toward the player */
-    sheen=mix(sheen,1.,M*.6)*rush*vis;
-    vec3 base=mix(vec3(.25,.31,.46),vec3(.72,.81,.98),smoothstep(.15,.97,x));
-    float h=hs(vec2(id+.5,fi*13.+3.));
-    if(h>.972)base=vec3(1.,.5,.2)*1.05;else if(h<.02)base=vec3(.45,.65,1.);   /* a few warm and cool strands */
-    c+=base*ln*sparse*grp*body*sheen*turn*1.25+vec3(.95,.97,1.)*rim*sheen*turn*smoothstep(1.,.97,abs(u));
-  }
-  return c*mix(1.,1.2,M);}
-void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float A=lf.x,R=lf.y,lp=lf.z,spd=mix(1.,.3,lf.w),M=lr.x,N=lr.w;
-  vec3 c=vec3(0.);float b3=.45+.55*smoothstep(.2,.55,lp);   /* the light gathers as the event goes on */
-  float cx=(lx.x+lx.y)*.5,Lw=(lx.y-lx.x)/N;vec2 vp=vec2(cx*asp,lr.y);
-  for(int j=0;j<6;j++){float fj=float(j);if(fj>=N)break;
-    float r=floor(fj*3./N),cp=0.;for(int i=0;i<6;i++){if(float(i)<N&&floor(float(i)*3./N)==r)cp+=1.;} /* which band becomes this lane, and how many lanes it splits into */
-    if(M<=0.&&fj>0.&&floor((fj-1.)*3./N)==r)continue;                           /* before the road, each band is drawn once */
-    float xc=lx.x+(fj+.5)*Lw,lh=.12+(fj+.5)/N*.8;vec2 dT=vec2((xc-cx)*asp,lr.z-lr.y);float L=length(dT),hT=Lw*asp*.5*.9*(dT.y/L)/L;
-    float wt=M>0.?mix(1./cp,1.,smoothstep(0.,.35,M)):1.;                          /* the copies of a band share its light until they part */
-    if(r<.5)c+=band(P,0.,1.72,vec2(.5*asp,.46),.15,2.7,.1,100.,1.,spd,R,M,vp,dT,hT,lh)*wt;
-    else if(r<1.5)c+=band(P,1.,.3,vec2(.52*asp,.92),.08,3.3,.075,80.,-1.,spd,R,M,vp,dT,hT,lh)*.85*mix(1.,1.15,M)*wt;
-    else c+=band(P,2.,2.6,vec2(.42*asp,.18),.11,2.3,.065,68.,1.,spd,R,M,vp,dT,hT,lh)*.75*mix(b3,1.3,M)*wt; }
-  { vec2 dv=(P-vp)*vec2(1.,1.4);float g=length(dv);c+=vec3(1.,.97,.94)*(exp(-g*14.)*.45+exp(-g*4.)*.1)*M; }   /* the bright point the road runs from */
-  c*=A;
-  c=1.-exp(-c*1.35);gl_FragColor=vec4(c+dith(),1.);}`,
     crown: `/* 1.2 Crown, after Apple's "Titanium" film for iPhone 15 Pro (raw titanium falling from the edge of space toward Earth: "from the edge of the
    universe to the palm of your hand"): a deep black void above the night side of the Earth, its limb a thin line of luminous atmosphere along the
    bottom; one hard sunlight from the upper left, as in space; and the crown, a tilted belt of raw titanium fragments in the iPhone's finishes
@@ -4157,7 +4091,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     /*END V3SKY*/ /* 1.2: the new events' skies, built like the ice halo's (tools/v3/<event>/sky.glsl, embedded by tools/v3/embed.py) */
   };
   cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; failed = true; }); // iOS can drop GPU contexts under memory pressure: fall back cleanly
-  cvs.addEventListener('webglcontextrestored', () => { gl = null; failed = false; for (const k in P) delete P[k]; texOK = false; tex = null; VB.reset(); TS = TT = TU = TA = null; });
+  cvs.addEventListener('webglcontextrestored', () => { gl = null; failed = false; for (const k in P) delete P[k]; texOK = false; tex = null; VB.reset(); TS = TT = TU = TA = null; PRO.reset(); });
   const init = () => { gl = cvs.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, /* Safari may otherwise show a blank black buffer on any frame the sky is not redrawn (pause, app switch) */ powerPreference: 'high-performance' }); if (!gl) return false;
     buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); return true; };
   const PEND = {}; let PX;
@@ -4202,6 +4136,76 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     srcs.forEach(([nm, tx, unit]) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(L(nm), unit); });
     for (const k in ex) { const v = ex[k]; if (v.length === 4) gl.uniform4fv(L(k), v); else if (v.length === 3) gl.uniform3fv(L(k), v); else gl.uniform2fv(L(k), v); } // vec2 by default; the ray-traced black hole also sends a vec4
     gl.drawArrays(gl.TRIANGLES, 0, 3); return true; };
+  // 1.5 Proton: long-exposure light. Each ribbon is real geometry: a strip between an outer and an inner contour, its strands running unbroken from end to end
+  // (a strand profile painted once across its width and minified by the GPU, so they stay smooth at any size). A small copy is blurred twice for the soft halo.
+  const PRO = (() => { let G = null, D = null; const SEG = 300, TW = 2048;
+    const VS = `precision highp float;attribute vec2 a;varying float s,x,wd;uniform vec2 px;uniform vec4 rb,rc,rh,ri,ln,md; /* rb: centre, radii; rc: turn, inner scale, sweep, unused; rh: ripple sizes 2,3,4 and squareness; ri: their phases; ln: vanishing point, lane's foot x, half width there; md: morph, foot y, side, along */
+vec2 C(float th,float x){float w=rh.x*cos(2.*th+ri.x)+rh.y*cos(3.*th+ri.y)+rh.z*cos(4.*th+ri.z);
+  float c=cos(th),n=sin(th),sq=pow(pow(abs(c),rh.w)+pow(abs(n),rh.w),-1./rh.w);
+  float o=1.+w,k=rc.y*(1.+w*1.15+.1*cos(th-ri.w));return rb.xy+rb.zw*sq*mix(k,o,x)*vec2(c,n);}
+vec2 P(float s,float x){vec2 p=C(rc.x+s*rc.z,x);if(md.x>0.){float d=pow(s,2.4)*1.62,m=clamp(md.x*1.45-.45*s,0.,1.);m=m*m*(3.-2.*m);vec2 q=mix(ln.xy,vec2(ln.z,md.y),d)+vec2((x*2.-1.)*md.z*ln.w*d,0.);p=mix(p,q,m);}return p;}
+void main(){s=a.x;x=a.y;vec2 p=P(s,x);wd=length((P(s,1.)-P(s,0.))*px);gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);}`;
+    const FS_ = `precision highp float;varying float s,x,wd;uniform sampler2D tx;uniform vec4 md,sh,wm; /* sh: time, how bright, how far it is drawn, calm; wm: where the warm and cool strands sit, their place along it, glow pass */
+vec3 cs(float at,vec3 c0,vec3 c1,float a0,float w0){float g=max(1.25/wd,.0055),e=exp(-pow((x-at)/g,2.)),q=(s-a0)/w0;return mix(c0,c1,clamp(q*.5+.5,0.,1.))*e*exp(-q*q*2.2);}
+void main(){vec4 T=texture2D(tx,vec2(x,.5));vec3 k=T.rgb*T.rgb*1.5;k=pow(k,vec3(1.18))*1.12;float r=T.a,M=md.x,hd=sh.z;
+  float lit=mix(.14+.62*smoothstep(0.,.8,x)+.42*smoothstep(.72,.97,x),.62+.38*smoothstep(0.,1.,x),M);
+  float lo=.74+.26*sin(s*6.3-sh.x*.35+md.w)+.12*sin(s*13.+sh.x*.22+x*2.);              /* a slow sheen along the whole ribbon */
+  float pq=fract(s*.9-sh.x*.085+md.w*.16)-.5;lo+=.55*exp(-pq*pq*70.)*(1.-M);              /* light travelling down it */
+  float d=pow(max(s,.0001),2.4)*1.62,z=1./max(d,.03),ru=.72+.75*pow(.5+.5*sin(z*1.5+sh.x*mix(6.,1.2,sh.w)+r*4.),4.); /* the road rushing at the player */
+  k*=lit*mix(lo,ru*smoothstep(.004,.05,d),M);
+  float he=1.+1.1*exp(-max(hd-s,0.)*16.);                                                /* it burns brightest where it is being drawn */
+  float tail=mix(smoothstep(0.,1.,(s-.02-.16*(1.-x)*(.4+r))/.3),1.,M),cut=mix(smoothstep(0.,.0035,hd-s),1.,step(1.,hd));
+  k*=mix(he,1.,max(M,step(1.,hd)))*tail*cut;
+  k+=(cs(wm.x,vec3(1.,.74,.28),vec3(1.,.16,.06),wm.z,.22)*2.1+cs(wm.y,vec3(.3,.62,1.),vec3(.55,.78,1.),wm.w,.24)*1.5)*tail*cut*mix(1.,.55,M);
+  float ed=clamp((1.-x)*wd+.5,0.,1.)*clamp(x*wd+.5,0.,1.);k*=ed*sh.y;
+  gl_FragColor=vec4(1.-exp(-k*1.25),1.);}`;
+    const QV = 'attribute vec2 a;varying vec2 u;void main(){u=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
+    const BF = `precision highp float;varying vec2 u;uniform sampler2D tx;uniform vec2 st;void main(){vec3 c=texture2D(tx,u).rgb*.1964;c+=(texture2D(tx,u+st*1.41).rgb+texture2D(tx,u-st*1.41).rgb)*.2969;c+=(texture2D(tx,u+st*3.29).rgb+texture2D(tx,u-st*3.29).rgb)*.0945;c+=(texture2D(tx,u+st*5.18).rgb+texture2D(tx,u-st*5.18).rgb)*.0104;gl_FragColor=vec4(c,1.);}`;
+    const CF = `precision highp float;varying vec2 u;uniform sampler2D t1,t2;uniform vec4 vp;uniform vec2 rs;
+void main(){vec3 a=texture2D(t1,u).rgb,b=texture2D(t2,u).rgb;vec3 c=a*vec3(.46,.54,.70)*.82+b*vec3(.36,.45,.66)*1.15;
+  vec2 d=(vec2(u.x,1.-u.y)-vp.xy)*vec2(rs.x/rs.y,1.25);float g=length(d);c+=vec3(.93,.96,1.)*(exp(-g*30.)*.9+exp(-g*9.)*.10)*vp.z;
+  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c*vp.w,1.);}`;
+    const mkp = (v, f) => { const sh = (ty, src) => { const o = G.createShader(ty); G.shaderSource(o, src); G.compileShader(o); if (!G.getShaderParameter(o, G.COMPILE_STATUS)) throw new Error(G.getShaderInfoLog(o)); return o; };
+      const p = G.createProgram(); G.attachShader(p, sh(G.VERTEX_SHADER, v)); G.attachShader(p, sh(G.FRAGMENT_SHADER, f)); G.linkProgram(p); if (!G.getProgramParameter(p, G.LINK_STATUS)) throw new Error('link'); const L = {}; return { p, a: G.getAttribLocation(p, 'a'), u: n => n in L ? L[n] : (L[n] = G.getUniformLocation(p, n)) }; };
+    const strands = seed => { let sd = seed; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; const V = new Float32Array(TW * 3), A = new Float32Array(TW); // the profile across a ribbon: a sheen, fine strands in brighter and darker groups, a silver-white lit edge
+      const gr = [...Array(26)].map(() => R()), g1 = q => { const i = q * 24 | 0, f = q * 24 - i, e = f * f * (3 - 2 * f); return gr[i] * (1 - e) + gr[i + 1] * e; };
+      for (let i = 0; i < TW; i++) { const q = i / (TW - 1), sm = smoothstep(.0, .9, q), b = .05 * smoothstep(0, .25, q) + .42 * sm * (.5 + .7 * g1(q)); const c = mixc(q); for (let j = 0; j < 3; j++) V[i * 3 + j] = b * c[j]; A[i] = .5; }
+      let q = .006; while (q < .992) { const big = R() > .86, w = (big ? .0026 + R() * .0032 : .0007 + R() * .0016), am = (big ? .55 + R() * .75 : .08 + R() * R() * .75) * (.18 + .95 * smoothstep(.02, .85, q)) * (.45 + .9 * g1(q)), c = mixc(Math.min(1, q + (big ? .25 : 0))), rr = R();
+        const a0 = Math.max(0, Math.floor((q - w * 3) * TW)), a1 = Math.min(TW - 1, Math.ceil((q + w * 3) * TW)); for (let i = a0; i <= a1; i++) { const e = (i / TW - q) / w, k = am * Math.exp(-e * e); for (let j = 0; j < 3; j++) V[i * 3 + j] += k * c[j]; A[i] = rr; }
+        q += (.0026 + R() * .0066) * (1.25 - .45 * q); }
+      for (let i = 0; i < TW; i++) { const z = i / (TW - 1), e = Math.exp(-Math.pow((z - .985) / .009, 2)) * 1.5 + Math.exp(-Math.pow((z - .95) / .035, 2)) * .42; V[i * 3] += e * .96; V[i * 3 + 1] += e * .98; V[i * 3 + 2] += e; }
+      const o = new Uint8Array(TW * 4); for (let i = 0; i < TW; i++) { for (let j = 0; j < 3; j++) o[i * 4 + j] = Math.min(255, Math.round(255 * Math.sqrt(Math.min(1, V[i * 3 + j] / 1.5)))); o[i * 4 + 3] = A[i] * 255; } return o; };
+    const smoothstep = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+    const mixc = q => { const a = [.30, .345, .43], b = [.62, .69, .80], c = [.95, .975, 1]; const u = q < .5 ? q * 2 : q * 2 - 1, A = q < .5 ? a : b, B = q < .5 ? b : c; return A.map((v, i) => v + (B[i] - v) * u); };
+    const tgt = (w, h) => { const tx = G.createTexture(); G.bindTexture(G.TEXTURE_2D, tx); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, w, h, 0, G.RGBA, G.UNSIGNED_BYTE, null); for (const [k, v] of [[G.TEXTURE_MIN_FILTER, G.LINEAR], [G.TEXTURE_MAG_FILTER, G.LINEAR], [G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE], [G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE]]) G.texParameteri(G.TEXTURE_2D, k, v);
+      const f = G.createFramebuffer(); G.bindFramebuffer(G.FRAMEBUFFER, f); G.framebufferTexture2D(G.FRAMEBUFFER, G.COLOR_ATTACHMENT0, G.TEXTURE_2D, tx, 0); return { tx, f, w, h }; };
+    const init = gl => { G = gl; D = { rb: mkp(VS, FS_), bl: mkp(QV, BF), co: mkp(QV, CF), T: [] };
+      const v = new Float32Array((SEG + 1) * 4); for (let i = 0; i <= SEG; i++) { const s = i / SEG; v.set([s, 0, s, 1], i * 4); } D.v = G.createBuffer(); G.bindBuffer(G.ARRAY_BUFFER, D.v); G.bufferData(G.ARRAY_BUFFER, v, G.STATIC_DRAW);
+      D.q = G.createBuffer(); G.bindBuffer(G.ARRAY_BUFFER, D.q); G.bufferData(G.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), G.STATIC_DRAW);
+      D.tx = [71, 912, 3307].map(s => { const x = G.createTexture(); G.bindTexture(G.TEXTURE_2D, x); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, TW, 1, 0, G.RGBA, G.UNSIGNED_BYTE, strands(s)); G.generateMipmap(G.TEXTURE_2D); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MAG_FILTER, G.LINEAR); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE); return x; }); };
+    // S: { t: seconds into the event, a: how far it has arrived, m: morph to the road, x0, x1: the field's edges, vy: horizon, by: the balls' line, n: columns, rm: reduced motion, w, h }
+    const mesh = (S, w, h) => { const g = D.rb, asp = w / h, u = Math.min(1, .62 / asp), sp = S.rm ? .25 : 1, T = S.t * sp; G.useProgram(g.p); G.bindBuffer(G.ARRAY_BUFFER, D.v); G.enableVertexAttribArray(g.a); G.vertexAttribPointer(g.a, 2, G.FLOAT, false, 0, 0);
+      G.uniform2f(g.u('px'), w, h); G.activeTexture(G.TEXTURE0); G.uniform1i(g.u('tx'), 0); const ease = v => { v = Math.min(1, Math.max(0, v)); return 1 - Math.pow(1 - v, 3); };
+      const RB = [ // the loop, wide and close; a long arc sweeping in from the upper right; another rising from the lower left
+        { b: [.5, .44, .56 * u, .335], c: [5.19 - T * .17, .5, -5.25], h: [.045, .075, .028, 2.25], i: [T * .11, 1.9 + T * .07, -T * .09, 2.6], e: ease(S.t / 3.2), k: 1, w: [.62, .8, .34, .72], tx: 0 },
+        { b: [1.12, -.03, .74 * u, .31], c: [1.05 + T * .05, .62, 2.9], h: [.06, .04, .02, 2.1], i: [1 + T * .09, T * .08, 0, .4], e: ease((S.t - 2) / 3), k: .62, w: [.4, .7, .5, .3], tx: 1 },
+        { b: [-.1, 1.03, .8 * u, .27], c: [-1.9 - T * .04, .6, 2.6], h: [.05, .05, .02, 2.1], i: [2 - T * .08, 1 + T * .06, 0, 3.4], e: ease((S.t - 3.5) / 3), k: .7, w: [.74, .33, .55, .6], tx: 2 }];
+      const cx = (S.x0 + S.x1) / 2, Lw = (S.x1 - S.x0) / S.n;
+      for (let j = 0; j < S.n; j++) { const hn = S.n / 2, rl = i => i < hn ? 0 : i < hn + Math.floor(hn / 2) ? 1 : 2, r = rl(j); if (S.m <= 0 && j && rl(j - 1) === r) continue; let cp = 0; for (let i = 0; i < S.n; i++) if (rl(i) === r) cp++; /* the loop runs the other way round, so it opens into the left half of the road and the two arcs into the right, none of them turning over */ const b = RB[r]; if (b.e <= 0) continue;
+        const kk = S.m > 0 ? b.k * (1 / cp + (1 - 1 / cp) * smoothstep(0, .4, S.m)) : b.k, fx = S.x0 + (j + .5) * Lw;
+        G.uniform4f(g.u('rb'), ...b.b); G.uniform4f(g.u('rc'), b.c[0], b.c[1], b.c[2], 0); G.uniform4f(g.u('rh'), ...b.h); G.uniform4f(g.u('ri'), ...b.i); G.uniform4f(g.u('ln'), cx, S.vy, fx, Lw * .47);
+        G.uniform4f(g.u('md'), S.m, S.by, fx < cx ? -1 : 1, r * 2.1); G.uniform4f(g.u('sh'), T, S.a * (kk + (1 - kk) * smoothstep(.3, 1, S.m)), S.m > .02 ? Math.max(b.e, 1) : b.e, S.rm ? 1 : 0); G.uniform4f(g.u('wm'), ...b.w);
+        G.bindTexture(G.TEXTURE_2D, D.tx[b.tx]); G.drawArrays(G.TRIANGLE_STRIP, 0, (SEG + 1) * 2); } };
+    const quad = (g, dst, w, h) => { G.bindFramebuffer(G.FRAMEBUFFER, dst); G.viewport(0, 0, w, h); G.bindBuffer(G.ARRAY_BUFFER, D.q); G.enableVertexAttribArray(g.a); G.vertexAttribPointer(g.a, 2, G.FLOAT, false, 0, 0); G.drawArrays(G.TRIANGLES, 0, 3); };
+    const blur = (src, dst, sx, sy) => { G.useProgram(D.bl.p); G.activeTexture(G.TEXTURE0); G.bindTexture(G.TEXTURE_2D, src.tx); G.uniform1i(D.bl.u('tx'), 0); G.uniform2f(D.bl.u('st'), sx / src.w, sy / src.h); quad(D.bl, dst.f, dst.w, dst.h); };
+    return { reset() { G = D = null; }, warm(gl) { if (G !== gl || !D) init(gl); }, draw(gl, S) { if (G !== gl || !D) init(gl); const w = S.w, h = S.h, q = 844 / 211, w1 = Math.max(8, Math.round(S.w / S.h * 300)), h1 = 300, w2 = Math.max(4, w1 / 3 | 0), h2 = 100; void q;
+      if (!D.T[0] || D.T[0].w !== w1) { for (const o of D.T) { G.deleteTexture(o.tx); G.deleteFramebuffer(o.f); } D.T = [tgt(w1, h1), tgt(w1, h1), tgt(w2, h2), tgt(w2, h2)]; } const [A, B, C, E] = D.T;
+      G.bindFramebuffer(G.FRAMEBUFFER, A.f); G.viewport(0, 0, w1, h1); G.clearColor(0, 0, 0, 1); G.clear(G.COLOR_BUFFER_BIT); G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE_MINUS_SRC_COLOR); mesh(S, w1, h1); G.disable(G.BLEND);
+      blur(A, B, 1, 0); blur(B, A, 0, 1); blur(A, C, 1, 0); blur(C, E, 1.6, 0); blur(E, C, 0, 1.6); blur(C, E, 2.6, 0); blur(E, C, 0, 2.6);
+      const c = D.co; G.useProgram(c.p); G.activeTexture(G.TEXTURE0); G.bindTexture(G.TEXTURE_2D, A.tx); G.uniform1i(c.u('t1'), 0); G.activeTexture(G.TEXTURE1); G.bindTexture(G.TEXTURE_2D, C.tx); G.uniform1i(c.u('t2'), 1); G.uniform2f(c.u('rs'), w, h); G.uniform4f(c.u('vp'), (S.x0 + S.x1) / 2, S.vy, S.m * S.m * S.a, 1); quad(c, null, w, h); G.activeTexture(G.TEXTURE0);
+      G.enable(G.BLEND); mesh(S, w, h); G.disable(G.BLEND); return true; } }; })();
+  const proton = S => { if (!ok()) return false; const sc = Math.min(devicePixelRatio || 1, window.__mdSim ? 1 : 2.6) * skyQs, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
+    if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } try { return PRO.draw(gl, Object.assign(S, { w, h })); } catch (e) { failed = true; return false; } };
   // the aurora, in two passes (the look the owner picked, from its first volumetric version): its soft light is drawn small with many layers, then the fine rays,
   // stars and sky are laid over it at full sharpness. About a third of the work of drawing it all at full size, and smoother
   let TA = null; const aurora = () => { if (!ok()) return false; const sc = Math.min(devicePixelRatio || 1, window.__mdSim ? 1 : 2.1) * skyQs, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
@@ -4215,8 +4219,8 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   const rgb = c => c.split(',').map(v => v / 255);
   return {
     ok, warm() { if (!ok()) return; const names = Object.keys(FS); names.forEach(startProg); moonTex(); // every sky is prepared while the menu is up, one a moment, never all at once
-      const step = () => { if (!names.length || failed || !gl) return; const n = names[0]; if (!progReady(n)) { setTimeout(step, 60); return; } names.shift(); const pg = prog(n); if (!pg) failed = true; else try { warmDraw(pg); } catch (e) {} setTimeout(step, 70); }; step(); },
-    aurora, bhole, draw(name, U) { if (!ok()) return false; const pg = prog(name); if (!pg) { failed = true; return false; }
+      const step = () => { if (failed || !gl) return; if (!names.length) { try { PRO.warm(gl); } catch (e) {} return; } const n = names[0]; if (!progReady(n)) { setTimeout(step, 60); return; } names.shift(); const pg = prog(n); if (!pg) failed = true; else try { warmDraw(pg); } catch (e) {} setTimeout(step, 70); }; step(); },
+    aurora, bhole, proton, draw(name, U) { if (!ok()) return false; const pg = prog(name); if (!pg) { failed = true; return false; }
       const sc = Math.min(devicePixelRatio || 1, 2) * (name === 'bhole' || name === 'alien' || name === 'prism' || name === 'light' ? 1.0 * skyQs : name === 'crown' ? .9 * skyQs /* 1.8x: its stars and glitter stay a few pixels across, and the fragments are drawn sharp over it */ : name === 'v3inferno' ? .8 * skyQs /* its ash column is ray-marched: drawn at about 1.6x */ : name === 'halo' || name === 'v3duck' ? .95 * skyQs : name === 'eclipse' || name === 'golden' || name === 'sakura' ? .88 * skyQs : qLevel ? .55 : .8) /* the heavy skies are soft light: drawn at about 1.4x and scaled up, the phone stays smooth */, w = Math.max(1, Math.round(innerWidth * sc)), h = Math.max(1, Math.round(innerHeight * sc));
       if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } gl.viewport(0, 0, w, h); gl.useProgram(pg.pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(pg.a); gl.vertexAttribPointer(pg.a, 2, gl.FLOAT, false, 0, 0);
@@ -8305,11 +8309,11 @@ let aurT0 = 0, skyT0 = 0; // the sky shaders' clock: game time less a whole numb
 function drawSky0() { skyE = 0; if (!wx.kind) drawSky0.k = ''; if (state === 'menu' || !wx.kind || wx.a < .005 || !SKYGL.ok()) return false;
   const k = wx.kind, cfg = SKYCFG[k]; let U; if (wx.kind !== drawSky0.k) { drawSky0.k = wx.kind; skyT0 = Math.floor(t / 1000) * 1000; aurT0 = t; skyQ = skyQs = 1; skyHalf = false; qTune.sh = 0; } // each event starts at full sharpness
   if (V3[k]) U = { sp: V3[k].sun, cam: camU(), bk: sceneOn(k) ? 1 : 0, ev: [wx.a, wx.phase === 'on' && WX[k] ? clamp01(wx.t / WX[k].dur) : wx.phase === 'out' ? 1 : 0] }; /* 1.2 new events: their sun, the camera, whether the scenery layers are drawn, and how far the event has gone */
-  else if (k === 'fog') U = {}; else if (k === 'aurora' || k === 'prism') U = {}; else if (k === 'alien') { const ea = wx.a * wx.a * (3 - 2 * wx.a), [cx, cy] = toUV(W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * (.23 - .34 * (1 - ea)) + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2); /* it descends into view as the event begins, and rises away at the end */ U = { sc: [cx, cy], sk: wx.a, ba: Math.sin(t * .23) * .07 + Math.sin(t * .61) * .025, pk: ABD.k }; } else if (k === 'bhole') { const [cx, cy] = toUV(W * .72, H * .24); U = { bc: [cx, cy], br: W * .2 * scale / cv.height * bhLook()[0], bk: wx.a }; } /* the live fallback grows as you draw closer too */ else if (k === 'golden') U = { gp: [goldP(), wx.a], cam: camU(), bk: sceneOn('golden') ? 1 : 0 }; else if (k === 'crown') U = { ck: [wx.a, crP()], cam: camU() }; else if (k === 'light') { const [x0, yh] = toUV(0, H * .14), [x1, yb] = toUV(W, Math.min(BY, H * .85)); U = { lf: [wx.a, 0, wx.phase === 'on' ? clamp01(wx.t / WX.light.dur) : wx.phase === 'out' ? 1 : 0, RM ? 1 : 0], lr: [ltMorph(), yh, yb, N], lx: [x0, x1] }; } /* 1.2 Proton: how far it has arrived, the spectrum, how far it has gone; the road the bands move into, its lanes lined up with the columns at the balls */ else if (k === 'blossom') U = { sk: [wx.a, 0], cam: camU(), bk: sceneOn('blossom') ? 1 : 0 }; else if (k === 'eclipse') U = eclU(); else if (k === 'halo') { const [hx, hy] = toUV(W * .5 + Math.sin(t * .05) * W * .015, H * .25), R = W * .36 * scale / cv.height; U = { sp: [hx, hy], hr: [R, wx.a], cam: camU(), bk: sceneOn('halo') ? 1 : 0 }; } else if (cfg) { U = Object.assign({ cTop: '0,0,0', cMid: '0,0,0', cBot: '0,0,0', cd: '0,0,0', cl: '0,0,0', glowC: '0,0,0', hazeC: '0,0,0', cov: [0, 1, 0, .1], moon: [0, 0, 1, 0], glow: [0, 0, 0], bolt: [0, 0, 0], drift: [0, 0], scl: 2, stars: 0, mw: 0, cloudA: 0, hazeK: 0, shim: 0, rain: 0, sun: [0, 0, 0, 0], flare: [0, 0], band: [0, 1, 0, 0], mets: 0, cvar: [1, 0, 0], dusk: 0 }, cfg()); if (k === 'firefly' && sceneOn('firefly')) U.dusk = 0; /* the meadow is rendered once */ if (k === 'firefly' || k === 'blossom') U.glow = [U.glow[0], U.glow[1], U.glow[2], 0]; else delete U.glow; delete U.bolt; /* the shader's glow takes four values; the older skies were designed without it, so they keep their look and stop sending a mismatched value every frame */
+  else if (k === 'fog') U = {}; else if (k === 'aurora' || k === 'prism') U = {}; else if (k === 'alien') { const ea = wx.a * wx.a * (3 - 2 * wx.a), [cx, cy] = toUV(W * .5 + Math.sin(t * .05) * W * .04 + Math.sin(t * .37) * W * .012, H * (.23 - .34 * (1 - ea)) + Math.sin(t * .83) * 3.5 + Math.sin(t * 1.9) * 1.2); /* it descends into view as the event begins, and rises away at the end */ U = { sc: [cx, cy], sk: wx.a, ba: Math.sin(t * .23) * .07 + Math.sin(t * .61) * .025, pk: ABD.k }; } else if (k === 'bhole') { const [cx, cy] = toUV(W * .72, H * .24); U = { bc: [cx, cy], br: W * .2 * scale / cv.height * bhLook()[0], bk: wx.a }; } /* the live fallback grows as you draw closer too */ else if (k === 'golden') U = { gp: [goldP(), wx.a], cam: camU(), bk: sceneOn('golden') ? 1 : 0 }; else if (k === 'crown') U = { ck: [wx.a, crP()], cam: camU() }; else if (k === 'light') { const [x0, yh] = toUV(0, H * .14), [x1, yb] = toUV(W, Math.min(BY, H * .85)); U = { t: wx.phase === 'warn' ? 0 : wx.phase === 'out' ? WX.light.dur + wx.t : wx.t, a: wx.phase === 'warn' ? 1 : wx.a, m: ltMorph(), x0, x1, vy: yh, by: yb, n: N, rm: RM }; } /* 1.5 Proton: its clock, how far it has arrived; the road the bands move into, its lanes lined up with the columns at the balls */ else if (k === 'blossom') U = { sk: [wx.a, 0], cam: camU(), bk: sceneOn('blossom') ? 1 : 0 }; else if (k === 'eclipse') U = eclU(); else if (k === 'halo') { const [hx, hy] = toUV(W * .5 + Math.sin(t * .05) * W * .015, H * .25), R = W * .36 * scale / cv.height; U = { sp: [hx, hy], hr: [R, wx.a], cam: camU(), bk: sceneOn('halo') ? 1 : 0 }; } else if (cfg) { U = Object.assign({ cTop: '0,0,0', cMid: '0,0,0', cBot: '0,0,0', cd: '0,0,0', cl: '0,0,0', glowC: '0,0,0', hazeC: '0,0,0', cov: [0, 1, 0, .1], moon: [0, 0, 1, 0], glow: [0, 0, 0], bolt: [0, 0, 0], drift: [0, 0], scl: 2, stars: 0, mw: 0, cloudA: 0, hazeK: 0, shim: 0, rain: 0, sun: [0, 0, 0, 0], flare: [0, 0], band: [0, 1, 0, 0], mets: 0, cvar: [1, 0, 0], dusk: 0 }, cfg()); if (k === 'firefly' && sceneOn('firefly')) U.dusk = 0; /* the meadow is rendered once */ if (k === 'firefly' || k === 'blossom') U.glow = [U.glow[0], U.glow[1], U.glow[2], 0]; else delete U.glow; delete U.bolt; /* the shader's glow takes four values; the older skies were designed without it, so they keep their look and stop sending a mismatched value every frame */
     /* (the storm's bolt glow is drawn by the 2D layer; the cloud shader's bolt light was never wired to a matching value, so nothing is sent) */
   } else return false;
   if (skyHalf && HEAVYK.includes(k) && (skyTick = !skyTick)) { const a = wx.a; skyE = a * a * (3 - 2 * a); return true; } // the held frame stays on screen
-  if (!(k === 'aurora' ? SKYGL.aurora() : k === 'bhole' && SKYGL.bhole() ? true : SKYGL.draw(V3[k] ? 'v3' + k : k === 'fog' || k === 'bhole' || k === 'alien' || k === 'eclipse' || k === 'halo' || k === 'golden' || k === 'prism' || k === 'crown' || k === 'light' ? k : k === 'blossom' ? 'sakura' : 'clouds', U))) return false;
+  if (!(k === 'aurora' ? SKYGL.aurora() : k === 'light' ? SKYGL.proton(U) : k === 'bhole' && SKYGL.bhole() ? true : SKYGL.draw(V3[k] ? 'v3' + k : k === 'fog' || k === 'bhole' || k === 'alien' || k === 'eclipse' || k === 'halo' || k === 'golden' || k === 'prism' || k === 'crown' || k === 'light' ? k : k === 'blossom' ? 'sakura' : 'clouds', U))) return false;
   const a = wx.a; skyE = a * a * (3 - 2 * a); return true; }
 const G0 = () => skyE > 0;
 const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details over the twilight sky-city (the moon itself is painted in the sky shader, in the air, as the meteor night's is): the moon's path and the city's amber glow on the drifting sea of cloud, moon glints on the crests,
