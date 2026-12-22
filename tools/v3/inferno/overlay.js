@@ -15,7 +15,7 @@
     ctx.save(); ctx.setTransform(z, 0, 0, z, cw * .5 * (1 - z), ch * .62 * (1 - z));
     // the burst, painted on its own canvas, breathing: swelling and leaning with the wind about the crater, a second copy churning over it
     const B = P().burst; if (B) { const ox = (cw - L.c.width) / 2 + par, bx = ox + B.x, by = B.y, cx = ox + B.cx, cy = B.cy;
-      for (const [al, ph, k] of [[1, 0, 1], [.3, 2.1, 1.4]]) { const sw = 1 + .025 * k * Math.sin(t * .37 + ph), sh = 1 + .04 * k * Math.sin(t * .29 + 1 + ph), lean = .05 * k * Math.sin(t * .23 + ph);
+      for (const [al, ph, k] of [[1, 0, 1], [.16, 2.1, .7]]) { const sw = 1 + .02 * k * Math.sin(t * .37 + ph), sh = 1 + .035 * k * Math.sin(t * .29 + 1 + ph), lean = .035 * k * Math.sin(t * .23 + ph);
         ctx.save(); ctx.globalAlpha = A * al; ctx.translate(cx, cy); ctx.transform(sw, 0, -lean, sh, 0, 0); ctx.translate(-cx, -cy); ctx.drawImage(B.c, bx, by); ctx.restore(); } }
     const warm = softBlob('255,104,38'), hot = softBlob('255,190,110');
     ctx.globalCompositeOperation = 'lighter';

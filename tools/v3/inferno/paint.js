@@ -32,7 +32,7 @@
     let L = .64 + .26 * Math.exp(-r / .05) + .1 * Math.exp(-r / .14) + .3 * sm(-.02, -.11, s) * sm(.3, .06, dy) - .16 * sm(.26, .55, dy) + band * .36;
     L += .3 * Math.exp(-(((s + .014) / .008) ** 2)) * sm(.36, .04, dy); // a molten streak down the ridge's lit side
     L -= .5 * sm(-.05, -.02, s) * sm(.02, -.01, s) * sm(.36, .14, dy) * sm(.45, .62, fbm(fa * 30, r * 7, 3)); // dark rock clustered along the ridge
-    const rk = fbm(fa * 22 + 4, r * 5, 3); L -= .45 * sm(.64, .7, rk + .14 * sm(-.06, 0, s) + .06 * sm(.3, .5, dy)); // dark rock, streaked down the slope // dark rock strokes in clusters
+    const rk = fbm(fa * 16 + 4 + r * 9, r * 11, 3); const rq = rk + .14 * sm(-.06, 0, s) + .06 * sm(.3, .5, dy); L -= .22 * sm(.58, .62, rq) + .25 * sm(.68, .72, rq); // deep red and dark rock in short broken strokes, swept down and across the slope // dark rock strokes in clusters
     let c = palV(L);
     const far = sm(-.004, .008, s + .006 * (vn(Y * 60, 2) - .5)) * sm(.42, .28, dy); // the dark face beyond the ridge
     if (far > 0) { const fv = fbm(X * 8, Y * 7 + 5, 3); const edgeR = sm(.03, .09, X - ridgeX(Y)); const cf = mix(mix(hex('8a2218'), hex('d4401a'), sm(.42, .66, fv)), mix(C.violet, hex('3a2c40'), fv), edgeR * sm(.3, .05, dy) * .7); c = mix(c, cf, far); }
