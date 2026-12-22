@@ -34,7 +34,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp-cam.
       cc+=vec3(.05,.07,.06)*(fbm3(p*9.+vec2(-t*.03,t*.05))-.5)*2.;cc+=vec3(.12,.09,.06)*exp(d/.006)*smoothstep(.12,-.02,X);
       float soft=mix(.0018,.012,smoothstep(.02,.2,X)*step(Y,.10));col=mix(col,cc,smoothstep(e,-e-soft,d)*.97);}}
   /* the burst: billows born at the crater one after another, each swelling as it climbs; the youngest in front */
-  if(X>-.16&&Y<.33&&Y>.02){vec2 pw=p+w*.030+w2*.011+(vec2(vn(p*62.+vec2(0.,t*.1)),vn(p*62.+4.))-.5)*.0060;float T=t*1.25,fi=floor(T),fr=T-fi;float D=9.,W=1e-4,L=0.,Ag=0.,cr=0.;
+  if(X>-.16&&Y<.42&&Y>.02){vec2 pw=p+w*.030+w2*.011+(vec2(vn(p*62.+vec2(0.,t*.1)),vn(p*62.+4.))-.5)*.0060;float T=t*1.25,fi=floor(T),fr=T-fi;float D=9.,W=1e-4,L=0.,Ag=0.,cr=0.;
     for(int i=17;i>=0;i--){float a=(float(i)+fr)/18.,id=fi-float(i);float h=hs(vec2(id,3.)),h2=hs(vec2(id,8.)),h3=hs(vec2(id,15.)),big=step(.45,h3);
       float r=(.010+.060*pow(a,.70))*(big>.5?.85+.45*h:.45+.35*h)*smoothstep(1.,.80,a);vec2 c=vec2(XS+.010*a+.112*pow(a,1.7)+(h2-.55)*(.020+.135*a),YS-.004-.190*pow(a,.82)+(h3-.5)*.05*a);
       vec2 n=(pw-c)*vec2(1.,1.1);float dl=length(n)-r;float q=exp(-max(dl+r,0.)/r*1.6)*(1.+.8*(1.-a));L+=q*dot(n/r,vec2(-.74,-.42));Ag+=q*a;W+=q;
@@ -50,7 +50,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp-cam.
         if(i>0){float k,dq=sg(p+w2*.003,l,c,k);float uu=u-(1.-k)/21.,rr=(j==0?.019:.011)*pow(1.-uu,1.7)+.0010;dq-=rr;if(dq<m){m=dq;wd=uu;}}l=c;}
       vec3 cc=mix(vec3(1.,.92,.68),j==0?vec3(1.,.78,.55):vec3(.74,.62,.55),wd);col=mix(col,cc,smoothstep(e,-e-.002-.004*fj,m)*(j==0?1.:.62)*(1.-.45*wd));}}
   col+=vec3(1.,.50,.18)*exp(-length((p-vec2(XS,YS))*vec2(1.,1.4))/.028)*(.34+.06*sin(t*1.7)+.03*sin(t*4.3));
-  col=mix(col,vec3(.62,.27,.20),exp(-max(-(X-XS)-(Y-YS)*.72,0.)/.034)*smoothstep(.34,.50,Y)*smoothstep(.72,.52,Y)*step(X,XS)*.36);
+  col=mix(col,vec3(.62,.27,.20),exp(-max(-(X-XS)-(Y-YS)*.55-.05,0.)/.034)*smoothstep(.34,.50,Y)*smoothstep(.72,.52,Y)*step(X,XS)*.36);
   if(bk<.5){float d=X-XS,sk=YS+(d<0.?-d*1.35:d*1.35);                                            /* the mountain, plainly, until the scenery is ready */
     if(Y>sk){vec3 v=mix(vec3(1.,.55,.18),vec3(.85,.22,.08),smoothstep(sk,sk+.25,Y));v=mix(v,vec3(.35,.06,.08),smoothstep(-.02,.08,d-.03*(Y-YS)));v=mix(v,vec3(.05,.04,.06),smoothstep(.72,.86,Y));col=mix(col,v,smoothstep(sk,sk+.003,Y));}}
   gl_FragColor=vec4(col+dith(),1.);}
