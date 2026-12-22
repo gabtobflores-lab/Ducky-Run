@@ -98,7 +98,7 @@ function SOCIAL_MOCK(seed) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="d2544d2">
+<meta name="build" content="6da0ed7">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -641,6 +641,7 @@ function SOCIAL_MOCK(seed) {
   /* the members' ring: a fine band of light, mirrored left and right, and two glowing balls running round it as each other's reflection. In the game's two colours it is Max's; the very same ring in gold is Supporter's.
      All of it is painted on one small canvas (ringTick): as masks and turning layers it could shade what lies under it in Safari */
   #pfp.ring,.pav.ring{border-color:transparent;box-shadow:0 5px 14px rgba(43,45,66,.10)} .pav.ring{box-shadow:0 8px 22px rgba(43,45,66,.10)} #pfp.ring.gold,.pav.ring.gold{box-shadow:0 6px 18px rgba(200,141,29,.24)}
+  #menu #pfp.ring{border:0;width:40px;height:40px;right:19px} #menu #dcal{background-origin:border-box} /* no see-through edge under the ring: the picture's gold wrapped round in it, a dark sliver along the top and a bright one along the foot */
   canvas.rb{display:none;position:absolute;pointer-events:none;z-index:2} .ring>canvas.rb,.rin>canvas.rb{display:block}
   .sbadge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:10.5px;font-weight:900;letter-spacing:.1em;color:#7d520a;background:linear-gradient(180deg,#fff7dc,#ffe6a0);box-shadow:0 0 0 .5px rgba(168,112,15,.35)}
   .orb{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;background:radial-gradient(circle at 34% 28%,#fffdf0 0 10%,#ffe7a3 22%,#f2c14e 50%,#c88a1a 80%,#8a5a0e);box-shadow:0 0 6px rgba(242,193,78,.6)}
@@ -9898,7 +9899,7 @@ function drawSupBadge(g, cx, cy, size, gold) { g.save(); g.translate(cx - size /
   g.restore(); }
 const SUP_BADGE = (c = '', gold = true) => `<svg class="supb${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true"><path class="sbl" d="${SB_L}" fill="url(#${gold ? 'sbG' : 'sbP'})"/><path class="sbr" d="${SB_R}" fill="url(#${gold ? 'sbH' : 'sbT'})"/></svg>`;
 const RBEADS = '<canvas class="rb" width="2" height="2" aria-hidden="true"></canvas>'; // the members' ring and its two balls, painted by ringTick
-const RINGS = { max: ['#ffd9a0', 0, '#5fd6e3', .09, '#2ec4d6', .25, '#3aa9ee', .42, '#b79bf0', .5, '#ff7fa6', .58, '#ff6b81', .75, '#ff9aa2', .91, '#ffd9a0', 1], gold: ['#fff3cf', 0, '#f5cf6a', .09, '#dfa52c', .25, '#c98a1c', .42, '#ffe39a', .5, '#c98a1c', .58, '#dfa52c', .75, '#f5cf6a', .91, '#fff3cf', 1] }, RBALL = { max: [['#9be9f1', '46,196,214'], ['#ffc0ca', '255,107,129']], gold: [['#ffedb8', '234,169,39'], ['#ffedb8', '234,169,39']] }, RSPR = {};
+const RINGS = { max: ['#ffd9a0', 0, '#5fd6e3', .09, '#2ec4d6', .25, '#3aa9ee', .42, '#b79bf0', .5, '#ff7fa6', .58, '#ff6b81', .75, '#ff9aa2', .91, '#ffd9a0', 1], gold: ['#fff3cf', 0, '#f8d778', .09, '#ecb946', .25, '#e2a835', .4, '#f3cc6c', .5, '#e2a835', .6, '#ecb946', .75, '#f8d778', .91, '#fff3cf', 1] }, RBALL = { max: [['#9be9f1', '46,196,214'], ['#ffc0ca', '255,107,129']], gold: [['#ffedb8', '234,169,39'], ['#ffedb8', '234,169,39']] }, RSPR = {};
 const ringBand = (k, d, R, w) => RSPR[k + d + R] || (RSPR[k + d + R] = (() => { const c = document.createElement('canvas'); c.width = c.height = d; const g = c.getContext('2d'), S = RINGS[k], hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); g.lineWidth = w; // the band: a hundred and eighty short arcs, each its own colour (so it looks the same on every iOS)
   for (let i = 0; i < 180; i++) { const u = (i + .5) / 180; let q = 0; while (q < S.length - 4 && u > S[q + 3]) q += 2; const f = clamp01((u - S[q + 1]) / (S[q + 3] - S[q + 1])), a = hx(S[q]), b = hx(S[q + 2]); g.strokeStyle = `rgb(${a.map((v, n) => Math.round(v + (b[n] - v) * f)).join(',')})`; g.beginPath(); g.arc(d / 2, d / 2, R, (i / 180 - .25) * 6.28319, ((i + 1.12) / 180 - .25) * 6.28319); g.stroke(); } return c; })());
 const ringBall = (k, j, r) => RSPR['b' + k + j + r] || (RSPR['b' + k + j + r] = (() => { const c = document.createElement('canvas'); c.width = c.height = r * 2; const g = c.getContext('2d'), [hi, rgb] = RBALL[k][j], q = g.createRadialGradient(r, r, 0, r, r, r); [[0, '#ffffff'], [.2, hi], [.46, `rgb(${rgb})`], [.52, `rgba(${rgb},.30)`], [1, `rgba(${rgb},0)`]].forEach(([o, v]) => q.addColorStop(o, v)); g.fillStyle = q; g.fillRect(0, 0, r * 2, r * 2); return c; })());
