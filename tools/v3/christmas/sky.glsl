@@ -1,19 +1,14 @@
-/* 1.6 Christmas: the sky over a snowy alpine village on Christmas night. A deep, clear indigo overhead, luminous blue lower down where soft
-   snow clouds gather, and a warm glow low over the valley, the village's lights caught in the falling snow. A full moon high on the right,
-   the game's own photograph of it painted into the sky as the meteor night and Skybound paint it (veiled by the air, its light scattered
-   into a broad aureole and a faint coloured corona where thin cloud passes over it); stars between the clouds, fewest near the moon and
-   the glow. The clouds are the game's own soft billows (skyCloud), moonlit on top, warm underneath near the valley. The mountains, the
-   village and the tree are the scenery layers (bk), rendered once; until they are ready, plain snowy hills stand in */
-uniform vec2 sp,ev;uniform float bk;uniform sampler2D tex;
+/* 1.6 Winter Night: the sky over a frozen mountain range, above a sea of cloud. Deep, clear indigo overhead, cold luminous blue toward the horizon;
+   a full moon high on the right, the game's own photograph of it, veiled by the air; stars between the clouds; the game's own soft billows
+   (skyCloud), silvered by the moon. Santa's team flies among them: only a dark silhouette, rimmed by the moon, lost and found as the clouds pass
+   in front of it, and one red nose lighting the cloud round it (art: sixteen frames of the gallop; red = the shape, green = its moonlit edge) */
+uniform vec2 sp,ev;uniform float bk,ar;uniform sampler2D tex,art;uniform vec4 sn,sf;
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);float y=uv.y;
   vec2 M=vec2((sp.x-cam.x*.006)*asp,sp.y),Pc=P+vec2(cam.x*.008*asp,0.);
-  const float HZ=.60;
-  vec3 c=mix(vec3(.022,.035,.10),vec3(.05,.085,.21),smoothstep(.0,.22,y));          /* deep indigo overhead */
-  c=mix(c,vec3(.11,.17,.36),smoothstep(.18,.44,y));                                  /* luminous blue lower down */
-  c=mix(c,vec3(.25,.27,.47),smoothstep(.40,.56,y));
-  float vg=exp(-pow((uv.x-.46)*1.6,2.));                                              /* the valley's glow, strongest over the village */
-  c=mix(c,vec3(.56,.42,.46),smoothstep(.50,.60,y)*(.55+.45*vg));
-  c=mix(c,vec3(.86,.62,.46),smoothstep(.57,.64,y)*(.35+.55*vg));
+  const float HZ=.80;
+  vec3 c=mix(vec3(.016,.028,.085),vec3(.035,.066,.175),smoothstep(.0,.26,y));       /* deep indigo overhead */
+  c=mix(c,vec3(.085,.150,.330),smoothstep(.20,.52,y));                               /* luminous blue lower down */
+  c=mix(c,vec3(.240,.310,.540),smoothstep(.46,.72,y));c=mix(c,vec3(.50,.52,.72),smoothstep(.66,.82,y));   /* and cold, pale air over the clouds */
   vec2 d=P-M;float r=length(d),Rm=.072*asp;float rq=r/Rm,mo=max(rq-1.,0.);vec2 mq=d/Rm;
   vec3 mN=vec3(1.,.95,.84),mF=vec3(.62,.70,.98);                                      /* moonlight: cream close in, scattered blue further out */
   vec3 glo=mF*exp(-mo*.22)*.13+mix(mF,mN,.5)*exp(-mo*1.1)*.16+mN*exp(-mo*4.5)*.22+mN*exp(-mo*16.)*.20;
@@ -29,20 +24,25 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   float st=step(.986,h12(g))*smoothstep(.52,.08,y)*(.25+.75*pow(h12(g+3.),2.))*smoothstep(.32,.0,length(o))*smoothstep(.12,.3,r);
   float tw=.7+.3*sin(t*(1.+2.*h12(g+5.))+h12(g)*30.);
   vec3 sc=mix(vec3(.82,.88,1.),vec3(1.,.92,.80),step(.7,h12(g+11.)));
-  float clr=1.;
-  for(int i=0;i<3;i++){float fi=float(i);   /* soft snow clouds, the game's own billows: a few wisps high up, a broad bank lower down; moonlit on top, warm underneath near the valley */
-    vec4 k=skyCloud(Pc*vec2(1.,fi<1.5?1.5:2.4)+vec2(fi*.37,fi*.11),fi<.5?1.1:fi<1.5?1.7:2.6,.25+fi*.15,fi*5.1+3.,fi<.5?.66:fi<1.5?.62:.46,.20);
-    float band=fi<.5?smoothstep(.30,.42,y)*(1.-smoothstep(.54,.61,y)):fi<1.5?smoothstep(.16,.30,y)*(1.-smoothstep(.40,.50,y))*.8:smoothstep(.04,.14,y)*(1.-smoothstep(.22,.32,y))*.55;
-    band*=mix(1.,.55,smoothstep(3.5,1.,rq));
-    float hgt=smoothstep(.62,.15,y);
-    vec3 dk=mix(vec3(.34,.30,.48),vec3(.13,.17,.36),hgt),lt=mix(vec3(.90,.76,.78),vec3(.60,.66,.92),hgt);
+  float clr=1.,fog=0.;
+  vec2 nq=vec2(9.);
+  for(int i=0;i<3;i++){float fi=float(i);   /* a broad bank low behind the peaks, a few wisps high up, then the drifting bank Santa's team flies through */
+    if(i==2&&sf.y>.001){vec2 v=P-vec2(sn.x*asp,sn.y);float ca=cos(sn.w),sa=sin(sn.w);v=vec2(ca*v.x+sa*v.y,-sa*v.x+ca*v.y)/sn.z;v.y*=512./168.;   /* the team, behind that bank */
+      nq=(v+.5-sf.zw)*vec2(1.,168./512.)*sn.z;
+      if(abs(v.x)<.497&&abs(v.y)<.49){vec2 f=vec2(mod(sf.x,4.),floor(sf.x*.25+.01));vec3 k=texture2D(art,(f+v+.5)*.25).rgb;
+        float cv=smoothstep(.18,.72,k.r)*sf.y;vec3 sh=mix(vec3(.020,.028,.078),c,.10);sh+=mix(mF,mN,.5)*k.g*(.10+.55*exp(-mo*.55));   /* dark against the sky, its upper edges silvered, most of all near the moon */
+        c=mix(c,sh,cv);clr*=1.-cv;}}
+    vec4 k=skyCloud(Pc*vec2(1.,fi<.5?1.5:fi<1.5?2.4:2.6)+vec2(fi*.37,fi*.11),fi<.5?1.3:fi<1.5?2.6:2.1,.25+fi*.15,fi*5.1+3.,fi<.5?.56:fi<1.5?.46:.545,.17);
+    float band=fi<.5?smoothstep(.44,.58,y)*(1.-smoothstep(.76,.84,y)):fi<1.5?smoothstep(.02,.12,y)*(1.-smoothstep(.20,.30,y))*.5:smoothstep(.20,.33,y)*(1.-smoothstep(.42,.54,y));
+    band*=mix(1.,fi<1.5?.5:.8,smoothstep(3.5,1.,rq));
+    float hgt=smoothstep(.75,.15,y);
+    vec3 dk=mix(vec3(.24,.29,.50),vec3(.075,.110,.265),hgt),lt=mix(vec3(.66,.72,.92),vec3(.46,.55,.84),hgt);
     vec3 cl=mix(dk,lt,k.x);
-    cl+=mN*(.10+.40*(1.-k.y))*ml*(.35+.65*k.x)+vec3(.06,.07,.12)*mr*k.x;        /* silvered by the moon, the thin edges most */
-    cl+=vec3(.50,.28,.14)*smoothstep(.42,.60,y)*(1.-k.x)*.4*(.5+.5*vg);          /* the village's warm light on their undersides */
-    float a=k.y*band*(fi<.5?.78:fi<1.5?.62:.45);c=mix(c,cl,a);clr*=1.-a;}
+    cl+=mN*(.10+.42*(1.-k.y))*ml*(.35+.65*k.x)+vec3(.06,.07,.12)*mr*k.x;        /* silvered by the moon, the thin edges most */
+    float a=k.y*band*(fi<.5?.72:fi<1.5?.5:.72);c=mix(c,cl,a);clr*=1.-a;if(i==2)fog=a;}
+  if(sf.y>.001){float rn=length(nq);   /* the nose: a small, hot red light; the cloud in front dims it and glows with it */
+    float pu=.88+.12*sin(t*5.);c+=(vec3(1.,.10,.055)*(exp(-rn*rn/.0000055)*1.6*(1.-.75*fog)+exp(-rn/.0065)*.50*(1.-.5*fog)+exp(-rn/.024)*(.10+.34*fog))+vec3(1.,.70,.58)*exp(-rn*rn/.0000014)*(1.-.8*fog))*pu*sf.y;}
   c+=sc*st*tw*clr;
-  if(bk<.5){float k=clamp((y-HZ)/(1.-HZ),0.,1.);                                     /* stand-in: soft snowy hills until the scenery is ready */
-    float hy=HZ+.05-.05*vn(vec2(P.x*4.,1.))-.02*vn(vec2(P.x*11.,4.));
-    vec3 s=mix(vec3(.56,.60,.80),vec3(.30,.36,.60),smoothstep(.0,.6,k));s+=vec3(.35,.22,.12)*exp(-pow((uv.x-.46)*2.2,2.))*(1.-k)*.6;
-    c=mix(c,s,smoothstep(hy-.003,hy+.003,y));}
+  if(bk<.5){float hy=HZ-.03*vn(vec2(P.x*4.,1.))-.015*vn(vec2(P.x*11.,4.));                /* stand-in: a soft sea of cloud until the scenery is ready */
+    c=mix(c,mix(vec3(.50,.55,.78),vec3(.22,.28,.52),smoothstep(HZ,1.,y)),smoothstep(hy-.004,hy+.02,y));}
   gl_FragColor=vec4(clamp(c,0.,1.)+dith(),1.);}

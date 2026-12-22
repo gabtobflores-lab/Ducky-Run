@@ -25,12 +25,19 @@
   for (let i = 0; i < 6; i++) { const ph = (t * (.012 + .006 * fr(i, 7)) + i / 6) % 1, x0 = GX - GW * (.15 + .7 * fr(i, 8)); // lanterns rising, sparse
     const x = X(x0 + .025 * Math.sin(ph * 5 + i) - .03 * ph, .5), y = Y(GY - .03 - .30 * ph), al = Math.sin(ph * Math.PI) * (.6 + .4 * Math.sin(t * 3 + i));
     const s = Hc * .0022, g = Hc * .012; ctx.globalAlpha = A * .9 * al; ctx.drawImage(warm, x - s, y - s, s * 2, s * 2); ctx.globalAlpha = A * .22 * al; ctx.drawImage(warm, x - g, y - g, g * 2, g * 2); }
-  ctx.fillStyle = 'rgb(210,224,255)'; // the waterfalls glinting in the moonlight as they fall
-  [[.15 * asp + .03, .588, .035, .3, 1]].forEach(([fx, fy, fl, par, wd], j) => { j = 1; // (only the small island's waterfall: the great island no longer has one)
-    for (let i = 0; i < 7; i++) { const ph = (t * (.35 + .1 * fr(i, j + 9)) + i / 7) % 1; ctx.globalAlpha = A * .35 * Math.sin(ph * Math.PI) * (1 - ph * .6);
-      ctx.fillRect(X(fx + .002 * ph * ph, par) - wd * .5, Y1(fy + ph * fl), wd, Hc * fl * .12); }
-    const mxx = X(fx + .003, par), my = Y1(fy + fl * 1.35), mw = Hc * (j ? .03 : .06); ctx.globalAlpha = A * (.10 + .04 * Math.sin(t * .7 + j)); ctx.drawImage(cool, mxx - mw, my - mw * .4, mw * 2, mw * .8); }); // the mist breathing where it meets the cloud
-  for (const [u, top, len, k] of [[-.6, GY + .003, .15, 0], [.06, GY + .003, .12, 1]]) { // the great island's two falls are painted in the scenery; here only their life: glints running down them and the spray breathing where they give out
+  { // strings of paper lanterns from island to island, hung live: each end is tied to a post on its own island and rises and falls with it; they sway, and a warm shimmer runs along them
+    const A0 = [.150 * asp, .5860], B0 = [.375 * asp, .6120], C0 = [.515 * asp, .6330], pt = (x, y, k) => k ? [X(x, .5), Y(y)] : [X(x, .3), Y1(y)];
+    const S = [[pt(C0[0] - .0135, C0[1] - .0022), pt(B0[0] + .0222, B0[1] - .0030), .010, 6, .50, .0011], [pt(A0[0] + .0465, A0[1] - .0040), pt(B0[0] - .0222, B0[1] - .0030), .017, 9, .85, .0014], [pt(A0[0] + .0430, A0[1] - .0060), pt(GX - .965 * GW, GY - .0075, 1), .021, 15, 1, .0018]];
+    S.forEach(([p, q, sg, n, br2, rad], j) => { const ph = Hc * (.0042 + .0036 * br2), P1 = [p[0], p[1] - ph], P2 = [q[0], q[1] - ph], at = k => [P1[0] + (P2[0] - P1[0]) * k + Math.sin(t * .8 + j + k * 3) * Hc * .0007 * Math.sin(k * Math.PI), P1[1] + (P2[1] - P1[1]) * k + 4 * k * (1 - k) * Hc * sg * (1 + .05 * Math.sin(t * .6 + j * 2))];
+      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = j < 1 ? 'rgb(120,104,140)' : 'rgb(46,42,76)'; ctx.lineCap = 'round'; ctx.globalAlpha = A * (.55 + .4 * br2);
+      ctx.lineWidth = Math.max(1, Hc * .0011 * br2); ctx.beginPath(); ctx.moveTo(p[0], p[1] + Hc * .0012); ctx.lineTo(P1[0], P1[1] - Hc * .0006); ctx.moveTo(q[0], q[1] + Hc * .0012); ctx.lineTo(P2[0], P2[1] - Hc * .0006); ctx.stroke(); // the posts
+      ctx.lineWidth = Math.max(.8, Hc * .00055 * br2); ctx.beginPath(); for (let i = 0; i <= 28; i++) { const [x, y] = at(i / 28); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      const r = Hc * rad, sh = (t * .16 + j * .37) % 1.5 - .25;
+      for (let i = 0; i < n; i++) { const k = (i + .5) / n, [x, y0] = at(k), y = y0 + r * 1.35, sw = Math.sin(t * 1.4 + i * .9 + j) * r * .22, b2 = br2 * (.72 + .12 * Math.sin(t * (1.1 + .3 * fr(i, j + 60)) + i * 2.3) + .30 * Math.exp(-Math.pow((k - sh) / .10, 2)));
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A * .20 * b2; ctx.drawImage(warm, x + sw - r * 5, y - r * 5, r * 10, r * 10); ctx.globalAlpha = A * .42 * b2; ctx.drawImage(warm, x + sw - r * 2.1, y - r * 2.1, r * 4.2, r * 4.2);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A * Math.min(1, .35 + b2 * .75); ctx.fillStyle = 'rgb(255,190,112)'; ctx.beginPath(); ctx.ellipse(x + sw, y, r * .72, r * .95, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgb(255,240,206)'; ctx.beginPath(); ctx.ellipse(x + sw, y + r * .12, r * .38, r * .55, 0, 0, 7); ctx.fill(); } }); // a paper lantern, brightest at its heart
+    ctx.globalCompositeOperation = 'lighter'; }
+  for (const [u, top, len, k] of [[.06, GY + .003, .12, 1]]) { // the great island's fall is painted in the scenery; here only their life: glints running down them and the spray breathing where they give out
     const fx = X(GX + u * GW, .5), y0 = Y(top), y1 = Y(top + len), w0 = Wc * .0045 * .5, w1 = Wc * .014;
     ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgb(226,236,255)';
     for (let i = 0; i < 6; i++) { const ph = (t * (.5 + .2 * fr(i, k + 20)) + i / 6) % 1, sx2 = fx + (fr(i, k + 30) - .5) * (w0 + (w1 - w0) * ph) * .8, sh = (y1 - y0) * .12;

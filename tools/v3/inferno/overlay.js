@@ -1,11 +1,10 @@
-(() => { // Inferno, live, over the painted mountain (the billowing eruption itself is the live sky): embers and sparks thrown out of
-  // the crater and carried off on the wind, glowing fragments arcing out, pulses of molten light running down the painted cracks, the crater
-  // breathing. Drawn as a painter dabs them: small, short, angular flecks with crisp edges and a faint glow, never soft blobs.
-  const CR = [[[0.0338, 0.2959], [0.0378, 0.3041], [0.0311, 0.3189], [0.0284, 0.3392], [0.0162, 0.3541], [0.0230, 0.3743], [0.0500, 0.3986], [0.0811, 0.4351], [0.1149, 0.4932]], [[0.0284, 0.3392], [0.0405, 0.3676], [0.0284, 0.3811]], [[0.0500, 0.3986], [0.0365, 0.4189]], [[0.0203, 0.4081], [-0.0041, 0.4297], [-0.0284, 0.4459]], [[-0.0878, 0.8608], [-0.0635, 0.8716], [-0.0378, 0.8784], [-0.0676, 0.8973], [-0.1014, 0.9095]]], XS = .02, YS = .289, KS = () => Math.max(1, cv.width / cv.height * .5 / .3); // the crater, as the painting has it (height units from the screen's middle)
+(() => { // Inferno, live, over the mountain (the billowing eruption, the clouds and the running lava are the live sky): a fountain of molten rock thrown
+  // out of the crater in surges and falling back in arcs, embers carried off on the wind, heat breathing over the slope. Small, short, angular flecks with crisp edges and a faint glow, never soft blobs.
+  const XS = .025, YS = .255, KS = () => 1; // the crater, as the painting has it (height units from the screen's middle)
   const fr = x => x - Math.floor(x);
   const EM = Array.from({ length: 70 }, () => ({ off: Math.random(), k: Math.random(), j: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3, sp: Math.random() })); // embers off the crater
   const DR = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), k: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3 })); // embers drifting through the whole sky
-  const BOMB = Array.from({ length: 16 }, () => ({ off: Math.random(), per: 2.2 + Math.random() * 2.2, vx: (Math.random() - .35) * 1.2, vy: .7 + Math.random() * .6, k: Math.random() })); // glowing fragments thrown out in arcs
+  const BOMB = Array.from({ length: 34 }, () => ({ off: Math.random(), per: 2.2 + Math.random() * 2.2, vx: (Math.random() - .35) * 1.2, vy: .7 + Math.random() * .6, k: Math.random() })); // glowing fragments thrown out in arcs
   const COL = ['255,74,22', '255,120,40', '255,212,90', '255,236,170'];
   return (a) => {
     const L = SCENE.get('inferno0'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450), A = a * fin * clamp01(skyE * 1.15);
@@ -20,13 +19,10 @@
       ctx.globalAlpha = al; ctx.fillStyle = `rgb(${c})`; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(-s * 1.7, -s * .1); ctx.lineTo(s * .2, -s * .5); ctx.lineTo(s * 1.5, s * .15); ctx.lineTo(-s * .3, s * .45); ctx.closePath(); ctx.fill(); ctx.restore(); };
     // the crater breathing
     const br = .75 + .15 * Math.sin(t * 1.3) + .1 * Math.sin(t * 3.7);
-    ctx.globalAlpha = A * .35 * br; ctx.drawImage(warm, sx - ch * .04, sy - ch * .018, ch * .08, ch * .03);
-    ctx.globalAlpha = A * .3 * br; ctx.drawImage(softBlob('255,236,190'), sx - ch * .012, sy - ch * .006, ch * .024, ch * .01);
-    // pulses of molten light running down the painted cracks: quick near the crater, slowing as they cool
-    for (let i = 0; i < CR.length; i++) { const pts = CR[i]; if (pts.length < 2) continue;
-      for (let k = 0; k < 3; k++) { const ph = fr(t * (.09 + .02 * i) + k / 3 + i * .37), u = 1 - Math.pow(1 - ph, 1.6), f = u * (pts.length - 1), n = Math.min(pts.length - 2, f | 0), g = f - n;
-        const px = pts[n][0] + (pts[n + 1][0] - pts[n][0]) * g, py = pts[n][1] + (pts[n + 1][1] - pts[n][1]) * g, al = A * Math.min(1, ph / .06) * Math.pow(1 - u, 1.2) * (i ? .7 : 1); if (al < .02) continue; const s = (1.3 - .5 * u) * dpr;
-        ctx.globalAlpha = al * .5; ctx.drawImage(warm, X(px) - s * 5, Y(py) - s * 5, s * 10, s * 10); ctx.globalAlpha = al; ctx.drawImage(hot, X(px) - s * 1.6, Y(py) - s * 1.6, s * 3.2, s * 3.2); } }
+    ctx.globalAlpha = A * .14 * br; ctx.drawImage(warm, sx - ch * .04, sy - ch * .018, ch * .08, ch * .03);
+    ctx.globalAlpha = A * .05 * br; ctx.drawImage(softBlob('255,236,190'), sx - ch * .012, sy - ch * .006, ch * .024, ch * .01);
+    // the slope glows and fades with each surge
+    ctx.globalAlpha = A * .16 * br; ctx.drawImage(warm, X(-.045) - ch * .13, Y(.42) - ch * .20, ch * .26, ch * .40);
     // embers thrown up out of the crater, carried up and off to the right on the wind, flickering out
     for (const e of EM) { const s = fr(t * (.05 + .05 * e.sp) + e.off), up = s * (.2 + .24 * e.k);
       const x = XS + (e.j - .5) * (.03 + .25 * up) + up * up * 2 + .01 * Math.sin(t * 1.3 + e.f), y = YS - .01 - up;
@@ -38,8 +34,8 @@
       fleck(X(x) - par * (1 - d.k), Y(y), (1.1 + 3 * d.k * d.k) * dpr, d.a + t * .4, d.k > .7 ? COL[2] : d.k > .35 ? COL[1] : COL[0], al); }
     // glowing fragments arcing out of the burst, trailing light, falling back onto the slopes
     ctx.lineCap = 'round';
-    for (const b of BOMB) { const q = fr(t / b.per + b.off), tt = q * b.per * .8, gx = b.vx * .05, gy = -b.vy * .11, g = .12;
-      const pos = T2 => [XS + gx * T2, YS - .006 + gy * T2 + g * T2 * T2 * .5], [bx, by] = pos(tt); if (by > YS + .06) continue;
+    for (const b of BOMB) { const q = fr(t / b.per + b.off), tt = q * b.per * .8, sg = .72 + .45 * Math.sin((t - tt) * .9) * Math.sin((t - tt) * .37 + 1), gx = b.vx * .055, gy = -b.vy * .15 * sg, g = .13;
+      const pos = T2 => [XS + gx * T2, YS - .006 + gy * T2 + g * T2 * T2 * .5], [bx, by] = pos(tt); if (by > YS + Math.max(.012, 1.1 * Math.abs(bx - XS))) continue; // (it has come down on the slope)
       const al = A * Math.min(1, q * 8) * (1 - q * .7) * .9; if (al < .02) continue;
       const [px, py] = pos(Math.max(0, tt - .18)), tg = ctx.createLinearGradient(X(px), Y(py), X(bx), Y(by)); tg.addColorStop(0, 'rgba(255,90,30,0)'); tg.addColorStop(1, b.k > .5 ? 'rgba(255,214,120,.95)' : 'rgba(255,130,50,.95)');
       ctx.strokeStyle = tg; ctx.lineWidth = (.8 + .8 * b.k) * dpr; ctx.globalAlpha = al * .7; ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(bx), Y(by)); ctx.stroke();

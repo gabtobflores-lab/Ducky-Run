@@ -188,11 +188,15 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
       // crash while Proton is announced (its warning), then during it
       for (const ph of ['warn', 'on']) { await p.evaluate(() => { mode = 'normal'; sliderV = 50; diff = SECT_DIFF[2]; startGame(); score = 40; }); await p.waitForTimeout(200);
-        await p.evaluate(ph => { wx.kind = 'light'; wx.phase = ph; wx.t = 0; wx.a = ph === 'warn' ? 0 : 1; window.__crash(); wx.kind = ''; wx.phase = ''; wx.a = 0; }, ph);
+        await p.evaluate(ph => { wx.kind = 'light'; wx.phase = ph; wx.t = ph === 'warn' ? 0 : 12; wx.a = ph === 'warn' ? 0 : 1; window.__crash(); wx.kind = ''; wx.phase = ''; wx.a = 0; }, ph);
         await until(p, () => state === 'dead' && document.querySelector('#over').classList.contains('on')); await p.waitForTimeout(300); }
       const e = await p.evaluate(() => ({ hells: !!prof.ach.hells, fallen: !!prof.ach.fallen, w: prof.st.myW, d: prof.st.myD }));
       ok(e.hells && e.w === 1, 'crashing while Proton is announced earns Equal to the Hells');
       ok(e.fallen && e.d === 1, 'crashing during Proton earns Fallen Angel');
+      // its light is still arriving in the first seconds: a crash then counts as just before it, not during it
+      await p.evaluate(() => { mode = 'normal'; startGame(); score = 40; }); await p.waitForTimeout(200); await p.evaluate(() => { wx.kind = 'light'; wx.phase = 'on'; wx.t = 3; wx.a = 1; window.__crash(); wx.kind = ''; wx.phase = ''; wx.a = 0; });
+      await until(p, () => state === 'dead' && document.querySelector('#over').classList.contains('on')); await p.waitForTimeout(300);
+      ok(await p.evaluate(() => prof.st.myW === 2 && prof.st.myD === 1), 'crashing while its light is still arriving counts as just before it');
       await p.evaluate(() => goMenu()); await p.waitForTimeout(300);
       v = await look();
       ok(v.shown.join() === 'fallen,hells' && !v.proton, `once earned they show, still without naming Proton (${v.shown.join()})`);
