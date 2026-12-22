@@ -366,6 +366,13 @@ vec4 fall4(vec2 P,float x,float y0,float len,float wd,float haze){ /* a high fal
   vec3 wc=mix(vec3(.66,.72,.92),vec3(.92,.94,1.),str*smoothstep(.6,-1.,dx/w))+vec3(.3)*glint;wc=mix(wc,vec3(.62,.62,.84),haze);
   return vec4(wc,clamp(body*(.2+.7*str)+spray*.16+glint*.4,0.,1.)*smoothstep(HZ+.012,HZ-.006,P.y));}
 
+vec3 inAir(vec3 c,vec2 P,float dep,float moon,float under){ /* the islands take the colour of the air they stand in and the light around them, so everything belongs to one sky */
+  float lum=dot(c,vec3(.30,.59,.11)),warm=smoothstep(.10,.35,c.r-c.b);                      /* (lamplit windows stay clear and bright) */
+  vec3 air=mix(vec3(.30,.40,.66),vec3(.52,.50,.72),smoothstep(.28,.46,P.y));air=mix(air,vec3(.80,.60,.68),smoothstep(.47,.64,P.y));
+  vec3 g=mix(c,mix(vec3(lum),c,.72)*vec3(.92,.98,1.16),.8);g=g*.86+air*.17;                  /* no true black at this distance: shadows are filled with sky */
+  g=mix(g,air,dep);g+=vec3(.115,.115,.125)*moon*smoothstep(.10,.45,lum)*(1.-warm);            /* the moon, up to the left, on every face that catches it */
+  g+=vec3(.24,.115,.060)*under;                                                               /* the afterglow on the cloud, lighting the rock from below */
+  return mix(g,c*1.06+.03,warm*.85);}
 vec4 scene(vec2 uv,vec2 P){
   GX=asp-.075;SX=GX-.50*GW;   /* the city a little in from the right edge, so more of it shows */
   if(variant<.5||variant>2.5){bool nr=variant>2.5; // the sea of cloud: far rows (the rows in front cover everything below .87) or near rows
@@ -379,10 +386,11 @@ vec4 scene(vec2 uv,vec2 P){
       o=over(o,isle(P,ty,q.x,q.y,q.z,q.w,k.x,k.y,k.z));}
     for(int i=0;i<3;i++){vec4 q=i==0?vec4(.35*asp+.012,.607,.47*asp-.01,.624):i==1?vec4(.15*asp+.036,.580,.35*asp-.008,.606):vec4(.15*asp+.04,.572,GX-.95*GW,GY-.004);
       vec3 k=i==0?vec3(.008,7.,.38):i==1?vec3(.012,9.,.22):vec3(.016,12.,0.);o=over(o,cable4(P,q.xy,q.zw,k.x,k.y,k.z));}
-    return over(o,fall4(P,.15*asp+.03,.588,.045,.0006,.3));}
+    o.rgb=inAir(o.rgb,P,.12,.7,.5*smoothstep(.60,.67,P.y));return over(o,fall4(P,.15*asp+.03,.588,.045,.0006,.3));}
   if(P.x<GX-GW-.05||uv.y>.8)return o;   // the great island city
   vec4 L=greatCol(P);
   L=over(L,fall4(P,X(-.60),GY+.003,.19,.0011,.0));L=over(L,fall4(P,X(.06),GY+.003,.15,.0008,.0));   /* two falls pouring off the rim, breaking into spray long before they reach the cloud */
+  L.rgb=inAir(L.rgb,P,.10+.14*smoothstep(GX-GW*.2,GX+GW*.9,P.x)+.17*smoothstep(GY+.01,GY+GD*1.02,P.y),smoothstep(GX+GW*.35,GX-GW*.95,P.x),smoothstep(GY+GD*.25,GY+GD*1.05,P.y)*exp(-pow((P.x-X(-.30))/.17,2.)));
   L=over(puff(P,X(-.30),GY+GD*.92,.20,.016,4.),L);   /* cloud behind the rock as well as before it: the island stands IN the cloud */
   float glow=.12*exp(-pow((P.x-X(-.45))/.10,2.)-pow((P.y-(GY-.025))/.035,2.))+.10*exp(-pow((P.x-X(-.35))/.17,2.)-pow((P.y-(GY-.008))/.014,2.)); // the city's warm light in the air: round its core, and along the town
   o=vec4(1.,.62,.32,glow*(1.-L.a));o=over(o,L);
