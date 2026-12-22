@@ -8,7 +8,7 @@ Q = int(os.environ.get('Q', 80))
 if src:
     for f in sorted(os.listdir(src)):
         if not f.endswith('.png'): continue
-        k = f[:-4]; im = Image.open(os.path.join(src, f)).convert('RGB'); s = im.width / 390  # (duck.png is the print drawn by duck_print.js, already 9:16)
+        k = f[:-4]; im = Image.open(os.path.join(src, f)).convert('RGB'); s = im.width / 390  # (duck.png is made by duck_wave.py, already 9:16)
         h = round(im.width * 16 / 9); y0 = min(im.height - h, round(TOP.get(k, 60) * s))
         im = im.crop((0, y0, im.width, y0 + h)).resize((1080, 1920), Image.LANCZOS)
         if k in GRADE:
