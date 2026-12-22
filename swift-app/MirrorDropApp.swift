@@ -700,6 +700,23 @@ final class Social {
                 let limit = max(1, min(200, (opts["limit"] as? NSNumber)?.intValue ?? 100))
                 let recs = try await query("Profile", NSPredicate(format: "%K > 0", field), sort: [NSSortDescriptor(key: field, ascending: false)], limit: limit)
                 return (["entries": recs.map { dict($0) }], nil)
+            // event boards: one record per player and event (es_<event>_<player>), the most points made while that event was on
+            case "saveEvent":
+                guard let pid = Social.pid(opts["pid"]), let ev = opts["ev"] as? String, Social.plain(ev, 16) else { throw SocialError.bad("pid and ev are required") }
+                let e = CKRecord(recordType: "EventScore", recordID: CKRecord.ID(recordName: "es_" + ev + "_" + Social.hex(pid)))
+                e["ev"] = ev
+                e["pid"] = pid
+                e["alias"] = String((opts["alias"] as? String ?? "").prefix(40))
+                e["name"] = String((opts["name"] as? String ?? "").prefix(24))
+                e["tier"] = (opts["tier"] as? NSNumber)?.int64Value ?? 0
+                e["score"] = max(0, min(5000, (opts["score"] as? NSNumber)?.int64Value ?? 0))
+                e["at"] = Social.now()
+                return (["entry": dict(try await save(e, policy: .changedKeys))], nil)
+            case "eventBoard":
+                guard let ev = opts["ev"] as? String, Social.plain(ev, 16) else { throw SocialError.bad("ev is required") }
+                let limit = max(1, min(50, (opts["limit"] as? NSNumber)?.intValue ?? 20))
+                let recs = try await query("EventScore", NSPredicate(format: "ev == %@ AND score > 0", ev), sort: [NSSortDescriptor(key: "score", ascending: false)], limit: limit)
+                return (["entries": recs.map { dict($0) }], nil)
             case "createCrew":
                 return try await createCrew(opts)
             case "joinCrew":

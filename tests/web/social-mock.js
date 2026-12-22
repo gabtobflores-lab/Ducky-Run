@@ -8,11 +8,12 @@ function SOCIAL_MOCK(seed) {
   seed = seed || {};
   const me = Object.assign({ pid: 'T:me', alias: 'tester', user: '_me' }, seed.me || {});
   const hex = s => Array.from(new TextEncoder().encode(String(s)), b => b.toString(16).padStart(2, '0')).join('');
-  const DB = { Profile: {}, Crew: {}, Gift: {}, Ban: {}, AdminConfig: {}, Duel: {}, DuelScore: {} };
+  const DB = { Profile: {}, Crew: {}, Gift: {}, Ban: {}, AdminConfig: {}, Duel: {}, DuelScore: {}, EventScore: {} };
   const put = (type, id, fields, user) => { DB[type][id] = Object.assign({}, fields, { id, creator: user, modified: Date.now() }); return DB[type][id]; };
   for (const p of seed.profiles || []) put('Profile', 'p_' + hex(p.pid), p, p.user || ('_' + p.pid));
   for (const c of seed.crews || []) put('Crew', c.id, c, c.user || '_other');
   if (seed.admin) put('AdminConfig', 'admins', seed.admin, '_developer');
+  for (const e of seed.events || []) put('EventScore', 'es_' + e.ev + '_' + hex(e.pid), e, e.user || ('_' + e.pid));
   (seed.gifts || []).forEach((g, i) => put('Gift', 'g_' + i, g, g.user));
   (seed.bans || []).forEach((b, i) => put('Ban', 'b_' + i, b, b.user));
   const PROFILE_KEYS = ['alias', 'aliasKey', 'name', 'title', 'tier', 'vip', 'status', 'show', 'shards', 'runs', 'achN', 'achT', 'achShow', 'combo', 'av', 'crew', 'crewName', 'crewAt', 'rank', 'rankK', 'gifts', 'total', 'at']
@@ -33,6 +34,8 @@ function SOCIAL_MOCK(seed) {
       case 'fetchProfile': return Promise.resolve({ profile: clone(DB.Profile['p_' + hex(o.pid)] || null) });
       case 'fetchProfiles': return Promise.resolve({ profiles: (o.pids || []).map(p => DB.Profile['p_' + hex(p)]).filter(Boolean).map(clone) });
       case 'board': { const f = o.field; return Promise.resolve({ entries: Object.values(DB.Profile).filter(p => (p[f] || 0) > 0).sort((a, b) => b[f] - a[f] || (a.at || 0) - (b.at || 0)).slice(0, o.limit || 100).map(clone) }); }
+      case 'saveEvent': { if (o.pid !== me.pid) return fail('permission'); const e = put('EventScore', 'es_' + o.ev + '_' + hex(o.pid), { ev: o.ev, pid: o.pid, alias: o.alias, name: o.name, tier: o.tier, score: o.score, at: Date.now() }, me.user); return Promise.resolve({ entry: clone(e) }); }
+      case 'eventBoard': return Promise.resolve({ entries: Object.values(DB.EventScore).filter(e => e.ev === o.ev && e.score > 0).sort((a, b) => b.score - a.score).slice(0, o.limit || 20).map(clone) });
       case 'createCrew': { const id = 'c_' + hex(o.key); if (DB.Crew[id]) return fail('exists'); const at = Date.now();
         const c = put('Crew', id, { name: o.name, key: o.key, owner: o.pid, ownerAlias: o.alias, members: 1, score: 0, at }, me.user);
         saveProfile(o.pid, Object.assign({}, o.fields || {}, { crew: id, crewName: o.name, crewAt: at })); return Promise.resolve({ crew: clone(c), crewAt: at }); }
