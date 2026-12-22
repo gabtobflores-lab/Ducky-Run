@@ -38,9 +38,9 @@ function step() { // one small piece of the sheet at a time; true once it is who
   for (let i = 0; i < 3; i++) g.drawImage(fr(i, 0), PX[i] - 62, PY[i] + bobY(i, f) - 110, 150, 158);
   h.drawImage(c, 0, 0); h.globalCompositeOperation = 'destination-out'; h.drawImage(c, -.5, 1.5); h.globalCompositeOperation = 'source-in'; h.fillStyle = '#0f0'; h.fillRect(0, 0, FW, FH);
   s.globalCompositeOperation = 'lighter'; const x = f % 4 * FW, y = (f >> 2) * FH; s.drawImage(c, x, y); s.drawImage(e, x, y); n++; if (n >= 32) deer.length = 0; return n >= 32; }
-const PER = 12.5, D = 9.5; let jing = 0, lastT = 0, dust = [], F = null;
-function flight() { // where the team is now, in fractions of the screen: about two seconds in, and again later, slowly across the sky through the clouds and past the moon
-  const et = wx.phase === 'on' ? wx.t - 2 : -1, tt = et < 0 ? 99 : et % PER; if (!step() || RM || tt >= D) return null;
+const D = 10.4; let jing = 0, lastT = 0, dust = [], F = null;
+function flight() { // where the team is now, in fractions of the screen: once a night, slowly across the sky through the clouds and past the moon
+  const tt = wx.phase === 'on' ? wx.t - 1.6 : -1; if (!step() || RM || tt < 0 || tt >= D) return null;
   const q = tt / D, asp = cv.width / cv.height, w = .56 * Math.min(asp, .62), sp = w / asp, at = u => [-sp * .55 + u * (1 + sp * 1.1), .395 - .150 * Math.sin(Math.min(1, u * 1.12) * 2.6) + .01 * Math.sin(u * 9)];
   const [x, y] = at(q), [x2, y2] = at(q + .02); return { q, x, y, w, an: Math.atan2(y2 - y, (x2 - x) * asp) * .8 - .02, f: Math.floor(t * 21) % 16 }; }
 const fx = a => { /* Winter Night, live, over the moonlit peaks and the sea of cloud: the Snow event's own flakes falling in depth, and the fine silver light Santa's team leaves behind it */

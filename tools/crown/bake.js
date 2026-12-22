@@ -2,7 +2,6 @@
 // node tools/crown/bake.js out set[,set] [samples] : sets are in SETS. Then python3 tools/crown/pack.py out
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const SETS = { // shape, frame size, frames, turn from / by (radians: x tilt, y yaw, z roll), light, tint, how much of the frame the rock fills, veins (the burning cores)
-  hero: { shape: 3, px: 480, n: 24, a: [0, -.25, 0], b: [.10, .52, .08], sun: [.62, .60, .02], tint: [.70, .66, .61], fr: 1.16 },
   r0: { shape: 3, px: 200, n: 36, a: [.3, 0, 0], b: [0, 6.2832, 0], sun: [.52, .62, .46], tint: [.84, .79, .72], fr: 1.30 }, // the asteroid blocks: lit from the front, so they always read
   r1: { shape: 5, px: 200, n: 36, a: [-.2, 1, .3], b: [0, 6.2832, 0], sun: [.52, .62, .46], tint: [.86, .86, .87], fr: 1.30 },
   b0: { shape: 3, px: 196, n: 48, a: [.5, .6, .4], b: [0, 6.2832, 0], sun: [.70, .52, -.02], tint: [.56, .53, .49], fr: 1.34 }, // the belt behind them: against the light, mostly shadow and bright edges

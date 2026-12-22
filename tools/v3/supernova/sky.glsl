@@ -11,8 +11,11 @@ vec3 jupT(vec2 q){return texture2D(art,vec2(q.x,.7270+clamp(q.y,0.,1.)*.0811)).r
 vec3 marsT(vec2 q){return texture2D(art,vec2(.006+clamp(q.x,0.,1.)*.238,.8145+clamp(q.y,0.,1.)*.1015)).rgb;}
 float cl(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(264.+p.x,1672.+p.y)/vec2(1024.,2048.)).r;}                    /* ready-made cloud noise */
 float ridged(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(648.+p.x,1672.+p.y)/vec2(1024.,2048.)).r;}                /* and threads */
+float rid3(vec3 q){float i=floor(q.z),f=q.z-i;f=f*f*(3.-2.*f);return mix(ridged(q.xy+i*vec2(1.37,2.61)),ridged(q.xy+(i+1.)*vec2(1.37,2.61)),f);}   /* the same threads as a volume */
 void main(){
-  vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 p=vec2((uv.x-.5)*asp-cam.x*.006,.5-uv.y);p*=max(1.,asp*1.55);vec3 rd=normalize(CF*1.370+CR*p.x+CU*p.y),ro=C0;
+  vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 p=vec2((uv.x-.5)*asp-cam.x*.006,.5-uv.y);p*=max(1.,asp*1.55);
+  float tq=ev.y*DUR-TB;if(tq>0.){vec2 k0=p-vec2(-.1385,.165);float k1=length(k0),k2=.1445*pow(tq,.62),kw=.010+.016*tq/(1.+tq*.3);p-=k0/max(k1,.001)*.030*exp(-pow((k1-k2)/kw,2.))*exp(-tq*.30);if(fla>.5)p=k0*(1.-.05*exp(-tq*3.2)*sin(tq*15.))+vec2(-.1385,.165);}   /* the shock wave bends the light it passes, and the blast gives the whole view one short kick */
+  vec3 rd=normalize(CF*1.370+CR*p.x+CU*p.y),ro=C0;
   float T=ev.y*DUR,tb=T-TB,sw=smoothstep(3.5,8.5,T),fall=smoothstep(8.6,9.4,T),on=step(0.,tb),Rs=tb>0.?1.9*pow(tb,.62):0.;
   float beat=sw*(1.-fall)*(.5+.5*sin(T*T*.62));float R0=.558*(1.+.26*sw+.045*beat)*(1.-.94*fall)*(1.-on)+.012*on;
   float flash=.74*fla*(on*exp(-max(tb,0.)*1.9)+smoothstep(8.95,TB,T)*(1.-on));
@@ -98,19 +101,29 @@ void main(){
   /* the star's light in the air */
   {float d=max(dm-R0,0.),g=exp(-d*30.)*1.75+exp(-d*3.5)*.48+exp(-d*.55)*.065,ry=on>0.?0.:vn(vec2(sa*5.,t*.10))*.6+vn(vec2(sa*13.,t*.16+4.))*.4;g*=.86+.30*ry*smoothstep(0.,.8,d);
     col+=mix(vec3(1.,.66,.42),vec3(1.,.69,.52),exp(-d*7.))*g*(1.-.9*(id==9?sA:0.))*(1.-on)*(1.-.75*fall)*(1.+.35*sw+.35*beat);}
-  /* the fireball, then the remnant it thins into: a shell of torn, glowing gas, its threads coloured by what the star had made */
-  float RN=3.55*(1.-exp(-tb*.42))+.035*tb;
-  if(on>0.&&dm<RN*1.12){float x0=dm/RN;vec2 d0=sd/RN;float tn=cl(d0*3.3+vec2(3.,tb*.05))*.62+cl(d0*9.+vec2(tb*.08,5.))*.38;                       /* its edge is torn, with puffs and gaps, and nowhere a drawn line */
-    float x=clamp(x0+(tn-.47)*.46*smoothstep(.40,.95,x0),0.,1.),z=sqrt(max(0.,1.-x*x)),age=smoothstep(2.,8.5,tb),thin=smoothstep(.5,3.4,tb);vec3 g=vec3(0.);float dens=0.;
-    vec2 w=vec2(cl(d0*2.6+t*.03),cl(d0*2.6+3.3-t*.03))*1.25-.625;
-    if(thin>.001)for(int k=0;k<2;k++){vec2 q=d0/(1.+(k==0?z:-z*.50))*(k==0?2.0:2.6)+float(k)*7.7+w*(k==0?.55:.8);float f=ridged(q*1.9),h=cl(q*1.5+3.),th=smoothstep(.36,1.05,f)*(.25+1.05*h);
-      vec3 c=mix(vec3(1.,.26,.14),vec3(1.,.66,.26),smoothstep(.38,.62,h));c=mix(c,vec3(.16,.80,.86),smoothstep(.47,.66,vn(q*1.05+21.))*age);c=mix(c,vec3(.95,.28,.62),smoothstep(.56,.74,vn(q*.9+40.))*age*.85);
-      g+=(c*th*1.5+mix(c,vec3(1.,.95,.86),.6)*pow(th,3.)*1.05+c*smoothstep(.34,.78,h)*.42)*(k==0?1.:.55);dens+=th*.5+h*.25;}
-    float rn=cl(d0/max(x0,.01)*2.6+vec2(4.,7.)+w),rim=exp(-pow((x-.86)/.075,2.))*(.35+1.1*smoothstep(.30,.68,rn));
-    g=g*(.42+.75*x*x)+mix(vec3(1.,.60,.26),vec3(.40,.70,1.),age*.85)*rim*.75+mix(vec3(1.,.55,.30),vec3(.42,.36,.95),age)*exp(-x*2.4)*.42;
-    vec3 fb=vec3(0.);if(thin<1.){vec2 fq=d0/(1.+z)*8.5+vec2(17.3,5.9);float gr=cl(fq+vec2(cl(fq*.9+t*.12),cl(fq*.9+3.4-t*.10))*2.3),hot=clamp(1.22-.30*tb-.50*x*x*x+(gr-.5)*2.5+.10,0.,1.6);fb=mix(vec3(.62,.10,.05),vec3(1.,.40,.10),smoothstep(.15,.55,hot));fb=mix(fb,vec3(1.,.80,.42),smoothstep(.5,.95,hot));fb=mix(fb,vec3(1.,.98,.92),smoothstep(.9,1.35,hot));fb*=.75+.9*hot;}   /* at first it is solid fire, seething and cooling */
-    float e=smoothstep(1.,.90,x),vis=smoothstep(1.,.78,x)*mix(1.,.40,smoothstep(.46,.72,uv.y))*(1.15-.25*smoothstep(8.,16.,tb));float front=(id>=0&&id<9&&ts<-bb)?.12:1.;
-    vec3 neb=col*(1.-clamp(dens*.42,0.,.75)*vis*front)+g*vis*front;col=mix(neb,fb*1.25,e*(1.-thin)*(front<1.?0.:1.));}
+  /* the fireball, then the remnant it thins into: one true volume, marched through. First solid, boiling fire: white inside, orange where it billows, dark in the creases; then it opens, and what is left is a torn shell
+     of glowing threads, coloured by what the star had made, round a faint blue wind */
+  float RN=3.75*(1.-exp(-.62*pow(max(tb,0.),.82)))+.030*tb;
+  float open=smoothstep(.8,3.9,tb),age=smoothstep(2.6,9.5,tb),fade=mix(1.,.42,smoothstep(.46,.74,uv.y))*(1.-.35*smoothstep(9.,16.6,tb));
+  if(on>0.&&open<1.&&dm<RN*1.16){float RO=RN*1.16,hh=sqrt(RO*RO-dm*dm),T2=1.,st=2.*hh/26.,jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 g=vec3(0.);float heat=1.62*exp(-tb*.36)+.10;
+    for(int k=0;k<26;k++){float s=-hh+(float(k)+jt)*st;if(s-bb>ts||T2<.03)break;vec3 P=(np+rd*s)/RN;P=vec3(dot(P,CR),dot(P,CU),-dot(P,CF));float r=length(P);vec3 D=P/max(r,.001);
+      float lo=cl(D.xy*1.55+D.z*vec2(.75,1.05)+vec2(3.1,1.7)),to=cl(D.xy*3.7+D.z*vec2(-1.3,1.9)+vec2(.7,4.1)),r1=.83+.40*(lo-.5)+.36*(to-.5)*(1.-.45*open);if(r>r1+.12)continue;   /* nothing out here */
+      float ri=rid3(vec3(P.xy*2.6+(lo-.5)*1.1+vec2(tb*.020,2.6),P.z*2.3+4.)),de=cl(P.xy*8.6+P.z*vec2(-2.1,1.7)+vec2(tb*.10,5.)+ri*.8),rs=r1-.13*(ri-.45)+.10*(de-.5);
+      float fi=smoothstep(rs+.015,rs-.12,r)*(1.-open),hot=heat*(1.12-.62*r*r/(rs*rs))+(de-.5)*.95-.62*(ri-.40)+.30*(lo-.5);
+      vec3 fc=mix(vec3(.20,.022,.012),vec3(.98,.24,.045),smoothstep(.05,.50,hot));fc=mix(fc,vec3(1.,.60,.20),smoothstep(.42,.86,hot));fc=mix(fc,vec3(1.,.93,.78),smoothstep(.80,1.30,hot));fc*=.18+1.55*smoothstep(0.,1.25,hot);
+      float al=1.-exp(-fi*(2.2+5.5*de)*st*3.2);g+=T2*fc*2.05*al;T2*=1.-al;}
+    col=col*mix(1.,T2,fade)+g*fade;}
+  if(on>0.&&open>0.&&dm<RN*1.25){vec2 d0=sd/RN;float x0=dm/RN,wl=cl(d0*1.25+vec2(2.2,5.1))-.5,wm=cl(d0*3.4+vec2(4.7,.6))-.5,front=(id>=0&&id<9&&ts<-bb)?.12:1.,cv=0.;vec3 g=vec3(0.);
+    for(int k=0;k<6;k++){float fk=float(k),b0=mod(fk,2.),R=k<2?1.:k<4?.85:.66,x=x0*(1.+.62*wl+.24*wm)/R;if(x>=1.)continue;float z=sqrt(1.-x*x);vec2 q=d0/R/(1.+z*.80)*(1.+.22*b0)+fk*vec2(1.91,2.73);
+      float a=ridged(q*2.7+(wl+wm)*.5),b=ridged(q*7.4+a*.55+t*.004),c=cl(q*1.9+vec2(5.,1.)),e=cl(q*1.25+vec2(.7,3.9)),th=smoothstep(.50,1.02,a*.66+b*.48),m=smoothstep(.36,.62,c)*smoothstep(1.,.90,x);
+      vec3 gc=mix(vec3(1.,.20,.07),vec3(1.,.58,.22),smoothstep(.40,.60,c));gc=mix(gc,vec3(.10,.62,.88),smoothstep(.49,.61,e)*age);gc=mix(gc,vec3(.95,.16,.36),smoothstep(.46,.36,e)*age*.8);
+      float L=min(1./max(z,.40),2.2)*(k<2?1.:k<4?.80:.55);g+=(gc*(pow(th,1.5)*1.9+.17*b+.10*c)+vec3(1.,.93,.82)*pow(th,4.)*1.1)*m*L;cv+=m*(.10+.5*th);}
+    g=g*.82+mix(vec3(1.,.46,.20),vec3(.26,.42,1.),age)*exp(-x0*x0*7.)*.16;
+    col=col*(1.-clamp(cv*.45,0.,.70)*open*fade*front)+g*open*fade*front;}
+  /* its light on everything round it, and the shock: a thin, broken skin of light running ahead of the fire */
+  if(on>0.){float o0=max(dm-RN*.80,0.)/(.35+RN*.62);col+=vec3(1.,.42,.13)*exp(-o0*2.1)*smoothstep(0.,.35,o0)*.62*exp(-tb*.30)*mix(1.,.6,smoothstep(.45,.8,uv.y));
+    float n=cl(sd/max(dm,.01)*1.9+vec2(2.,tb*.03)),n2=cl(sd/max(dm,.01)*5.2+vec2(5.,1.)),x=dm/(Rs*(1.+.030*(n-.5))),w=.007+.020*smoothstep(0.,5.,tb),e=exp(-pow((x-1.)/w,2.))+.22*smoothstep(.72,1.,x)*step(x,1.);
+    col+=mix(vec3(1.,.78,.55),vec3(.46,.70,1.),smoothstep(.2,3.,tb))*e*smoothstep(.40,.72,n*.7+n2*.3)*1.25*exp(-tb*.46)*mix(1.,.5,smoothstep(.5,.8,uv.y));}
   /* the flash: a burst thrown out in shafts, never a flat white screen; and the ember the star leaves behind */
   if(on>0.){col+=vec3(.86,.93,1.)*(exp(-dm*60.)*1.6+exp(-dm*9.)*.55*(1.+.1*sin(t*9.)))*smoothstep(0.,.6,tb);float sx=abs(sd.x),sy=abs(sd.y);col+=vec3(.75,.86,1.)*(exp(-sy*90.)*exp(-sx*3.)+exp(-sx*90.)*exp(-sy*3.))*.5*exp(-tb*.12);}
   if(flash>.002){float ry=vn(vec2(sa*4.,3.))*.55+vn(vec2(sa*11.,9.))*.45,q=pow(ry,2.2)*2.6;col+=vec3(1.,.96,.90)*flash*exp(-dm*(1.55-.75*min(q,1.2)))*3.2+vec3(1.,.58,.26)*flash*exp(-dm*.55)*(.35+.75*q)+vec3(.45,.30,.62)*flash*.10;}
