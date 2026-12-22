@@ -40,7 +40,8 @@ final class OrientationDelegate: NSObject, UIApplicationDelegate {
 
 extension View {
     @ViewBuilder func hideHomeIndicator() -> some View {
-        if #available(iOS 16.0, *) { self.persistentSystemOverlays(.hidden) } else { self }
+        // the first swipe at the top edge belongs to the game: with two players, one of them taps right there
+        if #available(iOS 16.0, *) { self.persistentSystemOverlays(.hidden).defersSystemGestures(on: .top) } else { self }
     }
 }
 

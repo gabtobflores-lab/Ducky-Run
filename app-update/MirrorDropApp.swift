@@ -40,7 +40,8 @@ final class OrientationDelegate: NSObject, UIApplicationDelegate {
 
 extension View {
     @ViewBuilder func hideHomeIndicator() -> some View {
-        if #available(iOS 16.0, *) { self.persistentSystemOverlays(.hidden) } else { self }
+        // the first swipe at the top edge belongs to the game: with two players, one of them taps right there
+        if #available(iOS 16.0, *) { self.persistentSystemOverlays(.hidden).defersSystemGestures(on: .top) } else { self }
     }
 }
 
@@ -174,7 +175,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "42e4de6"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "fbf2072"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?

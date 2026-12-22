@@ -28,7 +28,6 @@ for f in sorted(os.listdir(here)):
     if not f.endswith('.webp') or '_' in f: continue
     k = f[:-5]; im = Image.open(os.path.join(here, f)).convert('RGB'); cx, cy, z = BOX.get(k, (.5, FOC.get(k, .5), 1)); w = round(im.width / z); x = min(im.width - w, max(0, round(cx * im.width - w / 2))); y = min(im.height - w, max(0, round(cy * im.height - w / 2)))
     b = io.BytesIO(); im.crop((x, y, x + w, y + w)).resize((96, 96), Image.LANCZOS).save(b, 'WEBP', quality=76, method=6); th[k] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
-for f in sorted(os.listdir(os.path.join(here, 'thumb'))): th[f[:-5]] = 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(here, 'thumb', f), 'rb').read()).decode()  # events without a card: painted small (thumbs.py)
 s2 = re.sub(r'/\*EVTHUMB\*/.*?/\*EVTHUMB END\*/', lambda m: '/*EVTHUMB*/window.EVTHUMB = ' + json.dumps(th, separators=(',', ':')).replace('"', "'") + ';/*EVTHUMB END*/', s2, count=1, flags=re.S)
 open(mp, 'w').write(s2)
 print({k: len(v) * 3 // 4 // 1024 for k, v in out.items()}, 'KB total', sum(len(v) * 3 // 4 for v in out.values()) // 1024)
