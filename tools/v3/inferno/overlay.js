@@ -1,7 +1,7 @@
 (() => { // Inferno, live, over the painted mountain (the billowing eruption itself is the live sky): embers and sparks thrown out of
   // the crater and carried off on the wind, glowing fragments arcing out, pulses of molten light running down the painted cracks, the crater
   // breathing. Drawn as a painter dabs them: small, short, angular flecks with crisp edges and a faint glow, never soft blobs.
-  const CR = [[[.020, .302], [.028, .334], [.020, .362], [.033, .392], [.062, .424], [.084, .462]], [[.033, .392], [.010, .414], [-.012, .436]]], XS = .02, YS = .3; // the crater, as the painting has it (height units from the screen's middle)
+  const CR = [[[.021, .303], [.027, .328], [.036, .362], [.027, .394], [.045, .420], [.090, .468], [.126, .520]], [[.045, .420], [.020, .446], [-.008, .466]]], XS = .02, YS = .3; // the crater, as the painting has it (height units from the screen's middle)
   const fr = x => x - Math.floor(x);
   const EM = Array.from({ length: 70 }, () => ({ off: Math.random(), k: Math.random(), j: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3, sp: Math.random() })); // embers off the crater
   const DR = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), k: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3 })); // embers drifting through the whole sky
@@ -30,7 +30,7 @@
     // embers thrown up out of the crater, carried up and off to the right on the wind, flickering out
     for (const e of EM) { const s = fr(t * (.05 + .05 * e.sp) + e.off), up = s * (.2 + .24 * e.k);
       const x = XS + (e.j - .5) * (.03 + .25 * up) + up * up * 2 + .01 * Math.sin(t * 1.3 + e.f), y = YS - .01 - up;
-      const fl = .6 + .4 * Math.sin(t * (3 + 4 * e.k) + e.f * 5), al = A * Math.min(1, s / .04) * Math.pow(1 - s, 1.3) * fl; if (al < .02) continue;
+      const fl = .6 + .4 * Math.sin(t * (3 + 4 * e.k) + e.f * 5), al = A * smooth(clamp01((s - .10) / .25)) * Math.pow(1 - s, 1.1) * fl * clamp01(Math.abs(x - XS - .5 * up) / .06 - .25); if (al < .02) continue;
       fleck(X(x), Y(y), (1.3 + 2 * e.k) * dpr * (1 - .4 * s), e.a + t * (1 + e.k), COL[Math.min(3, (e.k * 2.6 + s * 1.2) | 0)], al); }
     // embers drifting through the whole sky, slowly, as the reference scatters them
     for (const d of DR) { const asp = cw / ch, x = fr(d.x + t * (.004 + .006 * d.k)) * (1.2 * asp) - .6 * asp, y = .04 + fr(d.y - t * (.003 + .004 * d.k)) * .8;
