@@ -193,11 +193,11 @@ float mass(float u){return pow(max(0.,1.-abs(u+.46)/.6),1.1)*smoothstep(-1.,-.9,
 float glowF(vec2 P,float u){return smoothstep(.40,.72,vn(vec2(P.x*75.,P.y*55.)+1.7))*(.3+.7*mass(u));} /* where the lit windows cluster */
 vec4 bl(int L,int i){ /* one designed skyline, three layers deep: where (u), half-width, height, kind. It climbs to the spire and the keep beside it, secondary towers
                          falling away unevenly on either side; behind, a hazy crowd of taller and thinner towers; in front, halls and lesser towers on the upper terrace */
-  if(L==0){if(i==0)return vec4(-.97,.008,.034,3.);if(i==1)return vec4(-.86,.0055,.064,1.);if(i==2)return vec4(-.73,.0095,.052,0.);if(i==3)return vec4(-.40,.0060,.100,1.);if(i==4)return vec4(-.26,.0125,.068,2.);
-    if(i==5)return vec4(-.13,.0068,.080,0.);if(i==6)return vec4(.00,.0105,.056,3.);if(i==7)return vec4(.11,.0065,.064,1.);if(i==8)return vec4(.24,.0100,.044,2.);if(i==9)return vec4(.34,.008,.036,3.);return vec4(0.);}
-  if(L==1){if(i==0)return vec4(-.665,.0115,.094,5.);if(i==1)return vec4(-.295,.0092,.088,1.);if(i==2)return vec4(-.585,.0045,.058,1.);if(i==3)return vec4(-.415,.0045,.050,1.);if(i==4)return vec4(-.175,.0165,.040,2.);
+  if(L==0){if(i==0)return vec4(-.97,.008,.034,3.);if(i==1)return vec4(-.87,.0070,.058,3.);if(i==2)return vec4(-.73,.0095,.052,0.);if(i==3)return vec4(-.40,.0060,.100,1.);if(i==4)return vec4(-.25,.0110,.050,2.);
+    if(i==5)return vec4(-.12,.0062,.052,0.);if(i==6)return vec4(.00,.0105,.056,3.);if(i==7)return vec4(.11,.0065,.064,1.);if(i==8)return vec4(.24,.0100,.044,2.);if(i==9)return vec4(.34,.008,.036,3.);return vec4(0.);}
+  if(L==1){if(i==0)return vec4(-.665,.0115,.094,5.);if(i==1)return vec4(-.295,.0092,.088,1.);if(i==2)return vec4(-.585,.0045,.058,1.);if(i==3)return vec4(-.415,.0045,.050,1.);if(i==4)return vec4(-.165,.0135,.036,2.);
     if(i==5)return vec4(-.84,.0062,.078,0.);if(i==6)return vec4(.065,.0100,.056,5.);return vec4(0.);}
-  if(i==0)return vec4(-.935,.0095,.028,3.);if(i==1)return vec4(-.775,.0068,.043,1.);if(i==2)return vec4(-.50,.0115,.016,4.);if(i==3)return vec4(-.36,.009,.027,3.);if(i==4)return vec4(-.035,.0078,.045,0.);
+  if(i==0)return vec4(-.935,.0095,.028,3.);if(i==1)return vec4(-.775,.0068,.043,1.);if(i==2)return vec4(-.50,.0115,.016,4.);if(i==3)return vec4(-.36,.0130,.022,4.);if(i==4)return vec4(-.035,.0078,.045,0.);
   if(i==5)return vec4(.105,.012,.026,2.);if(i==6)return vec4(.215,.0066,.040,1.);if(i==7)return vec4(.31,.0095,.022,3.);if(i==8)return vec4(-.225,.0145,.019,4.);if(i==9)return vec4(-.635,.0125,.017,4.);return vec4(0.);}
 float spireD(vec2 P,out float w){ /* the great spire on the keep: a square tower in three setbacks, a gallery at each, an open lantern, then a long needle */
   float dx=P.x-SX,y=GY-P.y;w=.007;if(abs(dx)>.014||y<.07||y>.262)return 1.;
@@ -256,7 +256,7 @@ vec3 houseC(vec2 P,float u,float y,float cl,float r,float f,float id,float H,flo
     float fl=.0042+r*.006,gf=y<fl?1.:0.;vec3 alb=gf>.5?stoneW(P,y,id,.6):mix(vec3(.27,.245,.22),vec3(.21,.19,.18),hs(vec2(id,23.)));   // plaster above a stone ground floor
     if(gf<.5&&hs(vec2(id,24.))>.4){float tx=fract(f*4.),ty=fract((y-fl)/.0042);float tim=smoothstep(.10,.04,min(tx,1.-tx))+smoothstep(.10,.03,min(ty,1.-ty))+smoothstep(.07,.0,abs(tx-ty))*.8;alb=mix(alb,vec3(.07,.05,.05),clamp(tim,0.,1.)*.85);}   // half-timbering
     c=alb*rig(n,0.)*(.5+.5*smoothstep(r*.006,r*.006+.006,y))*(.72+.28*smoothstep(H,H-.0015,y));   // dark at the street, and under the eaves
-    c+=vec3(.50,.24,.08)*cl*cl*.25;
+    c+=vec3(.50,.24,.08)*(cl*cl*.3+.10*cl*(1.-smoothstep(.0,.005,y-r*.006)));   // lamplight pooled in the streets and on the house fronts
     float cc=f<.5?0.:1.,wx=abs(f-(cc<.5?.3:.7)),rr=floor((y-.0028)/.0044),fy=fract((y-.0028)/.0044);
     float win=smoothstep(.1,.06,wx)*smoothstep(.36,.2,abs(fy-.5))*step(.0028,y)*step(y,H-.0015)*step(.25,hs(vec2(id*3.+cc,rr+2.))),on=step(hs(vec2(id*2.+cc,rr)),.05+.42*cl);
     float door=step(y,.0026)*smoothstep(.09,.05,abs(f-.5))*step(.55,hs(vec2(id,25.)))*(1.-r);   // doors onto the street
@@ -287,13 +287,14 @@ vec4 greatCol(vec2 P){
       vec3 sn=normalize(vec3(-.25+.3*(sh-.5),.05,1.));vec3 mc=mix(vec3(.13,.125,.15),vec3(.20,.19,.19),sh)*rig(sn,.0)*(.72+.28*jn);
       mc+=vec3(.42,.20,.07)*cl*cl*.5*smoothstep(md,.0,gy);mc*=.55+.45*smoothstep(.0,.004,gy);   // lamplight from the town above; the shadow under the houses' eaves
       c=mix(c,mc,smoothstep(md,md-.0012,gy+.0015*(vn(vec2(P.x*400.,gy*300.))-.5)));}
-    float fr=.0018+.0034*pow(vn(vec2(P.x*120.,2.)),2.)+.0030*pow(canopy(P.x,420.,4.),3.),vine=0.;
+    float fr=(.0018+.0034*pow(vn(vec2(P.x*120.,2.)),2.)+.0030*pow(canopy(P.x,420.,4.),3.))*mix(1.,.3,smoothstep(.15,.5,ms)*step(.45,vn(vec2(P.x*70.,9.)))),vine=0.;   /* under the town the rampart shows, only tufts of green on it */
     {float vx=P.x*260.,vi=floor(vx),vf=fract(vx),pat=smoothstep(.45,.7,vn(vec2(P.x*40.,5.)));   /* curtains of creeper in patches, and a few long roots hanging well down the cliff */
      if(hs(vec2(vi,11.))>.82-.4*pat){float L=.004+(.008+.018*pat)*hs(vec2(vi,12.));vine=smoothstep(.16,.0,abs(vf-.5-.12*sin(gy*240.+vi)))*smoothstep(L,L*.4,gy)*step(fr*.6,gy);}
      float rx=P.x*110.,ri=floor(rx),rf=fract(rx);if(hs(vec2(ri,21.))>.80){float L=.018+.04*hs(vec2(ri,22.));float rw=.05*(1.-.6*gy/L);vine=max(vine,smoothstep(rw,rw*.3,abs(rf-.5-.14*sin(gy*90.+ri*2.)-.25*gy/L*(hs(vec2(ri,23.))-.5)))*smoothstep(L,L*.6,gy)*.9);}}
     vec3 gc=mix(vec3(.035,.07,.08),vec3(.15,.25,.22),smoothstep(fr,.0,gy)*(.4+.6*vn(vec2(P.x*700.,P.y*900.))));gc+=vec3(.20,.24,.30)*smoothstep(.0010,.0,gy)*.4*(.4+moonNear(P));   // lit along its brow
     vec3 vc=mix(vec3(.04,.075,.08),vec3(.16,.24,.22),smoothstep(.8,.2,vn(vec2(P.x*900.,gy*500.))));
-    c=mix(c,gc,smoothstep(fr,fr-.0012,gy));c=mix(c,vc,vine*.85);}
+    c=mix(c,gc,smoothstep(fr,fr-.0012,gy));c=mix(c,vc,vine*.85);
+    c=mix(c,vec3(.30,.32,.42)*(.7+.6*moonNear(P)),smoothstep(.0007,.0002,gy)*smoothstep(.15,.5,ms)*.6);}   /* the rampart's coping, lit by the moon */
   else c=townC(P,u,base,cl);
   c=mix(c,vec3(.62,.68,.96),cov*clamp(dfm/px+.5,0.,1.)*(.25+.75*moonNear(P)));   /* moonlight on the edges facing it, strongest nearest the moon */
   c=mix(c,vec3(1.,.62,.40),smoothstep(1.8*px,.0,bot-P.y)*step(base+.01,P.y)*exp(-pow((u+.35)/.7,2.))*.45);   /* the warm glow from below on the lowest edges */
