@@ -4262,7 +4262,7 @@ vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,v
   float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
   float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
   float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
-  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
+  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;{float f2=exp(-max(d2,0.)/(A*.7+.003));ll=mix(ll,mix(ll*.82,max(ll,.55+.4*facing),f2*.75),smoothstep(-A*.05,A*.05,d2));}
   vec3 col=mix(shade,lit,ll);col=mix(col,vec3(1.,.82,.9),facing*ll*.35);col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing); /* pink on the sunlit sides, as in anime skies */col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
 float crag(float x){float pk=0.;for(int j=0;j<2;j++){float fj=float(j),f=5.+fj*3.,o2=fj*.43;float cc=fract(x*f+o2)*2.-1.;pk=max(pk,pow(max(0.,1.-abs(cc)),1.4)*(.55+.45*hs(vec2(floor(x*f+o2),fj))));}
   return pk*.5+.5*ridge(vec2(x*9.,3.),6)*pow(pk,.5);}
@@ -4301,7 +4301,7 @@ vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,v
   float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
   float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
   float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
-  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
+  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;{float f2=exp(-max(d2,0.)/(A*.7+.003));ll=mix(ll,mix(ll*.82,max(ll,.55+.4*facing),f2*.75),smoothstep(-A*.05,A*.05,d2));}
   vec3 col=mix(shade,lit,ll);col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing);col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
 float topY(float x){float sx=.56*asp,sy=.29;float L=(sx-x)/sx,R=(x-sx)/(asp-sx);float h=x<sx?sy+.56*pow(L+.006,.62)-.06*L*L-.0236:sy+.34*pow(R+.006,.6)-.05*exp(-pow((R-.55)/.12,2.))+.03*R*R-.0158;
   return h+.016*(ridge(vec2(x*9.,2.),4)-.5)+.006*(fbm(vec2(x*50.,3.))-.5);}
@@ -4353,7 +4353,7 @@ vec4 bank(vec2 uv,vec2 P,float fi,float dep,float base,float A,vec2 S,vec3 lit,v
   float hh=bankH(x,fi,dep),fl=fbm(vec2(x/(s1*.18),uv.y/(A*.5)+fi*7.))-.5,top=base-A*hh,soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)return vec4(0.);float dd=uv.y-top;
   float e=s1*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*s1;float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.);
   float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.);
-  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);}
+  float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;{float f2=exp(-max(d2,0.)/(A*.7+.003));ll=mix(ll,mix(ll*.82,max(ll,.55+.4*facing),f2*.75),smoothstep(-A*.05,A*.05,d2));}
   vec3 col=mix(shade,lit,ll);col=mix(col,vec3(1.,.82,.9),facing*ll*.35);col+=vec3(1.)*exp(-max(dd,0.)/(A*.12+.002))*(.12+.25*facing); /* pink on the sunlit sides, as in anime skies */col=mix(col,haze,hz*(.6+.4*exp(-dd*30.)));return vec4(col,m);}
 float lumps(vec2 p,float sd){return fbm3(p*1.0+sd)*.6+fbm(p*2.6+sd)*.4;}
 vec3 foliage(vec2 P,float sd,vec3 dark,vec3 mid,vec3 lite,vec2 S){float f=fbm3(P*vec2(30.,34.)+sd)*.6+fbm(P*vec2(90.,90.)+sd)*.4;float lit=clamp(f*1.3-.25+.35*(1.-length(P-S)*.9),0.,1.); /* clumps of leaves, brighter toward the sun */
@@ -4403,7 +4403,7 @@ vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);vec4 o=vec4(0.);
     float hh=bankH(x,fi,dep);float fl=fbm(vec2(x/(mix(.05,.16,dep)*.18),uv.y/(A*.5)+fi*7.))-.5;float top=base-A*hh;float soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)continue;float dd=uv.y-top; /* a fluffy, broken top edge, never a drawn line */
     float e=mix(.05,.16,dep)*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*mix(.05,.16,dep);float facing=clamp(.5-.6*bsl*clamp((P.x-S.x)/.06,-1.,1.),0.,1.); /* (eased across the sun's line, so no seam runs down the clouds) */ /* the side of each swell turned toward the sun */
     float ll=exp(-dd/(A*.9+.004))*(.55+.45*facing);float tex=fbm(vec2(x,uv.y)/(mix(.05,.16,dep)*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.55*exp(-dd/(A*1.8+.01)),0.,1.); /* sunlit tops falling into soft shade, with billowy texture */
-    float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.7+.003));ll=mix(ll*.82,max(ll,.55+.4*facing),f2*.75);} /* a second line of billows folded inside the bank */
+    float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;{float f2=exp(-max(d2,0.)/(A*.7+.003));ll=mix(ll,mix(ll*.82,max(ll,.55+.4*facing),f2*.75),smoothstep(-A*.05,A*.05,d2));} /* a second line of billows folded inside the bank */
     vec3 col=mix(shade,lit,ll);col+=rimC*exp(-max(dd,0.)/(A*.12+.002))*(.18+.3*facing)*warm*(.5+.5*sg); /* a soft glow where light catches each top */
 
     col+=lit*sg*exp(-dd*25.)*.18*warm*(1.-dep*.5); /* the glow under the sun */
@@ -4770,7 +4770,7 @@ vec4 scene(vec2 uv,vec2 P){vec2 S=vec2(sunp.x*asp,sunp.y);vec4 o=vec4(0.);
     float hh=bankH(x,fi,dep);float fl=fbm(vec2(x/(mix(.05,.16,dep)*.18),uv.y/(A*.5)+fi*7.))-.5;float top=base-A*hh;float soft=A*mix(.18,.1,dep);float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)continue;float dd=uv.y-top;
     float e=mix(.05,.16,dep)*.22,bsl=(bankH(x+e,fi,dep)-bankH(x-e,fi,dep))/(2.*e)*mix(.05,.16,dep);float facing=clamp(.5+.6*bsl,0.,1.);
     float ll=exp(-dd/(A*.7+.004))*(.5+.5*facing);float tex=fbm(vec2(x,uv.y)/(mix(.05,.16,dep)*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.6*exp(-dd/(A*1.8+.01)),0.,1.);
-    float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.6+.003));ll=mix(ll*.8,max(ll,.55+.4*facing),f2*.75);}
+    float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,dep),d2=uv.y-t2;{float f2=exp(-max(d2,0.)/(A*.6+.003));ll=mix(ll,mix(ll*.8,max(ll,.55+.4*facing),f2*.75),smoothstep(-A*.05,A*.05,d2));}
     vec3 col=mix(mix(vec3(.6,.69,.92),vec3(.5,.6,.88),dep),lit,ll);col+=rimC*exp(-max(dd,0.)/(A*.12+.002))*(.15+.3*facing);col=mix(col,haze,mix(.5,.0,dep)*(.6+.4*exp(-dd*30.)));
     col+=vec3(1.,.97,.92)*exp(-max(dd,0.)/(A*.25+.002))*.12*smoothstep(.3,1.,facing)*dep; /* the sunlit crowns of the near billows, warm white */
     o=over(o,vec4(col,m));}
@@ -4826,7 +4826,7 @@ vec4 sea(vec2 uv,vec2 P,float lo,float hi){
     float m=smoothstep(top-soft*.4,top+soft,uv.y+fl*soft*1.6);if(m<=0.)continue;float dd=uv.y-top;
     float e=s1*.22,bsl=(bankH(x+e,fi,s1)-bankH(x-e,fi,s1))/(2.*e)*s1;float facing=clamp(.5-.6*bsl,0.,1.);   // the side of each swell turned toward the moon, up to the left
     float ll=exp(-dd/(A*.7+.004))*(.5+.5*facing);float tex=fbm(vec2(x,uv.y)/(s1*.3)*vec2(1.,1.5)+fi*3.);ll=clamp(ll+(tex-.5)*.6*exp(-dd/(A*1.8+.01)),0.,1.);
-    float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,s1),d2=uv.y-t2;if(d2>0.){float f2=exp(-d2/(A*.6+.003));ll=mix(ll*.8,max(ll,.55+.4*facing),f2*.75);}
+    float t2=base-A*.2-A*.55*bankH(x*1.07+.37,fi+.5,s1),d2=uv.y-t2;{float f2=exp(-max(d2,0.)/(A*.6+.003));ll=mix(ll,mix(ll*.8,max(ll,.55+.4*facing),f2*.75),smoothstep(-A*.16,A*.16,d2));}
     float calm=smoothstep(.69,.73,uv.y)*smoothstep(.87,.83,uv.y);ll=mix(ll,.4+.3*ll,calm*.5);   // where the balls play: calm, mid-light
     vec3 shade=mix(vec3(.5,.46,.68),vec3(.3,.28,.58),dep),lit=vec3(.94,.93,1.),haze=vec3(.98,.79,.72);
     vec3 col=mix(shade,lit,ll);
@@ -8360,10 +8360,11 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
       ctx.globalAlpha = A * .75; ctx.beginPath(); ctx.moveTo(x - s, y - wy); ctx.quadraticCurveTo(x - s * .45, y - wy * .2 - s * .18, x, y); ctx.quadraticCurveTo(x + s * .45, y - wy * .2 - s * .18, x + s, y - wy); ctx.stroke(); } }
   ctx.globalCompositeOperation = 'lighter';
   const sx = X(SX, .5), sy = Y(GY - .008 - .252), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
+  const beamTex = () => sprite('skybeam', 192, 512, (g, w, h) => { const id = g.createImageData(w, h); for (let y = 0; y < h; y++) { const d = 1 - (y + .5) / h, hw = .035 + .47 * d, f = Math.pow(1 - d, 1.7) * (1 - Math.exp(-d * 60)); // widening with distance, thinning out as it goes
+    for (let x = 0; x < w; x++) { const u = ((x + .5) / w * 2 - 1) / hw / 1.33, v = Math.exp(-u * u * 2.6) * .20 * f + Math.exp(-u * u * 14) * .10 * f, o = (y * w + x) * 4; id.data[o] = 255; id.data[o + 1] = 226; id.data[o + 2] = 178; id.data[o + 3] = Math.min(255, v * 255 + ((x * 7 + y * 13) % 17) / 17); } } g.putImageData(id, 0, 0); });
   { const an = -Math.PI / 2 + .95 * Math.sin(t * .21), L = Hc * .62, w0 = Hc * .004, w1 = Hc * .07; // the spire's beacon: a soft beam sweeping slowly back and forth across the sky
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(an + Math.PI / 2); ctx.globalCompositeOperation = 'lighter';
-    for (const [k, al] of [[1, .05], [.65, .06], [.35, .07], [.15, .08]]) { const bg = ctx.createLinearGradient(0, 0, 0, -L); bg.addColorStop(0, `rgba(255,230,180,${al})`); bg.addColorStop(.45, `rgba(255,220,170,${al * .45})`); bg.addColorStop(1, 'rgba(255,220,170,0)');
-      ctx.globalAlpha = A; ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(-w0 * k, 0); ctx.lineTo(-w1 * k, -L); ctx.lineTo(w1 * k, -L); ctx.lineTo(w0 * k, 0); ctx.closePath(); ctx.fill(); } // layered, so its edges fade softly
+    ctx.globalAlpha = A; ctx.drawImage(beamTex(), -w1 * 1.5, -L, w1 * 3, L); // one smooth cone of light, soft right across
     ctx.restore(); }
   ctx.globalAlpha = A * .30 * br; ctx.drawImage(warm, sx - Hc * .02, sy - Hc * .02, Hc * .04, Hc * .04);
   ctx.globalAlpha = A * .9 * br; ctx.drawImage(pale, sx - Hc * .003, sy - Hc * .003, Hc * .006, Hc * .006);
