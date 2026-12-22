@@ -131,6 +131,16 @@ final class AppUITests: XCTestCase {
             if placed(again, 15) { _ = XCTWaiter.wait(for: [expectation(for: ready, evaluatedWith: again)], timeout: 10); sleep(1); if again.isHittable { again.tap() } }
         }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no Purchase Continues row")
+        // the row is listed the moment the profile starts to slide up; a player taps once it has arrived. Wait until it stops moving
+        // (the same frame twice in a row, a row's own height) and can be tapped; a page that never settles still fails here
+        var was = CGRect.null, still = false; let end = Date().addingTimeInterval(40)
+        while Date() < end && !still {
+            usleep(500_000); guard row.exists else { continue }
+            let f = row.frame; still = f == was && f.minY.isFinite && f.height > 20 && f.height < 160; was = f
+        }
+        keep(app, "profile open")
+        XCTAssertTrue(still, "the profile never settled: the row is at \(was)")
+        _ = XCTWaiter.wait(for: [expectation(for: ready, evaluatedWith: row)], timeout: 10)
         row.tap(); sleep(1)
         let pay = web.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pay '")).firstMatch
         XCTAssertTrue(pay.waitForExistence(timeout: 10), "no Pay button")
