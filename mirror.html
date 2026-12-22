@@ -3919,125 +3919,16 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
     c=mix(c,mix(hz,vec3(1.,.92,.84),.3),smoothstep(.70,.77,uv.y)*.75); }
   gl_FragColor=vec4(c+dith(),1.);}
 `,
-    v3inferno: `/* 1.3 Inferno's live sky, painted as anime background art: a charcoal-violet night, cumulus masses built from round billows and shaded as
-   domes (lavender-grey where they face the sky, salmon where they face the fire, charcoal-violet in their shadow), and the eruption itself:
-   a cream-yellow burst of billows boiling up out of the crater, each rising, swelling and melting into a great salmon-pink head, with dark
-   ash smoke trailing in front of it. No aurora: the fire is the only light.
-   bk: 1 while the scenery layers are drawn (the sky then leaves its own plain cone out). cam.x: the parallax, so the burst stays on the
-   crater as the cone layer shifts. Cost: a few dozen circle distances and about ten value noises a pixel. */
+    v3inferno: `/* 1.3 Inferno's live sky: only what shows while the painting is being laid in (it then covers the whole screen): a charcoal-violet
+   night, the eruption's glow, and a soft, simple volcano, so the painted scene fades in over its own shapes. Cheap. */
 uniform vec2 sp,ev;uniform float bk;
-const float XS=.025,YS=.255;                                       /* the crater, as the scenery has it (X from the screen's middle, in height units) */
-float sat1(float x){return clamp(x,0.,1.);}
-float pl(float v,vec2 a,vec2 b){return mix(a.y,b.y,clamp((v-a.x)/(b.x-a.x),0.,1.));}
-float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
-float hh(float n){return fract(sin(n*91.3458)*47453.5453);}
-float volSkyS(float X){float d=X-XS,e=-d;                           /* the volcano's skyline, coarsely (for the plain cone shown until the painted one is ready) */
-  return YS+(d<0.?(e<.05?pl(e,vec2(0.,0.),vec2(.05,.068)):e<.1?pl(e,vec2(.05,.068),vec2(.1,.122)):e<.18?pl(e,vec2(.1,.122),vec2(.18,.198)):pl(e,vec2(.18,.198),vec2(.4,.38)))
-    :(d<.045?pl(d,vec2(0.,0.),vec2(.045,.08)):d<.095?pl(d,vec2(.045,.08),vec2(.095,.11)):d<.14?pl(d,vec2(.095,.11),vec2(.14,.158)):pl(d,vec2(.14,.158),vec2(.3,.29))));}
-/* ---- billows: each a round lobe shaded as a sphere, laid back to front like a painter's dabs, so the front lobes overlap the back ones
-   with a clean outline and the light rounds over every one ---- */
-vec3 COL;float AL;                                                  /* the colour being painted, and the alpha of the last dab */
-vec2 E;                                                             /* where the eruption's light comes from */
-void dab(vec2 p,vec2 c,float r,float sd,float dk,float warm){       /* one billow of a sky cloud */
-  vec2 v=(p-c)*vec2(1.,1.08);float l=length(v);if(l>r*1.08)return;
-  float an=atan(v.y,v.x);float re=r*(.94+.07*abs(sin(an*(3.+floor(2.*hh(sd)))+sd*3.))+.01*sin(an*15.+sd*3.));   // a cumulus outline: round bumps, sharp creases
-  re*=1.-.25*smoothstep(.2,.9,v.y/r);                                // flatter beneath
-  if(l>re)return;
-  vec2 n2=v/re;vec3 n=vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));n.xy+=.2*vec2(vn(p*60.+sd)-.5,vn(p*60.+sd+7.)-.5);n=normalize(n);
-  vec2 tl=normalize(E-c);vec3 Lf=normalize(vec3(tl,.55)),Ls=normalize(vec3(-.25,-1.,.9));   // the fire's light; the night sky's, from above and in front (y down)
-  float near=exp(-length(c-E)/.13)*warm;
-  float bn=.2*(vn(n2*vec2(2.2,3.2)+sd*3.)-.5)+.08*(vn(p*vec2(120.,40.)+sd)-.5);   // brush strokes following the billow
-  float lf=dot(n,Lf)+bn,ls=dot(n,Ls)+bn;
-  ls=(floor(ls*3.)+smoothstep(.3,.7,fract(ls*3.)))/3.;lf=(floor(lf*3.)+smoothstep(.3,.7,fract(lf*3.)))/3.;   // laid in as value bands, as paint is
-  float a=smoothstep(re,re-mix(.01,.002,sat1(max(ls,lf*near*2.)+.2)),l);   // crisp on the lit side, a lost, soft edge in the shadow
-  vec3 cc=vec3(.11,.1,.15)*dk;                                    // the shadow: charcoal-violet
-  cc=mix(cc,vec3(.25,.225,.32)*dk,smoothstep(-.15,.5,ls));            // soft half-light
-  cc=mix(cc,vec3(.41,.38,.48)*dk,smoothstep(.55,.8,ls)*.85);         // lavender-grey tops
-  cc=mix(cc,mix(vec3(.4,.21,.25),vec3(.96,.55,.47),near),smoothstep(.3,.6,lf)*smoothstep(.02,.25,near));   // salmon on the faces toward the fire
-  cc=mix(cc,vec3(1.,.76,.62),smoothstep(.75,.95,lf)*smoothstep(.35,.7,near)*.5);   // and its brightest rims
-  cc*=1.-.18*smoothstep(.8,1.,length(n2))*(1.-smoothstep(.3,.6,max(lf,ls)));   // a soft shadow round each lobe's edge, where it turns away
-  COL=mix(COL,cc,a);}
-void mass(vec2 p,vec2 a,vec2 b,float r0,float r1,float sd,float dk,float warm){   /* a cumulus bank from a to b: a row of big crowns over a row of lower, nearer billows */
-  float rm=max(r0,r1);vec2 lo=min(a,b)-vec2(rm*1.3,rm*1.6),hi=max(a,b)+vec2(rm*1.3,rm*2.2);if(p.x<lo.x||p.y<lo.y||p.x>hi.x||p.y>hi.y)return;
-  for(int i=0;i<16;i++){float fi=float(i);float row=fi<8.?0.:1.;float u=(mod(fi,8.)+.5*row+(hh(fi+sd)-.5)*.6)/7.5;
-    float h1=hh(fi*1.3+sd),h2=hh(fi*1.7+sd+3.);
-    float r=mix(r0,r1,u)*(row<.5?.75+.5*h1:.6+.35*h1);vec2 c=mix(a,b,u)+vec2(0.,row<.5?-(h2-.3)*r*.6:r*.9+h2*r*.3);
-    dab(p,c,r,fi+sd,dk,warm);}}
-/* ---- the burst: billows rising out of the crater ---- */
-vec2 axisB(float h){return vec2(.008*h/.1+1.4*h*h+.004*sin(t*.3),h);}   /* the column's axis: leaning right with the wind as it climbs */
-float radB(float h){return .034+.42*h+.6*h*h;}                         /* widening fast as it rises */
-void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp,Y=uv.y;vec2 pY=vec2(X,Y);
-  vec2 C=vec2(XS-cam.x*.0105*asp,YS-.003);                           // the crater, tracking the cone layer's parallax
-  vec2 q=vec2(X-C.x,C.y-Y);                                          // from the crater: x right, y up
-  float fl=.92+.05*sin(t*1.1)+.03*sin(t*2.7+1.);                     // the fire breathing
-  /* the night: charcoal at the top, smoky violet lower down, warmed round the eruption */
-  vec3 col=mix(vec3(.06,.058,.08),vec3(.15,.13,.19),smoothstep(.05,.62,Y));
-  col+=vec3(.4,.14,.13)*.5/(1.+pow(length((pY-E)*vec2(.8,1.))/.18,2.))*fl;
-  E=C+vec2(.05,-.14);COL=col;
-  /* the cloud masses, back to front */
-  float dr=.008*sin(t*.04);
-  mass(pY,vec2(-.36,.0),vec2(-.06,.13),.11,.06,13.,.5,.7);          // high on the left: a great dark mass, its edge toward the burst warmed
-  mass(pY,vec2(.12+dr,.35),vec2(.36+dr,.33),.045,.07,4.,.95,1.);     // right, behind the cone's shoulder
-  mass(pY,vec2(-.38-dr,.34),vec2(-.06-dr,.4),.09,.05,1.,1.,1.);      // left, behind the cone's flank, lavender-grey
-  col=COL;
-  /* soft smoke filling the air between the masses: airbrushed charcoal-violet veils, warmed round the eruption, and a pale wisp
-     streaming off the crater to the left */
-  { vec2 sp2=pY*vec2(3.,5.)+vec2(t*.006,0.);float sv=fbm3(sp2+fbm3(sp2*1.7+3.)*.8);
-    float v=smoothstep(.42,.72,sv)*smoothstep(.6,.3,Y)*.55;float near=exp(-length(pY-E)/.16);
-    col=mix(col,mix(vec3(.13,.11,.16),vec3(.5,.24,.26),near),v);
-    vec2 w=pY-C;float wy=-w.y;float wx=w.x+.15*wy+1.8*wy*wy;         // the wisp: up from the crater, curling off to the left
-    float wm=exp(-pow((wx+.035+.02*sin(wy*40.-t*.6))/(.012+.12*wy),2.))*smoothstep(.0,.02,wy)*smoothstep(.16,.05,wy)*smoothstep(.3,.6,fbm3(vec2(wx*30.,wy*14.-t*.2)));
-    col=mix(col,vec3(.85,.72,.64),wm*.55); }
-  /* the head: a great salmon-pink cloud spreading over the top, built of big billows with a lumpy outline, soft inside like airbrushed
-     paint: coral where the burst lights it from below, dusky rose-violet toward its far edges */
-  { vec2 H0=vec2(C.x+.1,.03);
-    if(abs(pY.x-H0.x)<.42&&pY.y<.26){
-      vec3 lo=vec3(1.,.64,.44),hi=vec3(1.,.5,.38),du=vec3(.62,.25,.33);
-      vec2 hp=(pY-H0)/vec2(.24,.15);float F=1.-length(hp);           // the body behind the billows
-      float g=sat1(1.-length((pY-vec2(C.x+.03,.18))/vec2(.26,.2)));    // the light of the burst below it
-      float hn=fbm3(pY*6.+vec2(-t*.008,t*.003));
-      vec3 hc=mix(du,hi,smoothstep(.0,.45,g+.25*(hn-.45)));hc=mix(hc,lo,smoothstep(.45,.9,g+.15*(hn-.5))*.85);
-      float m=smoothstep(0.,.01,F);vec3 hcol=hc;
-      for(int i=0;i<11;i++){float fi=float(i);float an=-3.3+fi*.42+.08*sin(t*.05+fi);   // billows round the crown and down the sides
-        vec2 c=H0+vec2(cos(an)*.22,sin(an)*.13)*(.88+.12*hh(fi+3.))+vec2(.004*sin(t*.07+fi*2.),0.);
-        float r=(.05+.04*hh(fi*1.9+1.))*(1.+.04*sin(t*.09+fi));
-        vec2 v=pY-c;float l=length(v);if(l>r*1.1)continue;
-        float a2=atan(v.y,v.x);float re=r*(.95+.06*abs(sin(a2*4.+fi*2.)));float al=smoothstep(re,re-.002,l);
-        vec2 n2=v/re;vec3 n=vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));
-        float gi=sat1(1.-length((c-vec2(C.x+.03,.18))/vec2(.26,.2)));
-        vec3 bc=mix(du,hi,smoothstep(.0,.45,gi+.15));bc=mix(bc,lo,smoothstep(.45,.9,gi)*.85);
-        bc*=.82+.3*sat1(dot(n,normalize(vec3(-.3,.8,.5))))+.06*(vn(pY*40.+fi)-.5);   // lit from beneath (y down)
-        hcol=mix(hcol,bc,al);m=max(m,al);}
-      hcol*=1.+.05*(vn(vec2(X*25.+Y*10.,Y*60.))-.5);
-      col=mix(col,hcol*fl,m);}}
-  /* the burst: billows born at the vent, rising and swelling as they boil up, the oldest at the back, melting into the head */
-  if(q.y>-.02&&q.y<.32&&q.x>-.2&&q.x<.32){
-    for(int i=0;i<15;i++){float fi=float(i);float k=t*.05+fi/14.;float ph=i==14?.035:fract(k),cy=i==14?0.:floor(k);   // oldest first; the last, at the vent, always there
-      float ord=fract(-t*.05-fi/14.);                                // (painting order: the eldest dab first)
-      float hgt=.19*pow(ph,.9)+.004;float R=radB(hgt);
-      float r=R*(.5+.3*hh(fi+cy*3.1));vec2 c=axisB(hgt)+vec2((hh(fi*3.3+cy)-.5)*R*1.,(hh(fi*5.7+cy)-.5)*R*.3);
-      vec2 v=q-c;float l=length(v);if(l>r*1.1)continue;
-      float an=atan(v.y,v.x);float re=r*(1.+.06*sin(an*6.+fi*3.+cy)+.03*sin(an*13.+fi));
-      float a=smoothstep(re,re-.0045,l);if(a<=0.)continue;
-      vec2 n2=v/re;vec3 n=vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));
-      float li=dot(n,normalize(vec3(-.5,-.3,.75)))+.12*(vn(q*vec2(50.,40.)+fi*7.)-.5);   // lit from the fire beneath and the front
-      float hf=sat1(hgt/.2);
-      vec3 lit=mix(vec3(1.,.97,.84),vec3(1.,.86,.72),hf),mid=mix(vec3(1.,.85,.56),vec3(.99,.69,.56),hf),shd=mix(vec3(.97,.6,.36),vec3(.88,.46,.45),hf);
-      vec3 bc=mix(shd,mid,smoothstep(.1,.32,li));bc=mix(bc,lit,smoothstep(.55,.75,li));
-      bc*=1.-.18*smoothstep(.8,1.,length(n2))*(1.-smoothstep(.3,.6,li));
-      bc=mix(bc,vec3(1.,.99,.93),exp(-hgt/.02)*.8);                    // white heat at the vent
-      float fade=smoothstep(.97,.78,ph);                               // the eldest melting into the head
-      bc=mix(vec3(.93,.5,.44),bc,smoothstep(0.,.8,fade));
-      col=mix(col,bc*fl,a*smoothstep(0.,.25,fade)); }}
-  /* dark ash smoke trailing off to the right in front of the head: charcoal billows, their faces toward the fire reddened */
-  { COL=col;float dr2=.01*sin(t*.06);
-    mass(pY,vec2(C.x+.12+dr2,.215),vec2(C.x+.4+dr2,.16),.03,.055,31.,.4,.45);
-    col=COL; }
-  /* the burst's own light in the smoky air: a soft bloom round it */
-  col+=vec3(1.,.55,.32)*.16*exp(-length((pY-(C+vec2(.03,-.09)))*vec2(1.,.8))/.09)*fl;
-  /* the crater's light in the air */
-  { vec2 g=(pY-C)*vec2(1.,1.3);float r=length(g);col+=vec3(1.,.5,.15)*(.22/(1.+pow(r/.012,2.))+.05/(1.+pow(r/.06,2.)))*fl; }
-  if(bk<.5){float sk=volSkyS(X);if(Y>sk){col=mix(vec3(.85,.22,.08),vec3(.4,.07,.08),smoothstep(sk,sk+.3,Y));col=mix(col,vec3(.3,.18,.25),smoothstep(.58,.68,Y));}}   /* a plain cone until the painted one is ready */
+const float XS=.02,YS=.3;                                           /* the crater, as the painting has it (X from the screen's middle, in height units) */
+void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;float X=(uv.x-.5)*asp,Y=uv.y;
+  vec3 col=mix(vec3(.067,.067,.086),vec3(.16,.137,.2),smoothstep(0.,.62,Y));col=mix(col,vec3(.07,.06,.09),smoothstep(.78,1.,Y));
+  float te=length(vec2(X-XS-.05,(Y-.19)*1.1));col=mix(col,vec3(.6,.3,.28),exp(-te/.13)*.5);
+  float d=X-XS,sk=YS+(d<0.?-d*1.1:d*1.2);                           // the volcano, plainly
+  if(Y>sk){vec3 v=mix(vec3(1.,.55,.18),vec3(.85,.22,.08),smoothstep(sk,sk+.25,Y));v=mix(v,vec3(.35,.06,.08),smoothstep(-.02,.08,d-.03*(Y-YS)));
+    v=mix(v,vec3(.14,.1,.15),smoothstep(.7,.9,Y));col=mix(col,v,smoothstep(sk,sk+.003,Y));}
   gl_FragColor=vec4(col+dith(),1.);}
 `,
     v3duck: `/* 1.2 Ducks: a clear spring day on a calm lake, painted as an anime background. A rich, clear blue overhead paling toward the horizon, the sun high on the
@@ -5136,200 +5027,9 @@ vec4 scene(vec2 uv,vec2 P){
   if(variant<1.5) return mist(uv,P);
   return hills(uv,P);}
 `,
-  v3inferno: `/* 1.3 Inferno, painted as anime background art: a great asymmetric volcano whose whole lit face glows in its own fire, standing over a sea of
-   cloud at night. Rendered once on the phone, in three layers, each painted the way a background artist works: a posterised underpainting,
-   then flat-coloured brush strokes laid coarse to fine along the forms (each stroke takes one colour, picked where it starts), then crisp
-   accents (molten cracks, rims).
-   variant 0: the volcano: its lit face fiery orange to molten yellow, dark rock strokes clustered along the ridge, the far face in charcoal
-              shadow, molten cracks running down from the crater, its foot lost in salmon mist
-   variant 1: dark mountains standing out of the cloud on either side, rimmed by the eruption's light
-   variant 2: the sea of cloud below: cel-shaded billows, salmon where the eruption lights them, charcoal-violet and calm where the balls play */
-const float XS=.025,YS=.255;                                      /* the crater, in height units from the screen's middle (X=(uv.x-.5)*asp, Y=uv.y) */
-float sat(float x){return clamp(x,0.,1.);}
-float pl(float v,vec2 a,vec2 b){return mix(a.y,b.y,clamp((v-a.x)/(b.x-a.x),0.,1.));}
-float volSky(float X){                                             /* the volcano's skyline: a long, even left flank; the right one steep, broken by a shoulder */
-  float d=X-XS,y;
-  if(d<0.){float e=-d;y=e<.012?pl(e,vec2(0.,.004),vec2(.012,-.002)):e<.05?pl(e,vec2(.012,-.002),vec2(.05,.068)):e<.1?pl(e,vec2(.05,.068),vec2(.1,.122)):e<.18?pl(e,vec2(.1,.122),vec2(.18,.198)):e<.28?pl(e,vec2(.18,.198),vec2(.28,.285)):pl(e,vec2(.28,.285),vec2(.4,.38));}
-  else{y=d<.011?pl(d,vec2(0.,.004),vec2(.011,-.003)):d<.045?pl(d,vec2(.011,-.003),vec2(.045,.08)):d<.07?pl(d,vec2(.045,.08),vec2(.07,.1)):d<.095?pl(d,vec2(.07,.1),vec2(.095,.11)):d<.14?pl(d,vec2(.095,.11),vec2(.14,.158)):d<.2?pl(d,vec2(.14,.158),vec2(.2,.212)):pl(d,vec2(.2,.212),vec2(.3,.29));}
-  y+=.0045*(vn(vec2(X*70.,1.))-.5)+.0025*(vn(vec2(X*190.,3.))-.5);      // a broken, rocky edge
-  y+=.006*smoothstep(.03,.06,d)*(ridge(vec2(X*38.,5.),2)-.5);              // jagged outcrops down the right
-  return YS+y;}
-vec3 palV(float L,float cl){                                                /* the volcano's ramp: near-black maroon, volcanic red #A71918, fiery orange #FF4A16, molten yellow #FFD45A, white heat */
-  L=clamp(L,0.,1.2);
-  vec3 c=mix(vec3(.055,.035,.06),vec3(.17,.05,.075),smoothstep(0.,.14,L));
-  c=mix(c,vec3(.38,.06,.075),smoothstep(.1,.26,L));
-  c=mix(c,vec3(.655,.098,.094),smoothstep(.24,.4,L));
-  c=mix(c,vec3(.9,.19,.08),smoothstep(.38,.53,L));
-  c=mix(c,vec3(1.,.29,.086),smoothstep(.5,.63,L));
-  c=mix(c,vec3(1.,.43,.12),smoothstep(.62,.75,L));
-  c=mix(c,vec3(1.,.6,.19),smoothstep(.73,.86,L));
-  c=mix(c,vec3(1.,.83,.353),smoothstep(.85,.98,L));
-  c=mix(c,vec3(1.,.97,.82),smoothstep(.98,1.12,L));
-  return mix(c,mix(vec3(.075,.066,.1),vec3(.2,.15,.22),smoothstep(0.,.3,L))+vec3(.35,.04,.02)*smoothstep(.25,.5,L),cl*(1.-smoothstep(.35,.55,L)));}   // in the far face's shadow: charcoal-violet
-float postz(float L,float n){float q=L*n;return (floor(q)+smoothstep(.3,.7,fract(q)))/n;}   /* posterised value bands with soft, hand-like transitions */
-float thR(float r){return .35+.06*sin(r*17.+1.)+.05*(vn(vec2(r*11.,2.))-.5);}   /* the ridge's angle from the crater (0 = straight down): it wanders */
-vec2 volB(vec2 Q){                                                 /* the light value of the volcano's surface at Q (x), and how cool its shadow is (y): what every stroke is mixed from */
-  vec2 d=Q-vec2(XS,YS);float r=length(d)+1e-4,th=atan(d.x,max(d.y,.002));
-  float s=th-thR(r);                                               // < 0 on the lit face
-  float sh=smoothstep(-.02,.03,s+.06*(vn(vec2(r*36.,th*8.))-.5));    // the far face, split from the lit one along a crisp, jagged ridge
-  /* the lit face, laid out as a painter blocks it in: molten yellow high on the left flank and round the crater, fiery orange across the
-     middle, a dark rib of rock running down from the ridge across the face, red-orange toward the foot */
-  float e1=.14*(fbm3(vec2(th*5.,r*4.)+1.)-.5),e2=.1*(vn(vec2(th*14.,r*12.))-.5);  // edges broken like brushwork
-  float face=.66-.06*smoothstep(.12,.34,d.y)+.12*exp(-r/.03)+.05*exp(-r/.08);
-  face+=.24*smoothstep(-.22,-.42,s+e1)*smoothstep(.2,.06,d.y+e2*.5)*smoothstep(.0,.04,d.y);   // high on the left flank: molten yellow streaks
-  face+=.12*smoothstep(-.02,-.1,s+e1)*smoothstep(.2,.04,d.y);           // and a bright streak beside the ridge
-  float rib=exp(-pow((s+.22+.55*(d.y-.16)+e1*.8)/.07,2.))*smoothstep(.08,.16,d.y)*smoothstep(.36,.22,d.y);
-  face-=.2*rib;                                                      // the dark rib
-  float rv=fbm3(vec2(th*6.,r*4.5)+vec2(.3,1.7));face+=(rv-.5)*.28;    // broad bands along the fall lines
-  /* lava: molten channels pouring from the crater down the lit face, fading as they cool */
-  float lv=0.;
-  for(int i=0;i<3;i++){float fi=float(i);float c=thR(r)-.07-.27*fi+.04*sin(r*(9.+3.*fi)+fi*2.)+.03*(vn(vec2(r*14.,fi*5.))-.5)-.1*fi*r;
-    float lat=(th-c)*r,w=.002+.016*r*(1.-.3*fi);float run=smoothstep(.28-.07*fi,.06,r)*smoothstep(.0,.02,r);
-    lv=max(lv,exp(-lat*lat/(w*w))*run*(1.-.25*fi));}
-  face=min(face,.92)+lv*.26;
-  /* dark rock: crusted outcrops in clusters, thickest along the ridge, in the rib, and round the lower face */
-  float rk=fbm3(vec2(th*5.,r*3.6)+vec2(5.1,2.3))+.3*smoothstep(-.1,-.01,s)*smoothstep(.03,.1,d.y)+.12*smoothstep(.14,.3,d.y)+.25*rib-.4*lv-.2*exp(-r/.04)-.15*smoothstep(-.15,-.35,s)*smoothstep(.2,.1,d.y);
-  float rock=smoothstep(.66,.72,rk+e2);
-  face=mix(face,.06+.26*fbm3(Q*24.),rock*.92);
-  /* the far face: charcoal-violet in its own shadow up high, maroon lower down, a few rock faces still catching red light */
-  float fv=fbm3(vec2(th*8.,r*6.)+9.);
-  float far=.05+.2*fv+.08*exp(-r/.04)+.3*smoothstep(.12,.28,d.y)*smoothstep(.5,.72,fv+.2*smoothstep(.15,.3,d.y));
-  float cool=sh*(1.-.6*smoothstep(.1,.26,d.y));
-  return vec2(mix(face,far,sh),cool);}
-float SH;
-float PRI;
-vec4 strokesV(vec2 Q,float k,float hl,float hw,float dens,float jit,float sd){   /* one layer of brush strokes in log-polar space round the crater, so they run down the fall lines and
-                                                                   grow with the slope: fine near the summit, broad and sweeping toward the foot. Each stroke is a tapered dab of one flat colour */
-  vec2 d=Q-vec2(XS,YS-.02);float r=length(d);float th0=atan(d.x,d.y);vec2 g=vec2(th0*k,log(r+.03)*k*.5);   /* (cells twice as long down the slope as across it) */vec2 id=floor(g);float bp=-1.;vec4 res=vec4(0.);
-  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=id+vec2(float(i),float(j));
-    float h0=hs(c+sd);if(h0>dens)continue;
-    float h1=hs(c+sd+1.7),h2=hs(c+sd+4.3),h3=hs(c+sd+8.1),h4=hs(c+sd+2.9);
-    vec2 cg=c+vec2(h1,h2);float an=(cg.x/k<thR(.15)?-.32:.12)+(h3-.5)*.45;vec2 fd=vec2(sin(an),cos(an));   /* (on the lit face swept down and to the left, as the painter's arm moves) */
-    vec2 dd=g-cg;float a=dot(dd,fd),b=dot(dd,vec2(-fd.y,fd.x));
-    float L=hl*(.55+.5*h4),Wd=hw*(.6+.7*h3);
-    float ta=clamp(a,-L,L),tp=1.-.6*pow(abs(ta)/L,2.5)-.2*(ta/L);  // tapered, heavier where the brush landed
-    float dist=length(vec2(a-ta,b))/(Wd*max(tp,.15));
-    dist+=.35*(vn(vec2(a*7.,b*14.)+c*3.1)-.5);                      // a dry, ragged edge
-    float cov=smoothstep(1.,.82,dist);
-    if(cov>0.){float pr=hs(c+sd+5.5);if(pr>bp){bp=pr;float rc=exp(cg.y/(k*.5))-.03,tc=cg.x/k;vec2 ctr=vec2(XS,YS-.02)+rc*vec2(sin(tc),cos(tc));
-      vec2 B=volB(ctr);B.x+=(h0/dens-.5)*jit;if(hs(c+sd+11.3)>.88)B.x-=.32;else if(hs(c+sd+12.7)>.86)B.x+=.14;   // now and then a dark stroke of rock, or a hot one
-      vec3 col=palV(postz(B.x,9.),B.y);col*=1.+.07*(vn(vec2(a*3.,b*30.)+c)-.5);   // bristle streaks along the stroke
-      res=vec4(col,cov);}}}
-  return res;}
-vec4 volcano(vec2 uv,vec2 P){
-  float X=(uv.x-.5)*asp,Y=uv.y;vec2 Q=vec2(X,Y);
-  float sk=volSky(X);if(Y<sk-.004)return vec4(0.);
-  vec2 d=Q-vec2(XS,YS);float r=length(d),th=atan(d.x,max(d.y,.002));
-  /* the underpainting: the value field in soft posterised bands */
-  vec2 B=volB(Q);vec3 col=palV(postz(B.x,7.),B.y);
-  /* strokes, coarse to fine */
-  vec4 s1=strokesV(Q,3.5,.95,.24,.92,.2,1.);col=mix(col,s1.rgb,s1.a);
-  vec4 s2=strokesV(Q,7.,.95,.2,.72,.18,7.);col=mix(col,s2.rgb,s2.a);
-  vec4 s3=strokesV(Q,15.,.95,.18,.38,.22,13.);col=mix(col,s3.rgb,s3.a);
-  /* molten cracks: thin zigzag lines of white-gold running down from the crater along the ridge's lit side, and their branches */
-  float cr=0.;
-  for(int i=0;i<4;i++){float fi=float(i);float r0=i==0?.008:.05+.045*fi,r1=i==0?.27:r0+.06+.03*fi;if(r<r0-.01||r>r1+.01)continue;
-    float base=i==0?thR(r)-.035:thR(r0)-.06-.05*fi+(r-r0)*(fi-1.5)*.5;
-    float u=r*24.+fi*3.7,n=floor(u),f=fract(u);float off=mix(hs(vec2(n,fi))-.5,hs(vec2(n+1.,fi))-.5,f)*.012+.004*(vn(vec2(r*90.,fi*7.))-.5);   // a crack's kinked path
-    float dl=abs((th-base)*r-off);float w=.0013*(1.-.5*sat((r-r0)/(r1-r0)));
-    float k=smoothstep(r0-.005,r0+.01,r)*smoothstep(r1+.01,r1-.04,r);
-    cr=max(cr,(smoothstep(w*1.7,w*.5,dl)+.3*exp(-dl/.004))*k);}
-  col=mix(col,vec3(1.,.88,.5),sat(cr));col+=vec3(.5,.2,.03)*sat(cr-1.)*.0;
-  /* the crater: a lip of white heat, and its glow over the summit's rock */
-  col+=vec3(1.,.55,.18)*exp(-r/.022)*.55;
-  col=mix(col,vec3(1.,.93,.7),smoothstep(.006,.0,abs(Y-sk-.003))*exp(-abs(X-XS)/.012));
-  /* the foot lost in salmon mist, which the sea of cloud below then covers */
-  float mist=smoothstep(.62,.74,Y)*(.55+.45*fbm3(vec2(X*9.,Y*22.)));
-  col=mix(col,mix(vec3(.94,.45,.36),vec3(.62,.3,.38),smoothstep(-.05,-.22,X)+smoothstep(.1,.24,X)),mist*.8);
-  /* smoke drifting across the lower flanks, lit salmon by the fire beneath: soft, wind-stretched veils, as the painters lay them in */
-  { float w=fbm(vec2(X*5.5+fbm3(vec2(X*3.,Y*9.))*.6,Y*16.));float band=exp(-pow((Y-.555-.04*sin(X*7.+1.))/.045,2.))*smoothstep(.2,-.1,X);
-    float v=smoothstep(.5,.75,w)*band;col=mix(col,mix(vec3(.97,.52,.42),vec3(1.,.72,.56),smoothstep(.65,.85,w)),v*.75); }
-  float a=smoothstep(sk-.0015,sk+.0015,Y);
-  return vec4(col,a);}
-/* ---- the dark mountains either side, standing in front of the sea of cloud, their feet lost in its mist ---- */
-float mtnH(float X,float px0,float py0,float sl,float sr,float sd){  /* a rocky peak's skyline: steep, faceted, with notches and outcrops */
-  float d=X-px0;float y=py0+(d<0.?-d*sl:d*sr);
-  y+=.03*(ridge(vec2(X*9.+sd,sd),3)-.5)+.008*(vn(vec2(X*60.,sd))-.5)+.003*(vn(vec2(X*200.,sd))-.5);   // notches, outcrops, broken rock
-  y-=.035*exp(-pow((d-(d<0.?-.075:.07))/.022,2.));                   // a lesser summit on its shoulder
-  return y;}
-vec4 mountains(vec2 uv,vec2 P){float X=(uv.x-.5)*asp,Y=uv.y;vec4 o=vec4(0.);
-  for(int i=0;i<2;i++){float fi=float(i);
-    float px0=i==0?-.2:.215,py0=i==0?.53:.495,sl=i==0?.5:1.4,sr=i==0?1.1:.5;
-    float sk=mtnH(X,px0,py0,sl,sr,fi*7.3);if(Y<sk-.003)continue;
-    float d=X-px0,dd=Y-sk;float tv=i==0?1.:-1.;                       // which way the volcano lies
-    /* faceted planes: a ridge line running down from the summit splits the face toward the fire from the far one; gullies cut across */
-    float rl=px0+(Y-py0)*(.35*tv+.25*(fbm3(vec2(Y*9.,fi))-.5));
-    float faceT=smoothstep(-.002,.002,(X-rl)*tv);
-    float gq=(X-px0)*30.+(Y-py0)*18.*tv;float g=fbm3(vec2(gq,Y*6.+fi*3.));
-    float lt=faceT*(.45+.55*smoothstep(.45,.55,g))+(1.-faceT)*.35*smoothstep(.52,.6,g);
-    vec3 c=mix(vec3(.04,.036,.052),vec3(.2,.06,.065),lt);             // charcoal; maroon where the fire reaches
-    c=mix(c,vec3(.6,.15,.08),faceT*smoothstep(.62,.7,g)*exp(-dd/.03)*.7);   // rock faces catching red light high up
-    c*=1.+.12*(vn(vec2(gq*3.,Y*120.))-.5);                            // dry-brush streaks down the slope
-    c+=mix(vec3(.2,.17,.3),vec3(1.,.42,.16),faceT)*exp(-dd/.0026)*.7;   // the rim: fire-lit toward the volcano, cool on the far side
-    float mist=smoothstep(.59,.67,Y+.02*(fbm3(vec2(X*8.,Y*12.))-.5));   // the feet lost in the cloud's mist (the sea of cloud covers them)
-    c=mix(c,mix(vec3(.16,.13,.2),vec3(.45,.2,.25),exp(-abs(X-XS)/.12)),mist*.6);
-    o=over(o,vec4(c,smoothstep(sk-.0012,sk+.0012,Y)));}
-  return o;}
-/* ---- the sea of cloud ---- */
-float bump(float u){float v=max(0.,1.-u*u);return v*(1.5-.5*v);}
-float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
-float rowSD(vec2 p,float fj,float base,float s1,float A){            /* a row of cumulus as a signed distance (< 0 inside): big round heaps, smaller billows on their crowns, the bank's body below */
-  float d=base+A*.35-p.y;                                             // the body
-  float s2=s1*.42;
-  for(int k=-2;k<=2;k++){float id=floor(p.x/s1)+float(k);vec3 h=vec3(hs(vec2(id,fj)),hs(vec2(id,fj+3.)),hs(vec2(id,fj+5.)));
-    float r=s1*(.5+.4*h.y);vec2 c=vec2((id+.5+(h.x-.5)*.7)*s1,base-A*(.25+.75*h.z)+r*.55);
-    d=smin(d,length((p-c)*vec2(1.,1.15))-r,r*.35);}
-  for(int k=-2;k<=2;k++){float id=floor(p.x/s2)+float(k);vec3 h=vec3(hs(vec2(id,fj+7.)),hs(vec2(id,fj+9.)),hs(vec2(id,fj+2.)));
-    float r=s2*(.45+.4*h.y);float bx=(id+.5+(h.x-.5)*.6)*s2;
-    float hb=0.;for(int q=-1;q<=1;q++){float jd=floor(bx/s1)+float(q);vec3 g=vec3(hs(vec2(jd,fj)),hs(vec2(jd,fj+3.)),hs(vec2(jd,fj+5.)));float rr=s1*(.5+.4*g.y);float cx=(jd+.5+(g.x-.5)*.7)*s1;hb=max(hb,(A*(.25+.75*g.z)+rr*.4)*bump((bx-cx)/(rr*1.1)));}
-    vec2 c=vec2(bx,base-hb-r*(.1+.5*h.z)+r*.5);
-    d=smin(d,length((p-c)*vec2(1.,1.1))-r,r*.3);}
-  return d;}
-vec4 dabC(vec4 o,vec2 p,vec2 c,float r,float sd,float heat,float dep){   /* one billow of the sea of cloud, shaded as a sphere and laid over what is behind it */
-  vec2 v=(p-c)*vec2(.82,1.15);float l=length(v);if(l>r*1.1)return o;
-  float an=atan(v.y,v.x);float nb=6.+floor(4.*hs(vec2(sd,1.)));
-  float re=r*(.94+.07*abs(sin(an*nb*.5+sd*3.))+.012*(vn(vec2(an*9.,sd))-.5));   // a cumulus outline: round bumps, sharp creases between them
-  re*=1.-.3*smoothstep(.1,.9,v.y/r);                                 // flatter beneath
-  if(l>re)return o;
-  vec2 n2=v/re;float n2l=length(n2);vec3 n=vec3(n2,sqrt(max(0.,1.-n2l*n2l)));
-  n.xy+=.16*vec2(vn(p*55.+sd)-.5,vn(p*55.+sd+7.)-.5);n=normalize(n);   // smaller billows within
-  vec3 Lf=normalize(vec3(clamp((XS-c.x)*2.5,-1.,1.)*.6,-.85,.45)),Ls=normalize(vec3(-.25,-1.,.9));    // the fire beyond, above; the night sky, from above and in front
-  float bn=.2*(vn(n2*vec2(2.2,3.2)+sd*3.)-.5)+.1*(vn(p*vec2(110.,38.)+sd)-.5);   // brush strokes following the billow
-  float lf=dot(n,Lf)+bn,ls=dot(n,Ls)+bn;
-  ls=(floor(ls*3.)+smoothstep(.3,.7,fract(ls*3.)))/3.;lf=(floor(lf*3.)+smoothstep(.3,.7,fract(lf*3.)))/3.;   // laid in as value bands, as paint is
-  float a=smoothstep(re,re-mix(.009,.0018,sat(max(ls,lf*heat*2.)+.2)),l);   // crisp on the lit side, a lost, soft edge in the shadow
-  vec3 cc=vec3(.085,.07,.11);                                       // the shadow: charcoal-violet
-  cc=mix(cc,vec3(.18,.15,.235),smoothstep(-.1,.45,ls));               // soft half-light
-  cc=mix(cc,vec3(.33,.3,.42),smoothstep(.62,.92,ls)*.8);             // lavender-grey crowns
-  cc=mix(cc,mix(vec3(.36,.17,.22),vec3(.97,.55,.45),heat),smoothstep(.3,.65,lf)*smoothstep(.04,.3,heat));   // salmon on the faces toward the fire
-  float rim=pow(sat(n2l),3.)*sat(dot(normalize(n2+1e-4),normalize(Lf.xy)));   // light glowing through the thin edges facing the fire
-  cc+=mix(vec3(.2,.17,.27),vec3(1.,.62,.46),heat)*rim*.45;
-  cc*=1.-.18*smoothstep(.8,1.,n2l)*(1.-smoothstep(.2,.6,max(lf,ls)));   // a soft shadow where each lobe turns away
-  cc*=1.+.05*(vn(vec2(p.x*30.+p.y*40.,p.y*90.))-.5);                 // brush grain
-  cc=mix(cc,mix(vec3(.17,.13,.22),vec3(.6,.3,.33),heat),dep*dep*.35);  // the far rows in the warm haze
-  return vec4(mix(o.rgb,cc,a),max(o.a,a));}
-vec4 cloudSea(vec2 uv,vec2 P){float X=(uv.x-.5)*asp,Y=uv.y;
-  vec4 o=vec4(0.);
-  for(int j=0;j<7;j++){float fj=float(j);float dep=1.-fj/6.;            // far rows first, the near ones painted over them (dep 1 = far)
-    float base=.65+pow(fj/6.,1.35)*.41;float s=mix(.12,.032,dep);       // the row's base line, and the spacing of its billows
-    if(Y<base-s*1.6)continue;
-    float heat=exp(-abs(X-XS)*mix(2.5,3.5,dep))*pow(dep,1.6);           // the eruption's light: strongest on the far rows round the volcano, gone from the near ones
-    float x=X+fj*.37,id0=floor(x/s);
-    /* the row's body beneath its crowns: in shadow */
-    { float b=smoothstep(base-.002,base+.002,Y);vec3 bc=mix(vec3(.075,.062,.1),vec3(.2,.1,.15),heat);bc=mix(bc,mix(vec3(.17,.13,.22),vec3(.6,.3,.33),heat),dep*dep*.35);
-      bc=mix(bc,bc*.7,smoothstep(base,base+s*1.5,Y));o=vec4(mix(o.rgb,bc,b),max(o.a,b)); }
-    for(int k=-2;k<=2;k++){float id=id0+float(k);
-      for(int l=0;l<2;l++){float fl=float(l);float h1=hs(vec2(id,fj*3.+fl)),h2=hs(vec2(id+7.,fj+fl*5.)),h3=hs(vec2(id+3.,fj*2.+fl));
-        float r=s*(fl<.5?.62+.5*h1:.45+.3*h1);float cx=(id+.5+(h2-.5)*.9+fl*.5)*s;float cy=base-r*(fl<.5?.2+.4*h3:-.1+.25*h3);
-        o=dabC(o,vec2(x,Y),vec2(cx,cy),r,id*1.7+fl*9.+fj,heat,dep);}}}
-  o.rgb*=mix(.62,1.,smoothstep(.95,.66,Y));                          // darker toward the viewer, so the light stays on the volcano
-  { float calm=smoothstep(.68,.74,Y)*smoothstep(.92,.86,Y);o.rgb=mix(o.rgb,o.rgb*.85,calm*.4); }   // where the balls play: calmer, darker
-  { float gl=exp(-pow((X-XS)/.2,2.))*exp(-pow((Y-.645)/.035,2.));o.rgb+=vec3(.5,.18,.12)*gl*.35*o.a; }   // the eruption's glow pooling on the cloud at the volcano's foot
-  return o;}
-vec4 scene(vec2 uv,vec2 P){
-  if(variant<.5)return volcano(uv,P);
-  if(variant<1.5)return mountains(uv,P);
-  return cloudSea(uv,P);}
+  v3inferno: `/* 1.3 Inferno's scenery is painted stroke by stroke on a 2D canvas (paint.js), not rendered by a shader: this stub only keeps the
+   pipeline whole (the layer list still names the event's scene shader). */
+vec4 scene(vec2 uv,vec2 P){return vec4(0.);}
 `,
   v3duck: `/* 1.2 Ducks' scenery, rendered once: the far shore of the lake, as a calm anime background paints it. A far range of mountains pale with distance,
    lit on the sun's side (the right) with a clean cel edge running down from each peak; rolling green hills in front, each lit as a rounded form; a
@@ -5459,9 +5159,11 @@ void main(){asp=res.x/res.y;px=1.25/res.y;vec4 acc=vec4(0.);
     // forget the layers of other events, so only the current one is kept in memory
     keepOnly(prefix) { for (const k in done) if (!k.startsWith(prefix)) delete done[k]; if (job && !job.key.startsWith(prefix)) job = null; if (this.q) this.q = this.q.filter(q => q.key.startsWith(prefix)); },
     busy: () => !!job,
+    // a layer painted elsewhere (Inferno's stroke-by-stroke painting), handed in when it is finished
+    put(key, c, top, ov) { done[key] = { c, top, ov, t0: performance.now() }; },
   };
 })();
-const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0,"bob":[0.55,0.0,0.0025]},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0,"bob":[0.42,1.7,0.0035]},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.555,0.29],"layers":[{"v":0,"top":0.2,"ov":1.08,"par":0.35,"drift":0},{"v":1,"top":0.4,"ov":1.08,"par":0.45,"drift":0},{"v":2,"top":0.54,"ov":2.0,"par":0.6,"drift":[0.011,1.3]}]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
+const V3 = /*V3CFG*/{"skybound":{"sun":[0.25,0.285],"layers":[{"v":0,"top":0.635,"ov":2.0,"par":0.5,"drift":[0.025,1.3]},{"v":1,"top":0.52,"ov":1.08,"par":0.3,"drift":0,"bob":[0.55,0.0,0.0025]},{"v":2,"top":0.21,"ov":1.08,"par":0.5,"drift":0,"bob":[0.42,1.7,0.0035]},{"v":3,"top":0.68,"ov":2.4,"par":0.9,"drift":[0.04,4.1]}]},"autumn":{"sun":[0.26,0.505],"layers":[{"v":0,"top":0.38,"ov":1.08,"par":0.3,"drift":0},{"v":1,"top":0.68,"ov":1.08,"par":0.6,"drift":0},{"v":2,"top":0.7,"ov":1.1,"par":1.2,"drift":0}]},"inferno":{"sun":[0.55,0.3],"layers":[{"v":0,"top":0.0,"ov":1.08,"par":0.35,"drift":0}]},"duck":{"sun":[0.78,0.15],"layers":[{"v":0,"top":0.5,"ov":1.08,"par":0.3,"drift":0}]}}/*END V3CFG*/; /* 1.2: per new event: { layers: [{ v, top, ov, drift: [speed, phase] or 0, par }], sun: [x, y] screen fractions } (tools/v3/<event>/layers.json) */
 SFS.pocket = /*SFS:pocket*/`/* 1.4 Pocket Size: the garden seen from a ball half its size, at macro scale on a dewy morning. Deep, soft bokeh in gold and green behind;
    giant blades of grass arching in from either side, beaded with dew that holds the sun; a blurred bed of moss and clover below; the sun
    glowing through at the upper right. The middle of the field stays soft and calm, so the blocks and the balls read cleanly over it */
@@ -5521,9 +5223,188 @@ const SCENES = { // which events have scenery rendered once, in which layers
   golden: [{ name: 'gold', v: 0, top: .6 }, { name: 'gold', v: 1, top: .6 }, { name: 'gold', v: 2, top: .6 }],
 };
 /* SCENES.shrink: none (no backdrop for Pocket Size) */ // 1.4 Pocket Size: the macro garden, one full-screen layer
+const V3PAINT = {}; /*V3PAINT*/V3PAINT.inferno = (() => { // 1.3 Inferno, painted stroke by stroke, the way a background artist paints anime concept art, once, into the scenery canvas (seeded, so it
+  // is the same painting every time). First an underpainting of big soft value masses authored from simple functions and hand-placed
+  // control points: the dark sky, the volcano's blazing left face and dark right face, the rock buttress, the mist at its foot, the cloud
+  // masses. Then each mass is repainted with three passes of bristle-textured brush dabs, large, medium and small; each dab takes the
+  // underpainting's colour at its centre with a little jitter, quantised so it reads as a deliberate stroke, and lies along a flow field
+  // (down the slope on the mountain, round the billow in smoke). Edges are lost and found: each mass is cut by a mask that is crisp only where
+  // light meets dark (the ridge, a lit crest) and dissolves everywhere else. Accents last: molten cracks, near-black foreground peaks.
+  // The burst is painted onto its own canvas so the overlay can keep it breathing. The work runs a few milliseconds a frame, so it never stalls.
+  const XS = .02, YS = .3; // the crater, in height units (X from the screen's middle, Y down from the top)
+  const fr = x => x - Math.floor(x), hs = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = fr(x * .1031); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
+  const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
+  const fbm = (x, y, o = 4) => { let v = 0, a = .5, n = 0; for (let k = 0; k < o; k++) { v += a * vn(x, y); n += a; const x2 = x * 1.6 - y * 1.2 + 1.7; y = x * 1.2 + y * 1.6 + 9.2; x = x2; a *= .5; } return v / n; };
+  const bil = (x, y, o = 3) => { let v = 0, a = .5, n = 0; for (let k = 0; k < o; k++) { v += a * (1 - Math.abs(vn(x, y) * 2 - 1)); n += a; const x2 = x * 1.7 - y * 1.1 + 3.1; y = x * 1.1 + y * 1.7 + 1.3; x = x2; a *= .5; } return v / n; }; // billowed: round heads split by creases
+  const cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, sm = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const hex = s => [parseInt(s.slice(0, 2), 16) / 255, parseInt(s.slice(2, 4), 16) / 255, parseInt(s.slice(4, 6), 16) / 255];
+  const C = { ink: hex('111116'), smoke: hex('292333'), red: hex('a71918'), orange: hex('ff4a16'), yellow: hex('ffd45a'), cream: hex('fff2cc'), salmon: hex('ff845a'), rose: hex('c4566a'),
+    lav: hex('6e6680'), lavD: hex('3a3346'), char: hex('17141d'), maroon: hex('4a1016'), violet: hex('241d2c') };
+  const pl = (P, x) => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) { const [a, b] = [P[i - 1], P[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return P[P.length - 1][1]; };
+  const E = [XS + .05, .19]; // where the eruption's light comes from: the heart of the burst
+  /* ---- the volcano: an asymmetric mass, a shoulder on its left, a broken, stepped ridge on its right ---- */
+  const LS = [[0, 0], [.012, .006], [.05, .07], [.082, .108], [.1, .118], [.135, .13], [.16, .15], [.22, .22], [.32, .33], [.5, .51]]; // the left skyline (distance left of the crater, depth below it): the shoulder at .09-.12
+  const RS = [[0, 0], [.012, .004], [.032, .062], [.052, .068], [.07, .112], [.098, .12], [.116, .17], [.146, .178], [.17, .232], [.2, .24], [.3, .36], [.5, .56]]; // the right one, stepped
+  const vsky = X => { const d = X - XS; const y = d < 0 ? pl(LS, -d) : pl(RS, d); return YS + y + .004 * (vn(X * 90, 3) - .5) + .002 * (vn(X * 260, 5) - .5); };
+  const RG = [[0, .0], [.04, .022], [.08, .036], [.12, .044], [.16, .064], [.2, .074], [.26, .092], [.34, .118], [.45, .15], [.7, .2]]; // the ridge: X right of the crater by depth, broken into steps
+  const ridgeX = Y => XS + pl(RG, Y - YS) + .006 * (vn(Y * 40, 7) - .5);
+  const butX = Y => ridgeX(Y) - .07 - .1 * (Y - .47), butW = Y => cl((Y - .45) * .5, 0, .085); // the dark rock buttress emerging mid-slope beside the ridge, widening as it falls
+  const volD = (X, Y) => (Y - vsky(X)) * 12;
+  const volCol = (X, Y) => {
+    const dx = X - XS, dy = Y - YS, r = Math.hypot(dx, dy), s = X - ridgeX(Y);
+    const fa = Math.atan2(dx, dy + .02), band = fbm(fa * 7 + 3, r * 3 + 2, 3) - .5; // broad bands down the fall lines, as the strokes lay them
+    let L = .64 + .26 * Math.exp(-r / .05) + .1 * Math.exp(-r / .14) + .3 * sm(-.02, -.11, s) * sm(.3, .06, dy) - .16 * sm(.26, .55, dy) + band * .36;
+    L += .3 * Math.exp(-(((s + .014) / .008) ** 2)) * sm(.36, .04, dy); // a molten streak down the ridge's lit side
+    const rk = fbm(fa * 22 + 4, r * 5, 3); L -= .45 * sm(.64, .7, rk + .14 * sm(-.06, 0, s) + .06 * sm(.3, .5, dy)); // dark rock, streaked down the slope // dark rock strokes in clusters
+    let c = palV(L);
+    const far = sm(-.004, .008, s + .006 * (vn(Y * 60, 2) - .5)); // the dark face beyond the ridge
+    if (far > 0) { const fv = fbm(X * 8, Y * 7 + 5, 3); const edgeR = sm(.03, .09, X - ridgeX(Y)); const cf = mix(mix(hex('6e1a18'), hex('b8321c'), sm(.45, .68, fv)), mix(C.violet, hex('3a2c40'), fv), edgeR * sm(.3, .05, dy) * .75); c = mix(c, cf, far); }
+    const bw = butW(Y); if (bw > 0) { const u = (X - butX(Y)) / bw, bm = sm(1, .8, Math.abs(u) + .25 * (fbm(X * 14, Y * 10, 3) - .5)); // the buttress: near-black rock, its left edge catching the fire
+      if (bm > 0) { const rim = sm(-.5, -.9, u) + .7 * sm(.04, 0, Y - .45 - Math.abs(u) * bw * .6); c = mix(c, mix(mix(hex('24121a'), hex('5a1a1c'), fbm(X * 20, Y * 12, 3)), hex('e04a1c'), cl(rim) * .85), bm); } }
+    const mist = sm(.68, .86, Y + .05 * (fbm(X * 5, Y * 9, 3) - .5)); c = mix(c, mix(hex('b85a52'), hex('1e1824'), sm(.76, .9, Y) + .6 * sm(.1, .3, Math.abs(X - XS + .03))), mist * .92); // the foot lost in smoky mist, darkening toward the play area // the foot lost in mist
+    return c; };
+  const palV = L => { L = cl(L, 0, 1.15); let c = mix(hex('1a0c12'), hex('4a0e14'), sm(0, .16, L)); c = mix(c, C.red, sm(.14, .38, L)); c = mix(c, hex('e0301a'), sm(.36, .52, L)); c = mix(c, C.orange, sm(.5, .64, L));
+    c = mix(c, hex('ff7a20'), sm(.62, .76, L)); c = mix(c, hex('ffa832'), sm(.74, .88, L)); c = mix(c, C.yellow, sm(.86, .98, L)); return mix(c, C.cream, sm(.98, 1.12, L)); };
+  /* ---- cloud masses from hand-placed billows: a soft union, broken by billowed noise ---- */
+  const blobD = (B, X, Y, nk, na, K = 9) => { let s = 0; for (const [x, y, rx, ry, w = 1] of B) { const d = Math.hypot((X - x) / rx, (Y - y) / ry); s += Math.exp(K * (1 - d) * w); } return Math.log(s + 1e-9) / K + na * (bil(X * nk, Y * nk * 1.3) - .5); };
+  const grad = (f, X, Y) => { const e = .004, a = f(X, Y); return [(f(X + e, Y) - a) / e, (f(X, Y + e) - a) / e]; };
+  const mass = (B, nk, na, look, K = 9) => { const D = (X, Y) => blobD(B, X, Y, nk, na, K), D0 = (X, Y) => blobD(B, X, Y, nk, 0, K); // a cloud mass: its density, colour and edges
+    return { D, col: (X, Y) => { const g = grad(D0, X, Y), gl = Math.hypot(g[0], g[1]) + 1e-6, n = [-g[0] / gl, -g[1] / gl]; // the outward normal (of the big shapes)
+      const toE = [E[0] - X, E[1] - Y], te = Math.hypot(...toE), fire = (n[0] * toE[0] + n[1] * toE[1]) / te, up = -n[1], d = D(X, Y), dist = Math.max(0, d) / gl, near = Math.exp(-te / look.reach);
+      const rim = sm(.035, 0, dist), dep = sm(0, .09, dist), br = (bil(X * nk * .5, Y * nk * .7) - .5) * (1 - dep) * .6; // how near the surface, how deep in; and the billows within
+      let c = mix(look.lit, look.body, cl(sm(-.3, .5, -up) * rim + dep * .9 - br * .7)); // lit along the crowns and on the heads of the billows, darker deep in
+      c = mix(c, look.shade, sm(.3, 1, dep) * .45 + sm(.1, .9, -up) * .35);
+      c = mix(c, mix(look.warm, look.hot, near), cl(sm(.1, .7, fire) * (1 - dep * .6) * near * 2.2 + near * look.glow)); // warm where it faces the fire
+      return c; }, edge: (X, Y) => { const g = grad(D0, X, Y), gl = Math.hypot(g[0], g[1]) + 1e-6, n = [-g[0] / gl, -g[1] / gl], toE = [E[0] - X, E[1] - Y], te = Math.hypot(...toE);
+      const lit = Math.max(-n[1] * .8, (n[0] * toE[0] + n[1] * toE[1]) / te * Math.exp(-te / look.reach) * 1.6); return (.018 + (.0012 - .018) * sm(.25, .7, lit)) * (look.soft || 1); },
+      flow: (X, Y) => { const g = grad(D0, X, Y), gl = Math.hypot(g[0], g[1]) + 1e-6, a = Math.atan2(g[0], -g[1]), k = sm(.06, .01, Math.max(0, D(X, Y)) / gl); return Math.atan2(Math.sin(a) * (.25 + .75 * k), Math.cos(a)) + .2 * (vn(X * 12, Y * 12) - .5); }, big: 2, jt: .3, al: .6, fat: 1.5, smooth: 1, dS: 20 }; }; // round the curl at the crests, broad and level within
+  const L_lav = { lit: hex('948aa4'), body: hex('595066'), shade: hex('2a2432'), warm: hex('8a4a52'), hot: hex('f08a70'), reach: .14, glow: .05 };
+  const L_dark = { lit: hex('3a3344'), body: hex('1e1a24'), shade: hex('110f15'), warm: hex('5a2228'), hot: hex('c4503c'), reach: .12, glow: .03 };
+  const L_head = { lit: hex('ffa070'), body: hex('ff7c52'), shade: hex('b8425a'), warm: hex('ff8a5a'), hot: hex('ffb880'), reach: .2, glow: .35, soft: 1.6 };
+  const EL = []; // the masses, back to front: { name, box: [x0, y0, x1, y1], D, col, edge, flow, n: strokes per pass weight }
+  const addMass = (name, B, nk, na, look, box, w = 1) => { const m = mass(B, nk, na, look); EL.push(Object.assign({ name, box, w }, m)); };
+  addMass('lavL', [[-.26, .37, .09, .05], [-.17, .35, .06, .045], [-.11, .38, .05, .04], [-.06, .41, .035, .03], [-.3, .45, .1, .06], [-.2, .44, .08, .055], [-.12, .47, .06, .05], [-.22, .52, .1, .07], [-.14, .315, .025, .02], [-.21, .325, .03, .022]], 9, .22, L_lav, [-.4, .26, 0, .64]);
+  addMass('lavR', [[.17, .4, .05, .035], [.24, .38, .07, .045], [.31, .41, .08, .05], [.2, .45, .08, .05], [.14, .43, .035, .03], [.27, .345, .03, .02]], 9, .22, L_lav, [.08, .3, .42, .56]);
+  addMass('darkTL', [[-.3, .03, .14, .1], [-.18, .1, .1, .07], [-.1, .16, .07, .05], [-.2, .2, .11, .06], [-.32, .25, .12, .06], [-.05, .08, .05, .05], [-.12, .01, .08, .06]], 7, .26, L_dark, [-.45, -.1, .05, .34]);
+  addMass('head', [[.12, .05, .17, .11], [.02, .03, .1, .08], [.24, .02, .12, .1], [.17, .13, .1, .06], [-.04, .1, .05, .045], [.3, .11, .09, .06], [.07, .14, .06, .04]], 6, .2, L_head, [-.12, -.12, .45, .24]);
+  addMass('smokeR', [[.14, .225, .055, .03], [.21, .21, .07, .035], [.29, .2, .07, .04], [.18, .255, .06, .03], [.26, .245, .07, .03]], 12, .34, L_dark, [.06, .14, .42, .3]);
+  EL.push({ name: 'volcano', box: [-.45, YS - .01, .45, 1], D: volD, col: volCol, w: 1.6,
+    edge: (X, Y) => Y > .66 ? .03 : .0012, // crisp against the sky; its foot lost in the mist
+    flow: (X, Y) => { const s = X - ridgeX(Y), a = Math.atan2(Y - YS + .03, X - XS); return a + (s < 0 ? .22 : -.12) + .3 * (vn(X * 25, Y * 25) - .5); } });
+  /* the sea of cloud: four broad banks, overlapping, with long soft gaps, dark charcoal-violet, salmon only near the volcano */
+  const BANKS = [[.86, -.42, .08, 11, .8], [.885, -.06, .42, 23, .9], [.93, -.45, .04, 37, 1], [.98, -.12, .45, 51, 1.1]]; // base, x from, x to, seed, size
+  BANKS.forEach(([base, xa, xb, sd, sz], i) => { const B = []; let x = xa; // irregular heaps along the bank: sizes vary tenfold
+    while (x < xb) { const h = hs(sd, x * 97), r = (.03 + .07 * h) * sz, cx = x + r * .8, cy = base - r * (.35 + .45 * hs(sd + 1, x * 53)); B.push([cx, cy, r * 1.15, r * .9]); // a heap
+      const nk = 2 + (hs(sd + 3, x * 17) * 3 | 0); for (let k = 0; k < nk; k++) { const a = -2.6 + 2.2 * hs(sd + 4 + k, x * 41), rr = r * (.12 + .22 * hs(sd + 6 + k, x * 23)); B.push([cx + Math.cos(a) * r * .95, cy + Math.sin(a) * r * .75, rr, rr * .9]); } // small billows riding on its crown
+      x += r * (1.1 + .7 * hs(sd + 2, x * 31)); }
+    const m = mass(B.concat([[(xa + xb) / 2, base + .05, (xb - xa) * .55, .06]]), 14, .06, { lit: hex('26202e'), body: hex('110e16'), shade: hex('07060a'), warm: hex('4a2430'), hot: hex('c8685e'), reach: .09 + .02 * i, glow: 0 }, 40);
+    const D0 = m.D; m.D = (X, Y) => Math.min(D0(X, Y), (base + .1 - Y) * 8, (X - xa + .04) * 6, (xb + .04 - X) * 6); // dissolving below and at its ends
+    m.col = (X, Y) => { // the bank's billows as a painter lays them: each lit along its crown, darkening down into the one beneath; the nearest billow wins
+      let best = null, bz = -1e9; for (const [x, y, rx, ry] of B) { const u = (X - x) / rx; if (Math.abs(u) >= 1) continue; const top = y - ry * Math.sqrt(1 - u * u); if (Y < top || Y > y + ry) continue; if (y > bz) { bz = y; best = [x, y, rx, ry, top]; } }
+      const near = Math.exp(-Math.abs(X - XS) / .15) * Math.exp(-(Y - .84) / .06), dk = sm(base - .02, base + .1, Y);
+      let c = mix(hex('17131e'), hex('09080d'), dk);
+      if (best) { const [x, y, rx, ry, top] = best, v = (Y - top) / ry, side = cl(.5 + (XS - X) / .2 * Math.sign(XS - x + 1e-4) * .0 + .5 * Math.sign(XS - x) * (X - x) / rx);
+        const crest = Math.exp(-v / .13) * (.5 + .5 * side) * (1 - .6 * dk), gl = sm(.05, .5, Math.exp(-v / .45));
+        c = mix(c, mix(hex('231d2c'), hex('6a4458'), near), gl * (1 - dk) * .8); c = mix(c, mix(hex('3e3550'), hex('ff9a74'), sm(.05, .6, near)), cl(crest * (.75 + .5 * near))); }
+      return c; };
+    m.jt = .3; m.al = .7;
+    const e0 = m.edge; m.edge = (X, Y) => (Y > base - .01 ? .03 : e0(X, Y)); EL.push(Object.assign({ name: 'bank' + i, box: [xa - .1, base - .2, xb + .1, base + .16], w: 1.2 }, m)); });
+  EL.push({ name: 'peaks', box: [-.45, .7, .45, 1.05], w: .6, D0: (X, Y) => { const l = .86 + Math.abs(X + .2) * (X < -.2 ? .8 : 1.5) - .025 * Math.max(0, 1 - Math.abs(X + .14) / .025) + .012 * (fbm(X * 30, 2, 3) - .5), r2 = .83 + Math.abs(X - .2) * (X > .2 ? .7 : 1.6) - .03 * Math.max(0, 1 - Math.abs(X - .26) / .03) + .012 * (fbm(X * 30, 5, 3) - .5);
+      return (Y - Math.min(l, r2) - .006 * (vn(X * 70, 1) - .5)) * 12; },
+    D: (X, Y) => { const p = [[-.27, .84], [-.2, .8], [-.15, .845], [-.11, .87], [.13, .86], [.17, .825], [.215, .79], [.26, .815]]; let top = 1.2; for (const [x, y] of p) top = Math.min(top, y + Math.abs(X - x) * (1.1 + .6 * hs(x * 100, 3))); // near-black peaks in the foreground corners: crags, notches, a few spires
+      return (Y - top - .01 * (fbm(X * 40, 1, 3) - .5) - .004 * (vn(X * 160, 2) - .5)) * 12; },
+    col: (X, Y) => { const faceT = X < 0 ? sm(-.2, -.17, X) : sm(.22, .19, X); return mix(hex('0b0a0f'), hex('2a1416'), faceT * sm(.86, .78, Y)); }, edge: () => .0012, flow: (X, Y) => (X < 0 ? .9 : 2.2) });
+  const BURST = (() => { const B = [[XS, YS - .016, .02, .018], [XS + .006, YS - .04, .028, .024], [XS - .008, YS - .062, .026, .024], [XS + .02, YS - .07, .032, .028], [XS + .008, YS - .1, .036, .032], [XS + .04, YS - .1, .034, .03], [XS - .018, YS - .118, .03, .028], [XS + .03, YS - .135, .042, .036], [XS + .068, YS - .13, .036, .032], [XS + .005, YS - .16, .038, .032], [XS + .055, YS - .17, .046, .038], [XS + .1, YS - .155, .04, .034], [XS + .09, YS - .195, .05, .036], [XS + .035, YS - .2, .045, .034]];
+    const m = mass(B, 9, .12, { lit: hex('fff3d2'), body: hex('ffd08e'), shade: hex('e07a60'), warm: hex('ffe6b0'), hot: hex('fffbe8'), reach: .07, glow: 0 }, 30);
+    m.col = (X, Y) => { // each billow of the burst shaded as a ball lit from the fire beneath and the front: cream on its lit side, peach and salmon in its creases
+      let best = null, bz = -1e9; for (const [x, y, rx, ry] of B) { const dx = (X - x) / rx, dy = (Y - y) / ry, d2 = dx * dx + dy * dy; if (d2 >= 1) continue; const z = y * 2 + Math.sqrt(1 - d2) * ry; if (z > bz) { bz = z; best = [dx, dy, Math.sqrt(1 - d2)]; } }
+      let c = hex('e8906a'); if (best) { const [nx, ny, nz] = best, li = cl(nx * -.45 + ny * .3 + nz * .75 + .15 + .12 * (bil(X * 40, Y * 40) - .5));
+        c = mix(hex('e07a5e'), hex('ffd08c'), sm(.1, .4, li)); c = mix(c, hex('fff4d0'), sm(.4, .7, li)); }
+      const up = sm(YS - .08, YS - .24, Y); c = mix(c, mix(hex('ffd2a0'), hex('f49478'), sm(.0, .1, X - XS - .04)), up * .3);
+      return mix(c, hex('fffdf0'), Math.exp(-Math.hypot(X - XS, Y - YS) / .025) * .8); };
+    m.smooth = 1; m.al = .7; m.jt = .3; m.big = .7; m.fat = 1.2;
+    m.edge = (X, Y) => (X - XS - .03 < 0 && Y > YS - .15 ? .0012 : .006) + .02 * sm(YS - .15, YS - .21, Y); m.flow = (X, Y) => { const g = grad(m.D, X, Y); return Math.atan2(g[0], -g[1]) + .5 * (vn(X * 30, Y * 30) - .5); };
+    return Object.assign({ name: 'burst', box: [XS - .09, YS - .27, XS + .17, YS + .01], w: 1.6 }, m); })();
+  const sky = (X, Y) => { let c = mix(C.ink, C.smoke, sm(.0, .62, Y)); c = mix(c, hex('120f18'), sm(.75, 1, Y)); const f = fbm(X * 3 + 1, Y * 4, 3); c = mix(c, hex('1e1a26'), (f - .5) * .8 + .2);
+    const te = Math.hypot(X - E[0], (Y - E[1]) * 1.1); return mix(c, hex('5a2a30'), Math.exp(-te / .13) * .55); };
+  /* the cracks: thin molten lines kinked down the ridge's lit side, and a few branches (the overlay pulses light along them) */
+  const CRACKS = (() => { let sd = 917; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const out = [];
+    for (let k = 0; k < 4; k++) { const pts = []; let Y = YS + (k ? .03 + .05 * k : .004), off = k ? -.02 - .018 * k : -.008; const Y1 = k ? Y + .1 + .05 * R() : .62;
+      while (Y < Y1) { pts.push([ridgeX(Y) + off + (R() - .5) * .004, Y]); Y += .007 + .01 * R(); off += (R() - .55) * .004 - (k ? .003 : 0); } out.push(pts); } return out; })();
+  /* ---- painting ---- */
+  const brushes = (() => { let sd = 31; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const out = []; // bristle brushes: a loaded stroke, round where it lands, thinning and breaking up where it lifts
+    for (let v = 0; v < 4; v++) { const c = document.createElement('canvas'); c.width = 128; c.height = 40; const g = c.getContext('2d'); g.lineCap = 'round';
+      g.fillStyle = '#fff'; for (let x = 4; x < 124; x += 1.5) { const u = (x - 4) / 120, r = 17 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.25 + .05)), .55) * (1 - .55 * u) * (.85 + .3 * R()); if (r < .5) continue; // the stroke's body: full at the start, tapering out
+        g.beginPath(); g.arc(x, 20 + (R() - .5) * 2, r, 0, 7); g.fill(); }
+      g.globalCompositeOperation = 'destination-out'; g.lineWidth = 1; for (let i = 0; i < 14; i++) { const y = 3 + R() * 34, x0 = 20 + R() * 70; g.strokeStyle = `rgba(0,0,0,${.25 + .5 * R()})`; g.lineWidth = .6 + 1.2 * R(); g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + 30 + 60 * R(), y + (R() - .5) * 2); g.stroke(); } // dry streaks where the bristles part
+      for (let i = 0; i < 40; i++) { const x = 70 + R() * 58, y = 4 + R() * 32; g.fillStyle = `rgba(0,0,0,${.4 + .6 * R()})`; g.fillRect(x, y, 2 + 6 * R(), 1 + R()); } // the end breaking up
+      const mips = [c]; for (let m = 1; m < 3; m++) { const p0 = mips[m - 1], c2 = document.createElement('canvas'); c2.width = p0.width / 2; c2.height = p0.height / 2; const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(p0, 0, 0, c2.width, c2.height); mips.push(c2); } // smaller copies, so a small dab never aliases
+      out.push(mips); }
+    return out; })();
+  const q = v => Math.round(cl(v) * 22) / 22; // colours quantised a little: each dab reads as a deliberate stroke
+  function* paint(w, h, out) { // w, h: the screen in device pixels; out receives { main, burst }
+    const mw = Math.round(w * 1.08), dpr = h / 844, main = document.createElement('canvas'); main.width = mw; main.height = h; const mg = main.getContext('2d');
+    const toX = px => (px - mw / 2) / h, toPx = X => X * h + mw / 2;
+    const scratch = document.createElement('canvas'); scratch.width = 128; scratch.height = 40; const sg = scratch.getContext('2d');
+    let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const dab = (g, X, Y, col, ang, len, wid, al, jt = 1) => { const m = len > 70 ? 0 : len > 30 ? 1 : 2, b = brushes[(R() * 4) | 0][m], bw = b.width, bh = b.height, j = (R() - .5) * .14 * jt, c = [q(col[0] * (1 + j) + (R() - .5) * .03 * jt), q(col[1] * (1 + j) + (R() - .5) * .03 * jt), q(col[2] * (1 + j) + (R() - .5) * .03 * jt)];
+      sg.globalCompositeOperation = 'copy'; sg.drawImage(b, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = `rgb(${c[0] * 255 | 0},${c[1] * 255 | 0},${c[2] * 255 | 0})`; sg.fillRect(0, 0, bw, bh);
+      g.save(); g.translate(toPx(X), Y * h); g.rotate(ang); g.globalAlpha = al; g.drawImage(scratch, 0, 0, bw, bh, -len / 2, -wid / 2, len, wid); g.restore(); };
+    // the underpainting of the sky, soft, then its own strokes
+    const U = document.createElement('canvas'); U.width = 60; U.height = 130; const ug = U.getContext('2d'), id = ug.createImageData(60, 130);
+    for (let y = 0; y < 130; y++) { for (let x = 0; x < 60; x++) { const c = sky(toX((x + .5) / 60 * mw), (y + .5) / 130), o = (y * 60 + x) * 4; id.data[o] = c[0] * 255; id.data[o + 1] = c[1] * 255; id.data[o + 2] = c[2] * 255; id.data[o + 3] = 255; } }
+    ug.putImageData(id, 0, 0); mg.imageSmoothingEnabled = true; mg.imageSmoothingQuality = 'high'; mg.drawImage(U, 0, 0, mw, h); yield;
+    const X0 = toX(0), X1 = toX(mw);
+    for (let i = 0; i < 700; i++) { const X = X0 + R() * (X1 - X0), Y = R(); dab(mg, X, Y, sky(X, Y), (R() - .5) * .5, (40 + 50 * R()) * dpr, (12 + 10 * R()) * dpr, .5); if (i % 60 === 59) yield; }
+    const paintEl = function* (el, g0, ox, oy) { // one mass: three passes of strokes on its own canvas, then cut by its lost-and-found mask, then laid on
+      const [bx0, by0, bx1, by1] = el.box, px0 = Math.max(0, Math.floor(toPx(bx0))), py0 = Math.max(0, Math.floor(by0 * h)), px1 = Math.min(mw, Math.ceil(toPx(bx1))), py1 = Math.min(h, Math.ceil(by1 * h)); if (px1 <= px0 || py1 <= py0) return;
+      const tw = px1 - px0, th = py1 - py0, T = document.createElement('canvas'); T.width = tw; T.height = th; const tg = T.getContext('2d'); tg.translate(-px0 + (toPx(0) - toPx(0)), -py0);
+      const area = (tw * th) / (dpr * dpr) / 330000; // in screens
+      const passes = [[1500, 80, 150, .22, .92], [5000, 28, 55, .22, .88], [2600, 10, 20, .28, .9]];
+      if (el.smooth) { // soft masses (cloud) are laid in first as a smooth wash of their own colours, then only broad, thin strokes go over it
+        const bw2 = Math.ceil(tw / (3 * dpr)), bh2 = Math.ceil(th / (3 * dpr)), Bc = document.createElement('canvas'); Bc.width = bw2; Bc.height = bh2; const bgx = Bc.getContext('2d'), bd = bgx.createImageData(bw2, bh2);
+        for (let y = 0; y < bh2; y++) { const Y = (py0 + (y + .5) / bh2 * th) / h; for (let x = 0; x < bw2; x++) { const X = toX(px0 + (x + .5) / bw2 * tw), o = (y * bw2 + x) * 4; if (el.D(X, Y) < -.03) continue; const c = el.col(X, Y); bd.data[o] = c[0] * 255; bd.data[o + 1] = c[1] * 255; bd.data[o + 2] = c[2] * 255; bd.data[o + 3] = 255; } if (y % 16 === 15) yield; }
+        bgx.putImageData(bd, 0, 0); tg.save(); tg.setTransform(1, 0, 0, 1, 0, 0); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high'; tg.drawImage(Bc, 0, 0, tw, th); tg.restore(); }
+      const bg = el.big || 1; for (const [n0, l0, l1, wr, al] of (el.smooth ? passes.slice(1, 3) : passes)) { const n = Math.round(n0 * area * el.w / (bg * bg)); let k = 0;
+        for (let i = 0; i < n * 3 && k < n; i++) { const X = toX(px0 + R() * tw), Y = (py0 + R() * th) / h; if (el.D(X, Y) < -.02) continue; k++;
+          const len = (l0 + (l1 - l0) * R()) * dpr * bg; dab(tg, X, Y, el.col(X, Y), el.flow(X, Y), len, len * wr * (.7 + .5 * R()) * (el.fat || 1), al * (el.al || 1) * (el.smooth ? .32 : 1), el.jt || 1); if (k % 40 === 39) yield; } }
+      // the mask: crisp where light meets dark, dissolving elsewhere (at one CSS pixel, scaled up)
+      const ms = Math.max(1, dpr), mwid = Math.ceil(tw / ms), mhei = Math.ceil(th / ms), M = document.createElement('canvas'); M.width = mwid; M.height = mhei; const mgx = M.getContext('2d'), md = mgx.createImageData(mwid, mhei);
+      for (let y = 0; y < mhei; y++) { const Y = (py0 + (y + .5) * ms) / h; for (let x = 0; x < mwid; x++) { const X = toX(px0 + (x + .5) * ms), d = el.D(X, Y) / (el.dS || 12); let a = 0;
+          if (d > .03) a = 1; else if (d > -.03) { const e = el.edge(X, Y); a = sm(-e, e, d + e * .5); } md.data[(y * mwid + x) * 4 + 3] = a * 255; } if (y % 24 === 23) yield; }
+      mgx.putImageData(md, 0, 0); tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'destination-in'; tg.imageSmoothingEnabled = true; tg.drawImage(M, 0, 0, tw, th);
+      g0.drawImage(T, px0 - ox, py0 - oy); yield; };
+    for (const el of EL) { if (el.name === 'peaks') continue; yield* paintEl(el, mg, 0, 0);
+      if (el.name === 'volcano') { // the molten cracks, thin and white-gold, with a faint glow
+        mg.save(); mg.lineJoin = 'round'; mg.lineCap = 'round'; for (const [k, pts] of CRACKS.entries()) for (let i = 1; i < pts.length; i++) { if (hs(k * 13, i) > .9) continue; // broken here and there
+          const [X0, Y0] = pts[i - 1], [X1, Y1] = pts[i], u = i / pts.length, wd = (1.6 - 1.1 * u) * dpr * (k ? .75 : 1) * (.7 + .6 * hs(k, i * 7));
+          mg.strokeStyle = 'rgba(255,110,40,.22)'; mg.lineWidth = wd * 3.5; mg.beginPath(); mg.moveTo(toPx(X0), Y0 * h); mg.lineTo(toPx(X1), Y1 * h); mg.stroke();
+          mg.strokeStyle = `rgba(255,${200 + 40 * (1 - u) | 0},${110 + 60 * (1 - u) | 0},.95)`; mg.lineWidth = wd; mg.beginPath(); mg.moveTo(toPx(X0), Y0 * h); mg.lineTo(toPx(X1), Y1 * h); mg.stroke(); } mg.restore(); yield; } }
+    yield* paintEl(EL.find(e => e.name === 'peaks'), mg, 0, 0);
+    // the burst, on its own canvas
+    const [bx0, by0, bx1, by1] = BURST.box, ox = Math.floor(toPx(bx0)), oy = Math.floor(by0 * h), bc = document.createElement('canvas'); bc.width = Math.ceil(toPx(bx1)) - ox; bc.height = Math.ceil(by1 * h) - oy;
+    yield* paintEl(BURST, bc.getContext('2d'), ox, oy);
+    out.main = main; out.burst = { c: bc, x: ox, y: oy, cx: toPx(XS), cy: YS * h };
+  }
+  const under = (w, h) => { // the underpainting alone, every mass with soft edges (for judging the composition and values)
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), id = g.createImageData(w, h), asp = w / h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = (x + .5) / h - asp / 2, Y = (y + .5) / h; let col = sky(X, Y);
+      for (const el of EL.concat([BURST])) { const [a0, b0, a1, b1] = el.box; if (X < a0 || X > a1 || Y < b0 || Y > b1) continue; const d = el.D(X, Y) / 12; if (d < -.03) continue; col = mix(col, el.col(X, Y), sm(-.012, .012, d)); }
+      const o = (y * w + x) * 4; id.data[o] = col[0] * 255; id.data[o + 1] = col[1] * 255; id.data[o + 2] = col[2] * 255; id.data[o + 3] = 255; }
+    g.putImageData(id, 0, 0); return c; };
+  let job = null, res = null, key = '';
+  return { XS, YS, cracks: CRACKS, under, paint, get burst() { return res && res.burst; },
+    tick(k) { // called every frame while the event is on: paints for a few milliseconds, then hands the finished painting to the scenery layers
+      const sk = cv.width + 'x' + cv.height; if (sk !== key) { key = sk; res = null; job = null; }
+      if (res) { if (!SCENE.get(k + '0')) SCENE.put(k + '0', res.main, 0, 1.08); return; }
+      if (!job) { const o = {}; job = { g: paint(cv.width, cv.height, o), o }; }
+      const t0 = performance.now(); while (performance.now() - t0 < 6) { if (job.g.next().done) { res = job.o; job = null; SCENE.put(k + '0', res.main, 0, 1.08); return; } } } };
+})();/*END V3PAINT*/ /* 1.3: events whose scenery is painted with brush strokes (tools/v3/<event>/paint.js) */
 for (const k in V3) SCENES[k] = V3[k].layers.map(L => ({ name: 'v3' + k, v: L.v, top: L.top, ov: L.ov }));
 const sceneSun = k => V3[k] ? [V3[k].sun[0], V3[k].sun[1], 0, 0] : k === 'skybound' ? [.5, .2, 0, 0] : k === 'autumn' ? [.58, .5, 0, 0] : k === 'halo' ? [...toUV(W * .5, H * .25), 0, 0] : k === 'blossom' ? [.27, .55, 0, 0] : k === 'firefly' ? [...toUV(W * .3, H * 1.02), 0, 0] : k === 'golden' ? [.62, .72, 0, 0] : [.5, .2, 0, 0];
 function sceneTick() { const k = wx.kind; if (!k || state === 'menu' || !SCENES[k]) { if (!k) SCENE.keepOnly('~'); return; } SCENE.keepOnly(k);
+  if (V3PAINT[k]) { V3PAINT[k].tick(k); return; } /* 1.3: an event painted stroke by stroke on a 2D canvas, a few milliseconds a frame */
   SCENES[k].forEach((L, i) => SCENE.want(k + i, L.name, L.v, L.top, sceneSun(k), L.ov)); SCENE.tick(); }
 const sceneOn = k => SCENES[k] && SCENE.ok(); // the live shader leaves its own landscape out while the rendered one is used
 function drawScene(key, a, par, dy = 0) { // a finished scenery layer across the screen, shifted for depth, following the sky's slow push-in
@@ -8286,58 +8167,52 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
     ctx.globalAlpha = g * .8; ctx.drawImage(bfC, X - S / 2, Y - S / 2, S, S);
     if (toward > .2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g * .25 * toward * open; ctx.drawImage(bfC, X - S / 2, Y - S / 2, S, S); } // the low sun glowing through the open wings
     ctx.restore(); });
-  ctx.restore(); ctx.globalAlpha = 1; }; V3FX.inferno = (() => { // Inferno, live, over the painted volcano: embers and sparks thrown up out of the crater and carried off on the wind, glowing fragments
-  // arcing out of the burst, pulses of molten light running down the cracks, the crater breathing. Drawn as an anime painter dabs them:
-  // small flat flecks with crisp edges and a faint glow, never soft blobs. (The burst itself is painted live in the sky shader.)
-  const XS = .025, YS = .255; // the crater, as the scenery and the sky have it (height units from the screen's middle)
-  const fr = x => x - Math.floor(x), hs = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = fr(x * .1031); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); }; // the scenery shader's own hash
-  const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
-  const thR = r => .35 + .06 * Math.sin(r * 17 + 1) + .05 * (vn(r * 11, 2) - .5); // the ridge's angle from the crater, as the scenery paints it
-  const crack = (i, r) => { const r0 = i === 0 ? .008 : .05 + .045 * i, base = i === 0 ? thR(r) - .035 : thR(r0) - .06 - .05 * i + (r - r0) * (i - 1.5) * .5; // a molten crack's path, as painted
-    const u = r * 24 + i * 3.7, n = Math.floor(u), f = u - n, off = ((hs(n, i) - .5) * (1 - f) + (hs(n + 1, i) - .5) * f) * .012;
-    return [XS + r * Math.sin(base) + off * Math.cos(base), YS + r * Math.cos(base) - off * Math.sin(base)]; };
-  const CR = [[0, .008, .27], [1, .095, .185], [2, .14, .26], [3, .185, .335]]; // each crack: index, where it starts and ends (distance from the crater)
-  const chan = (i, r) => { const c = thR(r) - .07 - .27 * i + .04 * Math.sin(r * (9 + 3 * i) + i * 2) + .03 * (vn(r * 14, i * 5) - .5) - .1 * i * r; return [XS + r * Math.sin(c), YS + r * Math.cos(c)]; }; // the molten channels, as painted
+  ctx.restore(); ctx.globalAlpha = 1; }; V3FX.inferno = (() => { // Inferno, live, over the painted scene: the painted burst breathing and churning as it billows up, embers and sparks thrown out of
+  // the crater and carried off on the wind, glowing fragments arcing out, pulses of molten light running down the painted cracks, the crater
+  // breathing. Drawn as a painter dabs them: small, short, angular flecks with crisp edges and a faint glow, never soft blobs.
+  const P = () => V3PAINT.inferno, XS = .02, YS = .3; // the crater, as the painting has it (height units from the screen's middle)
+  const fr = x => x - Math.floor(x);
   const EM = Array.from({ length: 70 }, () => ({ off: Math.random(), k: Math.random(), j: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3, sp: Math.random() })); // embers off the crater
-  const DR = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), k: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3 })); // embers drifting through the whole sky
+  const DR = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), k: Math.random(), f: Math.random() * 7, a: Math.random() * 6.3 })); // embers drifting through the whole sky
   const BOMB = Array.from({ length: 16 }, () => ({ off: Math.random(), per: 2.2 + Math.random() * 2.2, vx: (Math.random() - .35) * 1.2, vy: .7 + Math.random() * .6, k: Math.random() })); // glowing fragments thrown out in arcs
   const COL = ['255,74,22', '255,120,40', '255,212,90', '255,236,170'];
   return (a) => {
     const L = SCENE.get('inferno0'); if (!L || a <= .004) return; const fin = Math.min(1, (performance.now() - L.t0) / 450), A = a * fin * clamp01(skyE * 1.15);
-    const cw = cv.width, ch = cv.height, asp = cw / ch, z = 1 + .04 * camZ(), dpr = ch / H;
-    const par = -scPar * .35 * cw * .03, X = u => (.5 + u / asp) * cw + par, Y = v => v * ch; // height units to canvas pixels, on the cone layer (its parallax)
+    const cw = cv.width, ch = cv.height, z = 1 + .04 * camZ(), dpr = ch / H;
+    const par = -scPar * .35 * cw * .03, X = u => cw / 2 + u * ch + par, Y = v => v * ch; // height units to canvas pixels, on the painted layer (its parallax)
     const sx = X(XS), sy = Y(YS);
     ctx.save(); ctx.setTransform(z, 0, 0, z, cw * .5 * (1 - z), ch * .62 * (1 - z));
+    // the burst, painted on its own canvas, breathing: swelling and leaning with the wind about the crater, a second copy churning over it
+    const B = P().burst; if (B) { const ox = (cw - L.c.width) / 2 + par, bx = ox + B.x, by = B.y, cx = ox + B.cx, cy = B.cy;
+      for (const [al, ph, k] of [[1, 0, 1], [.3, 2.1, 1.4]]) { const sw = 1 + .025 * k * Math.sin(t * .37 + ph), sh = 1 + .04 * k * Math.sin(t * .29 + 1 + ph), lean = .05 * k * Math.sin(t * .23 + ph);
+        ctx.save(); ctx.globalAlpha = A * al; ctx.translate(cx, cy); ctx.transform(sw, 0, -lean, sh, 0, 0); ctx.translate(-cx, -cy); ctx.drawImage(B.c, bx, by); ctx.restore(); } }
     const warm = softBlob('255,104,38'), hot = softBlob('255,190,110');
     ctx.globalCompositeOperation = 'lighter';
-    const fleck = (x, y, s, ang, c, al) => { // a painted fleck: a short tapered dab with a faint glow
-      ctx.globalAlpha = al * .22; ctx.drawImage(warm, x - s * 3, y - s * 3, s * 6, s * 6);
-      ctx.globalAlpha = al; ctx.fillStyle = `rgb(${c})`; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(-s * 1.6, 0); ctx.quadraticCurveTo(0, -s * .55, s * 1.4, 0); ctx.quadraticCurveTo(0, s * .55, -s * 1.6, 0); ctx.fill(); ctx.restore(); };
-    // the crater breathing: its lip flaring and dimming
+    const fleck = (x, y, s, ang, c, al) => { // a painted fleck: a short angular dab with a faint glow
+      ctx.globalAlpha = al * .2; ctx.drawImage(warm, x - s * 3, y - s * 3, s * 6, s * 6);
+      ctx.globalAlpha = al; ctx.fillStyle = `rgb(${c})`; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(-s * 1.7, -s * .1); ctx.lineTo(s * .2, -s * .5); ctx.lineTo(s * 1.5, s * .15); ctx.lineTo(-s * .3, s * .45); ctx.closePath(); ctx.fill(); ctx.restore(); };
+    // the crater breathing
     const br = .75 + .15 * Math.sin(t * 1.3) + .1 * Math.sin(t * 3.7);
-    ctx.globalAlpha = A * .4 * br; ctx.drawImage(warm, sx - ch * .045, sy - ch * .02, ch * .09, ch * .035);
-    ctx.globalAlpha = A * .35 * br; ctx.drawImage(softBlob('255,236,190'), sx - ch * .014, sy - ch * .006, ch * .028, ch * .012);
-    // pulses of molten light running down the cracks: quick near the crater, slowing as they cool
-    for (const [i, r0, r1] of CR) for (let k = 0; k < 3; k++) { const ph = fr(t * (.09 + .02 * i) + k / 3 + hs(i, k + 3)), u = 1 - Math.pow(1 - ph, 1.6), r = r0 + (r1 - r0) * u;
-      const [px, py] = crack(i, r), al = A * Math.min(1, ph / .06) * Math.pow(1 - u, 1.2) * (i ? .7 : 1); if (al < .02) continue; const s = (1.3 - .5 * u) * dpr;
-      ctx.globalAlpha = al * .5; ctx.drawImage(warm, X(px) - s * 5, Y(py) - s * 5, s * 10, s * 10); ctx.globalAlpha = al; ctx.drawImage(hot, X(px) - s * 1.6, Y(py) - s * 1.6, s * 3.2, s * 3.2); }
-    // and slow surges down the molten channels
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) { const ph = fr(t * (.05 - .008 * i) + k / 2 + i * .31), r = .02 + ph * (.26 - .06 * i), [px, py] = chan(i, r);
-      const al = A * Math.min(1, ph / .08) * Math.pow(1 - ph, 1.3) * .5; if (al < .02) continue; const s = ch * (.006 + .03 * r);
-      ctx.globalAlpha = al; ctx.drawImage(softBlob('255,170,70'), X(px) - s, Y(py) - s * 1.4, s * 2, s * 2.8); }
+    ctx.globalAlpha = A * .35 * br; ctx.drawImage(warm, sx - ch * .04, sy - ch * .018, ch * .08, ch * .03);
+    ctx.globalAlpha = A * .3 * br; ctx.drawImage(softBlob('255,236,190'), sx - ch * .012, sy - ch * .006, ch * .024, ch * .01);
+    // pulses of molten light running down the painted cracks: quick near the crater, slowing as they cool
+    const CR = P().cracks || []; for (let i = 0; i < CR.length; i++) { const pts = CR[i]; if (pts.length < 2) continue;
+      for (let k = 0; k < 3; k++) { const ph = fr(t * (.09 + .02 * i) + k / 3 + i * .37), u = 1 - Math.pow(1 - ph, 1.6), f = u * (pts.length - 1), n = Math.min(pts.length - 2, f | 0), g = f - n;
+        const px = pts[n][0] + (pts[n + 1][0] - pts[n][0]) * g, py = pts[n][1] + (pts[n + 1][1] - pts[n][1]) * g, al = A * Math.min(1, ph / .06) * Math.pow(1 - u, 1.2) * (i ? .7 : 1); if (al < .02) continue; const s = (1.3 - .5 * u) * dpr;
+        ctx.globalAlpha = al * .5; ctx.drawImage(warm, X(px) - s * 5, Y(py) - s * 5, s * 10, s * 10); ctx.globalAlpha = al; ctx.drawImage(hot, X(px) - s * 1.6, Y(py) - s * 1.6, s * 3.2, s * 3.2); } }
     // embers thrown up out of the crater, carried up and off to the right on the wind, flickering out
-    for (const e of EM) { const s = fr(t * (.05 + .05 * e.sp) + e.off), up = s * (.18 + .22 * e.k);
-      const x = XS + (e.j - .5) * (.03 + .25 * up) + up * up * 2.2 + .01 * Math.sin(t * 1.3 + e.f), y = YS - .01 - up;
+    for (const e of EM) { const s = fr(t * (.05 + .05 * e.sp) + e.off), up = s * (.2 + .24 * e.k);
+      const x = XS + (e.j - .5) * (.03 + .25 * up) + up * up * 2 + .01 * Math.sin(t * 1.3 + e.f), y = YS - .01 - up;
       const fl = .6 + .4 * Math.sin(t * (3 + 4 * e.k) + e.f * 5), al = A * Math.min(1, s / .04) * Math.pow(1 - s, 1.3) * fl; if (al < .02) continue;
       fleck(X(x), Y(y), (1.3 + 2 * e.k) * dpr * (1 - .4 * s), e.a + t * (1 + e.k), COL[Math.min(3, (e.k * 2.6 + s * 1.2) | 0)], al); }
-    // embers drifting through the whole sky, slowly, like the reference's scattered sparks
-    for (const d of DR) { const x = fr(d.x + t * (.004 + .006 * d.k)) * (1.2 * asp) - .6 * asp, y = .04 + fr(d.y - t * (.003 + .004 * d.k)) * .62;
-      const fl = .55 + .45 * Math.sin(t * (1.5 + 2 * d.k) + d.f), al = A * fl * (.35 + .4 * d.k) * Math.min(1, (.66 - y) / .08); if (al < .02) continue;
+    // embers drifting through the whole sky, slowly, as the reference scatters them
+    for (const d of DR) { const asp = cw / ch, x = fr(d.x + t * (.004 + .006 * d.k)) * (1.2 * asp) - .6 * asp, y = .04 + fr(d.y - t * (.003 + .004 * d.k)) * .8;
+      const fl = .55 + .45 * Math.sin(t * (1.5 + 2 * d.k) + d.f), al = A * fl * (.35 + .4 * d.k); if (al < .02) continue;
       fleck(X(x) - par * (1 - d.k), Y(y), (1.1 + 1.9 * d.k) * dpr, d.a + t * .4, d.k > .7 ? COL[2] : d.k > .35 ? COL[1] : COL[0], al); }
     // glowing fragments arcing out of the burst, trailing light, falling back onto the slopes
     ctx.lineCap = 'round';
     for (const b of BOMB) { const q = fr(t / b.per + b.off), tt = q * b.per * .8, gx = b.vx * .05, gy = -b.vy * .11, g = .12;
-      const pos = T2 => [XS + gx * T2, YS - .006 + gy * T2 + g * T2 * T2 * .5], [bx, by] = pos(tt); if (by > YS + .05) continue;
+      const pos = T2 => [XS + gx * T2, YS - .006 + gy * T2 + g * T2 * T2 * .5], [bx, by] = pos(tt); if (by > YS + .06) continue;
       const al = A * Math.min(1, q * 8) * (1 - q * .7) * .9; if (al < .02) continue;
       const [px, py] = pos(Math.max(0, tt - .18)), tg = ctx.createLinearGradient(X(px), Y(py), X(bx), Y(by)); tg.addColorStop(0, 'rgba(255,90,30,0)'); tg.addColorStop(1, b.k > .5 ? 'rgba(255,214,120,.95)' : 'rgba(255,130,50,.95)');
       ctx.strokeStyle = tg; ctx.lineWidth = (.8 + .8 * b.k) * dpr; ctx.globalAlpha = al * .7; ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(bx), Y(by)); ctx.stroke();
