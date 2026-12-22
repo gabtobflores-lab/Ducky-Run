@@ -10550,55 +10550,110 @@ const EV_CARD = { // 1.2: each event's card: its name and a line about it
   autumn: ['Autumn', 'Through the falling leaves'], meteor: ['Meteor Shower', 'Under a sky of shooting stars'], duck: ['Rubber Ducks', 'Out on the lake'], shrink: ['Pocket Size', 'Small enough to slip through'], light: ['Proton', 'Rode the light into the rainbow', 1] };
 const HEROIMG = {}; function evHero(k) { const src = (typeof EVHERO !== 'undefined' && EVHERO[k]) || (window.__evHero && window.__evHero[k]); if (!src) return null; let im = HEROIMG[k]; if (!im || im.__src !== src) { im = HEROIMG[k] = new Image(); im.__src = src; im.decoding = 'async'; im.src = src; im.__ready = null; } return im; }
 const heroReady = k => { const im = evHero(k); if (!im) return Promise.resolve(); if (!im.__ready) im.__ready = Promise.race([(im.decode ? im.decode() : new Promise((r, j) => { if (im.complete && im.naturalWidth) r(); else { im.onload = r; im.onerror = j; } })).catch(() => {}), new Promise(r => setTimeout(r, 2500))]); return im.__ready; }; // a hero's picture decoded, so a card is never drawn with stand-in colours while it loads
-function duckCard(o) { // 1.2: the Rubber Ducks share card, as a collectible game card: a cream card in a gold frame held up on yellow, a title banner, the ducks, the run in a text box
+function cardSeal(g, F, x, y, h, dark, label, right) { // the VERIFIED SCORE seal for an official run: a small pill, a white check on a blue disc, set in a card's corner (x, y: its top left; it returns its width)
+  label = label || 'VERIFIED SCORE'; const fs = h * .36; g.save(); g.font = `800 ${fs}px ${F}`; if ('letterSpacing' in g) g.letterSpacing = fs * .16 + 'px'; const tw = g.measureText(label).width, w = h * 1.08 + tw + h * .42, r = h / 2; if (right) x -= w;
+  g.save(); g.shadowColor = dark ? 'rgba(0,0,0,.28)' : 'rgba(30,40,90,.2)'; g.shadowBlur = h * .45; g.shadowOffsetY = h * .12; g.fillStyle = dark ? 'rgba(12,14,24,.46)' : 'rgba(255,255,255,.72)'; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.restore();
+  const eg = g.createLinearGradient(0, y, 0, y + h); eg.addColorStop(0, dark ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.95)'); eg.addColorStop(1, dark ? 'rgba(255,255,255,.12)' : 'rgba(43,45,66,.12)'); g.strokeStyle = eg; g.lineWidth = .8; g.beginPath(); g.roundRect(x + .4, y + .4, w - .8, h - .8, r - .4); g.stroke();
+  const cx = x + r, cy = y + r, rr = r - h * .14, bg = g.createLinearGradient(0, cy - rr, 0, cy + rr); bg.addColorStop(0, '#4d9bff'); bg.addColorStop(1, '#1f63e0'); g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = .6; g.beginPath(); g.arc(cx, cy, rr - .3, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+  g.strokeStyle = '#fff'; g.lineWidth = rr * .3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - rr * .42, cy + rr * .02); g.lineTo(cx - rr * .1, cy + rr * .34); g.lineTo(cx + rr * .44, cy - rr * .3); g.stroke();
+  g.fillStyle = dark ? '#fff' : '#1d2033'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(label, x + h * 1.08, y + h * .53); g.restore(); return w; }
+function duckCard(o) { // the Rubber Ducks share card, as a collectible card: card stock in a bevelled gold-foil frame, held up on yellow; a ribbon with its name, the lake in the window, the run in the text box
   const S = (o.scale || 4) * .75, W0 = 360, H0 = 640, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
-  const g = c.getContext('2d'), F = CARD_FONT, INK = '#3b2a0c'; g.scale(S, S); g.textBaseline = 'alphabetic';
+  const g = c.getContext('2d'), F = CARD_FONT, INK = '#3a2a10'; g.scale(S, S); g.textBaseline = 'alphabetic'; g.imageSmoothingQuality = 'high';
   const sp = px => { if ('letterSpacing' in g) g.letterSpacing = px + 'px'; }, lin = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([a, b]) => q.addColorStop(a, b)); return q; };
   const rad = (x, y, r, st) => { const q = g.createRadialGradient(x, y, 0, x, y, r); st.forEach(([a, b]) => q.addColorStop(a, b)); return q; };
+  const grain = a => { g.save(); g.globalAlpha = a; g.globalCompositeOperation = 'soft-light'; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.scale(1 / S, 1 / S); g.fillRect(-W0 * S, -H0 * S, W0 * S * 3, H0 * S * 3); g.restore(); };
   const sparkle = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); };
-  // the table: warm yellow, softly lit, a few sparkles
-  g.fillStyle = lin(0, 0, W0 * .4, H0, [[0, '#ffd84a'], [.6, '#ffbb12'], [1, '#ff9a00']]); g.fillRect(0, 0, W0, H0);
-  g.fillStyle = rad(180, 300, 330, [[0, 'rgba(255,250,215,.75)'], [1, 'rgba(255,250,215,0)']]); g.fillRect(0, 0, W0, H0);
-  const RB = mulberry(41); for (let i = 0; i < 18; i++) sparkle(RB() * W0, RB() < .5 ? RB() * 60 : 560 + RB() * 70, 2 + RB() * 5, `rgba(255,255,240,${.5 + RB() * .4})`);
-  g.font = `800 10.5px ${F}`; sp(3); g.fillStyle = 'rgba(80,48,0,.75)'; g.textAlign = 'center'; g.fillText('MIRROR DROP  ·  EVENT CARD', W0 / 2, 40); sp(0);
-  // the card itself, tilted a touch as if held up
-  const CW = 296, CH = 420, cx = W0 / 2, cy = 318; g.save(); g.translate(cx, cy); g.rotate(-.035); g.translate(-CW / 2, -CH / 2);
-  g.save(); g.shadowColor = 'rgba(120,60,0,.4)'; g.shadowBlur = 30; g.shadowOffsetY = 14; g.fillStyle = '#fbf3dc'; g.beginPath(); g.roundRect(0, 0, CW, CH, 18); g.fill(); g.restore();
-  g.fillStyle = lin(0, 0, CW, CH, [[0, '#fffaea'], [1, '#f6e8c4']]); g.beginPath(); g.roundRect(0, 0, CW, CH, 18); g.fill();
-  const gold = lin(0, 0, CW, CH, [[0, '#f7d870'], [.5, '#d9a326'], [1, '#f2c850']]);
-  g.strokeStyle = gold; g.lineWidth = 3.5; g.beginPath(); g.roundRect(9, 9, CW - 18, CH - 18, 12); g.stroke(); // the gold frame
-  g.strokeStyle = 'rgba(185,135,30,.5)'; g.lineWidth = 1; g.beginPath(); g.roundRect(14, 14, CW - 28, CH - 28, 9); g.stroke();
-  for (const [x, y] of [[22, 22], [CW - 22, 22], [22, CH - 22], [CW - 22, CH - 22]]) sparkle(x, y, 7, '#e9b737'); // corner stars
-  // the title banner
-  const bx = 26, by = 26, bw = CW - 52, bh = 34; g.fillStyle = 'rgba(150,100,10,.35)'; g.beginPath(); g.roundRect(bx + 1, by + 3, bw, bh, 7); g.fill();
-  g.fillStyle = lin(0, by, 0, by + bh, [[0, '#ffe98a'], [1, '#f2bd2c']]); g.beginPath(); g.roundRect(bx, by, bw, bh, 7); g.fill();
-  g.strokeStyle = '#a3740f'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(bx + 8, by + 4, bw - 16, 1.4);
-  g.font = `900 19px ${F}`; sp(1.2); g.fillStyle = INK; g.fillText('RUBBER DUCKS', CW / 2, by + 24); sp(0);
-  // the picture: a sunny lake, a mother duck and her duckling quacking at each other
-  const px = 26, py = 70, pw = CW - 52, ph = 214; g.save(); g.beginPath(); g.roundRect(px, py, pw, ph, 10); g.clip();
-  g.fillStyle = lin(0, py, 0, py + ph, [[0, '#bfe6ff'], [.62, '#e9f7ff'], [.63, '#7cc3ec'], [1, '#4b9ad2']]); g.fillRect(px, py, pw, ph);
-  g.fillStyle = rad(px + pw * .8, py + 28, 90, [[0, 'rgba(255,255,235,.95)'], [1, 'rgba(255,255,235,0)']]); g.fillRect(px, py, pw, ph);
-  for (const [x, y, r] of [[60, 108, 16], [80, 102, 20], [102, 110, 14], [190, 96, 13], [206, 90, 17], [222, 98, 12]]) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } // two small clouds
-  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.6; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const y = py + ph * .68 + i * 9, x = px + 14 + (i * 37) % (pw - 60); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26 + (i % 3) * 10, y); g.stroke(); }
+  // the table: warm rubber-duck yellow, lit from above, soft rays behind the card
+  g.fillStyle = lin(0, 0, W0 * .35, H0, [[0, '#ffd94e'], [.55, '#ffbc1f'], [1, '#ff9a0a']]); g.fillRect(0, 0, W0, H0);
+  g.save(); g.translate(180, 300); for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.fillStyle = i % 2 ? 'rgba(255,248,210,.10)' : 'rgba(255,255,255,0)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-62, -700); g.lineTo(62, -700); g.closePath(); g.fill(); } g.restore();
+  g.fillStyle = rad(180, 290, 340, [[0, 'rgba(255,252,226,.85)'], [.5, 'rgba(255,240,180,.25)'], [1, 'rgba(255,240,180,0)']]); g.fillRect(0, 0, W0, H0);
+  g.fillStyle = rad(180, 700, 420, [[0, 'rgba(230,110,0,.28)'], [1, 'rgba(230,110,0,0)']]); g.fillRect(0, 0, W0, H0);
+  grain(.18);
+  const RB = mulberry(41); for (let i = 0; i < 16; i++) { const top = RB() < .5; sparkle(14 + RB() * (W0 - 28), top ? 12 + RB() * 50 : 584 + RB() * 50, 1.6 + RB() * 3.6, `rgba(255,255,238,${.45 + RB() * .45})`); }
+  g.textAlign = 'center'; g.font = `800 9.5px ${F}`; sp(3.4); g.fillStyle = 'rgba(110,62,0,.62)'; g.fillText('MIRROR DROP  ·  EVENT CARD', W0 / 2 + 1.7, 40); sp(0);
+  // the card, tilted a touch as if held up
+  const CW = 300, CH = 478, R = 20, cx = W0 / 2, cy = 322; g.save(); g.translate(cx, cy); g.rotate(-.032); g.translate(-CW / 2, -CH / 2);
+  const shape = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  for (const [bl, oy, a] of [[46, 22, .34], [10, 4, .28]]) { g.save(); g.shadowColor = `rgba(130,62,0,${a})`; g.shadowBlur = bl; g.shadowOffsetY = oy; g.fillStyle = '#d9a12c'; shape(0, 0, CW, CH, R); g.fill(); g.restore(); } // an ambient shadow on the table and a tight contact one
+  // the gold-foil frame: lit from the top left, a soft sheen band across it, bevelled at both edges
+  g.fillStyle = lin(0, 0, CW, CH, [[0, '#fff0b0'], [.16, '#f2c64e'], [.4, '#c98d1e'], [.5, '#f6d678'], [.56, '#fff3c4'], [.62, '#e2ad3a'], [.85, '#b27612'], [1, '#e3ae3e']]); shape(0, 0, CW, CH, R); g.fill();
+  g.save(); shape(0, 0, CW, CH, R); g.clip(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = .5; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.save(); g.scale(1 / S, 1 / S); g.fillRect(0, 0, CW * S * 2, CH * S * 2); g.restore(); g.restore(); // the foil's fine brushed grain
+  g.strokeStyle = lin(0, 0, CW, CH, [[0, 'rgba(255,255,240,.95)'], [.5, 'rgba(255,240,190,.5)'], [1, 'rgba(120,70,0,.55)']]); g.lineWidth = 1.2; shape(.6, .6, CW - 1.2, CH - 1.2, R - .6); g.stroke(); // the outer bevel
+  const B = 10; g.fillStyle = lin(0, B, 0, B + 12, [[0, 'rgba(120,70,0,.5)'], [1, 'rgba(120,70,0,0)']]); // the inner bevel: a dark lip where the foil steps down to the card
+  g.save(); g.shadowColor = 'rgba(120,70,0,.55)'; g.shadowBlur = 3; g.shadowOffsetY = 1; g.fillStyle = '#fbf2dc'; shape(B, B, CW - B * 2, CH - B * 2, R - B + 2); g.fill(); g.restore();
+  // the card stock: warm paper, faint grain, a breath of sheen
+  g.save(); shape(B, B, CW - B * 2, CH - B * 2, R - B + 2); g.clip();
+  g.fillStyle = lin(0, B, 0, CH - B, [[0, '#fffaeb'], [1, '#fbedc8']]); g.fillRect(0, 0, CW, CH);
+  g.fillStyle = lin(0, 0, CW, CH, [[0, 'rgba(255,255,255,0)'], [.42, 'rgba(255,255,255,0)'], [.5, 'rgba(255,255,255,.35)'], [.58, 'rgba(255,255,255,0)']]); g.fillRect(0, 0, CW, CH);
+  g.save(); g.globalAlpha = .07; g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.scale(1 / S, 1 / S); g.fillRect(0, 0, CW * S, CH * S); g.restore();
+  g.restore();
+  g.strokeStyle = 'rgba(178,128,36,.75)'; g.lineWidth = .8; shape(B + 5, B + 5, CW - (B + 5) * 2, CH - (B + 5) * 2, R - B - 3); g.stroke(); // the thin inner keyline
+  // the picture window: the lake itself (the event's own scene), the mother duck large in front
+  const px = 24, py = 56, pw = CW - 48, ph = 236, pr = 9, wl = py + ph * .9;
+  g.save(); g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowOffsetY = 1; g.fillStyle = '#b98422'; shape(px - 2.5, py - 2.5, pw + 5, ph + 5, pr + 2.5); g.fill(); g.restore(); // a gold bezel round it
+  g.save(); shape(px, py, pw, ph, pr); g.clip();
+  const im = evHero('duck'), ok = im && im.complete && im.naturalWidth;
+  if (ok) { const sw = im.naturalWidth * .86, sh = sw * ph / pw, sx = 0, sy = 1440 / 1920 * im.naturalHeight - .8 * sh; g.drawImage(im, sx, sy, sw, sh, px, py, pw, ph); } // the far shore, the cumulus, the family out on the water
+  else { g.fillStyle = lin(0, py, 0, py + ph, [[0, '#7cc0f6'], [.5, '#cfe9ff'], [.51, '#4f9ad6'], [1, '#2f6fb0']]); g.fillRect(px, py, pw, ph); }
+  g.fillStyle = lin(0, py, 0, py + ph, [[0, 'rgba(255,255,255,0)'], [.7, 'rgba(255,255,255,0)'], [1, 'rgba(10,50,110,.22)']]); g.fillRect(px, py, pw, ph); // the near water a shade deeper, so the duck sits forward
   if (!window.__duckDraw && typeof V3FX !== 'undefined' && V3FX.duck) { try { V3FX.duck(-1); } catch (e) {} }
-  const duck = (x, wl, k, flip) => { if (!window.__duckDraw) return; g.save(); g.fillStyle = 'rgba(20,70,110,.25)'; g.beginPath(); g.ellipse(x, wl + 3, 150 * k * 1.3, 9 * k * 1.6, 0, 0, 7); g.fill(); g.restore();
-    g.save(); g.translate(x, wl); g.scale(flip ? -k : k, k); g.translate(-297, -410 + 60); window.__duckDraw(g, null, Math.min(6, k * S)); g.restore(); };
-  duck(px + 46, py + ph * .72, .2, false); duck(px + pw - 84, py + ph * .67, .36, false); // a duckling paddling after its mother
-  g.restore(); g.strokeStyle = '#d9a326'; g.lineWidth = 2; g.beginPath(); g.roundRect(px, py, pw, ph, 10); g.stroke();
-  g.save(); g.translate(px + 16, py + 46); g.rotate(-.14); g.font = `900 italic 22px ${F}`; g.fillStyle = '#2f55b8'; g.textAlign = 'left'; g.fillText('QUACK!', 0, 0); g.font = `900 italic 15px ${F}`; g.fillText('quack', 34, 22); g.restore(); // and what they are saying
-  g.strokeStyle = '#2f55b8'; g.lineWidth = 2; g.lineCap = 'round'; for (const [x0, y0, x1, y1] of [[px + 112, py + 52, px + 120, py + 42], [px + 118, py + 60, px + 130, py + 54], [px + 120, py + 69, px + 133, py + 68]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
-  for (const [x, y, r] of [[px + 20, py + 26, 6], [px + pw - 18, py + ph - 70, 5], [px + 44, py + ph - 20, 4]]) sparkle(x, y, r, 'rgba(255,255,255,.95)');
-  // the run, in the card's text box
-  const tx = 26, ty = 294, tw = CW - 52, th = 100; g.fillStyle = lin(0, ty, 0, ty + th, [[0, '#fff3c2'], [1, '#ffe38a']]); g.beginPath(); g.roundRect(tx, ty, tw, th, 10); g.fill(); g.strokeStyle = '#d9a326'; g.lineWidth = 2; g.stroke();
-  g.textAlign = 'left'; g.fillStyle = INK; sp(-1.2); g.font = `900 34px ${F}`; const sc = Number(o.score || 0).toLocaleString(); g.fillText(sc, tx + 14, ty + 40); const sw = g.measureText(sc).width; sp(1.6);
-  g.font = `800 10px ${F}`; g.fillStyle = 'rgba(59,42,12,.7)'; g.fillText(o.hot ? '★ ' + (o.mark || 'NEW BEST') : 'POINTS', tx + 20 + sw, ty + 38); sp(0);
-  g.font = `500 12.5px ${F}`; g.fillStyle = 'rgba(59,42,12,.85)'; g.fillText(`Played by ${o.name || 'Player'} on ${o.diff || 'Normal'},`, tx + 14, ty + 64); g.fillText(`${o.colsLine || (o.cols || 6) + ' columns'}. Out on the lake.`, tx + 14, ty + 82);
+  const DX = px + 52, k = .32, flip = false; // the mother: 160 wide, facing in toward the lake, her waterline across the near water
+  if (window.__duckDraw) { const dw = 420 * k;
+    // her reflection, broken into the ripples
+    const rc = document.createElement('canvas'), rs = Math.min(6, k * S * 1.1); rc.width = Math.round(559 * k * S); rc.height = Math.round(548 * k * S); const rx = rc.getContext('2d'); rx.scale(k * S, k * S); window.__duckDraw(rx, null, rs); rx.setTransform(1, 0, 0, 1, 0, 0); rx.globalCompositeOperation = 'source-atop'; { const q = rx.createLinearGradient(0, 0, rc.width * .3, rc.height * .7); q.addColorStop(0, 'rgba(255,250,220,.22)'); q.addColorStop(.5, 'rgba(255,200,60,.10)'); q.addColorStop(1, 'rgba(190,110,10,.24)'); rx.fillStyle = q; rx.fillRect(0, 0, rc.width, rc.height); } // a warmer, rounder light on her than the far ducks get
+    g.save(); g.beginPath(); g.rect(px, wl, pw, ph); g.clip(); g.globalAlpha = .34; for (let y = 0; y < 60; y += 2) { const off = Math.sin(y * .55) * (1 + y * .05); g.save(); g.beginPath(); g.rect(px, wl + y, pw, 2.1); g.clip(); g.translate(DX + off, wl + (340 - 30) * k * 0 + 0); g.scale(flip ? -1 : 1, -1); g.translate(-297 * k, -340 * k); g.drawImage(rc, 0, -y * 0, 559 * k, 548 * k); g.restore(); } g.restore();
+    // the shadow on the water, the hull below, the body above
+    g.fillStyle = rad(DX, wl + 3, dw * .62, [[0, 'rgba(10,40,80,.32)'], [1, 'rgba(10,40,80,0)']]); g.save(); g.translate(DX, wl + 3); g.scale(1, .14); g.translate(-DX, -(wl + 3)); g.fillRect(DX - dw, wl - dw, dw * 2, dw * 2); g.restore();
+    const place = () => { g.translate(DX, wl); g.scale(flip ? -1 : 1, 1); g.translate(-297 * k, -340 * k); };
+    g.save(); g.beginPath(); g.rect(px, wl, pw, ph); g.clip(); g.globalAlpha = .38; place(); g.drawImage(rc, 0, 0, 559 * k, 548 * k); g.restore(); // the hull under the water, dimmed
+    g.save(); g.beginPath(); g.rect(px, py - 200, pw, wl - py + 200); g.clip(); place(); g.drawImage(rc, 0, 0, 559 * k, 548 * k); g.restore();
+    // the waterline: a bright line of meniscus, then a wake spreading behind and rings ahead
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath(); g.ellipse(DX + 4, wl + 1, dw * .44, 3.4, 0, .1, Math.PI - .1); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; for (const [r, a] of [[1, .55], [1.35, .32], [1.75, .18]]) { g.globalAlpha = a / .55; g.beginPath(); g.ellipse(DX - 4, wl + 3 + r * 3, dw * .5 * r, 5 * r, 0, .15, Math.PI - .15); g.stroke(); } g.globalAlpha = 1;
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.1; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(DX - dw * .36 - i * 5, wl + 2 + i * 4); g.quadraticCurveTo(DX - dw * .6 - i * 14, wl + 6 + i * 6, DX - dw * .78 - i * 22, wl + 7 + i * 9); g.stroke(); } }
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(px, py, pw, ph * .5); g.restore();
+  g.strokeStyle = 'rgba(255,240,200,.9)'; g.lineWidth = .9; shape(px + .45, py + .45, pw - .9, ph - .9, pr - .45); g.stroke();
+  { const drop = (x, y, r, a) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(20,70,130,.22)'; g.beginPath(); g.ellipse(.6, 1.2, r * .78, r * 1.18, 0, 0, 7); g.fill();
+      g.fillStyle = lin(0, -r, 0, r, [[0, 'rgba(235,248,255,.98)'], [1, 'rgba(120,190,240,.95)']]); g.beginPath(); g.moveTo(0, -r * 1.5); g.bezierCurveTo(r * .9, -r * .2, r * .8, r, 0, r); g.bezierCurveTo(-r * .8, r, -r * .9, -r * .2, 0, -r * 1.5); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(-r * .28, -r * .1, r * .18, r * .3, -.3, 0, 7); g.fill(); g.restore(); };
+    const ex = px, ey = wl - 4; for (const [dx, dy, r, a] of [[14, -4, 2.6, -.5], [6, -13, 3.4, -.7], [-5, -20, 2.8, -.9], [-11, -8, 2.2, -1.1], [-16, -27, 1.8, -1], [1, -30, 1.5, -.8], [-20, -16, 1.4, -1.2]]) drop(ex + dx, ey + dy, r, a); } // a splash from her paddling, flying out over the window's edge
+  { const ig = g.createLinearGradient(0, py, 0, py + 10); ig.addColorStop(0, 'rgba(40,30,0,.25)'); ig.addColorStop(1, 'rgba(40,30,0,0)'); g.save(); shape(px, py, pw, ph, pr); g.clip(); g.fillStyle = ig; g.fillRect(px, py, pw, 10); g.restore(); } // the window set into the card: a little shadow under its top edge
+  // QUACK!: outlined lettering on an arc, flying from her bill and out over the window's edge
+  { const word = 'QUACK!', ax = px + 138, ay = py + 58, Rr = 105; g.font = `900 italic 26px ${F}`; sp(.4); g.lineJoin = 'round'; g.textAlign = 'center';
+    const ws = [...word].map(ch => g.measureText(ch).width + .4), tot = ws.reduce((a, b) => a + b, 0), a0 = -Math.PI / 2 - tot / 2 / Rr - .12;
+    const pass = fn => { let aa = a0; [...word].forEach((ch, i) => { aa += ws[i] / 2 / Rr; g.save(); g.translate(ax + Math.cos(aa) * Rr, ay + Rr + Math.sin(aa) * Rr); g.rotate(aa + Math.PI / 2); fn(ch); g.restore(); aa += ws[i] / 2 / Rr; }); };
+    pass(ch => { g.strokeStyle = 'rgba(10,30,90,.3)'; g.lineWidth = 9; g.strokeText(ch, 1.2, 3); });
+    pass(ch => { g.strokeStyle = '#1d3f9e'; g.lineWidth = 6.5; g.strokeText(ch, 0, 0); });
+    pass(ch => { g.fillStyle = lin(0, -20, 0, 2, [[0, '#ffffff'], [1, '#cfe6ff']]); g.fillText(ch, 0, 0); });
+    sp(0); g.textAlign = 'left'; g.strokeStyle = '#1d3f9e'; g.lineWidth = 2; g.lineCap = 'round'; const bx0 = DX + 214 * k, by0 = wl - 128 * k; for (const [x0, y0, x1, y1] of [[bx0 - 8, by0 - 22, bx0 - 6, by0 - 33], [bx0, by0 - 18, bx0 + 7, by0 - 27], [bx0 + 6, by0 - 12, bx0 + 16, by0 - 18]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } } // and the little lines of her shout
+  // the ribbon: a blue enamel plate on the frame's top edge, gold-rimmed, its tails folded behind
+  { const bw = 196, bh = 34, bx = (CW - bw) / 2, by = 14, ch = 9, tail = (sx) => { const x0 = sx < 0 ? bx + 8 : bx + bw - 8, x1 = x0 + sx * 26; g.fillStyle = '#16367e'; g.beginPath(); g.moveTo(x0, by + 8); g.lineTo(x1, by + 8); g.lineTo(x1 - sx * 8, by + bh / 2 + 6); g.lineTo(x1, by + bh + 4); g.lineTo(x0, by + bh + 4); g.closePath(); g.fill(); g.fillStyle = '#0d2457'; g.beginPath(); g.moveTo(x0, by + bh + 4); g.lineTo(x0 - sx * 8, by + bh); g.lineTo(x0, by + bh - 4); g.closePath(); g.fill(); };
+    tail(-1); tail(1);
+    const plate = (ins) => { g.beginPath(); g.moveTo(bx + ch + ins, by + ins); g.lineTo(bx + bw - ch - ins, by + ins); g.lineTo(bx + bw - ins, by + bh / 2); g.lineTo(bx + bw - ch - ins, by + bh - ins); g.lineTo(bx + ch + ins, by + bh - ins); g.lineTo(bx + ins, by + bh / 2); g.closePath(); };
+    g.save(); g.shadowColor = 'rgba(60,30,0,.4)'; g.shadowBlur = 6; g.shadowOffsetY = 3; g.fillStyle = lin(0, by, 0, by + bh, [[0, '#ffe9a0'], [.5, '#d99f2a'], [1, '#a86e10']]); plate(0); g.fill(); g.restore();
+    g.fillStyle = lin(0, by, 0, by + bh, [[0, '#3f86ea'], [.55, '#2257c4'], [1, '#183f9a']]); plate(2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(bx + ch + 3, by + 3); g.lineTo(bx + bw - ch - 3, by + 3); g.lineTo(bx + bw - ch * .4 - 3, by + 11); g.lineTo(bx + ch * .4 + 3, by + 11); g.closePath(); g.fill();
+    g.textAlign = 'center'; g.font = `900 15.5px ${F}`; sp(2.4); g.fillStyle = 'rgba(5,20,60,.55)'; g.fillText('RUBBER DUCKS', CW / 2 + 1.2, by + 23.4); g.fillStyle = '#fff6dc'; g.fillText('RUBBER DUCKS', CW / 2 + 1.2, by + 22.4); sp(0); }
+  // the text box: the run, on one grid
+  const tx = 24, ty = 304, tw = CW - 48, th = 150, L = tx + 16; g.textAlign = 'left';
+  g.fillStyle = lin(0, ty, 0, ty + th, [[0, 'rgba(255,246,214,.95)'], [1, 'rgba(250,232,178,.95)']]); shape(tx, ty, tw, th, 9); g.fill();
+  g.strokeStyle = 'rgba(178,128,36,.7)'; g.lineWidth = 1; shape(tx + .5, ty + .5, tw - 1, th - 1, 8.5); g.stroke();
+  g.font = `800 8.5px ${F}`; sp(2.4); g.fillStyle = 'rgba(58,42,16,.55)'; g.fillText(o.hot ? (o.mark || 'NEW BEST') : 'SCORE', L + (o.hot ? 12 : 0), ty + 24); sp(0);
+  if (o.hot) { g.fillStyle = '#e08a00'; g.save(); g.translate(L + 4, ty + 21); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 1.9 : 4.4; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore(); }
+  if (o.official !== false && !o.practice) cardSeal(g, F, tx + tw - 12, ty + 11, 19, false, 'VERIFIED SCORE', true); // the run is official: verified, in the box's corner
+  const scT = Number(o.score || 0).toLocaleString(); sp(-1.6); let fz = 46; g.font = `900 ${fz}px ${F}`; while (g.measureText(scT).width > tw - 90 && fz > 28) g.font = `900 ${--fz}px ${F}`; g.fillStyle = INK; g.fillText(scT, L - 2, ty + 70); const sw = g.measureText(scT).width; sp(1.8); g.font = `800 9.5px ${F}`; g.fillStyle = 'rgba(58,42,16,.55)'; g.fillText('POINTS', L + sw + 6, ty + 68); sp(0);
+  g.fillStyle = 'rgba(178,128,36,.45)'; g.fillRect(L, ty + 86, tw - 32, .8);
+  const who = o.name || 'Player'; g.font = `500 12.5px ${F}`; g.fillStyle = 'rgba(58,42,16,.68)'; g.fillText('Played by ', L, ty + 108); let lx = L + g.measureText('Played by ').width; g.font = `800 12.5px ${F}`; g.fillStyle = INK; g.fillText(who, lx, ty + 108);
+  g.font = `600 11.5px ${F}`; g.fillStyle = 'rgba(58,42,16,.6)'; g.fillText(`${o.diff || 'Normal'}  ·  ${o.colsLine || (o.cols || 6) + ' columns'}`, L, ty + 128);
+  g.font = `italic 500 11px Georgia, "Times New Roman", serif`; g.textAlign = 'right'; g.fillStyle = 'rgba(58,42,16,.55)'; g.fillText('Out on the lake.', tx + tw - 16, ty + 128); g.textAlign = 'left';
   g.restore();
   // the app at the foot
-  const ic = CARD_ICONS[0], FS = 28; g.font = `800 19px ${F}`; sp(-.3); const nm = 'Mirror Drop', nmw = g.measureText(nm).width, fx0 = (W0 - FS - 9 - nmw) / 2, fy = 588;
+  const ic = CARD_ICONS[0], FS = 28; g.font = `800 19px ${F}`; sp(-.3); const nm = 'Mirror Drop', nmw = g.measureText(nm).width, fx0 = (W0 - FS - 9 - nmw) / 2, fy = 590;
   g.save(); g.shadowColor = 'rgba(120,60,0,.35)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(fx0, fy, FS, FS, 7.5); g.fill(); g.restore();
   if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(fx0, fy, FS, FS, 7.5); g.clip(); g.drawImage(ic, fx0, fy, FS, FS); g.restore(); }
-  g.textAlign = 'left'; g.fillStyle = INK; g.fillText(nm, fx0 + FS + 9, fy + 20.5); sp(0);
+  g.textAlign = 'left'; g.fillStyle = '#3a2a10'; g.fillText(nm, fx0 + FS + 9, fy + 20.5); sp(0);
   return c.toDataURL('image/jpeg', o.quality || .93); }
 function eventCard(o) { if (o.ev === 'duck') return duckCard(o); // (the Ducks card is its own: a collectible game card) // 1.2: an event's share card, made as a poster: the event itself full bleed, its name large, the run on a pane of frosted glass
   const S = (o.scale || 4) * .75, W0 = 360, H0 = 640, k = o.ev, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
