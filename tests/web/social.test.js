@@ -89,8 +89,9 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
       await p.waitForTimeout(800);
       const c = await p.evaluate(() => ({ t: document.querySelector('#pcbody').innerText, tier: !!document.querySelector('.pctier.t3'), vip: !!document.querySelector('.pcvip'), mc: getComputedStyle(document.querySelector('.pctier')).getPropertyValue('--mc').trim() }));
       ok(/Ava/.test(c.t) && /@ava_drops/.test(c.t), 'the card shows the display name and the @Game Center username');
-      ok(c.tier && /MAX/.test(c.t) && c.mc === '#2a7bf2', 'Max membership, in blue');
-      ok(c.vip, 'VIP, small, beside their name'); ok(await p.evaluate(() => { const v = document.querySelector('.pcvip'), n = document.querySelector('.pcn'); return v.offsetHeight < n.offsetHeight * .7 && Math.abs(v.getBoundingClientRect().top + v.offsetHeight / 2 - n.getBoundingClientRect().top - n.offsetHeight / 2) < 4; }), 'and it never outweighs the name');
+      ok(c.tier && /Max/.test(c.t) && c.mc === '#2a7bf2', 'Max membership, by its own mark and name');
+      ok(c.vip, 'VIP, small, under their name'); ok(await p.evaluate(() => { const v = document.querySelector('.pcvip'), n = document.querySelector('.pcn'); return v.offsetHeight < n.offsetHeight * .7 && v.getBoundingClientRect().top >= n.getBoundingClientRect().bottom - 1; }), 'and it never outweighs the name');
+      ok(await p.evaluate(() => [...document.querySelectorAll('#pcbody .rkm,#pcbody .pctitle,#pcbody .pcach')].every(e => { const c = getComputedStyle(e); return e.classList.contains('pctitle') ? c.boxShadow === 'none' && c.borderTopWidth === '0px' : c.boxShadow === 'none' && c.borderTopWidth === '0px' && c.backgroundColor === 'rgba(0, 0, 0, 0)' && c.backgroundImage === 'none'; })), 'titles, memberships and showcased achievements stand on their own: no pill or outline round them');
       ok(await p.evaluate(() => { const a = document.querySelector('.pcav.ring'), c = a && a.querySelector('canvas.rb'); return !!c && c.width > 100 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v > 0); }), 'the members\' own ring runs round their picture');
       ok(/my left ball has trust issues/.test(c.t), 'their status line');
       ok(/1,234/.test(c.t) && /26\s*\/\s*175/.test(c.t) && /×7/.test(c.t), 'their showcase: shards, achievements x/total, best combo');
@@ -100,7 +101,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
       await p.evaluate(() => { const r = document.querySelector('#srows .wrow[data-pid="T:bo"]'); r.click(); });
       await until(p, () => document.querySelector('#pcard.on') && !PC.busy); await p.waitForTimeout(700);
       const c2 = await p.evaluate(() => ({ t: document.querySelector('#pcbody').innerText, sup: !!document.querySelector('.pctier.t4 .supb'), vip: !!document.querySelector('.pcvip') }));
-      ok(c2.sup && /SUPPORTER/.test(c2.t) && !c2.vip, 'Supporter in gold with its seal, and no VIP line without VIP');
+      ok(c2.sup && /Supporter/.test(c2.t) && !c2.vip, 'Supporter in gold with its seal, and no VIP line without VIP');
       ok(!/Mirror Shards/i.test(c2.t), 'shards stay hidden when the player didn\'t choose to show them');
       await shot(p, 'social_card_supporter');
       await p.evaluate(() => pcClose()); await until(p, () => !document.querySelector('#pcard.on'));

@@ -32,9 +32,10 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
       if(abs(v.x)<.497&&abs(v.y)<.49){vec2 f=vec2(mod(sf.x,4.),floor(sf.x*.25+.01));vec3 k=texture2D(art,(f+v+.5)*.25).rgb;
         float cv=smoothstep(.18,.72,k.r)*sf.y;vec3 sh=mix(vec3(.020,.028,.078),c,.10);sh+=mix(mF,mN,.5)*k.g*(.10+.55*exp(-mo*.55));   /* dark against the sky, its upper edges silvered, most of all near the moon */
         c=mix(c,sh,cv);clr*=1.-cv;}}
-    vec4 k=skyCloud(Pc*vec2(1.,fi<.5?1.5:fi<1.5?2.4:2.6)+vec2(fi*.37,fi*.11),fi<.5?1.3:fi<1.5?2.6:2.1,.25+fi*.15,fi*5.1+3.,fi<.5?.56:fi<1.5?.46:.545,.17);
     float band=fi<.5?smoothstep(.44,.58,y)*(1.-smoothstep(.76,.84,y)):fi<1.5?smoothstep(.02,.12,y)*(1.-smoothstep(.20,.30,y))*.5:smoothstep(.20,.33,y)*(1.-smoothstep(.42,.54,y));
     band*=mix(1.,fi<1.5?.5:.8,smoothstep(3.5,1.,rq));
+    if(band<.001)continue;   /* (no cloud here: nothing to work out) */
+    vec4 k=skyCloud(Pc*vec2(1.,fi<.5?1.5:fi<1.5?2.4:2.6)+vec2(fi*.37,fi*.11),fi<.5?1.3:fi<1.5?2.6:2.1,.25+fi*.15,fi*5.1+3.,fi<.5?.56:fi<1.5?.46:.545,.17);
     float hgt=smoothstep(.75,.15,y);
     vec3 dk=mix(vec3(.24,.29,.50),vec3(.075,.110,.265),hgt),lt=mix(vec3(.66,.72,.92),vec3(.46,.55,.84),hgt);
     vec3 cl=mix(dk,lt,k.x);
