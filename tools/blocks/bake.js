@@ -1,6 +1,6 @@
 // node tools/blocks/bake.js out name[,name] [samples: 4 or 16] [size, 1 = full] : renders the special blocks (blocks.glsl) to PNG with a clean, premultiplied edge
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright'); const PX = 4.2; // pixels to a unit: sharp on the largest iPad
-const L = { cloud0: [0, 0, 50, 34], cloud1: [0, 1, 50, 34], alien0: [1, 0, 37, 24], alien1: [1, 1, 37, 24], light: [2, 0, 37, 24], candy: [3, 0, 37, 24], gift0: [4, 0, 37, 32], gift1: [4, 1, 37, 32], gift2: [4, 2, 37, 32], gift3: [4, 3, 37, 32], snow0: [5, 0, 40, 32], snow1: [5, 1, 40, 32], elec: [6, 0, 37, 24] };
+const L = { cloud0: [0, 0, 50, 34], cloud1: [0, 1, 50, 34], alien0: [1, 0, 37, 24], alien1: [1, 1, 37, 24], light: [2, 0, 37, 24], candy: [3, 0, 37, 24], gift0: [4, 0, 37, 32], gift1: [4, 1, 37, 32], gift2: [4, 2, 37, 32], gift3: [4, 3, 37, 32], snow0: [5, 0, 40, 32], snow1: [5, 1, 40, 32], elec: [6, 0, 37, 24], titan: [8, 0, 37, 24] };
 for (const s of [0, 1]) for (const e of [0, 1, 2, 3]) L[`puff${s}${e}`] = [7, s + e * .2, 32, 32, 2.6];
 const MOL = 20; for (let i = 0; i < MOL; i++) L['mol' + String(i).padStart(2, '0')] = [0, .03 + .97 * i / (MOL - 1), 4.3, 4.3, 320 / 8.6, 'splash.glsl']; // Supernova's molten burst, moment by moment
 for (let i = 0; i < 4; i++) for (const e of [0, 1]) L[`lmp${i}${e}`] = [1, i + [.34, .74][e], 1.6, 1.6, 96 / 3.2, 'splash.glsl']; // the lumps it throws: molten, and crusted over

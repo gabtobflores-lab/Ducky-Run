@@ -20,8 +20,17 @@ vec4 ring(vec3 P,vec3 rd,float px,float tp){float r=length(P.xz);if(r<1.235||r>2
   L+=vec3(.16,.34,.80)*.11*max(.5+.5*dot(-n,sd)*-1.,0.)*pow(1.3/r,2.);
   float wv=rw.y*exp(-pow((fract((a+rg.z-rw.x)*.1591549+.5)-.5)*6.2832/.34,2.));L*=1.+2.6*wv;
   al*=mix(vec3(1.),vec3(1.06,.90,.70),smoothstep(.90,1.,ph)*.8);return vec4(al*L*I,1.-exp(-tau*A))*rg.y;}
+/* the card's own backdrop, for the opening: deep blue-black space, its stars, the Earth's dark limb under a thin bright line of air (tools/evcards/crown.glsl) */
+uniform vec3 ar,au,af;float cv(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}
+float cf(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*cv(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
+vec3 card(vec3 rd,float px){vec2 uv=1.75*vec2(dot(rd,ar),dot(rd,au))/max(dot(rd,af),.05);vec3 c=mix(vec3(.004,.005,.010),vec3(.010,.014,.028),smoothstep(-.5,.4,uv.y));float mw=dot(uv-vec2(-.05,.12),normalize(vec2(.55,1.)));c+=vec3(.16,.17,.24)*exp(-mw*mw/.018)*smoothstep(.36,.86,cf(mat2(.8,.6,-.6,.8)*uv*8.+3.))*.24;
+  vec2 q0=uv-vec2(.10,-1.92);float r=length(q0)-1.735,lit=smoothstep(-.42,.34,uv.x+.05);
+  if(r>-.01)for(int l=0;l<2;l++){float f=l==0?90.:46.;vec2 g=uv*f,i=floor(g);float h=hs(i+float(l)*17.);if(h>.95){vec2 q=fract(g)-.5-.6*(vec2(hs(i+3.),hs(i+5.))-.5);float d=length(q),w=max(l==0?.105:.058,px*f*.9);c+=mix(vec3(.75,.85,1.),vec3(1.,.88,.74),hs(i+9.))*(.16+2.2*pow(hs(i+11.),9.))*exp(-d*d/(w*w))*(.8+.2*sin(t*(1.+3.*h)+h*400.))*smoothstep(-.01,.02,r);}}
+  if(r<0.){vec2 q=uv*vec2(5.,16.)+vec2(t*.05,0.);float cl=smoothstep(.45,.78,cf(q+cf(q*2.)*1.2));c=mix(vec3(.004,.012,.035),vec3(.018,.07,.17),exp(r*13.))*(.35+.9*lit)+vec3(.30,.42,.58)*cl*.30*lit*exp(r*7.);}
+  c+=mix(vec3(.04,.22,.85),vec3(.35,.72,1.),lit)*exp(-abs(r)*(r>0.?46.:30.))*(.20+1.05*lit)+vec3(.85,.96,1.)*exp(-abs(r)*260.)*(.15+1.4*lit*lit);
+  c=c*(1.+c*.10)/(1.+c*.62);return pow(clamp(c*1.16,0.,1.),vec3(.80));}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){vec2 q0=camUV(UV());float asp=res.x/res.y;vec2 uv=vec2((q0.x-.5)*asp+cam.x*.004,.5-q0.y);float L=rg.x,px=1./(L*res.y);vec3 rd=normalize(rf*L+rx*uv.x+ry*uv.y),S=sd;
+void main(){vec2 q0=camUV(UV());float asp=res.x/res.y;vec2 uv=vec2((q0.x-.5)*asp+cam.x*.004,.5-q0.y);float L=rg.x,px=1./(L*res.y);vec3 rd=normalize(rf*L+rx*uv.x+ry*uv.y),S=sd;vec3 cb=rg.w>.004?card(rd,px*1.75):vec3(0.);if(rg.w>.004){float s0=length(uv-su.xy);cb=1.-(1.-cb)*exp(-(mix(vec3(1.,.50,.20),vec3(1.,.88,.72),su.w)*(4.*exp(-s0*s0*5200.)+.34*exp(-s0*9.)+.16*exp(-s0*3.4))));}if(rg.w>.996){gl_FragColor=vec4(cb+dith(),1.);return;}
   float b=dot(cp,rd),d=b<0.?length(cp-rd*b):9.,D=length(cp),e=clamp((1.-d)/(px*max(-b,.05)*1.3)+.5,0.,1.);
   vec3 c=vec3(.0010,.0013,.0030);if(e<1.){vec3 nb=texture2D(nm,sph(rd)).rgb;nb*=nb;c+=nb*nb*.30+nb*.030;float sp=max(px,1./(L*1600.));c+=(stars(rd,95.,.86-.10*rg.w,sp*.75)*.55+stars(rd,52.,.88-.08*rg.w,sp*.9)+stars(rd,23.,.93-.05*rg.w,sp*1.4)*1.3)*(.55+1.4*dot(nb,vec3(.4)))*(1.+.8*rg.w);
     vec3 mo=mn.xyz-cp;float mb=dot(mo,rd),mq=length(mo-rd*mb);if(mb>0.&&mq<mn.w*1.5){float ma=clamp((mn.w-mq)/(px*mb*1.2)+.5,0.,1.);vec3 n=normalize(cp+rd*(mb-sqrt(max(0.,mn.w*mn.w-mq*mq)))-mn.xyz),n1=vec3(n.x*.93-n.y*.3676,n.x*.3676+n.y*.93,n.z);float cs=cos(rk.y),sn=sin(rk.y);vec3 q=vec3(n1.x*cs-n1.z*sn,n1.y,n1.x*sn+n1.z*cs),e3=normalize(vec3(-n1.z,0.,n1.x)+1e-5),nt=cross(e3,n1);
@@ -48,4 +57,4 @@ void main(){vec2 q0=camUV(UV());float asp=res.x/res.y;vec2 uv=vec2((q0.x-.5)*asp
   if(su.z>.001){vec2 v=uv-su.xy;float r=ss,an=atan(v.y,v.x),k=su.z*su.w,st=vn(vec2(an*5.+1.3,r*2.2-t*.05))*.6+vn(vec2(an*13.+7.,r*5.-t*.09))*.4;st=smoothstep(.10,1.05,st);
     float ry=pow(abs(cos(an*3.+.42)),220.)*(.55+.45*sin(an*2.+1.))+.35*pow(abs(cos(an*4.+1.1)),320.)*step(0.,sin(an*3.));c+=k*mix(vec3(1.,.66,.36),vec3(1.,.95,.86),exp(-r*14.))*(30.*exp(-r*r*52000.)*(1.-e)+.00130/(r*r+.00022)*exp(-r*4.2)*mix(1.,.45,e)+.20*exp(-r*7.)*mix(1.,.22,e)+ry*.40*exp(-r*10.)*(1.-rg.w)*mix(1.,.30,e)+.42*exp(-abs(v.y)*520.)*exp(-abs(v.x)*8.));
     c+=mix(vec3(1.,.84,.62),vec3(.55,.70,1.),smoothstep(.02,.30,r))*su.z*(.35+.65*su.w)*(st*.26*exp(-r*7.6)*(1.-.75*rg.w)+.10*exp(-r*10.))*(1.-e);}
-  c=aces(c*1.12);c=pow(c,vec3(1./2.2));gl_FragColor=vec4(c+dith(),1.);}
+  c=aces(c*1.12);c=pow(c,vec3(1./2.2));c=mix(c,cb,rg.w);gl_FragColor=vec4(c+dith(),1.);}
