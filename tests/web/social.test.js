@@ -137,6 +137,8 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
       await p.evaluate(() => document.querySelector('#srows [data-act="somy"]').click()); await until(p, () => document.querySelector('#pcard.on')); await p.waitForTimeout(700);
       const t = await p.evaluate(() => document.querySelector('#pcbody').innerText);
       ok(/currently arguing with a block/.test(t) && !/Best combo/i.test(t) && /Mirror Shards/i.test(t), 'your card preview follows your choices');
+      ok(await p.evaluate(() => { const keep = PC.p, ctx = PC.ctx, d = document.createElement('div'), n = P => { PC.p = Object.assign({ pid: 'T:n', alias: 'new', name: 'New', av: '1,0', tier: 0, title: '', status: -1, show: SOC_SHOW_DEF.join(','), achN: 0, combo: 0, rank: 0 }, P); PC.ctx = { alias: 'new' }; d.innerHTML = pcHTML(); return [...d.querySelectorAll('.pcgrid .pcgr>div')].map(e => e.innerText || e.textContent); };
+        const none = n({}), some = n({ combo: 4, achN: 12 }), few = n({ show: 'ach' }); PC.p = keep; PC.ctx = ctx; window.__c = JSON.stringify([none, some, few]); return none.length === 4 && some.length === 4 && /×4/.test(some[0]) && /12/.test(some[1]) && few.length === 1 && !/–|undefined|NaN/.test(window.__c); }), 'a player card has four numbers from the first day, what they have first; and never one they chose to hide ' + await p.evaluate(() => window.__c));
       await shot(p, 'social_mycard');
       ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
       await ctx.close(); }

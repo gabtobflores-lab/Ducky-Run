@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="de9efca">
+<meta name="build" content="8ed6641">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11108,8 +11108,8 @@ function cardSeal(g, F, x, y, h, dark, label, right) { // the VERIFIED SCORE sea
   g.strokeStyle = '#fff'; g.lineWidth = rr * .3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - rr * .42, cy + rr * .02); g.lineTo(cx - rr * .1, cy + rr * .34); g.lineTo(cx + rr * .44, cy - rr * .3); g.stroke();
   g.fillStyle = dark ? '#fff' : '#1d2033'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(label, x + h * 1.08, y + h * .53); g.restore(); return w; }
 const EV_LAY = { // 1.2: each event card's composition: the hero zoomed (z) and slid (fx: px across, fy: 0 top .. 1 bottom of the slack) so its subject clears the glass; the title at the top or low (t); a deeper grade (dk) where the scene is pale
-  aurora: { z: 1, fy: 0 }, autumn: { z: 1.1, fy: .9 }, bhole: { z: 1, t: 'low' }, blossom: { z: 1.2, fy: 1, dy: -46 }, crown: { z: 1, dy: 20 }, eclipse: { z: 1.16, fy: .05, t: 'low' },
-  firefly: { z: 1.08, fy: 1, p: 'top' }, golden: { z: 1.06, fy: 1, dy: -44 }, halo: { z: 1.1, fy: 1 }, supernova: { z: 1, fy: 0 }, light: { z: 1.1, fx: 17, fy: .7, t: 'low' }, christmas: { z: 1, dy: 42, ty: 82 }, meteor: { z: 1, fy: 0 },
+  aurora: { z: 1, fy: 0 }, autumn: { z: 1.1, fy: .9 }, bhole: { z: 1, t: 'low' }, blossom: { z: 1.2, fy: 1, dy: -46 }, crown: { z: 1, dy: 34 }, eclipse: { z: 1.16, fy: .05, t: 'low' },
+  firefly: { z: 1.08, fy: 1, p: 'top' }, golden: { z: 1.06, fy: 1, dy: -44 }, halo: { z: 1.1, fy: 1 }, supernova: { z: 1, fy: 0 }, light: { z: 1.1, fx: 17, fy: .7, t: 'low' }, christmas: { z: 1, dy: 42, ty: 82 }, meteor: { z: 1, dy: 60 },
   prism: { z: 1, fy: 0 }, skybound: { z: 1, fy: 0, ty: 84 }, storm: { z: 1, fy: 0, dk: .06 }, duck: { z: 1, fy: 0, sh: '16,36,78', gr: .4, gl: 'rgba(18,40,84,.66)', ink: '28,52,98', ty: 82 }, shrink: { art: 1 } };
 function eventCard(o) { // 1.2: an event's share card, made as a poster: the event itself full bleed, its name large, the run on a pane of frosted glass
   const S = (o.scale || 4) * .75, W0 = 360, H0 = 640, k = o.ev, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
@@ -11152,7 +11152,9 @@ function eventCard(o) { // 1.2: an event's share card, made as a poster: the eve
   g.font = `700 11px ${F}`; sp(2); g.fillStyle = `rgba(${TX},.7)`; g.fillText('POINTS', L + nw + 6, PY + 27 + ss * .9 - 3); sp(0);
   { const bx = PX + PW - 64, by = PY + 46, br = 11; for (const [i, x] of [[0, bx], [1, bx + 28]]) { const q = g.createRadialGradient(x, by, 0, x, by, br * 3); q.addColorStop(0, `rgba(${PAL[i].rgb},.45)`); q.addColorStop(1, `rgba(${PAL[i].rgb},0)`); g.fillStyle = q; g.fillRect(x - br * 3, by - br * 3, br * 6, br * 6); }
     const keep = ctx; ctx = g; try { drawBall(bx, by, br, PAL[0], -1, 1, 1, .55); drawBall(bx + 28, by, br, PAL[1], 1, 1, 1, .55); } finally { ctx = keep; } } // the pair, as the game draws them
-  ST.forEach(([v, l], i) => { const w = (PW - 44) / ST.length, x = L + i * w; sp(-.4); fit(String(v), 700, 17.5, w - 8, 10); g.fillStyle = `rgb(${TX})`; g.fillText(v, x, PY + 105); sp(0); fit(sentence(l), 500, 10.2, w - 6, 7.5); g.fillStyle = `rgba(${TX},.66)`; g.fillText(sentence(l), x, PY + 119); }); // the run's four numbers
+  if (ST.length) { const R = PW - 44, n = ST.length; let z = 1.06, W, gap; const wide = (t2, w, size, k) => { g.font = `${w} ${size}px ${F}`; sp(k); return g.measureText(t2).width; }; // the run's four numbers, spread over the whole glass with the same space between each, whatever they are
+    for (;; z -= .03) { W = ST.map(([v, l]) => Math.max(wide(String(v), 700, 18 * z, -.4), wide(sentence(l), 500, 10.8 * z, 0))); gap = n > 1 ? (R - W.reduce((a, b) => a + b, 0)) / (n - 1) : 0; if (gap >= 15 || z < .7) break; }
+    let x = L; ST.forEach(([v, l], i) => { wide(String(v), 700, 18 * z, -.4); g.fillStyle = `rgb(${TX})`; g.fillText(v, x, PY + 105); wide(sentence(l), 500, 10.8 * z, 0); g.fillStyle = `rgba(${TX},.70)`; g.fillText(sentence(l), x, PY + 119.5); x += W[i] + gap; }); sp(0); }
   g.fillStyle = `rgba(${TX},.16)`; g.fillRect(L, PY + PH - 40, PW - 44, 1);
   const who = o.name || 'Player', by2 = PY + PH - 16, set = `${o.diff || 'Normal'} · ${o.colsLine || `${o.cols || 6} columns`}`; g.font = `600 12px ${F}`; const sw2 = g.measureText(set).width;
   let fz = 13; const lw = () => { g.font = `500 ${fz}px ${F}`; let w = g.measureText('Played by ').width; g.font = `700 ${fz}px ${F}`; return w + g.measureText(who).width + (o.verified ? fz * 1.4 : 0); }; while (lw() > PW - 54 - sw2 && fz > 9.5) fz -= .5;
@@ -12404,14 +12406,15 @@ function pcHTML() { const ctx = PC.ctx || {}, p = PC.p, load = PC.busy && !p, ti
     + (alias || t ? `<div class="pcsb">${t ? `<span class="pctitle${ink.g ? ' pg' : ''}" style="--tc:${ink.c}${ink.g ? `;--tg:linear-gradient(90deg,${ink.g.join(',')})` : ''}">${esc(t[1])}</span>` : ''}${alias ? `<span class="pcu">@${esc(alias)}</span>` : ''}</div>` : '') + '</div>';
   if (st) h += `<div class="pcr pcst">“${esc(st)}”</div>`;
   if (load) h += `<div class="pcr pcsk"><i></i></div>`;
-  else if (p) { const cells = [], cell = (v, l, cls = '') => cells.push([v, l, cls]); // a number they don't have yet is simply not there
+  else if (p) { const cells = [], none = [], cell = (v, l, cls = '') => cells.push([v, l, cls]); // what they have comes first; where that leaves gaps, the numbers still to be earned fill them, so a new player's card is as full as anyone's
     for (const k of show) {
-      if (k === 'hi') { if (socHi(p)) cell(socHi(p).toLocaleString(), 'High score'); }
+      if (k === 'hi') { if (socHi(p)) cell(socHi(p).toLocaleString(), 'High score'); else none.push(['0', 'High score', '']); }
       else if (k === 'rank') { if (+p.rank) cell('#' + (+p.rank).toLocaleString(), p.rankK && socBoardName(p.rankK) ? 'World · ' + socBoardName(p.rankK).replace(' · ', ' ') : 'World rank', +p.rank < 4 ? 'r' + +p.rank : ''); }
-      else if (k === 'combo') { if (+p.combo > 1) cell('×' + (+p.combo), 'Best combo'); }
-      else if (k === 'ach') cell(`${+p.achN | 0}<i>/${+p.achT || ACH.length}</i>`, 'Achievements');
+      else if (k === 'combo') { if (+p.combo > 1) cell('×' + (+p.combo), 'Best combo'); else none.push(['×1', 'Best combo', '']); }
+      else if (k === 'ach') (+p.achN ? cells : none).push([`${+p.achN | 0}<i>/${+p.achT || ACH.length}</i>`, 'Achievements', '']);
       else if (k === 'sh' && +p.shards >= 0) cell(`${SHARD_SVG}${(+p.shards).toLocaleString()}`, 'Mirror Shards', 'sh');
       else if (k === 'runs' && +p.runs >= 0) cell((+p.runs).toLocaleString(), 'Runs'); }
+    if (show.includes('rank') && !+p.rank) none.push(['Unranked', 'World rank', '']); while (cells.length < 4 && none.length) cells.push(none.shift());
     const row = (L, c) => L.length ? `<div class="pcgr${c}">${L.map(([v, l, k]) => `<div class="${k}"><b>${v}</b><small>${l}</small></div>`).join('')}</div>` : ''; if (cells.length) h += `<div class="pcr pcgrid">${row(cells.slice(0, 2), ' wd')}${row(cells.slice(2), cells.length === 5 ? ' th' : '')}</div>`; // the first two large, side by side; the others in a row beneath
     const A = show.includes('achs') && typeof p.achShow === 'string' ? p.achShow.split(',').map(socAch).filter(Boolean).slice(0, SOC_ACHS) : [];
     if (A.length) h += `<div class="pcr pcachs" style="--n:${A.length}">${A.map(a => `<div class="pcach" style="--tc:${lite(achCol(a))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.5l-5.4 3 1.2-6.1L3.3 9.2l6.1-.8z"/></svg><b>${esc(a[1])}</b><small>${TIER[a[4] | 0][0]}</small></div>`).join('')}</div>`;
