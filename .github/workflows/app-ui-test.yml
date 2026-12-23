@@ -42,6 +42,12 @@ jobs:
           pid=$!; for i in $(seq 1 150); do kill -0 $pid 2>/dev/null || break; sleep 10; done
           if kill -0 $pid 2>/dev/null; then echo "still running after 25 minutes: stopping it"; pkill -f "xcodebuild test-without-building" || true; sleep 5; echo 124 > code.txt; fi
           code=$(cat code.txt 2>/dev/null || echo 1)
+          # a failed run also says whether iOS stopped the app or its page process, and why (crash reports, then the simulator's own log)
+          if [ "$code" != 0 ]; then
+            find ~/Library/Logs/DiagnosticReports -name "*.ips" -mmin -40 2>/dev/null | head -4 | while read -r f; do echo "CRASH-REPORT $(basename "$f")"; head -c 7000 "$f"; echo; done
+            echo "SYSTEM-LOG"; xcrun simctl spawn "$DEV" log show --last 12m --style compact --predicate '(eventMessage CONTAINS[c] "WebContent" OR process CONTAINS "WebContent") AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "memory limit" OR eventMessage CONTAINS[c] "unresponsive")' 2>/dev/null | cut -c1-400 | tail -60 || true
+            memory_pressure 2>/dev/null | tail -3 || true
+          fi
           grep -E "Test Case .*(passed|failed)|error: -\[|Executed|TEST (SUCCEEDED|FAILED)" ui.log | sort -u | head -40
           mkdir -p shots; xcrun xcresulttool export attachments --path ui.xcresult --output-path shots >/dev/null 2>&1 || true
           for f in shots/*.png shots/*.jpeg shots/*.jpg; do [ -f "$f" ] || continue; sips -Z 420 -s format png "$f" --out small.png >/dev/null 2>&1 && { echo "SHOT-BEGIN $(basename "$f")"; base64 -i small.png; echo "SHOT-END"; }; done

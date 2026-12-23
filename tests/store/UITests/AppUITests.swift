@@ -36,9 +36,19 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 40), "no PLAY button")
         keep(app, "menu")
         play.tap()
+        // the menu goes away when the run starts. A first tap can land while Game Center's prompt is still arriving: close it and tap once more
+        let away = NSPredicate(format: "exists == false OR hittable == false")
+        if XCTWaiter.wait(for: [expectation(for: away, evaluatedWith: play)], timeout: 10) != .completed {
+            print("PLAY: the first tap didn't start a run"); keep(app, "PLAY tap missed"); closeGameCenter(app)
+            if play.exists, play.isHittable { play.tap() }
+        }
         // no taps: the balls meet a block and the run ends
         let again = button(web, "TRY AGAIN")
-        XCTAssertTrue(again.waitForExistence(timeout: 90), "the crash screen didn't appear")
+        if !again.waitForExistence(timeout: 90) {
+            keep(app, "no crash screen")
+            // back at the menu after a run had started means iOS stopped the page and the app loaded it again: the workflow prints why
+            XCTFail(play.exists && play.isHittable ? "the run was lost: the game is back at its menu" : "the crash screen didn't appear")
+        }
         // the crash screen's buttons are listed the moment it starts to fade in, but a slow simulator (iOS 26.5 on CI) can
         // still be drawing the crash then; a player sees the screen settle first, and the one-time unlock offer may slide up
         // 1.5 seconds later, so the test waits for both before looking for buttons

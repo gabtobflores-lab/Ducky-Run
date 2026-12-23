@@ -7,13 +7,11 @@ const FILE = 'file://' + path.resolve(__dirname, '../../mirror.html');
 let failed = 0, passed = 0;
 const ok = (cond, msg) => { if (cond) { passed++; console.log('  ok  ' + msg); } else { failed++; console.log('  FAIL ' + msg); } };
 const NOGL = () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return /webgl/.test(k) ? null : g.call(this, k, o); }; };
-const foe = (ev, i, score) => ({ ev, pid: 'T:p' + i, alias: 'player' + i, name: 'P' + i, tier: 0, score, at: 1000 + i });
 async function open(browser, seed) { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(NOGL); if (seed) await p.addInitScript(SOCIAL_MOCK, seed); await p.goto(FILE); await p.waitForTimeout(700); return { ctx, p, errs }; }
 (async () => {
   const browser = await chromium.launch();
   try {
-    const { p, ctx, errs } = await open(browser, { me: { pid: 'T:me', alias: 'tester', user: '_me' }, profiles: [], crews: [], friends: [],
-      events: [foe('aurora', 1, 300), foe('aurora', 2, 250), foe('aurora', 3, 200), foe('aurora', 4, 150), foe('aurora', 5, 100), foe('storm', 1, 90), foe('storm', 2, 999999)] });
+    const { p, ctx, errs } = await open(browser, { me: { pid: 'T:me', alias: 'tester', user: '_me' }, profiles: [], crews: [], friends: [] });
     console.log('Event cards');
     ok(await p.evaluate(async () => { const P = CanvasRenderingContext2D.prototype, f = P.fillText, bad = []; let n = 0; P.fillText = function (...a) { n++; if (this.fillStyle instanceof CanvasGradient && (this.shadowBlur > 0 || this.shadowOffsetY) && !/, 0\)$/.test(this.shadowColor)) bad.push(a[0]); return f.apply(this, a); };
       const o = { score: 346, cols: 4, head: 'NORMAL', hot: true, verified: true, tiles: [['×8', 'BEST COMBO'], ['100,264', 'MIRROR SHARDS']], name: 'tester' }; for (const x of [{}, { gold: true }, { theme: 'purple' }, { event: 'aurora' }]) await scoreCard(Object.assign({}, o, x)); P.fillText = f; return n > 20 && !bad.length; }), 'no card draws lettering with a gradient and a shadow at once (iPhones put that shadow in the wrong place, cut off in a box)');
@@ -23,17 +21,13 @@ async function open(browser, seed) { const ctx = await browser.newContext({ view
     ok(await p.evaluate(() => { const keep = [prof.runs, prof.combo, wal.sh, fx.maxCombo, runEarned, runSec, runGot, runPrevBest, ent], bad = []; const chk = n => { for (const r of [true, false]) { const t = cardInfo(46, r).tiles, l = t.map(x => x[1]); if (t.length !== 4 || new Set(l).size !== 4 || t.some(x => /undefined|NaN|–/.test(x.join('')))) bad.push(n + r + JSON.stringify(t)); } };
       prof.runs = 1; prof.combo = 0; wal.sh = 0; fx.maxCombo = 0; runEarned = runSec = runGot = 0; runPrevBest = 0; chk('new'); fx.maxCombo = 8; runEarned = 85; chk('two'); prof.runs = 200; prof.combo = 12; runSec = 95; runGot = 40; runPrevBest = 30; wal.sh = 900; chk('all');
       [prof.runs, prof.combo, wal.sh, fx.maxCombo, runEarned, runSec, runGot, runPrevBest, ent] = keep; window.__bad = bad; return !bad.length; }), 'a score card always carries four different numbers, from the very first run on' + (await p.evaluate(() => window.__bad.join(' '))));
-    console.log('Event boards');
-    await p.waitForFunction(() => socRead(), null, { timeout: 15000 }); await p.evaluate(() => evFlush()); await p.waitForTimeout(300);
-    ok(await p.evaluate(async () => (await evBoard('aurora', true)).map(e => e.score).join() === '300,250,200,150,100'), 'an event\'s page lists the five best');
-    ok(await p.evaluate(async () => (await evBoard('storm', true)).length === 1), 'an impossible score is left out');
+    console.log('Event pages');
     await p.evaluate(async () => { mode = 'normal'; show('#menu', false); state = 'play'; reset(); runRanked = null; score = 40; wx.kind = 'aurora'; wx.phase = 'on'; wx.t = WX.aurora.dur - .001; wx.s0 = 15; score = 275; update(1 / 60); state = 'menu'; });
-    ok(await p.evaluate(() => prof.st.evS.aurora === 260 && prof.st.evQ.aurora === 1), 'riding an event out records the points made while it was on');
+    ok(await p.evaluate(() => prof.st.evS.aurora === 260), 'riding an event out records the points made while it was on');
     await p.evaluate(() => { evScored('aurora', 90); }); ok(await p.evaluate(() => prof.st.evS.aurora === 260), 'a lower one never replaces it');
-    await p.evaluate(() => evFlush()); await p.waitForTimeout(500);
-    ok(await p.evaluate(() => EVB.aurora.list.findIndex(e => e.me) === 1 && !prof.st.evQ.aurora && __soc.DB.EventScore['es_aurora_' + Array.from(new TextEncoder().encode('T:me'), b => b.toString(16).padStart(2, '0')).join('')].score === 260), 'it is sent after the run, and places second');
-    ok(await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = evTopHTML('aurora'); return /WORLD TOP 5/.test(d.textContent) && /tester/.test(d.textContent) && /260/.test(d.textContent) && !/player5/.test(d.textContent); }), 'the event\'s page shows the five, you among them');
     ok(await p.evaluate(() => { const was = prof.st.evS.storm; mode = 'zen'; state = 'play'; reset(); wx.kind = 'storm'; wx.phase = 'on'; wx.t = WX.storm.dur - .001; score = 50; update(1 / 60); state = 'menu'; mode = 'normal'; return prof.st.evS.storm === was; }), 'Zen never counts');
+    ok(await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = evFactsHTML('aurora'); const a = d.textContent; d.innerHTML = evFactsHTML('storm'); return /26 seconds/.test(a) && /260 points/.test(a) && /1 in \d+ events/.test(a) && !/WORLD|TOP 5/i.test(a) && !/best/i.test(d.textContent); }), 'an event\'s page tells how long it lasts, how often it comes and your best in it (once there is one), and has no leaderboard');
+    ok(await p.evaluate(() => { const d = document.createElement('div'); return Object.keys(WX).every(k => { d.innerHTML = evFactsHTML(k); const n = d.querySelectorAll('.evfx>div').length, t = d.querySelector('.tip b'); return n >= 4 && t && t.textContent.length > 12 && t.textContent.length < 84 && !/undefined|NaN/.test(d.textContent); }) && evOdds('crown') > evOdds('golden') && evOdds('golden') > evOdds('rain'); }), 'every event has its facts and a tip, and the rarer ones come less often');
 
     console.log('Crown');
     { const r = await p.evaluate(() => { const at = q => CRN.scene(q, 741, 1603), C = [.9, CRN.T0 + 3, CRN.T0 + 23, 28].map(q => { const c = CRN.cam(q); return { w: c.wide, D: c.D, e: c.e, r: c.ring, v: c.su[3] }; }), still = Math.max(...[4, 9, 14, 20].map(q => Math.max(...[0, 1, 2].map(i => Math.abs(CRN.cam(q).p[i] - CRN.cam(3.5).p[i]))))), as = [CRN.cam(6).asp, sky.width / sky.height], a = at(0).runs.reduce((n, x) => n + x[2], 0), b = at(9).dots;
