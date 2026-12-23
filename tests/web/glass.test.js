@@ -124,6 +124,21 @@ async function checkPlace(p, id, sel, what) { const e = await entry(p, id), r = 
       ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
       await ctx.close(); }
 
+    console.log('Play together: the labels that say what works offline, and nothing else');
+    { const { p, errs, ctx } = await page(browser);
+      await p.evaluate(() => ptOpen());
+      for (const [id, sym, t] of [['ptsame', 'checkmark', 'Works offline'], ['ptduel', 'wifi', 'Online'], ['ptlive', 'wifi', 'Online']]) {
+        ok(await shown(p, id, true), `${id} is sent once the sheet has settled`); const e = await checkPlace(p, id, `.ptt[data-act=${id}] .ptn`, id);
+        ok(e && e.shape === 'capsule' && e.sym === sym && e.title === t && e.ts > 9 && e.ts < 16, `${id}: a capsule with ${sym} and \u201c${t}\u201d (${JSON.stringify(e && { shape: e.shape, sym: e.sym, title: e.title, ts: e.ts })})`); }
+      ok(await until(p, () => [...document.querySelectorAll('#pthome .ptn')].every(e => e.classList.contains('gx-on'))), 'the drawn labels step aside for Apple\u2019s');
+      ok(await p.evaluate(() => window.__glass[window.__glass.length - 1].list.filter(c => c.shown).every(c => /^pt(same|duel|live)$/.test(c.id))), 'nothing else on the sheet is glass');
+      ok(await p.evaluate(() => window.__glassTap('ptduel')), 'a tap on a label counts as a tap on its tile');
+      ok(await until(p, () => document.querySelector('#ptduel').classList.contains('on')) && await shown(p, 'ptduel', false) && await shown(p, 'ptsame', false), 'on the duel page the labels are gone');
+      await p.evaluate(() => ptGo('home')); ok(await shown(p, 'ptlive', true), 'back again: they return');
+      await p.evaluate(() => ptClose()); ok(await shown(p, 'ptlive', false), 'the sheet closed: gone');
+      ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+      await ctx.close(); }
+
     console.log('A browser, or iOS before 26: nothing runs');
     { const { p, errs, ctx } = await page(browser, false);
       await p.waitForTimeout(1500);

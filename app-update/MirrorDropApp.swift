@@ -175,7 +175,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "16db659"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "75c6514"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -1645,6 +1645,8 @@ struct GlassControl: Equatable {
     var inset: CGFloat
     var avText: String
     var avColor: GlassRGBA?
+    var title: String          // a short label beside the symbol ("Works offline"); empty for the round buttons
+    var titleSize: CGFloat
     var badge: GlassBadge?
     var shown: Bool
     var fade: Double
@@ -1683,6 +1685,7 @@ struct GlassControl: Equatable {
                             tint: GlassRGBA(d["tint"]), fg: GlassRGBA(d["fg"]), symbol: d["sym"] as? String ?? "",
                             size: CGFloat(num("size", 17)), weight: fontWeight(num("weight", 600)), dy: CGFloat(num("dy")),
                             inset: CGFloat(num("inset")), avText: av?["text"] as? String ?? "", avColor: GlassRGBA(av?["bg"]),
+                            title: String((d["title"] as? String ?? "").prefix(40)), titleSize: CGFloat(min(40, max(6, num("ts", 12)))),
                             badge: badge, shown: (d["shown"] as? Bool) ?? false, fade: min(1, max(0, num("fade"))))
     }
 
@@ -1730,7 +1733,7 @@ struct GlassBadgeView: View {
     }
 }
 
-/// The inside of a button: its SF Symbol, or (the profile) the player's picture or initial on their colour, inset in a rim of glass.
+/// The inside of a button: its SF Symbol, a symbol with a short label beside it, or (the profile) the player's picture or initial on their colour, inset in a rim of glass.
 @available(iOS 26.0, *)
 struct GlassFace: View {
     let item: GlassItem
@@ -1746,6 +1749,13 @@ struct GlassFace: View {
                     .lineLimit(1).minimumScaleFactor(0.5).padding(2)
             }
             .frame(width: d, height: d)
+        } else if !c.title.isEmpty {
+            HStack(spacing: 4) {
+                if !c.symbol.isEmpty { Image(systemName: c.symbol).font(.system(size: c.size, weight: c.weight)) }
+                Text(c.title).font(.system(size: c.titleSize, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(c.fg?.color ?? Color.primary)
+            .padding(.horizontal, 6)
         } else if !c.symbol.isEmpty {
             Image(systemName: c.symbol)
                 .font(.system(size: c.size, weight: c.weight))
