@@ -1,6 +1,7 @@
 /* every hard edge of the finished picture, smoothed along its own direction (after T. Lottes' FXAA): finds which way an edge runs, how far this pixel is from its ends, and leans that much toward the neighbour across it */
-uniform sampler2D s;float lu(vec3 c){return sqrt(dot(c,vec3(.299,.587,.114)));}float at(vec2 u){return lu(texture2D(s,u).rgb);}
-void main(){vec2 p=1./res,u=gl_FragCoord.xy*p;vec3 c=texture2D(s,u).rgb;float m=lu(c),n=at(u+vec2(0.,p.y)),o=at(u-vec2(0.,p.y)),e=at(u+vec2(p.x,0.)),w=at(u-vec2(p.x,0.)),hi=max(m,max(max(n,o),max(e,w))),lo=min(m,min(min(n,o),min(e,w))),R=hi-lo;
+uniform sampler2D s;uniform vec4 zb; /* zb: the point the camera falls away from, and how far the picture runs toward it in one frame */ float lu(vec3 c){return sqrt(dot(c,vec3(.299,.587,.114)));}float at(vec2 u){return lu(texture2D(s,u).rgb);}
+void main(){vec2 p=1./res,u=gl_FragCoord.xy*p;if(zb.z>.003){vec2 d=(zb.xy-u)*zb.z;vec3 a=vec3(0.);float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);for(int i=0;i<16;i++){vec3 q=texture2D(s,u+d*((float(i)+j)/16.-.5)).rgb;a+=q*q;}gl_FragColor=vec4(sqrt(a/16.),1.);return;}
+  vec3 c=texture2D(s,u).rgb;float m=lu(c),n=at(u+vec2(0.,p.y)),o=at(u-vec2(0.,p.y)),e=at(u+vec2(p.x,0.)),w=at(u-vec2(p.x,0.)),hi=max(m,max(max(n,o),max(e,w))),lo=min(m,min(min(n,o),min(e,w))),R=hi-lo;
   if(R<max(.045,hi*.11)){gl_FragColor=vec4(c,1.);return;}
   float ne=at(u+p),nw=at(u+vec2(-p.x,p.y)),se=at(u+vec2(p.x,-p.y)),sw=at(u-p),L=((n+o+e+w)*2.+ne+nw+se+sw)/12.;bool H=abs(ne+se-2.*e)+2.*abs(n+o-2.*m)+abs(nw+sw-2.*w)>=abs(ne+nw-2.*n)+2.*abs(e+w-2.*m)+abs(se+sw-2.*o);
   float q=smoothstep(0.,1.,clamp(abs(L-m)/R,0.,1.));q=q*q*.7;float a=H?o:w,b=H?n:e,ga=a-m,gb=b-m,st=H?p.y:p.x,g=max(abs(ga),abs(gb))*.25,av;if(abs(ga)>=abs(gb)){st=-st;av=.5*(a+m);}else av=.5*(b+m);

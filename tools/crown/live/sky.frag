@@ -1,44 +1,48 @@
-/* 3.1 Crown, one real place: the Earth at the origin, its belt of titanium round it on the plane y = 0, the camera anywhere (tools/crown/live/scene.js says where). Night over the cities, a thin line of air, the belt's
-   fine dust, the sun coming up over the edge; and at the end the dust that hangs in the crown itself */
-uniform vec3 cp,rx,ry,rf;uniform vec4 su,rg,rk,gf,gt; /* where the camera is and which way it looks; su: the sun in the picture, how strong, how golden everything has turned; rg: the lens, how far the crown has formed, how far the belt has turned, how much of its dust shows; rk: the fires in the air, how far the light has run round the belt, how much the Earth has turned, how far the event has arrived */
+#extension GL_OES_standard_derivatives : enable
+/* 4.0 Crown, one real place: the Earth at the origin and its ring on the plane y = 0, the camera anywhere (tools/crown/live/scene.js says where) */
+uniform vec3 cp,rx,ry,rf,sd;uniform vec4 su,rg,rk,rw; /* where the camera is and which way it looks; sd: where the sun is; su: the sun in the picture, how strong; rg: the lens, how much of the ring there is, how far it has turned, how near the camera still is to its pieces; rk: how far away the camera is, -, how much the Earth has turned, how far the event has arrived; rw: a glint that runs round the ring: where, how strong */
+uniform sampler2D em,ec,nm,rp;
 float n3(vec3 p){float i=floor(p.z),f=p.z-i;f=f*f*(3.-2.*f);return mix(vn(p.xy+i*vec2(37.1,17.7)),vn(p.xy+(i+1.)*vec2(37.1,17.7)),f);}
-float f3(vec3 p){return n3(p)*.53+n3(p*2.07+3.1)*.27+n3(p*4.3+7.7)*.20;}
-uniform sampler2D em,nm;vec2 sph(vec3 v){return vec2(atan(v.z,v.x)*.1591549+.5,asin(clamp(v.y,-1.,1.))*.3183099+.5);} /* the Earth and deep space, painted once (map.frag) */
+vec2 sph(vec3 v){float a=atan(v.z,v.x)*.1591549,b=fract(a+.5)-.5+.5;a+=.5;b=fract(a+.25)-.25;return vec2(fwidth(a)<=fwidth(b)+1e-5?a:b,asin(clamp(v.y,-1.,1.))*.3183099+.5);}
 vec3 stars(vec3 d,float f,float th,float px){vec3 a=abs(d);vec2 g;float s;if(a.x>a.y&&a.x>a.z){g=d.yz/a.x;s=d.x>0.?1.:2.;}else if(a.y>a.z){g=d.xz/a.y;s=d.y>0.?3.:4.;}else{g=d.xy/a.z;s=d.z>0.?5.:6.;}
-  g*=f;vec2 i=floor(g);float h=hs(i+s*31.7);if(h<th)return vec3(0.);vec2 q=fract(g)-.5-.6*(vec2(hs(i+3.+s),hs(i+5.+s))-.5);float r=length(q)/f,m=pow(hs(i+11.+s),7.),w=px*(.75+.9*m);return mix(vec3(.72,.83,1.),vec3(1.,.86,.72),hs(i+9.))*(.22+2.4*m)*exp(-r*r/(w*w))*(.8+.2*sin(t*(.8+2.*h)+h*400.));}
-/* the crown as light finds it: a wall of fine dust on a cone round the Earth's head, cut into points. x: how much of it, y: how near its bright edges */
-vec2 veil(vec3 P){float y=P.y-.46,a=(atan(P.z,P.x)-rg.z)*12./6.28318,f=abs(fract(a)-.5)*2.,al=step(.5,fract(a*.5)),H=.13+(.30+.20*al)*pow(1.-f,1.15);if(y<-.02||y>H+.03)return vec2(0.);
-  float in0=smoothstep(H+.012,H-.012,y)*smoothstep(-.012,.004,y),e=exp(-abs(H-y)*42.)+.9*exp(-abs(y-.006)*70.)+.6*exp(-abs(y-.105)*90.)*smoothstep(H,H-.03,y);float n=n3(vec3(a*21.,P.y*150.,a*3.+2.)),m=f3(vec3(a*3.2,P.y*19.,a*.7+2.));return vec2(in0*(.05+.55*m*m*m+1.1*pow(n,5.))+e*(.25+.55*n),e)*smoothstep(H+.035,H,y);}
-void main(){vec2 q0=camUV(UV());float asp=res.x/res.y;vec2 uv=vec2((q0.x-.5)*asp+cam.x*.004,.5-q0.y);float L=rg.x,px=1./(L*res.y);vec3 rd=normalize(rf*L+rx*uv.x+ry*uv.y),S=normalize(rf*L+rx*su.x+ry*su.y);
-  float b=dot(cp,rd),d=b<0.?length(cp-rd*b):9.,D=length(cp),wide=smoothstep(2.,7.,D),e=clamp((1.-d)/(px*max(-b,.05)*1.4)+.5,0.,1.);
-  vec3 c=mix(vec3(.0035,.0045,.010),vec3(.009,.012,.026),smoothstep(-.6,.6,uv.y));if(e<1.){vec3 nb=texture2D(nm,sph(rd)).rgb;c+=nb*nb*.62;c+=stars(rd,52.,.90,px*1.2)+stars(rd,23.,.93,px*1.7);}
-  float bs=dot(cp,S),ds=bs<0.?length(cp-S*bs):9.,vis=smoothstep(.990,1.012+.02*wide,ds),near=dot(rd,S),gd=su.w;                          /* how much of the sun is clear of the Earth */
-  float tE=1e4;if(d<1.)tE=-b-sqrt(max(0.,1.-d*d));
-  vec3 up=normalize(cp-rd*b);float sg=dot(up,normalize(S-rd*dot(S,rd)+1e-4)),sd=length(uv-su.xy);                                        /* the edge nearest the sun lights up first */
-  float dawn=exp(-sd*mix(3.2,8.,wide))*su.z,all=mix(.16,.07,wide)+mix(.84,.93,wide)*pow(smoothstep(mix(-.9,-.6,wide),.95,dot(up,normalize(S-cp*dot(S,cp)/(D*D)))),mix(1.,1.7,wide))*mix(.75,1.,su.z);
-  if(e>0.){float tt=d<1.?tE:-b;vec3 n=normalize(cp+rd*tt),m=vec3(n.x*cos(rk.z)-n.z*sin(rk.z),n.y,n.x*sin(rk.z)+n.z*cos(rk.z));float mu=max(dot(n,-rd),0.),day=dot(n,S),li=smoothstep(-.10,.42,day),fine=1.-wide;
-    vec2 mu2=sph(m);vec4 M=texture2D(em,mu2);float land=smoothstep(.40,.60,M.r),cl=smoothstep(mix(.14,.23,wide),.71,texture2D(em,mu2+vec2(t*.0006,0.)).g),lm=.175+.06*(1.-mu)+li*.9+dawn*.20;
-    vec3 g=mix(vec3(.007,.030,.095),mix(vec3(.038,.056,.078),vec3(.092,.086,.082),M.a),land)*(.34+lm*1.5);g=mix(g,vec3(.36,.50,.74)*lm*(.55+.9*M.a),cl*mix(.85,.62,wide));g+=vec3(.8,.9,1.)*pow(max(dot(reflect(rd,n),S),0.),40.)*(1.-land)*.6*su.z;
-    float pop=smoothstep(.42,.72,M.b)*land;for(int k=0;k<2;k++){float f=k==0?mix(58.,54.,wide):mix(131.,118.,wide);vec3 z=m*f,i=floor(z),j=fract(z)-.5;float h=h12(i.xy+i.z*vec2(17.3,9.1)),h2=h12(i.yz+i.x*vec2(5.3,27.9));vec3 o=(vec3(h2,fract(h*7.7),fract(h2*9.1))-.5)*.6;float r=length(j-o)*1./f/(px*tt),q=dot(j-o,j-o);
-      g+=mix(vec3(1.,.55,.20),vec3(1.,.84,.58),h)*step(1.-pop*.78,h)*(exp(-r*r*.55)*(.18+2.4*h2*h2*h2)+exp(-q*16.)*.13*h2)*(.35+.65*pop)*(1.-.8*cl)*(1.-li)*(k==0?1.:.75)*mix(.85,1.25,wide);}   /* the cities */
-    if(gt.w>0.){float pl=1.-n.y,ht=gf.z*gt.w;g+=vec3(1.,.38,.08)*ht*(.95*exp(-pow((pl-.17)/.075,2.))+.36*exp(-pl*4.2))*(.6+.4*sin(gt.z*3.)*.12);g+=vec3(1.,.74,.36)*(1.-gf.z)*gt.w*.055*exp(-pow((pl-.20)/.10,2.));} /* the melt, and then the gold, light the ground round them */
-    g+=vec3(1.,.52,.18)*pop*pop*pop*.075*(.4+1.2*M.a)*(1.-cl)*(1.-li);
-    float at=pow(1.-mu,mix(4.2,3.2,wide));g=mix(g,mix(vec3(.05,.20,.62),vec3(.34,.66,1.),li)*(.10+1.05*all),at*.72);g+=mix(vec3(1.,.46,.16),vec3(1.,.72,.42),dawn)*dawn*at*1.6*gd+vec3(1.,.44,.15)*rk.x*exp(-pow(length(uv-vec2(-.02,-.21))/.10,2.))*.10;c=mix(c,g,e);}
-  {float al=max(d-1.,0.),hh=.020+.0022*(D-1.4),A=d>1.?exp(-al/hh):exp((d-1.)/(hh*.55)),T=exp(-abs(d-1.0015)/(.0038+.0009*(D-1.4)));if(b<0.){vec3 bl=mix(vec3(.04,.20,.80),vec3(.30,.68,1.),all);vec3 wm=mix(vec3(1.,.42,.14),vec3(1.,.86,.66),smoothstep(.15,.9,dawn));
-    c+=mix(bl,wm,clamp(dawn*1.5,0.,1.)*max(gd,.35))*A*(.10+.95*all+1.9*dawn);c+=mix(vec3(.80,.94,1.),vec3(1.,.90,.74),clamp(dawn*1.4,0.,1.))*T*(.12+1.0*all*all+2.6*dawn);c+=vec3(.10,.34,.20)*exp(-abs(al-.055)/.010)*.10*(1.-wide)*step(1.,d);}}   /* the air: blue, white at its edge, gold where the sun is about to come; and the faint green of the airglow above it */
-  /* the belt's dust, in lanes, on its plane */
-  if(rg.w>.003&&abs(rd.y)>1e-4){float tp=-cp.y/rd.y;if(tp>0.&&(tp<tE||e<.5)){vec3 P=cp+rd*tp;float r=length(P.xz),x=(r-1.34)/.56;if(x>0.&&x<1.){float a=atan(P.z,P.x)-rg.z,w=px*tp/max(abs(rd.y),.03);
-      float ln=vn(vec2(r*74.,3.))*.5+vn(vec2(r*31.,9.))*.5;ln=mix(ln,.5,smoothstep(.004,.03,w));float cp0=n3(vec3(cos(a)*r,sin(a)*r,0.)*vec3(5.,5.,1.)),cl=n3(vec3(cos(a)*r*19.,sin(a)*r*19.,3.));
-      float de=smoothstep(0.,.10,x)*smoothstep(1.,.72,x)*smoothstep(.20,.75,ln)*(1.-.85*exp(-pow((x-.56)/.030,2.)))*(1.-.7*exp(-pow((x-.24)/.022,2.)))*(.45+.8*cp0)*mix(.65+.7*cl,1.,wide);
-      float sh=1.-.80*smoothstep(1.06,.94,length(P-S*dot(P,S)))*step(dot(P,S),0.)*mix(1.,.55,gd),fw=pow(max(near,0.),10.)*su.z;
-      float ig=smoothstep(rk.y-.25,rk.y+.05,1.-(.5+.5*dot(normalize(P.xz),normalize(S.xz)))),go=1.-ig;vec3 lt=mix(vec3(.84,.88,.98),vec3(1.50,.82,.30),go*gd)*sh*(1.+1.3*fw+.9*go*gd);
-      float al=clamp(de*rg.w*min(1.,.10/max(abs(rd.y),.05)*1.6),0.,.88)*smoothstep(.03,.6,tp);c=mix(c,lt*(.30+.7*ln),al);}}}
-  if(rg.y>.003){const float ka=.20;float r0=1.13-.46*ka+0.,A=rd.x*rd.x+rd.z*rd.z-ka*ka*rd.y*rd.y,rc=r0+ka*cp.y,B=cp.x*rd.x+cp.z*rd.z-ka*rd.y*rc,C=cp.x*cp.x+cp.z*cp.z-rc*rc,q=B*B-A*C;if(q>0.){q=sqrt(q);vec3 gl=vec3(0.);for(int i=0;i<2;i++){float tc=(-B+(i==0?q:-q))/A;if(tc<0.||(tc>tE&&e>.5))continue;vec3 P=cp+rd*tc;vec2 v=veil(P);
-      float go=1.-smoothstep(rk.y-.25,rk.y+.05,1.-(.5+.5*dot(normalize(P.xz),normalize(S.xz)))),bk=i==0?.55:1.;gl+=mix(vec3(.30,.34,.44),mix(vec3(1.,.50,.13),vec3(1.,.83,.50),v.y),go)*v.x*bk*(.30+.9*go);}c+=gl*rg.y*.80;}}   /* the crown's own dust, the far side first */
-  if(gt.w>0.){vec3 K=vec3(0.,1.02,0.)-cp;float kz=dot(K,rf);vec2 k2=vec2(dot(K,rx),dot(K,ry))/kz*L;float kr=length((uv-k2)*vec2(1.,1.25))/(L*.62/kz);c+=vec3(1.,.42,.10)*gf.z*gt.w*(.42*exp(-kr*kr*1.1)+.16*exp(-kr*1.4))+vec3(1.,.66,.30)*(1.-gf.z)*gt.w*.050*exp(-kr*kr*.8);} /* what glows round it */
-  /* the sun: a blaze as it clears the edge, and what it does to the lens */
-  {float k=su.z*vis,pe=smoothstep(.0,.5,vis)*smoothstep(1.06,.99,ds);vec2 v=uv-su.xy;float r=length(v),an=atan(v.y,v.x);vec3 w=mix(vec3(1.,.93,.80),vec3(1.,.80,.50),gd*.75);
-    c+=w*k*(.0065/(r*r+.0010)*mix(.12,.060,gd)+mix(.12,.030,gd)*exp(-r*5.)+.22*exp(-abs(v.y)*330.)*exp(-abs(v.x)*6.));c+=w*k*gd*(1.6*exp(-r*r*2600.)+.30*exp(-r*13.)+.10*pow(abs(cos(an*3.+.35)),70.)*exp(-r*9.));c+=vec3(1.,.92,.78)*pe*su.z*(1.5*exp(-r*30.)+.55*exp(-abs(v.y)*120.)*exp(-abs(v.x)*4.5));
-    {float cr=max(r-.012,0.),st=vn(vec2(an*5.+1.3,cr*2.2-t*.05))*.6+vn(vec2(an*13.+7.,cr*5.-t*.09))*.4;st=smoothstep(.34,.95,st);c+=mix(vec3(1.,.88,.74),vec3(.78,.86,1.),smoothstep(.05,.34,r))*k*gd*(st*.34*exp(-cr*7.2)+.12*exp(-cr*10.))*(1.-e*.75);} /* its corona: streamers, white near it, paler and bluer far out */
-    vec2 g=uv+su.xy*.6,g2=uv+su.xy*1.15;c+=(vec3(1.,.62,.30)*smoothstep(.030,.026,length(g))*.012+vec3(.30,.50,1.)*smoothstep(.062,.054,length(g2))*smoothstep(.034,.054,length(g2))*.012)*k*(.4+gd);}
-  c=c*(1.+c*.10)/(1.+c*.62);c=pow(clamp(c*1.16,0.,1.),vec3(.80));gl_FragColor=vec4(c+dith(),1.);}
+  g*=f;vec2 i=floor(g);float h=hs(i+s*31.7);if(h<th)return vec3(0.);vec2 q=fract(g)-.5-.6*(vec2(hs(i+3.+s),hs(i+5.+s))-.5);float r=length(q)/f,m=pow(hs(i+11.+s),7.),w=px*(.70+.8*m);return mix(vec3(.72,.83,1.),vec3(1.,.86,.72),hs(i+9.))*(.10+2.2*m)*exp(-r*r/(w*w))*(.8+.2*sin(t*(.8+2.*h)+h*400.));}
+vec4 prof(float r){return texture2D(rp,vec2((r-1.235)/1.115,.5));}
+float tauAt(float r){float x=(r-1.235)/1.115;float q=texture2D(rp,vec2(clamp(x,0.,1.),.5),1.5).r;return x>0.&&x<1.?q*q*3.:0.;}
+/* the ring where a line of sight meets it: its light, and how much it hides (Chandrasekhar's formula for one scattering in a thin layer, from the lit side and from the other) */
+vec4 ring(vec3 P,vec3 rd,float px,float tp){float r=length(P.xz);if(r<1.235||r>2.35)return vec4(0.);vec4 T=prof(r);float tau=T.r*T.r*3.,a=atan(P.z,P.x)-rg.z,w=px*tp;
+  float om=pow(r,-1.5),aa=a+t*.16*om,cx=cos(aa),sx=sin(aa),cl=n3(vec3(cx*r*9.,sx*r*9.,r*46.)),c2=n3(vec3(cx*r*26.,sx*r*26.,r*110.));float ck=mix(cl,c2,.45);tau*=.70+.60*ck;                      /* the pieces bunch up along their orbits, and the inner ones run ahead */
+  float mu=max(abs(rd.y),.035),m0=max(abs(sd.y),.05),A=1./mu,B=1./m0,ph=dot(rd,sd),lit=step(0.,sd.y*cp.y);
+  float bk=.80+.55*pow(max(-ph,0.),3.),g=.80,fw=(1.-g*g)/pow(1.+g*g-2.*g*ph,1.5),f2=.121/pow(1.8836-1.88*ph,1.5),F=mix(bk,.30+.22*fw+.075*f2,T.b*.55+.05);
+  float I=lit>.5?m0/(m0+mu)*(1.-exp(-tau*(A+B))):(abs(m0-mu)<.004?tau*A*exp(-tau*A):m0/(m0-mu)*(exp(-tau*B)-exp(-tau*A)));I=max(I,0.)*F+.020*(1.-exp(-tau*A));
+  vec3 al=mix(mix(vec3(.62,.47,.36),vec3(1.,.88,.72),smoothstep(.10,.42,T.g)),mix(vec3(.98,.93,.90),vec3(.62,.74,.94),smoothstep(.62,.90,T.g)),smoothstep(.42,.68,T.g));al*=mix(.30,1.18,smoothstep(.22,.80,T.a))*(.80+.40*ck);
+  float td=dot(P,sd),ds=length(P-sd*td),sh=td<0.?smoothstep(.978,1.012+.012*max(-td,0.),ds):1.;vec3 rim=td<0.?vec3(1.,.34,.10)*exp(-pow((ds-.995)/.020,2.))*.30:vec3(0.);                                    /* the Earth's shadow lies across it, red at the edge like every sunset at once */
+  vec3 L=(vec3(1.,.965,.91)*sh+rim)*1.12;vec3 n=normalize(vec3(P.x,0.,P.z)),hv=normalize(sd-rd);float an=dot(vec3(-n.z,0.,n.x),hv),me=exp(-an*an/.050)*.95+exp(-an*an/.0045)*.55;L*=.74+me*mix(1.,.35,T.b)*(.55+.9*T.a)*mix(.25,1.,lit);   /* titanium, brushed round and round: it shines along two broad rays, as a turned disc does */
+  L+=vec3(.16,.34,.80)*.11*max(.5+.5*dot(-n,sd)*-1.,0.)*pow(1.3/r,2.);
+  float wv=rw.y*exp(-pow((fract((a+rg.z-rw.x)*.1591549+.5)-.5)*6.2832/.34,2.));L*=1.+2.6*wv;
+  al*=mix(vec3(1.),vec3(1.06,.90,.70),smoothstep(.90,1.,ph)*.8);return vec4(al*L*I,1.-exp(-tau*A))*rg.y;}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec2 q0=camUV(UV());float asp=res.x/res.y;vec2 uv=vec2((q0.x-.5)*asp+cam.x*.004,.5-q0.y);float L=rg.x,px=1./(L*res.y);vec3 rd=normalize(rf*L+rx*uv.x+ry*uv.y),S=sd;
+  float b=dot(cp,rd),d=b<0.?length(cp-rd*b):9.,D=length(cp),e=clamp((1.-d)/(px*max(-b,.05)*1.3)+.5,0.,1.);
+  vec3 c=vec3(.0010,.0013,.0030);if(e<1.){vec3 nb=texture2D(nm,sph(rd)).rgb;nb*=nb;c+=nb*nb*.30+nb*.030;c+=(stars(rd,95.,.86,px*.75)*.55+stars(rd,52.,.88,px*.9)+stars(rd,23.,.93,px*1.4)*1.3)*(.55+1.4*dot(nb,vec3(.4)));}
+  float tE=1e4;if(d<1.)tE=-b-sqrt(max(0.,1.-d*d));float tp=abs(rd.y)>1e-4?-cp.y/rd.y:-1.;vec4 R=vec4(0.);bool bh=tp>-b;if(tp>0.&&rg.y>.003)R=ring(cp+rd*tp,rd,px,tp);
+  float ss=length(uv-su.xy),bk=smoothstep(.90,.985,-dot(cp,S)/D);
+  if(bh)c=c*(1.-R.a)+R.rgb;
+  /* the air just outside its edge */
+  if(b<0.){vec3 up=normalize(cp-rd*b);float al=max(d-1.,0.),dy=dot(up,S),lt=smoothstep(-.30,.35,dy),A=exp(-al/.0095),A2=exp(-al/.032);
+    vec3 bl=mix(vec3(.95,.36,.10),vec3(.17,.42,1.),smoothstep(-.20,.04,dy));vec3 o=bl*lt*(A*1.55+A2*.16)+vec3(.55,.80,1.)*lt*A*A*.75;o+=mix(vec3(1.,.36,.10),vec3(1.,.82,.56),exp(-ss*8.))*(A*3.0+A2*.34)*(exp(-ss*6.5)*(1.+2.2*su.w)*1.6+.30*bk)*su.z+vec3(.16,.38,1.)*A2*.20*bk*su.z;o+=vec3(.05,.20,.11)*exp(-abs(al-.018)/.004)*.05*(1.-lt);c+=o*(1.-e);}
+  if(e>0.){float tt=d<1.?tE:-b;vec3 n=normalize(cp+rd*tt),m=vec3(n.x*cos(rk.z)-n.z*sin(rk.z),n.y,n.x*sin(rk.z)+n.z*cos(rk.z)),mc=vec3(n.x*cos(rk.z-t*.0035)-n.z*sin(rk.z-t*.0035),n.y,n.x*sin(rk.z-t*.0035)+n.z*cos(rk.z-t*.0035));
+    float mu=max(dot(n,-rd),0.),m0=dot(n,S);vec2 u=sph(m),uc=sph(mc);vec4 M=texture2D(em,u);vec3 g=M.rgb*M.rgb;vec4 C=texture2D(ec,uc);float cl=C.r;
+    vec3 ts=S-n*m0,sc=vec3(ts.x*cos(rk.z)-ts.z*sin(rk.z),ts.y,ts.x*sin(rk.z)+ts.z*cos(rk.z));vec2 of=sph(normalize(mc+sc*.012))-uc;if(abs(of.x)>.1)of=vec2(0.);float cs=texture2D(ec,uc+of).r,cr=texture2D(ec,uc+of*.45).r;                                                              /* what lies toward the sun: shadows under the clouds, and light and dark on them */
+    float day=smoothstep(-.02,.10,m0)*max(m0,0.)+.012*smoothstep(-.16,.04,m0);vec3 sun=vec3(1.,.975,.93)*2.5*exp(-vec3(.012,.040,.105)/(max(m0,0.)+.060));
+    float hh=S.y!=0.?-n.y/S.y:-1.,rs=1.;if(hh>0.)rs=exp(-tauAt(length((n+S*hh).xz))/max(abs(S.y),.12))*.93+.07;rs=mix(1.,rs,rg.y);                                                                                                 /* the ring's own shadow, line for line */
+    vec3 lt=sun*day*rs;float wa=M.a;vec3 G=g*lt*(1.-.62*cs);vec3 h=normalize(S-rd);float nh=max(dot(n,h),0.),fr=.02+.98*pow(1.-max(dot(h,-rd),0.),5.);G+=sun*rs*wa*(pow(nh,60.)*.085+pow(nh,14.)*.035)*(.35+fr*3.)*(.55+.9*n3(m*90.))*smoothstep(0.,.12,m0)*(1.-cs*.7);
+    vec3 K=vec3(.90,.94,1.)*lt*(.62+.40*clamp((cl-cr)*2.6+.35,0.,1.))*mix(1.,.72,smoothstep(.55,1.,cl)*(1.-smoothstep(.0,.5,m0)));c=mix(c,vec3(0.),e);vec3 o=mix(G,K,cl*.94);
+    float hz=1.-exp(-.052/max(mu,.045));vec3 sky=(vec3(.17,.42,1.)*smoothstep(-.14,.24,m0)+vec3(1.,.40,.15)*exp(-pow((m0+.005)/.050,2.))*.30*(1.-.85*rg.w))*mix(1.,rs,.6);o=o*(1.-hz*.82)+sky*hz*1.05;
+    float ng=1.-smoothstep(-.16,.03,m0);o+=(vec3(1.,.62,.27)*C.g+vec3(1.,.40,.12)*C.g*C.g*.8)*ng*(1.-.72*cl)*1.15;o+=vec3(.010,.014,.026)*ng*(.4+cl)*.5+vec3(.02,.03,.045)*ng*(M.r*.25)*.35;
+    o+=vec3(1.,.55,.25)*exp(-ss*5.)*pow(1.-mu,7.)*su.z*1.5;c+=o*e;}
+  if(!bh)c=c*(1.-R.a)+R.rgb;
+  /* the sun, as it clears the edge: a point too bright to look at, its corona, a few fine rays */
+  if(su.z>.001){vec2 v=uv-su.xy;float r=ss,an=atan(v.y,v.x),k=su.z*su.w,st=vn(vec2(an*5.+1.3,r*2.2-t*.05))*.6+vn(vec2(an*13.+7.,r*5.-t*.09))*.4;st=smoothstep(.10,1.05,st);
+    float ry=pow(abs(cos(an*3.+.42)),220.)*(.55+.45*sin(an*2.+1.))+.35*pow(abs(cos(an*4.+1.1)),320.)*step(0.,sin(an*3.));c+=k*mix(vec3(1.,.66,.36),vec3(1.,.95,.86),exp(-r*14.))*(30.*exp(-r*r*52000.)*(1.-e)+.00130/(r*r+.00022)*exp(-r*4.2)*mix(1.,.45,e)+.20*exp(-r*7.)*mix(1.,.22,e)+ry*.40*exp(-r*10.)*(1.-rg.w)*mix(1.,.30,e)+.42*exp(-abs(v.y)*520.)*exp(-abs(v.x)*8.));
+    c+=mix(vec3(1.,.84,.62),vec3(.55,.70,1.),smoothstep(.02,.30,r))*su.z*(.35+.65*su.w)*(st*.26*exp(-r*7.6)*(1.-.75*rg.w)+.10*exp(-r*10.))*(1.-e);}
+  c=aces(c*1.12);c=pow(c,vec3(1./2.2));gl_FragColor=vec4(c+dith(),1.);}

@@ -90,7 +90,8 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
       const c = await p.evaluate(() => ({ t: document.querySelector('#pcbody').innerText, tier: !!document.querySelector('.pctier.t3'), vip: !!document.querySelector('.pcvip'), mc: getComputedStyle(document.querySelector('.pctier')).getPropertyValue('--mc').trim() }));
       ok(/Ava/.test(c.t) && /@ava_drops/.test(c.t), 'the card shows the display name and the @Game Center username');
       ok(c.tier && /MAX/.test(c.t) && c.mc === '#2a7bf2', 'Max membership, in blue');
-      ok(c.vip, 'VIP in purple under it');
+      ok(c.vip, 'VIP, small, beside their name'); ok(await p.evaluate(() => { const v = document.querySelector('.pcvip'), n = document.querySelector('.pcn'); return v.offsetHeight < n.offsetHeight * .7 && Math.abs(v.getBoundingClientRect().top + v.offsetHeight / 2 - n.getBoundingClientRect().top - n.offsetHeight / 2) < 4; }), 'and it never outweighs the name');
+      ok(await p.evaluate(() => { const a = document.querySelector('.pcav.ring'), c = a && a.querySelector('canvas.rb'); return !!c && c.width > 100 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v > 0); }), 'the members\' own ring runs round their picture');
       ok(/my left ball has trust issues/.test(c.t), 'their status line');
       ok(/1,234/.test(c.t) && /26\s*\/\s*175/.test(c.t) && /×7/.test(c.t), 'their showcase: shards, achievements x/total, best combo');
       ok(/Night Owls/.test(c.t), 'their crew');
