@@ -90,12 +90,13 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
       const c = await p.evaluate(() => ({ t: document.querySelector('#pcbody').innerText, tier: !!document.querySelector('.pctier.t3'), vip: !!document.querySelector('.pcnr .vst'), mc: getComputedStyle(document.querySelector('.pctier')).getPropertyValue('--mc').trim() }));
       ok(/Ava/.test(c.t) && /@ava_drops/.test(c.t), 'the card shows the display name and the @Game Center username');
       ok(c.tier && /Max/.test(c.t) && c.mc === '#2a7bf2', 'Max membership, by its own mark and name');
-      ok(c.vip, 'VIP is a little star'); ok(await p.evaluate(() => { const v = document.querySelector('.pcnr .vst'), n = document.querySelector('.pcn'), a = v.getBoundingClientRect(), b = n.getBoundingClientRect(); return a.height < b.height * .7 && a.left >= b.right && a.top > b.top && a.bottom < b.bottom && getComputedStyle(v.querySelector('path')).fill === 'rgb(122, 92, 255)' && !/VIP/.test(document.querySelector('.pchd').innerText); }), 'small, purple, right beside the name, and never outweighing it');
+      ok(c.vip, 'VIP is a little star'); ok(await p.evaluate(() => { const v = document.querySelector('.pcnr .vst'), n = document.querySelector('.pcn'), a = v.getBoundingClientRect(), b = n.getBoundingClientRect(); return a.height < b.height * .7 && a.left >= b.right && a.top > b.top && a.bottom < b.bottom && getComputedStyle(v.querySelector('path')).fill === 'rgb(157, 134, 255)' && !/VIP/.test(document.querySelector('.pchd').innerText); }), 'small, purple, right beside the name, and never outweighing it');
       ok(await p.evaluate(() => [...document.querySelectorAll('#pcbody .rkm,#pcbody .pctitle,#pcbody .pcach')].every(e => { const c = getComputedStyle(e); return e.classList.contains('pctitle') ? c.boxShadow === 'none' && c.borderTopWidth === '0px' : c.boxShadow === 'none' && c.borderTopWidth === '0px' && c.backgroundColor === 'rgba(0, 0, 0, 0)' && c.backgroundImage === 'none'; })), 'titles, memberships and showcased achievements stand on their own: no pill or outline round them');
       ok(await p.evaluate(() => { const a = document.querySelector('.pcav.ring'), c = a && a.querySelector('canvas.rb'); return !!c && c.width > 100 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v > 0); }), 'the members\' own ring runs round their picture');
       ok(/my left ball has trust issues/.test(c.t), 'their status line');
       ok(/1,234/.test(c.t) && /26\s*\/\s*175/.test(c.t) && /×7/.test(c.t), 'their showcase: shards, achievements x/total, best combo');
       ok(/Night Owls/.test(c.t), 'their crew');
+      ok(await p.evaluate(async () => { for (let i = 0; i < 60 && !document.querySelector('.pcart canvas'); i++) await new Promise(r => setTimeout(r, 50)); const c = document.querySelector('.pcart canvas'); return !!c && c._src === coverKey(PC.p.av, 3) && !/–/.test(document.querySelector('#pcbody').innerText); }), 'the card is a poster of their scene, and never shows a dash for a number they don\'t have');
       await shot(p, 'social_card');
       await p.click('#pcard .pcx'); await until(p, () => !document.querySelector('#pcard.on'));
       await p.evaluate(() => { const r = document.querySelector('#srows .wrow[data-pid="T:bo"]'); r.click(); });
@@ -120,6 +121,10 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
       await p.evaluate(() => document.querySelector('#srows [data-act="sost"]').click()); await p.waitForTimeout(200);
       await p.evaluate(() => document.querySelector('#srows [data-act="sostset"][data-i="7"]').click());
       ok(await p.evaluate(() => prof.soc.status === 7), 'picking a status line');
+      await p.evaluate(() => document.querySelector('#srows [data-act="socov"]').click()); await p.waitForTimeout(200);
+      ok(await p.evaluate(() => { const L = [...document.querySelectorAll('#srows .socv')].map(b => b.dataset.v); return L.length === 15 && !L.includes('duck') && !L.includes('light'); }), 'the scenes for the card: every one but the two that are earned');
+      await p.evaluate(() => document.querySelector('#srows .socv[data-v="skybound"]').click()); await p.waitForTimeout(100);
+      ok(await p.evaluate(() => prof.soc.cover === 'skybound' && myCover() === 'skybound' && coverKey(socFields().av, 0) === 'skybound' && socFields().av.length <= 12 && document.querySelector('.socv.on').dataset.v === 'skybound'), 'choosing one keeps it and publishes it with the card');
       await p.evaluate(() => document.querySelector('#srows [data-act="soshow"]').click()); await p.waitForTimeout(200);
       await p.evaluate(() => { const i = document.querySelector('#srows input[data-shw="combo"]'); i.click(); const j = document.querySelector('#srows input[data-shw="sh"]'); j.click(); });
       ok(await p.evaluate(() => !prof.soc.show.includes('combo') && prof.soc.show.includes('sh')), 'showcase switches: best combo off, shards on');

@@ -20,6 +20,9 @@ async function open(browser, seed) { const ctx = await browser.newContext({ view
     ok(await p.evaluate(() => { runEv = null; const L = EVINFO.map(e => e[0]).filter(k => !cvEvOpen(k)).sort(); return L.join() === 'duck,light'; }), 'every event card is free except Proton and the Ducks');
     ok(await p.evaluate(() => { prof.st.ev.duck = 1; prof.st.ev.light = 1; const r = cvEvOpen('duck') && cvEvOpen('light'); prof.st.ev.duck = prof.st.ev.light = 0; return r; }), 'riding one of those two out opens its card');
 
+    ok(await p.evaluate(() => { const keep = [prof.runs, prof.combo, wal.sh, fx.maxCombo, runEarned, runSec, runGot, runPrevBest, ent], bad = []; const chk = n => { for (const r of [true, false]) { const t = cardInfo(46, r).tiles, l = t.map(x => x[1]); if (t.length !== 4 || new Set(l).size !== 4 || t.some(x => /undefined|NaN|–/.test(x.join('')))) bad.push(n + r + JSON.stringify(t)); } };
+      prof.runs = 1; prof.combo = 0; wal.sh = 0; fx.maxCombo = 0; runEarned = runSec = runGot = 0; runPrevBest = 0; chk('new'); fx.maxCombo = 8; runEarned = 85; chk('two'); prof.runs = 200; prof.combo = 12; runSec = 95; runGot = 40; runPrevBest = 30; wal.sh = 900; chk('all');
+      [prof.runs, prof.combo, wal.sh, fx.maxCombo, runEarned, runSec, runGot, runPrevBest, ent] = keep; window.__bad = bad; return !bad.length; }), 'a score card always carries four different numbers, from the very first run on' + (await p.evaluate(() => window.__bad.join(' '))));
     console.log('Event boards');
     await p.waitForFunction(() => socRead(), null, { timeout: 15000 }); await p.evaluate(() => evFlush()); await p.waitForTimeout(300);
     ok(await p.evaluate(async () => (await evBoard('aurora', true)).map(e => e.score).join() === '300,250,200,150,100'), 'an event\'s page lists the five best');

@@ -1,4 +1,4 @@
-(a) => { /* the ducks: rubber ducks swimming on the lake: a mother leading three ducklings across, a pair far off going the other way, one close by. The duck
+Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother leading three ducklings across, a pair far off going the other way, one close by. The duck
    is drawn once, in detail, and never animated frame by frame: all its life is in how it moves (buoyant on the swell, paddling, turning, looking about)
    and in what the water does round it (its reflection, a Kelvin wake, rings, foam, the bow wave) */
   if (a <= .004 && a !== -1) return; // (-1: only build the duck, while the menu is up)
@@ -236,4 +236,10 @@
     ctx.beginPath(); ctx.moveTo(bx - wd, by); ctx.quadraticCurveTo(bx + lean * .3, by - hh * .5, tx, ty); ctx.quadraticCurveTo(bx + lean * .3 + wd * .6, by - hh * .5, bx + wd, by); ctx.fill();
     ctx.globalAlpha = A * .55; ctx.fillStyle = 'rgb(186,214,120)'; ctx.beginPath(); ctx.moveTo(bx + wd * .1, by); ctx.quadraticCurveTo(bx + lean * .3 + wd * .5, by - hh * .5, tx, ty); ctx.quadraticCurveTo(bx + lean * .3 + wd * .6, by - hh * .5, bx + wd, by); ctx.fill(); ctx.globalAlpha = A; // its sunlit edge, one flat lighter stroke on the sun's side
     if (j % 4 === 1) { const ky = by - hh * .82, kx = bx + (lean + sw) * .82 + lean * .0; ctx.fillStyle = 'rgb(122,78,48)'; ctx.beginPath(); ctx.ellipse(kx, ky, wd * 1.25, hh * .1, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgb(170,118,74)'; ctx.beginPath(); ctx.ellipse(kx + wd * .4, ky - hh * .015, wd * .45, hh * .07, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); } } // and a cattail or two
-  ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+  ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }, { u() { let L = this.LB; if (!L) { L = this.LB = new Float32Array(800); // the clouds' lobes, for the sky: small ones round the outline (0 to 15), larger ones inside (16 to 21), the body behind (22 to 24)
+    const F = Math.fround, hs = (x, y) => { const v = F(Math.sin(F(F(x * F(127.1)) + F(y * F(311.7)))) * F(43758.5453)); return v - Math.floor(v); }, st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    for (let k = 0; k < 8; k++) for (let j = 0; j < 25; j++) { const sd = F(k * 3.7 + 1), h1 = hs(j, sd), h2 = hs(j, sd + 5), i = (k * 25 + j) * 4; let x, y, r, c = 0;
+      if (j < 16) { const th = 3.1416 * (j + .3 + .4 * h2) / 16, sn = Math.sin(th); r = (.11 + .09 * h1) * (.7 + .3 * sn); x = -Math.cos(th) * .84; y = -sn * (1.05 + .15 * h1); if (x < .25 && h2 > .3) c = st(-1.25, -.6, y); }
+      else if (j < 22) { const th = 3.1416 * (j - 16 + .5 + .3 * h2) / 6; r = .23 + .1 * h1; x = -Math.cos(th) * .52; y = -Math.sin(th) * .68 - .06; }
+      else { const g = j - 23; r = .4 - .06 * Math.abs(g); x = g * .5; y = 0; }
+      L[i] = x; L[i + 1] = y; L[i + 2] = r; L[i + 3] = c; } } return { LB: L }; } })

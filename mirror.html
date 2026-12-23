@@ -1253,48 +1253,50 @@
   html.native-glass .gx-on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:transparent!important}
   html.native-glass .gx-on>*,html.native-glass #pbtn.gx-on::after{opacity:0!important}
   html.native-glass .gx-on>.bwl,html.native-glass .gx-on>canvas.rb{opacity:1!important} /* the name under a menu button stays: the native glass is only the round part */
-  /* 3.x player cards: a frosted Liquid Glass card that springs open from the row that was tapped; the membership colour washes in from the top */
+  /* 5.2 player cards: a poster of the scene the player chose. The scene fills the top and melts into its own deepest colour; who they are and what they have done stand on that, in white */
   #pcard{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
-  #pcard.on{display:grid}
-  #pcard .pcbd{position:absolute;inset:0;background:rgba(12,13,24,.44);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);opacity:0;transition:opacity .38s var(--ios)}
+  #pcard.on{display:grid} .pcw{grid-area:1/1}
+  #pcard .pcbd{position:absolute;inset:0;background:rgba(9,10,20,.56);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);opacity:0;transition:opacity .42s var(--ios)}
   #pcard.open .pcbd{opacity:1}
-  /* 3.1: one sheet of paper-white with the member's two colours blended into the top of it, and plain type. No frames: the space does the sorting */
-  .pcw{--mc:transparent;--l1:255,107,129;--l2:46,196,214;position:relative;width:min(344px,100%);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;overflow:hidden;border-radius:38px;isolation:isolate;color:var(--ink);background:#fbfafc;
-    box-shadow:0 0 0 .5px rgba(20,24,40,.08),0 34px 80px rgba(16,18,36,.34),0 6px 18px rgba(16,18,36,.12);transform-origin:50% 40%;transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .8s cubic-bezier(.22,1,.36,1)} .pcw.held{transition-duration:.14s}
-  .pcw.t1{--l1:72,200,150;--l2:46,176,196} .pcw.t2{--l1:255,112,156;--l2:176,112,240} .pcw.t3{--l1:255,107,129;--l2:46,150,240} .pcw.t4{--l1:248,196,74;--l2:228,156,46} .pcw.v0{--l1:170,130,255;--l2:100,150,255}
-  .pclt{position:absolute;inset:0 0 auto;height:430px;z-index:-1;overflow:hidden;pointer-events:none;border-radius:inherit;-webkit-mask-image:linear-gradient(#000 34%,rgba(0,0,0,.42) 62%,transparent);mask-image:linear-gradient(#000 34%,rgba(0,0,0,.42) 62%,transparent)} .pclt i{position:absolute;top:-170px;width:560px;height:560px;border-radius:50%} .pclt i:nth-child(1){left:-260px;background:radial-gradient(circle,rgba(var(--l1),.80),rgba(var(--l1),.60) 25%,rgba(var(--l1),.30) 46%,rgba(var(--l1),.10) 60%,rgba(var(--l1),0) 71%);animation:pcwa 13s ease-in-out infinite alternate} .pclt i:nth-child(2){right:-260px;background:radial-gradient(circle,rgba(var(--l2),.76),rgba(var(--l2),.56) 25%,rgba(var(--l2),.28) 46%,rgba(var(--l2),.09) 60%,rgba(var(--l2),0) 71%);animation:pcwa 13s ease-in-out infinite alternate-reverse} @keyframes pcwa{from{translate:0 -14px}to{translate:0 46px}}
-  .pcsn{position:absolute;top:-20%;bottom:-20%;left:0;width:46%;opacity:0;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.70) 50%,rgba(255,255,255,0))} /* the gleam that runs across the card once, behind the words */
-  .pcgl{position:absolute;inset:0;opacity:0;transition:opacity .5s;background:radial-gradient(circle 230px at var(--gx,50%) var(--gy,20%),rgba(255,255,255,.55),rgba(255,255,255,.18) 45%,rgba(255,255,255,0) 100%)} .pcw.held .pcgl{opacity:1;transition-duration:.12s} /* and the light that follows the finger as the card is tipped */
-  #pcbody{display:flex;flex-direction:column;align-items:center;gap:18px;padding:42px 20px 22px;text-align:center;min-height:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain} #pcbody::-webkit-scrollbar{display:none} #pcbody>*{flex:none}
-  .pcx{position:absolute;top:13px;right:13px;z-index:4;width:30px;height:30px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;cursor:pointer;background:rgba(43,45,66,.09);transition:transform .35s var(--ios),background .2s}
-  .pcx:active{transform:scale(.88);background:rgba(43,45,66,.16)} .pcx svg{width:11px;height:11px;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round}
-  .pchd{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}
-  .pcav.ring::before{content:'';position:absolute;inset:-9px;border-radius:50%;background:rgba(255,255,255,.72)} .pcav>img,.pcav>.avc{position:relative} .pcav{position:relative;width:104px;height:104px;border-radius:50%;margin-bottom:15px;box-shadow:0 12px 28px rgba(20,24,40,.18)} .pcav.ring{box-shadow:0 10px 26px rgba(20,24,40,.12)}
+  .pcgw{position:absolute;left:50%;top:50%;width:150vmin;height:150vmin;margin:-75vmin;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(var(--ca,120,140,220),.55),rgba(var(--ca,120,140,220),.20) 34%,rgba(var(--ca,120,140,220),0) 68%);transition:opacity .5s} #pcard.open .pcgw{opacity:.8} /* the scene's own light, thrown on the room behind the card */
+  .pcw{--cc:24,26,48;position:relative;width:min(344px,100%);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;overflow:hidden;border-radius:38px;isolation:isolate;color:#fff;background:radial-gradient(130% 62% at 12% 104%,rgba(var(--ca,120,140,220),.20),rgba(var(--ca,120,140,220),0)),rgb(var(--cc));
+    box-shadow:0 40px 90px rgba(4,5,14,.55),0 8px 22px rgba(4,5,14,.30);transform:perspective(1200px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .8s cubic-bezier(.22,1,.36,1)} .pcw.held{transition-duration:.14s}
+  .pcw::after{content:'';position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.22),inset 0 1px .5px rgba(255,255,255,.38)} /* the edge, where the light catches it */
+  .pcart{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;border-radius:inherit} .pcart canvas{position:absolute;left:-4%;top:0;width:108%;transform-origin:50% 22%;translate:calc(var(--px,0)*-9px) calc(var(--py,0)*-6px);transition:translate .8s cubic-bezier(.22,1,.36,1);animation:pckb 19s ease-in-out infinite alternate} .pcw.held .pcart canvas{transition-duration:.14s} @keyframes pckb{from{scale:1}to{scale:1.055}}
+  .pcsn{position:absolute;top:-20%;bottom:-20%;left:0;width:52%;opacity:0;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.10) 30%,rgba(255,255,255,.42) 50%,rgba(255,255,255,.10) 70%,rgba(255,255,255,0));mix-blend-mode:soft-light} /* the gleam that runs across the card once, behind the words */
+  .pcgl{position:absolute;inset:0;opacity:0;transition:opacity .5s;background:radial-gradient(circle 240px at var(--gx,50%) var(--gy,20%),rgba(255,255,255,.30),rgba(255,255,255,.10) 45%,rgba(255,255,255,0) 100%)} .pcw.held .pcgl{opacity:1;transition-duration:.12s} /* and the light that follows the finger as the card is tipped */
+  .pcbk{position:absolute;inset:0;z-index:6;display:none;border-radius:inherit;overflow:hidden;transform:scaleX(-1);background:linear-gradient(90deg,#ff5f79,#ff9fae 34%,#fff 49.6%,#fff 50.4%,#94e3ec 66%,#24bdd0)} .pcbk.g{background:linear-gradient(90deg,#d8962a,#f4cc62 34%,#fffbe9 49.6%,#fffbe9 50.4%,#f4cc62 66%,#d8962a)} .pcbk i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff,rgba(255,255,255,.86) 34%,rgba(255,255,255,.62));box-shadow:0 10px 26px rgba(20,24,60,.20)} .pcbk i:nth-child(1){transform:translateX(-58px)} .pcbk i:nth-child(2){transform:translateX(58px)} /* its back: the mirror, and the two balls either side of it */
+  #pcbody{display:flex;flex-direction:column;align-items:stretch;gap:15px;padding:176px 22px 22px;min-height:0;box-sizing:border-box;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain} #pcbody::-webkit-scrollbar{display:none} #pcbody>*{flex:none} #pcbody>.pchd{margin-top:auto} .pcw,#pcbody{min-height:min(470px,calc(100dvh - 40px))} @media (max-height:740px){#pcbody{padding-top:118px;gap:12px}}
+  .pcx{position:absolute;top:14px;right:14px;z-index:5;width:32px;height:32px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;cursor:pointer;background:rgba(10,12,26,.30);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.28);transition:transform .35s var(--ios),background .2s}
+  .pcx::before{content:'';position:absolute;inset:-8px} .pcx:active{transform:scale(.88);background:rgba(10,12,26,.5)} .pcx svg{width:11px;height:11px;stroke:#fff;stroke-width:1.9;stroke-linecap:round}
+  .pchd{display:flex;flex-direction:column;align-items:flex-start;width:100%}
+  .pcav{position:relative;width:78px;height:78px;border-radius:50%;margin:0 0 15px;box-shadow:0 0 0 2.5px rgba(255,255,255,.92),0 12px 30px rgba(4,6,20,.38)} .pcav.ring{margin:0 0 20px 8px;box-shadow:0 12px 30px rgba(4,6,20,.38)}
   .pcav.rin>canvas.rb{display:block}
-  .pcav>img,.pcav>.avc{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-size:43px;font-weight:900;color:#fff;box-sizing:border-box}
-  .pcnr{display:flex;align-items:center;justify-content:center;max-width:100%} .pcn{font-size:33px;font-weight:800;letter-spacing:-.035em;line-height:1.12;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-  .pctitle{font-size:18px;font-weight:700;letter-spacing:-.02em;color:var(--tc);margin-top:4px}
-  .pcu{font-size:15px;font-weight:500;letter-spacing:-.01em;color:var(--ink-2)} .pchd .rks{margin-top:7px}
+  .pcav>img,.pcav>.avc{position:relative;width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-size:34px;font-weight:900;color:#fff;box-sizing:border-box}
+  .pcnr{display:flex;align-items:center;max-width:100%} .pcn{font-size:36px;font-weight:800;letter-spacing:-.038em;line-height:1.08;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 .04em .06em 0} .pcn.l{font-size:29px} .pcn.xl{font-size:24px}
+  .pcsb{display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 9px;margin-top:3px} .pcu{font-size:15px;font-weight:500;letter-spacing:-.01em;color:rgba(255,255,255,.66)}
+  .pctitle{font-size:15.5px;font-weight:700;letter-spacing:-.015em;color:var(--tc)} .pctitle.pg{background:var(--tg) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:tShine 7s linear infinite}
   /* a membership: its flat mark and its name, on nothing */
-  .vst{display:inline-block;flex:none;width:.68em;height:.68em;margin-left:.2em;vertical-align:-.02em;line-height:0} .vst svg{display:block;width:100%;height:100%;overflow:visible} .vst path{fill:#7a5cff;stroke:#7a5cff;stroke-width:2;stroke-linejoin:round} .wrow .nm .vst{width:14px;height:14px;margin-left:5px;vertical-align:-1.5px} .pcnr .vst{width:21px;height:21px;margin-left:7px;margin-top:-2px}   /* VIP: the star it is bought under, small and purple, right beside the name */
+  .vst{display:inline-block;flex:none;width:.68em;height:.68em;margin-left:.2em;vertical-align:-.02em;line-height:0} .vst svg{display:block;width:100%;height:100%;overflow:visible} .vst path{fill:#7a5cff;stroke:#7a5cff;stroke-width:2;stroke-linejoin:round} .wrow .nm .vst{width:14px;height:14px;margin-left:5px;vertical-align:-1.5px} .pcnr .vst{width:22px;height:22px;margin-left:8px;margin-top:-1px} .pcnr .vst path{fill:#9d86ff;stroke:#9d86ff}   /* VIP: the star it is bought under, small and purple, right beside the name */
   .rkm{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;letter-spacing:-.012em;line-height:1.2;color:var(--ink);white-space:nowrap} .rkm .supb{width:19px;height:19px} .rks{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 18px}
+  .pcrk{position:absolute;top:20px;left:22px;z-index:4} .pcrk .rkm{color:#fff;font-size:14.5px;text-shadow:0 1px 8px rgba(4,6,20,.45)} .pcrk .rkm .supb{width:20px;height:20px;filter:drop-shadow(0 1px 4px rgba(4,6,20,.35))}
+  .pcst{margin-top:-6px;font-size:15px;font-weight:500;line-height:1.35;letter-spacing:-.01em;color:rgba(255,255,255,.80)}
+  /* the numbers: one pane of the card's own glass, the two that matter most large, the rest in a row beneath them */
+  .pcgrid{display:flex;flex-direction:column;gap:13px;width:100%;box-sizing:border-box;padding:15px 18px 14px;border-radius:24px;background:linear-gradient(rgba(255,255,255,.145),rgba(255,255,255,.085));box-shadow:inset 0 .75px 0 rgba(255,255,255,.34),inset 0 0 0 .75px rgba(255,255,255,.10)}
+  .pcgr{display:flex;flex-wrap:wrap;gap:12px 0} .pcgr.th{flex-wrap:nowrap;justify-content:space-between;gap:9px} .pcgr.th b{font-size:17.5px} .pcgr>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0} .pcgr:not(.th)>div{flex:0 0 50%}
+  .pcgrid b{display:block;font-size:19px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap} .pcgr.wd b{font-size:35px;font-weight:800;letter-spacing:-.045em;line-height:1.02} .pcgrid b i{margin-left:1px;font-style:normal;font-size:.62em;font-weight:600;letter-spacing:0;color:rgba(255,255,255,.55)} .pcgrid b .shd-i{display:inline-block;width:.72em;height:.72em;margin-right:.18em;vertical-align:-.02em}
+  .pcgrid .r1 b{color:#ffd56b} .pcgrid .r2 b{color:#dfe6f3} .pcgrid .r3 b{color:#f0b184}
+  .pcgrid small{font-size:12px;font-weight:500;letter-spacing:-.005em;color:rgba(255,255,255,.64);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pcachs{width:100%;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:4px 12px} .pcach{display:flex;flex-direction:column;align-items:flex-start;min-width:0} .pcach svg{width:19px;height:19px;fill:var(--tc);stroke:var(--tc);stroke-width:1.4;stroke-linejoin:round;margin-bottom:5px} .pcach b{max-width:100%;font-size:13.5px;font-weight:600;letter-spacing:-.012em;line-height:1.18;text-wrap:balance} .pcach small{margin-top:1px;font-size:12px;font-weight:500;color:rgba(255,255,255,.56)}
+  .pcch{display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;margin:-4px 0;padding:4px 0;font:inherit;font-size:15px;font-weight:600;color:#fff;background:none;transition:transform .35s var(--ios)}
+  .pcch:active{transform:scale(.96)} .pcch span{opacity:.75} .pcch i{font-style:normal;opacity:.55;font-size:16px;line-height:1}
+  .pcsk{width:100%} .pcsk i{display:block;height:126px;border-radius:24px;background:linear-gradient(100deg,rgba(255,255,255,.12) 30%,rgba(255,255,255,.05) 50%,rgba(255,255,255,.12) 70%) 0 0/300% 100%;animation:pcsh 1.3s linear infinite} @keyframes pcsh{to{background-position:-150% 0}}
+  .pcnone{font-size:16px;font-weight:700;line-height:1.4} .pcnone small{display:block;font-size:13px;font-weight:500;color:rgba(255,255,255,.62);margin-top:3px}
+  .pcbt{display:flex;gap:9px;flex-wrap:wrap;width:100%;margin-top:2px} .pcbt>.btx{flex:1 1 0;min-width:116px;--bt-h:44px;--bt-fs:12.5px} .pcbt>.btx.btx-2.btx-2:not(.cf):not([aria-pressed=true]){color:#fff;background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.14));box-shadow:inset 0 .75px 0 rgba(255,255,255,.45),inset 0 0 0 .75px rgba(255,255,255,.14)}
 
-  .pcst{max-width:270px;margin-top:-5px;font-size:15px;font-weight:500;line-height:1.35;color:var(--ink-2)}
-  /* the numbers, straight on the card: the best of them large, a hairline between the rows and nothing else */
-  .pcgrid{display:grid;grid-template-columns:repeat(var(--n,2),1fr);width:100%}
-  .pcgrid>div{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:13px 3px 12px;box-sizing:border-box;box-shadow:0 -.5px 0 rgba(43,45,66,.15)} .pcgrid>div.wd{grid-column:1/-1;padding:0 4px 15px;gap:3px;box-shadow:none} .pcgrid>div.wd b{font-size:60px;font-weight:800;letter-spacing:-.05em;line-height:1}
-  .pcgrid b{display:block;font-size:25px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.08;color:var(--ink)} .pcgrid b.no{color:var(--ink-3)} .pcgrid b i{margin-left:2px;font-style:normal;font-size:.6em;font-weight:600;letter-spacing:0;color:var(--ink-3)} .pcgrid b .shd-i{display:inline-block;width:.68em;height:.68em;margin-right:.18em;vertical-align:0}
-  .pcgrid .r1 b{color:#c98a12} .pcgrid .r2 b{color:#7b8497} .pcgrid .r3 b{color:#b06a3a}
-  .pcgrid small{font-size:12.5px;font-weight:500;letter-spacing:-.005em;color:var(--ink-2);line-height:1.25} .pcgrid small em{display:block;font-style:normal;color:var(--ink-3)}
-  .pcachs{width:100%;margin-top:-6px;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:4px 6px;padding-top:16px;box-shadow:0 -.5px 0 rgba(43,45,66,.15)} .pcach{display:flex;flex-direction:column;align-items:center;min-width:0} .pcach svg{width:22px;height:22px;fill:var(--tc);stroke:var(--tc);stroke-width:1.4;stroke-linejoin:round;margin-bottom:6px} .pcach b{max-width:100%;font-size:13.5px;font-weight:600;letter-spacing:-.012em;line-height:1.18;color:var(--ink);text-wrap:balance} .pcach small{margin-top:1px;font-size:12px;font-weight:500;color:var(--ink-3)}
-  .pcch{display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;padding:4px 10px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:none;transition:transform .35s var(--ios)}
-  .pcch:active{transform:scale(.96)} .pcch span{color:rgb(var(--l1))} .pcch i{font-style:normal;color:var(--ink-3);font-size:16px;line-height:1}
-  .pcsk{width:100%} .pcsk i{display:block;height:136px;border-radius:24px;background:linear-gradient(100deg,rgba(43,45,66,.045) 30%,rgba(43,45,66,.015) 50%,rgba(43,45,66,.045) 70%) 0 0/300% 100%;animation:pcsh 1.3s linear infinite} @keyframes pcsh{to{background-position:-150% 0}}
-  .pcnone{font-size:15px;font-weight:700;color:var(--ink-2);line-height:1.4} .pcnone small{display:block;font-size:12.5px;font-weight:500;color:var(--ink-3);margin-top:3px}
-  .pcbt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%} .pcbt>.btx{flex:1 1 0;min-width:116px;--bt-h:42px;--bt-fs:12.5px} .pcbt>.btx:only-child{flex:0 1 auto;min-width:190px}
-
-  @media (prefers-reduced-motion:reduce){.pcsk i,.pclt i{animation:none}}
+  @media (prefers-reduced-motion:reduce){.pcsk i,.pcart canvas,.pctitle.pg{animation:none}}
+  /* the scene behind your card, chosen from small pictures of them */
+  .socvs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;padding:6px 14px 14px;border-top:.5px solid rgba(43,45,66,.08)} .socv{position:relative;border:0;padding:0;background:none;cursor:pointer;font:inherit;transition:transform .35s var(--ios)} .socv:active{transform:scale(.94)} .socv canvas{display:block;width:100%;aspect-ratio:5/7;border-radius:12px;background:var(--c);box-shadow:inset 0 0 0 .5px rgba(43,45,66,.2);transition:box-shadow .3s var(--ios)} .socv.on canvas{box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--blue,#2f8cf6)} .socv small{display:block;margin-top:5px;font-size:10.5px;font-weight:600;letter-spacing:-.01em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center} .socv.on small{color:var(--ink)}
   /* your card in the Profile sheet */
   .socard .sopt,.sgrp[data-sec="pshow"] .sopt{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left}
   .gi.g-pc{background:linear-gradient(160deg,#ff8fb1,#e2477d)} .socard .chev.dn{transform:rotate(90deg)} .socard .chev{transition:transform .4s var(--ios)}
@@ -1486,7 +1488,7 @@ addEventListener('error', e => { const b = document.getElementById('boot'); if (
   <div class="fhd"><button class="fx" id="crclose" type="button" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button><b id="crtitle">Crews</b><span></span></div>
   <div id="crbody"></div></div></div>
 <div id="evpg" aria-hidden="true"><div class="evbd"></div><div class="evw"><div class="evsd"></div><div class="evc" role="dialog" aria-modal="true" aria-labelledby="evpn"><canvas aria-hidden="true"></canvas><div class="evg"></div><div class="evin"></div><button type="button" class="evx" aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button></div></div></div>
-<div id="pcard" aria-hidden="true"><div class="pcbd"></div><div class="pcw" role="dialog" aria-modal="true" aria-labelledby="pcname"><div class="pclt" aria-hidden="true"><i></i><i></i><span class="pcsn"></span><span class="pcgl"></span></div><div id="pcbody"></div></div></div>
+<div id="pcard" aria-hidden="true"><div class="pcbd"></div><div class="pcgw" aria-hidden="true"></div><div class="pcw" role="dialog" aria-modal="true" aria-labelledby="pcname"><div class="pcart" aria-hidden="true"><span class="pcsn"></span><span class="pcgl"></span></div><div id="pcbody"></div><div class="pcbk" aria-hidden="true"><i></i><i></i></div></div></div>
 <div id="soctoast" role="status" aria-live="polite"></div>
 <script>
 // Mirror Drop: two mirrored balls, one tap. Squeeze together or spread apart.
@@ -1645,7 +1647,7 @@ const ranked = (L, sc) => { const A = L.slice().sort((a, b) => sc(b) - sc(a) || 
 const modeMark = e => (e.m === 'i' ? '<i class="mmk" title="Infinite" aria-label="Infinite">∞</i>' : e.m === 'e' ? '<i class="mmk" title="Extended Normal" aria-label="Extended Normal">1K+</i>' : '') + (e.px ? `<i class="mmk prx" title="Practice Score" aria-label="Practice Score ${(+e.px).toLocaleString()}">Practice ${(+e.px).toLocaleString()}</i>` : ''); // 1.5: past the continue cap the run's full score is a Practice Score // 1.5: which mode a merged board entry came from
 const contMark = e => { const n = contOf(e); return n ? `<i class="cmk" title="${n} continue${n === 1 ? '' : 's'} used" aria-label="${n} continue${n === 1 ? '' : 's'} used">↻${n}</i>` : ''; };
 const contLeftRound = () => Math.max(0, contLimit() - runCont);
-let runGems = 0, runT0 = 0, statsOpen = false, achOpen = false;
+let runGems = 0, runGot = 0, runSec = 0, runT0 = 0, statsOpen = false, achOpen = false;
 let runEvL = []; /* 1.5: the events this run has ridden out, in order */ let runEv = ''; /* 1.2: the last event this run played through, for the event share card */
 let runPending = false, runShards = 0, runEarned = 0 /* shards this run has earned so far (shown on its card) */, runPrevBest = 0 /* the best this run set out to beat */, runNote = '', contBusy = false, contResume = false, lastEntry = null;
 function dailyStreak() { const d = new Date(); if (!bests['daily_' + dateKey(d)]) d.setDate(d.getDate() - 1); let n = 0; while (bests['daily_' + dateKey(d)] && n < 3650) { n++; d.setDate(d.getDate() - 1); } return n; }
@@ -2200,7 +2202,7 @@ function reset() {
   const p = params();
   Object.assign(SH, { st: '', T: 0, hp: 0, gen: false, genH: 0, breathe: 0, rows: 0, sp: [], hold: 0 });
   ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = []; rowLog = []; Object.assign(TURB, { n: 2, k: 9, y: 0, cx: 0, cy: 0 }); Object.assign(BH, { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, sid: null });
-  fog = 0; resumeT = 0; goE = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEv = ''; runEvL = []; runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
+  fog = 0; resumeT = 0; goE = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEv = ''; runEvL = []; runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runGot = 0; runSec = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null; runExt = false;
   crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.wx = null;
   Object.assign(wx, { kind: '', phase: '', t: 0, p: 0, hits: 0, cool: 14, roll: 0, a: 0, flash: 0, nextBolt: 0, bolt: null, glows: [], nextGlow: 0 }); if (typeof wxHide === 'function') wxHide();
@@ -2624,7 +2626,7 @@ function update(dt) {
 
   // predictable speed-ups every 10 seconds, eased in over ~1s, tapering toward the difficulty's top speed
   const p = params();
-  levelT += dt; if (VS.gp) levelT = vsR(levelT);
+  levelT += dt; runSec += dt; if (VS.gp) levelT = vsR(levelT);
   if (levelT >= LEVEL_TIME && !vsOff() && !gate && BH.st !== 'esc' && BH.st !== 'sling') { // no speed-ups during the final stretch (nor over the black hole's escape: it waits a moment)
     levelT -= LEVEL_TIME; level++; if (RC.on) rcEv(14, level); if (mode === 'zen') level = Math.min(level, 2); fxA = 1; const capped = p.max - targetSpeed(level) < 8;
     banner = capped ? 'MAX SPEED' : 'SPEED UP!'; beep(380 + Math.min(level, 12) * 35, .4, 'triangle', .08, 280); haptic('medium');
@@ -2650,7 +2652,7 @@ function update(dt) {
         if (o.k === 'b') { if (o.fk) { if (!o.pass) prismPass(o, bi); continue; } if (RP.on) continue; if (mode !== 'zen') return die(x, o.y, bi, o); if (!o.zen) { o.zen = true; o.zt = t; combo = 1; ghostFX(bi, o); haptic('soft'); } continue; } // Zen: nothing breaks, the combo just resets
         if (!o.got && o.sd) { o.got = true; if (RC.on) rcGot(o, 0); if (mode !== 'zen' && mode !== 'duel' && !previewEv && !RP.on) runShards += 10; SDC.n = t - SDC.t < .6 ? SDC.n + (bi ? 0 : 1) : 0; SDC.t = t; if (!bi) { beep(880 * [1, 1.125, 1.25, 1.5, 1.6667][SDC.n % 5] * (1 + (SDC.n / 5 | 0) % 2), .13, 'sine', .05, 0); haptic('soft'); } burst(x, o.y, 5, '#ffe2a0', 150, .4, 60, .8); burst(x, o.y, 3, '#ffffff', 110, .3, 0, .8); const F = SDC.f[bi]; if (F && F.life > .35 && Math.abs(F.x - x) < 12) { F.n += 10; F.txt = '+' + F.n; F.life = 1; F.y = Math.min(F.y, o.y - 22); } else { float(x, o.y - 22, '+10', '#ffc867'); SDC.f[bi] = floaters[floaters.length - 1]; SDC.f[bi].n = 10; } } // one number a ball, counting up
         else if (!o.got) {
-          o.got = true; if (RP.on && o.rc) combo = o.rc & 15; const gm = RP.on && o.rc ? o.rc >> 4 : wxOn('golden') ? 3 : o.ff || o.xg ? 2 : 1, gv = combo * gm; if (RC.on) rcGot(o, gm << 4 | combo); if (mode !== 'zen' && mode !== 'duel' && !previewEv && !RP.on) { runGems++; runShards += ECON.perGem * gm; } if (o.xg) { if (mode !== 'zen' && mode !== 'practice' && mode !== 'duel' && !previewEv && !RP.on) prof.st.xg = (prof.st.xg | 0) + 1; xmasJingle(.5); burst(x, o.y, 6, '#ff5a5a', 150, .45, 60, .9); burst(x, o.y, 4, '#3fc46f', 130, .4, 60, .8); } /* 1.6 Christmas: a gift gem, with a shake of sleigh bells (Present Hunter) */ /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' && !runExt ? Math.min(GOAL, score + gv) : score + gv; /* 1.5 fix: Extended Normal was clamped back to 1,000 by every gem */ if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
+          o.got = true; if (RP.on && o.rc) combo = o.rc & 15; const gm = RP.on && o.rc ? o.rc >> 4 : wxOn('golden') ? 3 : o.ff || o.xg ? 2 : 1, gv = combo * gm; if (RC.on) rcGot(o, gm << 4 | combo); if (mode !== 'zen' && mode !== 'duel' && !previewEv && !RP.on) { runGems++; runGot++; runShards += ECON.perGem * gm; } if (o.xg) { if (mode !== 'zen' && mode !== 'practice' && mode !== 'duel' && !previewEv && !RP.on) prof.st.xg = (prof.st.xg | 0) + 1; xmasJingle(.5); burst(x, o.y, 6, '#ff5a5a', 150, .45, 60, .9); burst(x, o.y, 4, '#3fc46f', 130, .4, 60, .8); } /* 1.6 Christmas: a gift gem, with a shake of sleigh bells (Present Hunter) */ /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' && !runExt ? Math.min(GOAL, score + gv) : score + gv; /* 1.5 fix: Extended Normal was clamped back to 1,000 by every gem */ if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
           fx.gem = 1; fx.combo = 1; fx.maxCombo = Math.max(fx.maxCombo, combo); // visual feedback only
           burst(x, o.y, 7, '#ffc867', 160, .4, 60, .9); burst(x, o.y, 3, '#ffffff', 120, .3, 0, .8); float(x, o.y - 24, '+' + (combo - 1 || 1), '#e9a23b');
         }
@@ -3722,6 +3724,7 @@ float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int k=0;k<5;k++){v+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
 float fbm3(vec2 p){float v=0.,a=.5;for(int k=0;k<3;k++){v+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v/.875;}
+float fbmT(vec2 p,float lo){float v=0.,a=.5;for(int k=0;k<5;k++){v+=a*vn(p);if(v+a<lo)return -1.;p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;} /* the same as fbm, but it stops as soon as it is certain to stay under lo: clear sky costs little */
 vec2 UV(){vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;return uv;}
 uniform float aurB;
 float auroraCalm(float y){return mix(.62,1.,smoothstep(.06,.62,y))*.94*(1.+aurB);} /* the aurora a little gentler, and calmest across the top of the screen so it never fills the whole upper half */
@@ -3731,6 +3734,9 @@ vec3 sunCam(vec2 P,vec2 S,float k){vec2 d=P-S;float r=length(d),an=atan(d.y,d.x)
   float core=exp(-r*r*900.)*1.1+exp(-r*9.)*.42+exp(-r*3.2)*.22+exp(-r*1.1)*.08;float streak=exp(-pow((P.y-S.y)/.012,2.))*exp(-abs(P.x-S.x)*3.)*.18;float sp=pow(abs(cos(an*2.+.35+t*.03)),90.)*.06*exp(-r*11.)*(.85+.15*sin(t*1.7));
   float R=.34;vec3 ring=vec3(1.,.7,.62)*exp(-pow((r-R+.01)/.02,2.))*.03+vec3(.7,.84,1.)*exp(-pow((r-R-.012)/.03,2.))*.03;return (vec3(1.,.98,.93)*(core+sp+streak)+ring)*k;}
 vec4 skyCloud(vec2 P,float sc,float sp,float sd,float cov,float soft){vec2 p=P*sc+vec2(t*.018*sp,t*.004*sp)+sd; /* the same soft, lit, billowing cloud as the storm and the meteor night: x = how lit, y = how dense */
+  vec2 w=vec2(fbm3(p*.55+vec2(t*.05,t*.02)),fbm3(p*.55+vec2(5.2,1.3)-vec2(t*.04,-t*.03)));vec2 m=vec2(t*.03,-t*.04)*sp;
+  float lo=1.-cov-soft,f=fbmT(p+w*1.5+m,lo);if(f<=lo)return vec4(0.);float f2=fbm(p+w*1.5+m+vec2(.03,-.16));return vec4(clamp((f-f2)*4.5+.55,0.,1.),smoothstep(1.-cov-soft,1.-cov+soft,f),f,0.);}
+vec4 skyCloudF(vec2 P,float sc,float sp,float sd,float cov,float soft){vec2 p=P*sc+vec2(t*.018*sp,t*.004*sp)+sd; /* the same, always worked out in full: where only its light is used, or it is kept as a picture and blended later */
   vec2 w=vec2(fbm3(p*.55+vec2(t*.05,t*.02)),fbm3(p*.55+vec2(5.2,1.3)-vec2(t*.04,-t*.03)));vec2 m=vec2(t*.03,-t*.04)*sp;
   float f=fbm(p+w*1.5+m),f2=fbm(p+w*1.5+m+vec2(.03,-.16));return vec4(clamp((f-f2)*4.5+.55,0.,1.),smoothstep(1.-cov-soft,1.-cov+soft,f),f,0.);}
 vec2 camUV(vec2 uv){return (uv-vec2(.5,.62))/(1.+.04*cam.y)+vec2(.5,.62);}
@@ -3757,9 +3763,9 @@ vec3 starfield(vec2 P,float k){vec3 c=vec3(0.);vec2 g=P*130.;vec2 id=floor(g);fl
     clouds: `uniform vec3 cTop,cMid,cBot,cd,cl,glowC,hazeC;uniform vec4 cov,moon,glow,bolt;uniform vec2 drift;uniform float scl,stars,mw,cloudA,hazeK,shim,rain;uniform vec4 sun,band;uniform vec2 flare;uniform float mets;uniform sampler2D tex;uniform vec3 cvar;uniform float dusk; /* per event: mirror, turn and reseed the cloud pattern, so events never share the same sky */
 float rainL(vec2 uv,float asp,float dens,float spd,float sd){vec2 p=vec2((uv.x*asp+uv.y*.1)*dens,uv.y*dens*.09-t*spd);float id=floor(p.x),r=hs(vec2(id,sd));float y=fract(p.y+r*7.),len=.3+.4*r;
   float seg=smoothstep(0.,len*.25,y)*(1.-smoothstep(len*.7,len,y));float fx=fract(p.x)-.5-(r-.5)*.5;return seg*(1.-smoothstep(0.,.1,abs(fx)))*step(.4,hs(vec2(id,sd+3.)));}
-vec4 layer(vec2 P,vec2 uv,float s,float sp,float sd){float ca=cos(cvar.y),sa=sin(cvar.y);vec2 Q=vec2(P.x*(cvar.x<0.?-1.:1.),P.y);Q=vec2(ca*Q.x-sa*Q.y,sa*Q.x+ca*Q.y);vec2 p=Q*s+drift*t*sp+sd+cvar.z;vec2 w=vec2(fbm3(p*.55+vec2(t*.06,t*.02)),fbm3(p*.55+vec2(5.2,1.3)-vec2(t*.045,-t*.03)));vec2 m=vec2(t*.035,-t*.05)*sp; /* the clouds billow and change shape as they drift */
-  float f=fbm(p+w*1.5+m),f2=fbm(p+w*1.5+m+vec2(.03,-.16));float c=clamp((uv.y-cov.y)/(cov.x-cov.y),0.,1.);c=c*c*(3.-2.*c)*cov.z+band.z*exp(-(((uv.y-band.x)/band.y)*((uv.y-band.x)/band.y)));
-  float d=smoothstep(1.-c-cov.w,1.-c+cov.w,f);float lit=clamp((f-f2)*4.5+.55,0.,1.);vec3 col=mix(cd,cl,lit);return vec4(col,d);}
+vec4 layer(vec2 P,vec2 uv,float s,float sp,float sd){if(cloudA<=0.)return vec4(cd,0.);float ca=cos(cvar.y),sa=sin(cvar.y);vec2 Q=vec2(P.x*(cvar.x<0.?-1.:1.),P.y);Q=vec2(ca*Q.x-sa*Q.y,sa*Q.x+ca*Q.y);vec2 p=Q*s+drift*t*sp+sd+cvar.z;vec2 w=vec2(fbm3(p*.55+vec2(t*.06,t*.02)),fbm3(p*.55+vec2(5.2,1.3)-vec2(t*.045,-t*.03)));vec2 m=vec2(t*.035,-t*.05)*sp; /* the clouds billow and change shape as they drift */
+  float c=clamp((uv.y-cov.y)/(cov.x-cov.y),0.,1.);c=c*c*(3.-2.*c)*cov.z+band.z*exp(-(((uv.y-band.x)/band.y)*((uv.y-band.x)/band.y)));float lo=1.-c-cov.w,f=fbmT(p+w*1.5+m,lo);if(f<=lo)return vec4(cd,0.);float f2=fbm(p+w*1.5+m+vec2(.03,-.16));
+  float d=smoothstep(lo,1.-c+cov.w,f);float lit=clamp((f-f2)*4.5+.55,0.,1.);vec3 col=mix(cd,cl,lit);return vec4(col,d);}
 void main(){vec2 uv=UV();float asp=res.x/res.y;if(shim>0.)uv.x+=sin(uv.y*90.+t*3.)*.0016*shim*smoothstep(.45,1.,uv.y);
   vec3 sky=uv.y<.55?mix(cTop,cMid,uv.y/.55):mix(cMid,cBot,(uv.y-.55)/.45);sky+=hazeC*hazeK*smoothstep(.55,1.,uv.y);
   vec2 P=vec2(uv.x*asp,uv.y);vec2 G=vec2(glow.x*asp,glow.y);float gd=length(P-G);sky+=glowC*glow.z*exp(-gd*gd*5.);
@@ -3832,7 +3838,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y),C=vec2
    c0, c1: scale, speed, seed, cover (scale 0: none); cm: softness of each, the lowest line they reach, 1 = seen through the scene's camera */
 uniform vec4 c0,c1,cm;
 void main(){vec2 uv=UV();if(uv.y>cm.z){gl_FragColor=vec4(0.);return;}if(cm.w>.5)uv=camUV(uv);vec2 P=vec2(uv.x*res.x/res.y,uv.y);
-  gl_FragColor=vec4(skyCloud(P,c0.x,c0.y,c0.z,c0.w,cm.x).xy,c1.x>0.?skyCloud(P,c1.x,c1.y,c1.z,c1.w,cm.y).xy:vec2(0.));}`,
+  gl_FragColor=vec4(skyCloudF(P,c0.x,c0.y,c0.z,c0.w,cm.x).xy,c1.x>0.?skyCloudF(P,c1.x,c1.y,c1.z,c1.w,cm.y).xy:vec2(0.));}`,
     alienB: `/* the heavy, slowly churning overcast night behind the ship, lit amber from beneath where it is */
 uniform vec2 sc;uniform float sk,ba,pk;
 void main(){vec2 uv=UV();float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y),C=vec2(sc.x*asp,sc.y);
@@ -3985,13 +3991,13 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   float warm=1.-smoothstep(.85,1.,p);sky+=vec3(1.,.62,.3)*exp(-r*2.6)*.2*warm+vec3(1.,.8,.5)*exp(-r*8.)*.14*warm; /* the air glows round the sun */
   vec3 L=vec3(0.);
   float above=smoothstep(hz+.004,hz-.004,S.y);
-  { float an=atan(d.y,d.x);float ray=fbm3(vec2(an*7.,t*.03))*.7+vn(vec2(an*23.,t*.05))*.3;ray=smoothstep(.45,.85,ray);L+=vec3(1.,.74,.42)*ray*exp(-r*1.6)*.28*smoothstep(.0,.2,r)*(1.-smoothstep(hz-.02,hz+.02,uv.y))*warm*(.4+.6*above); } /* crepuscular rays fanning out from the sun */
+  if(uv.y<hz+.02&&warm>0.){ float an=atan(d.y,d.x);float ray=fbm3(vec2(an*7.,t*.03))*.7+vn(vec2(an*23.,t*.05))*.3;ray=smoothstep(.45,.85,ray);L+=vec3(1.,.74,.42)*ray*exp(-r*1.6)*.28*smoothstep(.0,.2,r)*(1.-smoothstep(hz-.02,hz+.02,uv.y))*warm*(.4+.6*above); } /* crepuscular rays fanning out from the sun */
   { float sd=length(vec2(d.x,d.y*(1.+.25*smoothstep(hz-.12,hz,S.y))));float disk=(1.-smoothstep(.034-px,.034+px,sd))*step(uv.y,hz+.002); /* the sun, a little flattened by refraction near the horizon */
     vec3 sc=mix(vec3(1.,.97,.9),vec3(1.,.6,.3),smoothstep(.5,.86,S.y));L+=sc*sunCam(vec2(d.x,d.y*(1.+.25*smoothstep(hz-.12,hz,S.y)))+S,S,1.)*1.1*warm*step(uv.y,hz+.02); }
   float sf=smoothstep(.6,1.,p);L+=starfield(P,1.)*sf*smoothstep(.2,.7,e)*.85;{ vec2 V=vec2(.3*asp,.42);float vd=length(P-V);L+=vec3(1.,.97,.9)*(exp(-vd*vd/(px*px*5.))*1.2+exp(-vd*vd/(px*px*60.))*.2)*sf; } /* blue hour: the first stars, and Venus */
   vec3 c=1.-(1.-sky)*exp(-L);
-  for(int i=0;i<2;i++){float fi=float(i);if(uv.y<.04+fi*.08||uv.y>.6+fi*.12)continue; /* only where this layer can be */vec2 q=P*(fi<.5?1.3:2.1)+vec2(t*(.008+fi*.006)+fi*4.,fi*2.);vec2 w=vec2(fbm3(q*.6+vec2(t*.01,0.)),fbm3(q*.6+vec2(3.,t*.008)));float f=fbm(q+w*1.4),f2=fbm(q+w*1.4+normalize(S-P)*.06);
-    float band=smoothstep(.06+fi*.08,.22+fi*.1,uv.y)*(1.-smoothstep(.42+fi*.12,.6+fi*.12,uv.y));float dd=smoothstep(.62-band*.32,.78-band*.25,f)*band; /* high clouds in two layers */
+  for(int i=0;i<2;i++){float fi=float(i);if(uv.y<.04+fi*.08||uv.y>.6+fi*.12)continue; /* only where this layer can be */vec2 q=P*(fi<.5?1.3:2.1)+vec2(t*(.008+fi*.006)+fi*4.,fi*2.);float band=smoothstep(.06+fi*.08,.22+fi*.1,uv.y)*(1.-smoothstep(.42+fi*.12,.6+fi*.12,uv.y));if(band<=0.)continue;vec2 w=vec2(fbm3(q*.6+vec2(t*.01,0.)),fbm3(q*.6+vec2(3.,t*.008)));float lo=.62-band*.32,f=fbmT(q+w*1.4,lo);if(f<=lo)continue;float f2=fbm(q+w*1.4+normalize(S-P)*.06);
+    float dd=smoothstep(lo,.78-band*.25,f)*band; /* high clouds in two layers */
     float lit=clamp((f2-f)*5.+.5,0.,1.),under=smoothstep(.35,.0,length(P-S)*.5); /* lit on the side facing the sun, brightest close to it */
     vec3 shc=k3(vec3(.56,.58,.72),vec3(.42,.28,.46),vec3(.08,.08,.18),p),lic=k3(vec3(1.,.9,.72),vec3(1.,.6,.48),vec3(.75,.38,.42),p)*(1.+under*.6);
     c=mix(c,mix(shc,lic,lit),dd*(fi<.5?.85:.7));}
@@ -4012,7 +4018,7 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
       float base=hz+.022+fi*fi*.016+fi*.03+(.006+fi*.004)*sin(qx*(2.3-fi*.25)+fi*1.7)+.004*sin(qx*5.9+fi),A=(.012+fi*.011),dy=base-A*b; /* banks that roll and swell, never in neat rows */float qm=smoothstep(dy-px,dy+px,uv.y);float dd=max(uv.y-dy,0.);
       float dd0=max(uv.y-(base-A*.55),0.);float top=exp(-max(dd0,dd*.6)/(.012+fi*.008));float bil=fbm3(vec2(qx*(26.-fi*3.)+t*.01,uv.y*(70.-fi*8.)));top=clamp(top+(bil-.5)*.35*exp(-dd*25.),0.,1.); /* billows within each bank */ /* the body shades from the bank's smooth line, so neighbouring clouds join without seams */vec3 cc=mix(cs,cl,top*(.55+.45*warm));cc+=vec3(1.,.95,.88)*exp(-dd/.0022)*.45*warm; /* sunlit tops, a bright rim, shade beneath */
       cc+=cl*exp(-abs(P.x-S.x)*2.5)*exp(-dd*30.)*.25*warm*(1.-fi*.15); /* the clouds glow where the sun is */
-      {vec4 k=skyCloud(vec2(qx*1.4,uv.y*3.),3.+fi*.8,.3,fi*3.1,.6,.3);cc*=.86+.28*k.x;} /* billows lit and shaded within each bank, like the storm's clouds */cc=mix(cc,ch,(1.-fi/4.)*.4*exp(-dd*20.));c=mix(c,cc,qm);
+      {vec4 k=skyCloudF(vec2(qx*1.4,uv.y*3.),3.+fi*.8,.3,fi*3.1,.6,.3);cc*=.86+.28*k.x;} /* billows lit and shaded within each bank, like the storm's clouds */cc=mix(cc,ch,(1.-fi/4.)*.4*exp(-dd*20.));c=mix(c,cc,qm);
       float wsp=smoothstep(.55,.85,fbm3(vec2(qx*5.-t*.02,(uv.y-dy)*55.)))*exp(-max(dy-uv.y,0.)/.008)*step(uv.y,dy+.002);c=mix(c,mix(cs,cl,.7)*1.03,wsp*.35*(1.-fi*.15));} /* wisps of cloud trailing over each bank */
     { float gl=exp(-pow((uv.y-hz-.01)/.03,2.))*exp(-abs(P.x-S.x)*1.8);c+=low*gl*.25*warm; } /* the sun's glow pooling on the cloud tops beneath it */
   }
@@ -4670,22 +4676,14 @@ void main(){
    the far shore the lake mirrors that same live sky, broken by the swell, its blue laid in flat bands from pale far off to deep near us, cat's-paws of
    breeze darkening patches as they cross, flat streaks of light, and drifting glints in the sun's path. The far shore is the scenery layer (bk); the ducks,
    their wakes and the shore's reflection are the overlay's */
-uniform vec2 sp,ev;uniform float bk;
+uniform vec2 sp,ev;uniform float bk;uniform vec4 LB[200];   /* LB: the lobes of the eight clouds, 25 each, worked out once by the overlay (they never change): where, how large, how much of a shaded crescent under it */
 const float HZ=.6;
 /* one cumulus, as the Clip Studio lecture and Shinkai paint it: round lobes heaped on a dome (small ones along the outline, larger ones inside, the body
    behind), blended smoothly into one cauliflower form with a flat, level base. Lit in two flat tones with a clean hard edge between them: a point is in
    the light when a step toward the sun takes it out of the cloud, so the light lies in a band along the sunward outline and the shade's edge follows
    every lobe in crisp arcs; a warm white in the light, one light
    lavender-blue in shade, attached under the lumps that cast it, a pale bounce of sky light along the shaded outline, a slightly deeper base. rgb, alpha */
-vec4 cumulus(vec2 q,float W,float Hh,float sd,float px,float far){
-  float R=mix(Hh,W,.4);if(abs(q.x)>W*.9+R*.3||q.y>.004||q.y<-Hh*1.35-R*.25)return vec4(0.);
-  float K=1./(R*.03),sw=0.,sl=0.,cr=0.;vec2 Ld=vec2(.5,-.86);
-  for(int j=0;j<25;j++){float fj=float(j),h1=hs(vec2(fj,sd)),h2=hs(vec2(fj,sd+5.));vec2 c0;float r;
-    if(j<16){float th=3.1416*(fj+.3+.4*h2)/16.,sn=sin(th);r=R*(.11+.09*h1)*(.7+.3*sn);c0=vec2(-cos(th)*W*.84,-sn*Hh*(1.05+.15*h1));}        /* small lobes round the outline */
-    else if(j<22){float th=3.1416*(fj-16.+.5+.3*h2)/6.,sn=sin(th);r=R*(.23+.1*h1);c0=vec2(-cos(th)*W*.52,-sn*Hh*.68-Hh*.06);}           /* larger ones inside */
-    else{float g=fj-23.;r=R*(.4-.06*abs(g));c0=vec2(g*W*.5,-r*.5);}                                                                        /* the body */
-    vec2 dq=q-c0;sw+=exp(-(length(dq)-r)*K);if(j<16&&c0.x<W*.25&&h2>.3)cr=max(cr,smoothstep(px,-px,length(dq)-r)*smoothstep(-px,px,length(dq-Ld*r*.24)-r*.9)*smoothstep(-Hh*1.25,-Hh*.6,c0.y));   /* the shaded underside of some lumps on the shadow side: a thin crescent under each */
-    vec2 dl2=dq+Ld*R*(1.35-.65*smoothstep(-Hh,0.,q.y));sl+=exp(-(length(dl2)-r)*K*.7);}
+vec4 cumulus(vec2 q,float W,float Hh,float K,float R,float sw,float sl,float cr,float px,float far){vec2 Ld=vec2(.5,-.86);   /* sw, sl, cr: what its lobes add up to here */
   { vec2 eq=(q-vec2(0.,-Hh*.4))/vec2(W*.68,Hh*.6);float de=(length(eq)-1.)*min(W*.68,Hh*.6);sw+=exp(-de*K);vec2 el=(q+Ld*R*.6-vec2(0.,-Hh*.3))/vec2(W*.5,Hh*.38);sl+=exp(-(length(el)-1.)*min(W*.5,Hh*.38)*K*.7); }   /* its core, filled */
   float d=max(-log(max(sw,1e-30))/K,q.y),dl=-log(max(sl,1e-30))/(K*.7);
   float a=smoothstep(px,-px,d)*smoothstep(.0,-.003-Hh*.03,q.y);                     /* hard top, a softer bottom */
@@ -4709,7 +4707,13 @@ vec3 skyC(vec2 uv,vec2 P,float asp){
     vec4 Cl=k==0?vec4(.1,.56,.17,.125):k==1?vec4(.52,.565,.19,.09):k==2?vec4(.9,.555,.16,.135):k==3?vec4(.32,.535,.07,.04):k==4?vec4(.7,.54,.06,.035):k==5?vec4(-.1,.53,.08,.05):k==6?vec4(.3,.25,.055,.03):vec4(.7,.18,.045,.025);
     float far=k<3?.0:k<6?.1:.04;
     float cx=(Cl.x+t*.0011*(1.+fk*.25))*asp,bx=mod(P.x-cx+asp*.6,asp*1.2)-asp*.6;
-    vec4 cc=cumulus(vec2(bx,uv.y-Cl.y),Cl.z*asp,Cl.w,fk*3.7+1.,px,far);
+    vec2 q=vec2(bx,uv.y-Cl.y);float W=Cl.z*asp,Hh=Cl.w,R=mix(Hh,W,.4);if(abs(q.x)>W*.9+R*.3||q.y>.004||q.y<-Hh*1.35-R*.25)continue;
+    vec2 ov=q/vec2(W*.84+R*.40,Hh*1.2+R*.40);if(dot(ov,ov)>1.)continue;   /* (the corners of its box, where it never reaches) */
+    float K=1./(R*.03),sw=0.,sl=0.,cr=0.,ld=R*(1.35-.65*smoothstep(-Hh,0.,q.y));vec2 Ld=vec2(.5,-.86);
+    for(int j=0;j<25;j++){vec4 b=LB[k*25+j];vec2 c0=b.xy*vec2(W,Hh);float r=R*b.z;if(j>21)c0.y=-r*.5;vec2 dq=q-c0;float dl=length(dq)-r;sw+=exp(-dl*K);
+      if(b.w>0.)cr=max(cr,smoothstep(px,-px,dl)*smoothstep(-px,px,length(dq-Ld*r*.24)-r*.9)*b.w);   /* the shaded underside of some lumps on the shadow side: a thin crescent under each */
+      sl+=exp(-(length(dq+Ld*ld)-r)*K*.7);}
+    vec4 cc=cumulus(q,W,Hh,K,R,sw,sl,cr,px,far);
     c=mix(c,cc.rgb,cc.a);}
   return c;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);vec3 c;
@@ -8542,7 +8546,7 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
   let rest = 0; const tidy = () => { rest = 0; if (wx.kind === 'supernova') rest = setTimeout(tidy, 4000); else { stage = 0; GAS.free(); } }; // its large pictures are let go again when it is over
   fx.blast = (gl, v, art, w, h) => { if (!rest) rest = setTimeout(tidy, 4000); if (seen !== gl) { seen = gl; stage = 0; } const k = Math.min(1, 1.5 * innerWidth / w * Math.max(.6, skyQs), Math.sqrt(1.4e6 / (w * h))), vw = Math.max(1, Math.round(w * k)), vh = Math.max(1, Math.round(h * k)); if (v.tb > 0) return GAS.draw(gl, v, vw, vh); const p = performance.now(); if (now() > 1.2 && stage >= 0 && GAS.ok() && p - stAt > 120) { stAt = p; const r = GAS.draw(gl, { ...v, tb: 1, RN: 1 }, vw, vh, stage); if (r !== 'wait') stage = r ? stage + 1 : -1; } return null; };
   fx.mix = GAS.mix; fx.warm = GAS.warm; fx.laid = GAS.ok; fx.reset = () => { GAS.reset(); seen = null; stage = 0; }; return fx;
-})(); V3FX.duck = (a) => { /* the ducks: rubber ducks swimming on the lake: a mother leading three ducklings across, a pair far off going the other way, one close by. The duck
+})(); V3FX.duck = Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother leading three ducklings across, a pair far off going the other way, one close by. The duck
    is drawn once, in detail, and never animated frame by frame: all its life is in how it moves (buoyant on the swell, paddling, turning, looking about)
    and in what the water does round it (its reflection, a Kelvin wake, rings, foam, the bow wave) */
   if (a <= .004 && a !== -1) return; // (-1: only build the duck, while the menu is up)
@@ -8780,7 +8784,13 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
     ctx.beginPath(); ctx.moveTo(bx - wd, by); ctx.quadraticCurveTo(bx + lean * .3, by - hh * .5, tx, ty); ctx.quadraticCurveTo(bx + lean * .3 + wd * .6, by - hh * .5, bx + wd, by); ctx.fill();
     ctx.globalAlpha = A * .55; ctx.fillStyle = 'rgb(186,214,120)'; ctx.beginPath(); ctx.moveTo(bx + wd * .1, by); ctx.quadraticCurveTo(bx + lean * .3 + wd * .5, by - hh * .5, tx, ty); ctx.quadraticCurveTo(bx + lean * .3 + wd * .6, by - hh * .5, bx + wd, by); ctx.fill(); ctx.globalAlpha = A; // its sunlit edge, one flat lighter stroke on the sun's side
     if (j % 4 === 1) { const ky = by - hh * .82, kx = bx + (lean + sw) * .82 + lean * .0; ctx.fillStyle = 'rgb(122,78,48)'; ctx.beginPath(); ctx.ellipse(kx, ky, wd * 1.25, hh * .1, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgb(170,118,74)'; ctx.beginPath(); ctx.ellipse(kx + wd * .4, ky - hh * .015, wd * .45, hh * .07, (lean + sw) / hh * .8, 0, 6.3); ctx.fill(); } } // and a cattail or two
-  ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }; V3FX.christmas = (() => {
+  ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }, { u() { let L = this.LB; if (!L) { L = this.LB = new Float32Array(800); // the clouds' lobes, for the sky: small ones round the outline (0 to 15), larger ones inside (16 to 21), the body behind (22 to 24)
+    const F = Math.fround, hs = (x, y) => { const v = F(Math.sin(F(F(x * F(127.1)) + F(y * F(311.7)))) * F(43758.5453)); return v - Math.floor(v); }, st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    for (let k = 0; k < 8; k++) for (let j = 0; j < 25; j++) { const sd = F(k * 3.7 + 1), h1 = hs(j, sd), h2 = hs(j, sd + 5), i = (k * 25 + j) * 4; let x, y, r, c = 0;
+      if (j < 16) { const th = 3.1416 * (j + .3 + .4 * h2) / 16, sn = Math.sin(th); r = (.11 + .09 * h1) * (.7 + .3 * sn); x = -Math.cos(th) * .84; y = -sn * (1.05 + .15 * h1); if (x < .25 && h2 > .3) c = st(-1.25, -.6, y); }
+      else if (j < 22) { const th = 3.1416 * (j - 16 + .5 + .3 * h2) / 6; r = .23 + .1 * h1; x = -Math.cos(th) * .52; y = -Math.sin(th) * .68 - .06; }
+      else { const g = j - 23; r = .4 - .06 * Math.abs(g); x = g * .5; y = 0; }
+      L[i] = x; L[i + 1] = y; L[i + 2] = r; L[i + 3] = c; } } return { LB: L }; } }); V3FX.christmas = (() => {
 // Santa's team, only ever seen as a silhouette against the moonlit clouds: sixteen frames of the gallop, drawn once, a piece at a time while the
 // event is announced, into one small sheet the sky shader reads (red = the shape, green = the upper edge the moon catches)
 const FW = 512, FH = 168, U = FW / 505, cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -10685,7 +10695,7 @@ const RK_L = { plus: 'M11.5 3.2H10.4A1.9 1.9 0 0 0 8.5 5.1V8.5H5.1A1.9 1.9 0 0 0
 const VIP_ST = 'M12 2.8l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.5l-5.4 3 1.2-6.1L3.3 9.2l6.1-.8z', VIP_CO = '#7a5cff', VSTAR = `<i class="vst" role="img" aria-label="VIP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${VIP_ST}"/></svg></i>`;
 const MKS = ['', 'plus', 'pro', 'max', 'sup'], rankSVG = (k, c = '') => `<svg class="supb rk-${k}${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true"><path class="sbl" d="${RK_L[k] || SB_L}" fill="${RK_C[k][0]}"/>${RK_L[k] ? `<g transform="matrix(-1 0 0 1 24 0)"><path class="sbr" d="${RK_L[k]}" fill="${RK_C[k][1]}"/></g>` : `<path class="sbr" d="${SB_R}" fill="${RK_C[k][1]}"/>`}</svg>`;
 const SUP_BADGE = (c = '', gold = true) => rankSVG(gold ? 'sup' : 'max', c), rankMark = (t, label, c = '') => `<span class="rkm${c}">${rankSVG(MKS[t])}${label}</span>`; // a membership: its mark and its name
-function drawRank(g, k, cx, cy, size) { g.save(); g.translate(cx - size / 2, cy - size / 2); g.scale(size / 24, size / 24); if (k === 'vip') { const P = new Path2D(VIP_ST); g.fillStyle = g.strokeStyle = VIP_CO; g.lineWidth = 2; g.lineJoin = 'round'; g.fill(P); g.stroke(P); }
+function drawRank(g, k, cx, cy, size, co) { g.save(); g.translate(cx - size / 2, cy - size / 2); g.scale(size / 24, size / 24); if (k === 'vip') { const P = new Path2D(VIP_ST); g.fillStyle = g.strokeStyle = co || VIP_CO; g.lineWidth = 2; g.lineJoin = 'round'; g.fill(P); g.stroke(P); }
   else if (RK_L[k]) { const P = new Path2D(RK_L[k]); g.fillStyle = RK_C[k][0]; g.fill(P); g.translate(24, 0); g.scale(-1, 1); g.fillStyle = RK_C[k][1]; g.fill(P); } // the same marks on a canvas
   else for (const [d, x0, x1, st] of k === 'sup' ? [[SB_L, 4, 11, ['#ffeaa6', '#f4c44a', '#d8962a']], [SB_R, 20, 13, ['#f3c552', '#d59620', '#a2670f']]] : [[SB_L, 4, 11, ['#ff9fb0', '#ff6b81', '#ec4f6a']], [SB_R, 20, 13, ['#7fe2ec', '#2ec4d6', '#1599ae']]]) { const q = g.createLinearGradient(x0, 4, x1, 20); st.forEach((c, i) => q.addColorStop(i / 2, c)); g.fillStyle = q; g.fill(new Path2D(d)); }
   g.restore(); }
@@ -10998,25 +11008,27 @@ let grainTile = null; // a small tile of noise, laid at low strength over the ca
 const cardGrain = () => { if (grainTile) return grainTile; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128);
   for (let i = 0; i < d.data.length; i += 4) { const v = 96 + Math.random() * 64 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); return grainTile = c; };
 // what a card says about a run (or about the best score, from the profile)
+const clockOf = s => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, z = n => String(n).padStart(2, '0'); return h ? `${h}:${z(m)}:${z(s % 60)}` : `${m}:${z(s % 60)}`; };
 function cardInfo(sc, isRun) {
   const best = bestNow(), daily = mode === 'daily', hot = isRun ? sc >= best && newBest : true, diff = NAMES[bucket()].toUpperCase();
   const head = daily ? 'DAILY CHALLENGE' : mode === 'infinite' ? `INFINITE · ${diff}` : mode === 'zen' ? 'ZEN' : diff;
-  const tiles = [], st = daily ? dailyStreak() : 0;
+  const tiles = [], st = daily ? dailyStreak() : 0, add = (v, l) => { if (tiles.length < 4 && !tiles.some(t => t[1] === l)) tiles.push([typeof v === 'number' ? v.toLocaleString() : v, l]); }, T = prof.st;
   const prs = isRun && runRanked !== null && sc > runRanked; // 1.5: played on past the continue cap: a Practice Score, without the verified check
-  if (isRun) { if (prs) tiles.push([runRanked.toLocaleString(), 'OFFICIAL SCORE']);
-    if (fx.maxCombo > 1) tiles.push([`×${fx.maxCombo}`, 'COMBO']);
-    if (runEarned > 0) tiles.push([`+${runEarned.toLocaleString()}`, 'MIRROR SHARDS']);
-    if (hot && runPrevBest > 0 && runPrevBest < sc) tiles.push([runPrevBest.toLocaleString(), 'PREVIOUS BEST']); else if (!hot && best > sc) tiles.push([best.toLocaleString(), 'PERSONAL BEST']);
-    if (st > 0) tiles.push([String(st), st === 1 ? 'DAY STREAK' : 'DAY STREAK']);
+  // always four numbers, the ones worth telling first; what the card says elsewhere (the difficulty, the columns) is never repeated here
+  if (isRun) { if (prs) add(runRanked, 'OFFICIAL SCORE');
+    if (fx.maxCombo > 1) add(`×${fx.maxCombo}`, 'COMBO');
+    if (runEarned > 0) add(`+${runEarned.toLocaleString()}`, 'MIRROR SHARDS');
+    if (st > 1) add(st, 'DAY STREAK');
+    if (hot && runPrevBest > 0 && runPrevBest < sc) add(runPrevBest, 'PREVIOUS BEST'); else if (!hot && best > sc) add(best, 'PERSONAL BEST');
+    if (runSec >= 1) add(clockOf(runSec), 'TIME'); if (runGot > 0) add(runGot, 'GEMS CAUGHT'); if (runSec >= 1) add(level + 1, 'LEVEL');
   } else {
-    if (prof.combo > 1) tiles.push([`×${prof.combo}`, 'BEST COMBO']);
-    if (wal.sh > 0) tiles.push([wal.sh.toLocaleString(), 'MIRROR SHARDS']);
-  }
-  if (tiles.length < 4 && prof.runs > 1) tiles.push([prof.runs.toLocaleString(), 'RUNS PLAYED']);
-  if (tiles.length < 4 && prof.combo > 1 && isRun && prof.combo > fx.maxCombo) tiles.push([`×${prof.combo}`, 'BEST COMBO EVER']);
-  for (const f of [[NAMES[bucket()], 'DIFFICULTY'], [String(N), 'COLUMNS']]) if (tiles.length % 2 || tiles.length < 2) tiles.push(f); // always a full grid: two or four tiles
+    if (prof.combo > 1) add(`×${prof.combo}`, 'BEST COMBO');
+    if (wal.sh > 0) add(wal.sh, 'MIRROR SHARDS');
+    const rk = typeof socMyRank === 'function' ? socMyRank().r : 0; if (rk) add('#' + rk.toLocaleString(), 'WORLD RANK'); }
+  if (prof.runs > 1) add(prof.runs, 'RUNS PLAYED'); add(ACH.filter(achGot).length, 'ACHIEVEMENTS'); if (T.longest >= 1) add(clockOf(T.longest), 'LONGEST RUN'); if (T.gems > 0) add(T.gems, 'GEMS CAUGHT'); if (prof.combo > 1) add(`×${prof.combo}`, 'BEST COMBO');
+  add(Math.max(1, T.lvl | 0), isRun ? 'LEVEL' : 'BEST LEVEL'); add(Math.max(1, T.days | 0), T.days > 1 ? 'DAYS PLAYED' : 'DAY PLAYED'); add(prof.runs, 'RUNS PLAYED');
   const dayL = new Date(daily && dailyFor ? dailyFor + 'T12:00' : Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  return { score: sc, cols: N, head, mark: isRun ? 'NEW BEST' : 'PERSONAL BEST', colsLine: daily ? `${N} columns  ·  ${dayL}` : `${N} columns`, hot, tiles: tiles.slice(0, 4), daily, name: gc.ok ? gc.alias : prof.name, verified: gc.ok && !prs, practice: prs || mode === 'practice', official: !prs && mode !== 'practice',
+  return { score: sc, cols: N, head, mark: isRun ? 'NEW BEST' : 'PERSONAL BEST', colsLine: daily ? `${N} columns  ·  ${dayL}` : `${N} columns`, hot, tiles, daily, name: gc.ok ? gc.alias : prof.name, verified: gc.ok && !prs, practice: prs || mode === 'practice', official: !prs && mode !== 'practice',
     gold: ent >= 4 && prof.sup.cards, badge: ent >= 4 && prof.sup.badge }; }
 // The card: a full-screen 9:16 picture (the shape of an Instagram or Snapchat story), drawn from a 360 x 640 design at any
 // scale (4x for sharing: 1440 x 2560). On a red-to-blue backdrop with light glowing in the corners: a glass panel holding the
@@ -11061,8 +11073,8 @@ function cardSeal(g, F, x, y, h, dark, label, right) { // the VERIFIED SCORE sea
   g.strokeStyle = '#fff'; g.lineWidth = rr * .3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - rr * .42, cy + rr * .02); g.lineTo(cx - rr * .1, cy + rr * .34); g.lineTo(cx + rr * .44, cy - rr * .3); g.stroke();
   g.fillStyle = dark ? '#fff' : '#1d2033'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(label, x + h * 1.08, y + h * .53); g.restore(); return w; }
 const EV_LAY = { // 1.2: each event card's composition: the hero zoomed (z) and slid (fx: px across, fy: 0 top .. 1 bottom of the slack) so its subject clears the glass; the title at the top or low (t); a deeper grade (dk) where the scene is pale
-  aurora: { z: 1, fy: 0 }, autumn: { z: 1.1, fy: .9 }, bhole: { z: 1, t: 'low' }, blossom: { z: 1.2, fy: 1 }, crown: { z: 1, dy: 20 }, eclipse: { z: 1.16, fy: .05, t: 'low' },
-  firefly: { z: 1.08, fy: 1, p: 'top' }, golden: { z: 1, fy: 0 }, halo: { z: 1.1, fy: .85 }, supernova: { z: 1, fy: 0 }, light: { z: 1.1, fx: 17, fy: .7, t: 'low' }, christmas: { z: 1, dy: 46, ty: 84 }, meteor: { z: 1, fy: 0 },
+  aurora: { z: 1, fy: 0 }, autumn: { z: 1.1, fy: .9 }, bhole: { z: 1, t: 'low' }, blossom: { z: 1.2, fy: 1, dy: -46 }, crown: { z: 1, dy: 20 }, eclipse: { z: 1.16, fy: .05, t: 'low' },
+  firefly: { z: 1.08, fy: 1, p: 'top' }, golden: { z: 1.06, fy: 1, dy: -44 }, halo: { z: 1.1, fy: 1 }, supernova: { z: 1, fy: 0 }, light: { z: 1.1, fx: 17, fy: .7, t: 'low' }, christmas: { z: 1, dy: 42, ty: 82 }, meteor: { z: 1, fy: 0 },
   prism: { z: 1, fy: 0 }, skybound: { z: 1, fy: 0, ty: 84 }, storm: { z: 1, fy: 0, dk: .06 }, duck: { z: 1, fy: 0, sh: '16,36,78', gr: .4, gl: 'rgba(18,40,84,.66)', ink: '28,52,98', ty: 82 }, shrink: { art: 1 } };
 function eventCard(o) { // 1.2: an event's share card, made as a poster: the event itself full bleed, its name large, the run on a pane of frosted glass
   const S = (o.scale || 4) * .75, W0 = 360, H0 = 640, k = o.ev, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S);
@@ -11074,11 +11086,11 @@ function eventCard(o) { // 1.2: an event's share card, made as a poster: the eve
   const mesh = () => { const T = CARD_THEMES['ev_' + k] || CARD_THEMES.purple; g.fillStyle = T.base; g.fillRect(0, 0, W0, H0); for (const [x, y, r, rgb, a] of T.mesh) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, W0, H0); } };
   // the event, full bleed, framed for this card, graded like a film still: deeper at the top and the foot, a soft vignette
   const z = LY.z || 1, hw = W0 * z, hh = H0 * z, hx = (W0 - hw) / 2 + (LY.fx || 0), hy = (LY.dy || 0) - (hh - H0) * (LY.fy || 0);
-  if (ok) { if (hy > 0) { g.save(); g.translate(0, hy); g.scale(1, -1); g.drawImage(im, hx, 0, hw, hh); g.restore(); } /* a scene set lower: the sky above it carries on */ g.drawImage(im, hx, hy, hw, hh); } else if (LY.art && k === 'shrink') shrinkArt(g, W0, H0, S); else mesh();
-  const PY = LY.p === 'top' ? 186 : 488, PH = 132, PX = 16, PW = W0 - 32, PR = 26; // (or up under the title, where the scene's subject is low) // the glass: a little lower and slimmer than before, so more of the scene shows
+  if (ok) { if (hy > 0) { g.save(); g.translate(0, hy); g.scale(1, -1); g.drawImage(im, hx, 0, hw, hh); g.restore(); } /* a scene set lower: the sky above it carries on */ g.drawImage(im, hx, hy, hw, hh); if (hy + hh < H0) { g.save(); g.translate(0, 2 * (hy + hh) - .5); g.scale(1, -1); g.drawImage(im, hx, hy, hw, hh); g.restore(); } /* or higher: the ground below it does */ } else if (LY.art && k === 'shrink') shrinkArt(g, W0, H0, S); else mesh();
+  const ST = (o.tiles || []).slice(0, 4), XH = ST.length ? 42 : 0, PY = LY.p === 'top' ? 186 : 488 - XH, PH = 132 + XH, PX = 16, PW = W0 - 32, PR = 26; // (or up under the title, where the scene's subject is low) // the glass: a little lower and slimmer than before, so more of the scene shows
   const GC = LY.sh || '0,0,0', GK = LY.gr || 1; // the grade's shade (a bright scene is deepened with its own blue, never greyed with black) and its strength
   if (!IK) { g.fillStyle = lin(0, 0, 0, 260, [[0, `rgba(${GC},${GK * (.5 + (LY.dk || 0))})`], [.55, `rgba(${GC},${GK * (.14 + (LY.dk || 0) * .5)})`], [1, `rgba(${GC},0)`]]); g.fillRect(0, 0, W0, 260); }
-  if (LY.p !== 'top') { g.fillStyle = lin(0, low ? 290 : 400, 0, H0, [[0, `rgba(${GC},0)`], [1, `rgba(${GC},${GK * (.48 + (LY.dk || 0) * .5)})`]]); g.fillRect(0, 290, W0, H0 - 290); } else { g.fillStyle = lin(0, 520, 0, H0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.25)']]); g.fillRect(0, 520, W0, 120); }
+  if (LY.p !== 'top') { g.fillStyle = lin(0, (low ? 290 : 400) - XH, 0, H0, [[0, `rgba(${GC},0)`], [1, `rgba(${GC},${GK * (.48 + (LY.dk || 0) * .5)})`]]); g.fillRect(0, 290 - XH, W0, H0 - 290 + XH); } else { g.fillStyle = lin(0, 520, 0, H0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.25)']]); g.fillRect(0, 520, W0, 120); }
   if (!IK) { const q = g.createRadialGradient(W0 / 2, H0 * .45, H0 * .32, W0 / 2, H0 * .45, H0 * .78); q.addColorStop(0, `rgba(${GC},0)`); q.addColorStop(1, `rgba(${GC},${GK * (.3 + (LY.dk || 0))})`); g.fillStyle = q; g.fillRect(0, 0, W0, H0); }
   g.save(); g.globalAlpha = .04; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.scale(1 / S, 1 / S); g.fillRect(0, 0, W0 * S, H0 * S); g.restore(); // fine grain
   // the top: the app at the left; at the right, the seal of an official run (or the difficulty, for a Practice Score)
@@ -11090,7 +11102,7 @@ function eventCard(o) { // 1.2: an event's share card, made as a poster: the eve
   else { const d = (o.diff || 'Normal').toUpperCase(); g.font = `800 9.5px ${F}`; sp(1.8); const w = g.measureText(d).width + 22; g.fillStyle = `rgba(${HX},${IK ? .08 : .18})`; g.beginPath(); g.roundRect(W0 - 22 - w, 28, w, 22, 11); g.fill(); g.strokeStyle = `rgba(${HX},.4)`; g.lineWidth = .8; g.stroke(); g.fillStyle = `rgb(${HX})`; g.fillText(d, W0 - 22 - w + 11 + .9, 42.5); sp(0); }
   // the event's name, large, and its line
   g.save(); g.shadowColor = TS; g.shadowBlur = 18; g.shadowOffsetY = 4; g.textAlign = 'left';
-  const TY = LY.ty || (low ? 388 : LY.p === 'top' ? 90 : 100); // (where the event's own centrepiece fills the top, its name sits low, above the glass)
+  const TY = LY.ty || (low ? 388 - XH : LY.p === 'top' ? 90 : 100); // (where the event's own centrepiece fills the top, its name sits low, above the glass)
   g.font = `700 10.5px ${F}`; sp(3); g.fillStyle = `rgba(${HX},.82)`; g.fillText('EVENT', 24, TY); sp(-1.6); const ts = fit(title, 800, 50, W0 - 48, 30); g.fillStyle = `rgb(${HX})`; g.fillText(title, 22, TY + ts * .98); sp(0);
   g.font = `500 15.5px ${F}`; g.fillStyle = `rgba(${HX},.9)`; g.fillText(line, 24, TY + ts * .98 + 26); g.restore();
   // the run, on frosted glass: the event itself seen blurred through it
@@ -11105,6 +11117,7 @@ function eventCard(o) { // 1.2: an event's share card, made as a poster: the eve
   g.font = `700 11px ${F}`; sp(2); g.fillStyle = `rgba(${TX},.7)`; g.fillText('POINTS', L + nw + 6, PY + 27 + ss * .9 - 3); sp(0);
   { const bx = PX + PW - 64, by = PY + 46, br = 11; for (const [i, x] of [[0, bx], [1, bx + 28]]) { const q = g.createRadialGradient(x, by, 0, x, by, br * 3); q.addColorStop(0, `rgba(${PAL[i].rgb},.45)`); q.addColorStop(1, `rgba(${PAL[i].rgb},0)`); g.fillStyle = q; g.fillRect(x - br * 3, by - br * 3, br * 6, br * 6); }
     const keep = ctx; ctx = g; try { drawBall(bx, by, br, PAL[0], -1, 1, 1, .55); drawBall(bx + 28, by, br, PAL[1], 1, 1, 1, .55); } finally { ctx = keep; } } // the pair, as the game draws them
+  ST.forEach(([v, l], i) => { const w = (PW - 44) / ST.length, x = L + i * w; sp(-.4); fit(String(v), 700, 17.5, w - 8, 10); g.fillStyle = `rgb(${TX})`; g.fillText(v, x, PY + 105); sp(0); fit(sentence(l), 500, 10.2, w - 6, 7.5); g.fillStyle = `rgba(${TX},.66)`; g.fillText(sentence(l), x, PY + 119); }); // the run's four numbers
   g.fillStyle = `rgba(${TX},.16)`; g.fillRect(L, PY + PH - 40, PW - 44, 1);
   const who = o.name || 'Player', by2 = PY + PH - 16, set = `${o.diff || 'Normal'} · ${o.colsLine || `${o.cols || 6} columns`}`; g.font = `600 12px ${F}`; const sw2 = g.measureText(set).width;
   let fz = 13; const lw = () => { g.font = `500 ${fz}px ${F}`; let w = g.measureText('Played by ').width; g.font = `700 ${fz}px ${F}`; return w + g.measureText(who).width + (o.verified ? fz * 1.4 : 0); }; while (lw() > PW - 54 - sw2 && fz > 9.5) fz -= .5;
@@ -11113,6 +11126,24 @@ function eventCard(o) { // 1.2: an event's share card, made as a poster: the eve
   if (o.verified) { const r = fz * .46, cx = lx + fz * .7, cy = by2 - fz * .36; g.fillStyle = '#3b82f6'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = r * .3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - r * .42, cy + r * .02); g.lineTo(cx - r * .1, cy + r * .34); g.lineTo(cx + r * .45, cy - r * .3); g.stroke(); } // their Game Center name, checked
   g.font = `600 12px ${F}`; g.textAlign = 'right'; g.fillStyle = `rgba(${TX},.72)`; g.fillText(set, PX + PW - 22, by2); g.textAlign = 'left';
   return cardRaw ? c : c.toDataURL('image/jpeg', o.quality || .93); }
+// 5.2 a player's cover: one of the event scenes, framed for the top of their card (y: the height in the scene its subject stands at, z: zoom, x: across), the colour it melts into and the light it throws
+const PCOVS = ['golden', 'aurora', 'blossom', 'halo', 'meteor', 'autumn', 'storm', 'skybound', 'firefly', 'eclipse', 'christmas', 'prism', 'bhole', 'supernova', 'crown', 'duck', 'light']; // (published as a number: only ever add at the end)
+const COV = { golden: { y: .68, c: '86,34,62', a: '255,150,110' }, aurora: { y: .46, c: '9,24,52', a: '60,220,190' }, blossom: { y: .66, z: 1.2, x: .36, c: '16,52,104', a: '130,180,255' }, halo: { y: .44, z: 1, c: '22,64,118', a: '140,200,255' }, meteor: { y: .30, x: .42, c: '40,24,84', a: '170,120,255' }, autumn: { y: .46, c: '92,46,36', a: '255,180,130' },
+  storm: { y: .42, x: .56, c: '20,34,54', a: '130,170,230' }, skybound: { y: .50, z: 1.06, x: .54, c: '58,46,96', a: '170,150,255' }, firefly: { y: .66, c: '52,30,72', a: '255,170,190' }, eclipse: { y: .22, z: 1.2, x: .6, c: '50,18,52', a: '220,110,170' }, christmas: { y: .56, z: 1.2, x: .34, c: '26,32,76', a: '130,150,240' }, prism: { y: .22, c: '20,12,42', a: '180,130,255' },
+  bhole: { y: .36, c: '20,14,20', a: '255,170,100' }, supernova: { y: .58, z: 1.1, x: .42, c: '38,22,12', a: '255,180,90' }, crown: { y: .34, z: 1, x: .55, c: '10,22,40', a: '120,180,255' }, duck: { y: .62, z: 1.18, x: .04, c: '20,44,84', a: '240,210,130' }, light: { y: .60, x: .6, c: '14,15,22', a: '210,225,255' } };
+const COV_OF = ['halo', 'blossom', 'golden', 'meteor', 'skybound', 'aurora', 'autumn', 'storm']; // until one is chosen, the scene in the colour of their picture
+function coverKey(av, tier) { const q = String(av || '').split(','), k = PCOVS[(q[2] | 0) - 1]; return k || (tier === 4 ? 'golden' : COV_OF[((q[0] | 0) % COV_OF.length + COV_OF.length) % COV_OF.length]); }
+const myCover = () => { const k = prof.soc && prof.soc.cover; return PCOVS.includes(k) && cvEvOpen(k) ? k : coverKey(prof.c + ',0', goldLook() ? 4 : 0); };
+function coverArt(g, k, W, H, S, y0, y1) { // the scene from the top down, sharp to y0, then out of focus and into its colour by y1. g is scaled by S
+  const V = COV[k], im = evHero(k), ok = im && im.complete && im.naturalWidth, z = V.z || 1, iw = W * z, ih = iw * 16 / 9, x = Math.max(W - iw, Math.min(0, W / 2 - (V.x === undefined ? .5 : V.x) * iw)), y = Math.min(0, y0 * .56 - V.y * ih), end = Math.min(y1, y + ih - 2), top = Math.min(y0, end - 70); g.imageSmoothingQuality = 'high';
+  g.fillStyle = `rgb(${V.c})`; g.fillRect(0, 0, W, H); if (ok) g.drawImage(im, x, y, iw, ih); else { const T = CARD_THEMES['ev_' + k]; if (T) for (const [a, b, r, rgb, o] of T.mesh) { const q = g.createRadialGradient(a, b, 0, a, b, r); q.addColorStop(0, `rgba(${rgb},${o})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, W, end); } }
+  const ease = (a, b, f) => { const q = g.createLinearGradient(0, a, 0, b); for (let i = 0; i <= 10; i++) { const u = i / 10; q.addColorStop(u, f(u * u * (3 - 2 * u))); } return q; }, bh = Math.ceil(end);
+  if (ok) { const n = document.createElement('canvas'), m = document.createElement('canvas'), M = document.createElement('canvas'), w0 = 44, h0 = Math.max(8, Math.round(w0 * bh / W)); n.width = w0; n.height = h0; n.getContext('2d').drawImage(g.canvas, 0, 0, W * S, bh * S, 0, 0, w0, h0); m.width = w0 * 3; m.height = h0 * 3; const q = m.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(n, 0, 0, m.width, m.height); // the same picture out of focus, let in gradually
+    M.width = Math.round(W); M.height = bh; const e = M.getContext('2d'); e.imageSmoothingQuality = 'high'; e.drawImage(m, 0, 0, M.width, bh); e.globalCompositeOperation = 'destination-in'; const k2 = e.createLinearGradient(0, top - 34, 0, top + (end - top) * .45); k2.addColorStop(0, 'rgba(0,0,0,0)'); k2.addColorStop(1, '#000'); e.fillStyle = k2; e.fillRect(0, 0, M.width, bh); g.drawImage(M, 0, 0, W, bh); }
+  g.fillStyle = ease(top - 46, end, u => `rgba(${V.c},${u})`); g.fillRect(0, top - 46, W, H - top + 46); g.fillStyle = `rgb(${V.c})`; g.fillRect(0, end - 1, W, H - end + 1);
+  g.fillStyle = ease(0, 96, u => `rgba(6,8,20,${.34 * (1 - u)})`); g.fillRect(0, 0, W, 96); return ok; }
+const lite = (h, L = .5) => { let c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); const lum = () => .2126 * c[0] ** 2.2 + .7152 * c[1] ** 2.2 + .0722 * c[2] ** 2.2; for (let i = 0; i < 24 && lum() < L; i++) c = c.map(v => v + (1 - v) * .085); return '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); }; // a colour chosen for white paper, raised until it reads on a dark scene
+const titleInk = t => { const G = sigOf(t) ? sigOf(t)[1] : (t[4] | 0) >= 5 ? [null, ['#ff8fab', '#d79bff', '#8fd0ff', '#d79bff', '#ff8fab'], ['#6fdcf0', '#8fe9f7', '#a5bcff', '#c0a8ff', '#6fdcf0'], ['#ffc766', '#ffdd8a', '#fff0b8', '#ffdd8a', '#ffc766'], ['#ffa3b8', '#ffe08a', '#8ff0cd', '#9fd4ff', '#d0b0ff', '#ffa3b8']][Math.min(4, (t[4] | 0) - 4)] : null; return { c: (t[4] | 0) < 2 && !sigOf(t) ? '#ffffff' : lite(achCol(t)), g: G ? G.map(c => lite(c)) : null }; };
 function shrinkArt(g, W0, H0, S) { // Pocket Size has no scenery: its card is drawn, a deep meadow green with the pair shown through a lens, and beside it at the size they shrank to
   const lin = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([a, b]) => q.addColorStop(a, b)); return q; }, rad = (x, y, r, st) => { const q = g.createRadialGradient(x, y, 0, x, y, r); st.forEach(([a, b]) => q.addColorStop(a, b)); return q; };
   g.fillStyle = lin(0, 0, W0 * .4, H0, [[0, '#1f4d2a'], [.5, '#2f6b35'], [1, '#173a20']]); g.fillRect(0, 0, W0, H0);
@@ -11315,7 +11346,7 @@ function infoCard(o) {
   g.fillStyle = '#fff'; g.fillText(nm, fx0 + FS + 9, fy + 20.5); sp(0);
   return cardRaw ? c : c.toDataURL('image/jpeg', o.quality || .94); }
 // the Supporter showcase in the unlock sheet shows a small gold card
-function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, head: 'HARD', hot: true, verified: true, tiles: [['×9', 'COMBO'], ['+85', 'MIRROR SHARDS']], gold: true, name: shownName(), scale: .6, quality: .9 }); }
+function shareCard(sc, preview) { return scoreCard({ score: sc, cols: 6, head: 'HARD', hot: true, verified: true, tiles: [['×9', 'COMBO'], ['+85', 'MIRROR SHARDS'], ['1:24', 'TIME'], ['8', 'LEVEL']], gold: true, name: shownName(), scale: .6, quality: .9 }); }
 // sharing: the card, a line of text and the App Store link, through the iPhone's share sheet
 async function shareScore(run, fromEl, vsName, vsScore, want) { // run: the score just played (null from the profile, which shares the best)
   const best = bestNow(), asRun = run != null && (run > 0 || !best), sc = asRun ? run : best == null && want ? 0 : best; if (sc == null || shareBusy) return; shareBusy = true; haptic('selection'); /* a run of zero shares the best instead, when there is one */
@@ -11329,6 +11360,7 @@ async function shareScore(run, fromEl, vsName, vsScore, want) { // run: the scor
     const text = info.daily ? `${lead} ${sc.toLocaleString()} on today's Daily Challenge in Mirror Drop. Can you beat it?` : `${lead} ${sc.toLocaleString()} in Mirror Drop (${what}). Can you beat it?`, title = `Mirror Drop · ${sc.toLocaleString()}`;
     const r0 = fromEl && fromEl.getBoundingClientRect();
     const cards = shareCards(sc, asRun, info, text, vsName, vsScore), start = Math.max(0, cards.findIndex(c => c.key === (want ? want : vsName ? 'vs' : info.gold ? 'gold' : 'classic')));
+    if (cards[start].key === 'profile') await heroReady(myCover());
     showCard({ cards, start, title, url: storeLink, rect: r0 ? { x: r0.x, y: r0.y, w: r0.width, h: r0.height } : null }); // the share screen: the card, Send to Contacts, Copy Image, Save Image, More
   } catch (e) { if (IS_NATIVE) capCall('App', 'log', { msg: 'share failed: ' + (e && e.message || e) }).catch(() => {}); } // a share that fails simply doesn't open; the reason goes to the app's start-up log, not the console
   finally { shareBusy = false; if (fromEl) fromEl.removeAttribute('aria-busy'); } }
@@ -11706,34 +11738,36 @@ const cvFull = () => cvData.url ? `${cvData.text} ${cvData.url}` : cvData.text;
 const cvFile = async () => new File([await (await fetch(cvData.img)).blob()], 'mirror-drop-score.jpg', { type: 'image/jpeg' });
 // 4.1 your profile as a share card: the same person as in the profile sheet, lit by the two balls' colours and their own
 let PPIC = null; function profPic() { const u = prof.photo || (prof.useGc && gc.photo) || ''; if (!u) return PPIC = null; if (!PPIC || PPIC.__u !== u) { PPIC = new Image(); PPIC.__u = u; PPIC.onload = () => { const i = cvCards.findIndex(c => c.key === 'profile'); if (i >= 0) { cvCards[i].cache = {}; cvCards[i].cv = null; if (cardv._want) cvShow(i, 0); } }; PPIC.src = u; } return PPIC; }
-function profileCard(o) { const S = (o.scale || 4) * .75, W0 = 360, H0 = 640, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S); const GD = goldLook(), GR = supGold(), g = c.getContext('2d'), F = CARD_FONT, INK = GD ? '#4a3208' : '#2b2d42', cx = W0 / 2;
-  g.scale(S, S); g.textBaseline = 'alphabetic'; g.imageSmoothingQuality = 'high'; const sp = px => { if ('letterSpacing' in g) g.letterSpacing = px + 'px'; };
-  const lin = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([a, b]) => q.addColorStop(a, b)); return q; }, rad = (x, y, r, st) => { const q = g.createRadialGradient(x, y, 0, x, y, r); st.forEach(([a, b]) => q.addColorStop(a, b)); return q; };
-  const fit = (t2, w, size, maxW, min) => { let z = size; g.font = `${w} ${z}px ${F}`; while (g.measureText(t2).width > maxW && z > min) { z -= .5; g.font = `${w} ${z}px ${F}`; } return z; }, col = avCol(), hexA = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
-  g.fillStyle = lin(0, 0, W0, 0, GD ? [[0, '#f9e6b8'], [.5, '#fdf7e8'], [1, '#f6dfa8']] : [[0, '#fde3e9'], [.5, '#f8f4ef'], [1, '#def2f4']]); g.fillRect(0, 0, W0, H0);
-  g.fillStyle = rad(20, 60, 300, GD ? [[0, 'rgba(250,206,92,.8)'], [1, 'rgba(250,206,92,0)']] : [[0, 'rgba(255,107,129,.62)'], [1, 'rgba(255,107,129,0)']]); g.fillRect(0, 0, W0, H0); g.fillStyle = rad(W0 - 20, 60, 300, GD ? [[0, 'rgba(218,152,38,.72)'], [1, 'rgba(218,152,38,0)']] : [[0, 'rgba(46,196,214,.62)'], [1, 'rgba(46,196,214,0)']]); g.fillRect(0, 0, W0, H0);
-  g.fillStyle = rad(cx, 196, 170, [[0, 'rgba(255,255,255,.85)'], [1, 'rgba(255,255,255,0)']]); g.fillRect(0, 0, W0, H0); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(cx - .5, 0, 1, H0);
-  const ic = CARD_ICONS[0]; if (ic.complete && ic.naturalWidth) { g.save(); g.beginPath(); g.roundRect(22, 26, 26, 26, 7); g.clip(); g.drawImage(ic, 22, 26, 26, 26); g.restore(); } g.font = `700 13.5px ${F}`; g.fillStyle = INK; g.fillText('Mirror Drop', 56, 44);
-  // the picture and the mirror ring
-  const ay = 176, r = 62; g.save(); g.shadowColor = 'rgba(43,45,66,.28)'; g.shadowBlur = 26; g.shadowOffsetY = 12; g.fillStyle = col; g.beginPath(); g.arc(cx, ay, r, 0, 7); g.fill(); g.restore();
-  g.save(); g.beginPath(); g.arc(cx, ay, r, 0, 7); g.clip(); const im = profPic();
-  if (im && im.complete && im.naturalWidth) { const k = Math.max(2 * r / im.naturalWidth, 2 * r / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.drawImage(im, cx - w / 2, ay - h / 2, w, h); }
-  else { g.fillStyle = rad(cx - 22, ay - 30, 150, [[0, 'rgba(255,255,255,.5)'], [.5, 'rgba(255,255,255,0)'], [1, 'rgba(0,0,0,.14)']]); g.fillRect(cx - r, ay - r, 2 * r, 2 * r); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 56px ${F}`; g.fillStyle = '#fff'; g.fillText(AVSYM[prof.sym] || initial(shownName()), cx, ay + 3); g.textBaseline = 'alphabetic'; } g.restore();
-  if (supRing()) { const R = r + 10; let q; if (g.createConicGradient) { q = g.createConicGradient(-Math.PI / 2, cx, ay); (GR ? [[0, '#fff3c4'], [.09, '#f7d774'], [.25, '#dca02e'], [.42, '#b5750f'], [.5, '#ffe9a8'], [.58, '#b5750f'], [.75, '#dca02e'], [.91, '#f7d774'], [1, '#fff3c4']] : [[0, '#ffd9a0'], [.09, '#5fd6e3'], [.25, '#2ec4d6'], [.42, '#3aa9ee'], [.5, '#b79bf0'], [.58, '#ff7fa6'], [.75, '#ff6b81'], [.91, '#ff9aa2'], [1, '#ffd9a0']]).forEach(([a, b]) => q.addColorStop(a, b)); } else q = lin(cx - R, 0, cx + R, 0, GR ? [[0, '#f7d774'], [1, '#b5750f']] : [[0, '#ff6b81'], [1, '#2ec4d6']]);
-    g.strokeStyle = q; g.lineWidth = 4; g.beginPath(); g.arc(cx, ay, R, 0, 7); g.stroke(); const Bd = 13; for (const [q, a, b, m] of GR ? [[-1, '#ffedb8', '#eaa927', '234,169,39'], [1, '#ffedb8', '#eaa927', '234,169,39']] : [[-1, '#ffc0ca', '#ff6b81', '255,107,129'], [1, '#9be9f1', '#2ec4d6', '46,196,214']]) { const x = cx + q * R * .788, y = ay - R * .616, h = g.createRadialGradient(x, y, 0, x, y, Bd); h.addColorStop(0, '#fff'); h.addColorStop(.2, a); h.addColorStop(.46, b); h.addColorStop(.52, `rgba(${m},.3)`); h.addColorStop(1, `rgba(${m},0)`); g.fillStyle = h; g.beginPath(); g.arc(x, y, Bd, 0, 7); g.fill(); } }
-  else { g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 4; g.beginPath(); g.arc(cx, ay, r + 2, 0, 7); g.stroke(); }
-  // name, title, badge, status
-  g.textAlign = 'center'; let y = 292; sp(-.8); const nm = o.name || 'Player', nz = fit(nm, 800, 36, W0 - (vip ? 92 : 56), 20), nw = g.measureText(nm).width, vs = vip ? nz * .62 : 0, nx = cx - (vs ? (vs + 5) / 2 : 0); g.fillStyle = INK; g.fillText(nm, nx, y); if (vs) drawRank(g, 'vip', nx + nw / 2 + 5 + vs / 2, y - nz * .34, vs); sp(0);
-  if (o.alias && o.alias !== o.name) { y += 20; g.font = `600 13.5px ${F}`; g.fillStyle = 'rgba(43,45,66,.55)'; g.fillText('@' + o.alias, cx, y); }
-  const ti = titleOf(); if (ti) { y += 24; const gr = sigOf(ti) && sigOf(ti)[1], tx = ti[1].toUpperCase(); sp(1.6); fit(tx, 800, 14, W0 - 70, 9); const w = g.measureText(tx).width, cs = Array.isArray(gr) ? gr : null; g.fillStyle = cs && cs.length > 1 ? lin(cx - w / 2, 0, cx + w / 2, 0, cs.map((q, i) => [i / (cs.length - 1), q])) : achCol(ti); g.fillText(tx, cx, y); sp(0); }
-  if (memBadge()) { y += 30; const tx = memBadge(); g.font = `700 14px ${F}`; const w = 24 + g.measureText(tx).width; drawRank(g, MKS[ent], cx - w / 2 + 9, y - 4.8, 18); g.textAlign = 'left'; g.fillStyle = INK; g.fillText(tx, cx - w / 2 + 24, y); g.textAlign = 'center'; y += 6; }
-  const st = prof.soc.status >= 0 ? '“' + SOC_STATUS[prof.soc.status] + '”' : ''; if (st) { y += 23; fit(st, 500, 14.5, W0 - 60, 10); g.fillStyle = 'rgba(43,45,66,.66)'; g.fillText(st, cx, y); }
-  // the numbers, on glass
-  const got = ACH.filter(achGot).length, hi = Math.max(0, ...Object.values(bests).filter(v => typeof v === 'number')), cells = [[hi ? hi.toLocaleString() : '–', 'High score'], [prof.combo > 1 ? '×' + prof.combo : '–', 'Best combo'], [`${got}`, `of ${ACH.length} achievements`], [prof.runs.toLocaleString(), 'Runs']];
-  const PX = 20, PW = W0 - 40, PH = 150, PY = H0 - PH - 44; g.save(); g.shadowColor = 'rgba(43,45,66,.16)'; g.shadowBlur = 28; g.shadowOffsetY = 12; g.fillStyle = 'rgba(255,255,255,.72)'; g.beginPath(); g.roundRect(PX, PY, PW, PH, 26); g.fill(); g.restore(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1; g.beginPath(); g.roundRect(PX + .5, PY + .5, PW - 1, PH - 1, 25.5); g.stroke();
-  g.fillStyle = 'rgba(43,45,66,.09)'; g.fillRect(cx - .5, PY + 18, 1, PH - 36); g.fillRect(PX + 20, PY + PH / 2 - .5, PW - 40, 1);
-  cells.forEach(([v, l], i) => { const x = PX + PW * (i % 2 ? .75 : .25), yy = PY + (i > 1 ? PH / 2 : 0) + 39; sp(-.6); fit(v, 800, 27, PW / 2 - 30, 16); g.fillStyle = INK; g.fillText(v, x, yy); sp(0); g.font = `600 11.5px ${F}`; g.fillStyle = 'rgba(43,45,66,.55)'; g.fillText(l, x, yy + 18); });
-  g.font = `600 11.5px ${F}`; g.fillStyle = 'rgba(43,45,66,.5)'; g.fillText(prof.soc.crewName ? 'Crew · ' + prof.soc.crewName : 'Two balls. One mirror.', cx, H0 - 18); g.textAlign = 'left';
+function profileCard(o) { const S = (o.scale || 4) * .75, W0 = 360, H0 = 640, c = document.createElement('canvas'); c.width = Math.round(W0 * S); c.height = Math.round(H0 * S); const GR = supGold(), g = c.getContext('2d'), F = CARD_FONT, k = myCover(), V = COV[k], L = 26, TX = '255,255,255';
+  g.scale(S, S); g.textBaseline = 'alphabetic'; g.imageSmoothingQuality = 'high'; g.textAlign = 'left'; const sp = px => { if ('letterSpacing' in g) g.letterSpacing = px + 'px'; };
+  const lin = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([a, b]) => q.addColorStop(a, b)); return q; };
+  const fit = (t2, w, size, maxW, min) => { let z = size; g.font = `${w} ${z}px ${F}`; while (g.measureText(t2).width > maxW && z > min) { z -= .5; g.font = `${w} ${z}px ${F}`; } return z; };
+  // four numbers, always: the ones that say most about them, and never one they don't have yet
+  const T = prof.st, got = ACH.filter(achGot).length, hi = Math.max(0, ...Object.values(bests).filter(v => typeof v === 'number')), rk = socMyRank().r, cells = [], add = (v, l, y) => { if (y && cells.length < 4) cells.push([v, l]); };
+  add(hi.toLocaleString(), 'High score', hi > 0); add('#' + rk.toLocaleString(), 'World rank', rk > 0); add('×' + prof.combo, 'Best combo', prof.combo > 1); add(got.toLocaleString(), `of ${ACH.length} achievements`, true); add(prof.runs.toLocaleString(), prof.runs === 1 ? 'Run' : 'Runs', prof.runs > 0); add(clockOf(T.longest), 'Longest run', T.longest >= 1); add((T.gems | 0).toLocaleString(), 'Gems caught', T.gems > 0); add(wal.sh.toLocaleString(), 'Mirror Shards', wal.sh > 0); add(String(Math.max(1, T.days | 0)), T.days > 1 ? 'Days played' : 'Day played', true); add(String(Math.max(1, T.lvl | 0)), 'Best level', true); add(NAMES[bucket()], 'Playing on', true);
+  // from the foot up, so there is never a gap: the numbers, the words, the name, the picture; and the scene has all the rest
+  const PH = 132, PX = 18, PW = W0 - 36, PY = H0 - 44 - PH, st = prof.soc.status >= 0 ? '“' + SOC_STATUS[prof.soc.status] + '”' : '', ti = titleOf(), ink = ti && titleInk(ti), al = o.alias && o.alias !== o.name ? '@' + o.alias : '';
+  let y = PY - 20; const yS = y; if (st) y -= 23; const yT = y; if (ti || al) y -= 26; const yN = y, r = 41, ring = supRing(), ay = yN - 40 - (ring ? 24 : 18) - r + 6, ax = L + r + (ring ? 8 : 0);
+  coverArt(g, k, W0, H0, S, ay + 8, PY + 6); g.save(); g.globalAlpha = .04; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(cardGrain(), 'repeat'); g.scale(1 / S, 1 / S); g.fillRect(0, 0, W0 * S, H0 * S); g.restore();
+  { g.save(); g.translate(40, H0 + 20); g.scale(1, .62); const q = g.createRadialGradient(0, 0, 0, 0, 0, 430); q.addColorStop(0, `rgba(${V.a},.22)`); q.addColorStop(1, `rgba(${V.a},0)`); g.fillStyle = q; g.fillRect(-60, -470, W0 + 100, 520); g.restore(); }
+  const ic = CARD_ICONS[0]; if (ic.complete && ic.naturalWidth) { g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(22, 26, 26, 26, 7); g.fill(); g.restore(); g.save(); g.beginPath(); g.roundRect(22, 26, 26, 26, 7); g.clip(); g.drawImage(ic, 22, 26, 26, 26); g.restore(); }
+  g.save(); g.shadowColor = 'rgba(0,0,0,.38)'; g.shadowBlur = 6; g.fillStyle = '#fff'; g.font = `700 13.5px ${F}`; sp(-.1); g.fillText('Mirror Drop', 56, 44); if (memBadge()) { const tx = memBadge(), w = g.measureText(tx).width; g.fillText(tx, W0 - 22 - w, 44); g.shadowColor = 'rgba(0,0,0,.2)'; drawRank(g, MKS[ent], W0 - 22 - w - 14, 39.2, 18); } g.restore(); sp(0);
+  // their picture and the members' ring
+  g.save(); g.shadowColor = 'rgba(4,6,20,.42)'; g.shadowBlur = 26; g.shadowOffsetY = 11; g.fillStyle = avCol(); g.beginPath(); g.arc(ax, ay, r, 0, 7); g.fill(); g.restore();
+  g.save(); g.beginPath(); g.arc(ax, ay, r, 0, 7); g.clip(); const im = profPic();
+  if (im && im.complete && im.naturalWidth) { const z = Math.max(2 * r / im.naturalWidth, 2 * r / im.naturalHeight), w = im.naturalWidth * z, h = im.naturalHeight * z; g.drawImage(im, ax - w / 2, ay - h / 2, w, h); }
+  else { const q = g.createRadialGradient(ax - 15, ay - 20, 0, ax - 15, ay - 20, 100); q.addColorStop(0, 'rgba(255,255,255,.42)'); q.addColorStop(.5, 'rgba(255,255,255,0)'); q.addColorStop(1, 'rgba(0,0,0,.14)'); g.fillStyle = q; g.fillRect(ax - r, ay - r, 2 * r, 2 * r); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 37px ${F}`; g.fillStyle = '#fff'; g.fillText(AVSYM[prof.sym] || initial(shownName()), ax, ay + 2); g.textBaseline = 'alphabetic'; g.textAlign = 'left'; } g.restore();
+  if (ring) { const key = GR ? 'gold' : 'max', d = Math.round((r + 24) * 2 * S), R = (r + 7) * S, bd = Math.round(9 * S); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const bx = Math.round(ax * S), by = Math.round(ay * S); g.drawImage(ringBand(key, d, R, 3 * S), bx - d / 2, by - d / 2); for (const [j, q] of [[1, -1], [0, 1]]) g.drawImage(ringBall(key, j, bd), bx + q * R * .788 - bd, by - R * .616 - bd); g.restore(); }
+  else { g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2.6; g.beginPath(); g.arc(ax, ay, r + 1.3, 0, 7); g.stroke(); }
+  // the name, large, with the VIP star; the title in its own colours; the status
+  const nm = o.name || 'Player'; sp(-1.5); const nz = fit(nm, 800, 45, W0 - 2 * L - (vip ? 32 : 0), 22), nw = g.measureText(nm).width; g.save(); g.shadowColor = `rgba(${V.c},.55)`; g.shadowBlur = 14; g.fillStyle = '#fff'; g.fillText(nm, L - 1.5, yN); g.restore(); if (vip) drawRank(g, 'vip', L + nw + 14, yN - nz * .34, 23, '#a48eff'); sp(0);
+  let x = L; if (ti) { sp(-.25); const tz = fit(ti[1], 700, 17, al ? 196 : W0 - 2 * L, 11), w = g.measureText(ti[1]).width; g.fillStyle = ink.g ? lin(x, 0, x + w, 0, ink.g.map((q, i) => [i / (ink.g.length - 1), q])) : ink.c; g.fillText(ti[1], x, yT); x += w + 10; sp(0); }
+  if (al) { fit(al, 500, 15, W0 - L - x, 9); g.fillStyle = `rgba(${TX},.66)`; g.fillText(al, x, yT); }
+  if (st) { fit(st, 500, 14.5, W0 - 2 * L, 9); g.fillStyle = `rgba(${TX},.82)`; g.fillText(st, L, yS); }
+  // the numbers, on a pane of the card's own glass
+  g.fillStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.15)'], [1, 'rgba(255,255,255,.085)']]); g.beginPath(); g.roundRect(PX, PY, PW, PH, 25); g.fill(); g.strokeStyle = lin(0, PY, 0, PY + PH, [[0, 'rgba(255,255,255,.42)'], [.4, 'rgba(255,255,255,.14)'], [1, 'rgba(255,255,255,.12)']]); g.lineWidth = .9; g.beginPath(); g.roundRect(PX + .45, PY + .45, PW - .9, PH - .9, 24.5); g.stroke();
+  cells.forEach(([v, l], i) => { const cx = PX + 20 + (i % 2) * (PW / 2), cy = PY + (i > 1 ? PH / 2 - 2 : 2) + 36; sp(-1); fit(v, 800, 30, PW / 2 - 30, 16); g.fillStyle = '#fff'; g.fillText(v, cx - .5, cy); sp(0); fit(l, 500, 12, PW / 2 - 26, 9); g.fillStyle = `rgba(${TX},.66)`; g.fillText(l, cx, cy + 16.5); });
+  g.font = `500 12px ${F}`; g.fillStyle = `rgba(${TX},.55)`; g.fillText(prof.soc.crewName ? 'Crew · ' + prof.soc.crewName : 'Two balls. One mirror.', L, H0 - 19);
   return cardRaw ? c : c.toDataURL('image/jpeg', o.quality || .93); }
 function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card this share can be: swipe between them on the share screen
   const what = `${NAMES[bucket()]} · ${N} columns${mode === 'infinite' ? ' · Infinite' : ''}`, who = gc.ok ? gc.alias : prof.name, tail = t => storeLink || !IS_NATIVE ? t : t + ' Find Mirror Drop on the App Store.', L = [];
@@ -11750,7 +11784,7 @@ function shareCards(sc, asRun, info, text, vsName, vsScore) { // 1.2: every card
     L.push({ key: 'ach', label: 'Achievement', text: tail(`I unlocked “${a[1]}” in Mirror Drop, a ${TIER[t][0].toLowerCase()} achievement.`), make: S => infoCard({ kind: 'ach', scale: S, head: 'ACHIEVEMENT', title: a[1], desc: achDesc(a), tier: TIER[t][0], tc: achCol(a), grad: sigOf(a) && sigOf(a)[1], mythic: t >= 5, name: who, count: cnt, theme: t >= 4 ? (t === 4 ? 'ev_golden' : 'purple') : undefined }) }); }
   const ti = titleOf(); if (ti) { const t = ti[4] | 0;
     L.push({ key: 'title', label: 'Title', text: tail(`${who}: ${ti[1]} in Mirror Drop.`), make: S => infoCard({ kind: 'title', scale: S, head: 'TITLE', title: ti[1], desc: achDesc(ti), tc: achCol(ti), grad: sigOf(ti) && sigOf(ti)[1], mythic: t >= 5, name: who, count: cnt, theme: t >= 4 ? (t === 4 ? 'ev_golden' : 'purple') : undefined }) }); }
-  profPic(); L.push({ key: 'profile', label: 'Profile', text: tail(`${who} on Mirror Drop.`), make: S => profileCard({ scale: S, name: gc.ok ? socName() : prof.name, alias: gc.ok ? gc.alias : '' }) });
+  profPic(); heroReady(myCover()); L.push({ key: 'profile', label: 'Profile', text: tail(`${who} on Mirror Drop.`), make: S => profileCard({ scale: S, name: gc.ok ? socName() : prof.name, alias: gc.ok ? gc.alias : '' }) });
   let fv = vsName ? { alias: vsName, score: +vsScore } : null; // head to head: the friend you challenged, or the friend whose best is nearest yours
   if (!fv) { const B = fr && fr.boards || {}, E = (B[lbId()] || (fr && fr.id === lbId() ? fr.entries : []) || []).filter(e => !e.me && +e.score > 0); if (E.length) fv = E.slice().sort((a, b) => Math.abs(a.score - sc) - Math.abs(b.score - sc))[0]; }
   if (!fv && !IS_NATIVE && MD_TEST) fv = { alias: 'sam_drops', score: Math.round(sc * 1.15) + 7 }; // the tester shows it with a sample friend
@@ -11807,7 +11841,7 @@ function cvGo(i, quick) { i = Math.max(0, Math.min(cvCards.length - 1, i)); cvS.
 function cvRest() { // the strip has settled: whatever is still to be drawn, one card at a time, and only while nothing moves
   clearTimeout(cvS.job); const gen = cvGen, idle = () => gen === cvGen && cardv._want && !cvS.d && !cvS.raf; cvS.job = setTimeout(function next() { if (!idle()) return;
     const n = cvCards.map((c, k) => k).sort((a, b) => Math.abs(a - cvIdx) - Math.abs(b - cvIdx)).find(k => { const c = cvPicAt(k), C = cvCards[k]; return !C.bad && (!c || !c.fine || cvStage.children[k].dataset.vk !== cvKey(C)); });
-    if (n !== undefined && !(cvCards[n].key === 'event' && cvS.ev)) { const go = () => { if (idle()) { cvShow(n, 0); cvS.job = setTimeout(next, 60); } }; if (cvCards[n].key === 'event') heroReady(cvEv).then(go); else go(); return; }
+    if (n !== undefined && !(cvCards[n].key === 'event' && cvS.ev)) { const go = () => { if (idle()) { cvShow(n, 0); cvS.job = setTimeout(next, 60); } }; if (cvCards[n].key === 'event') heroReady(cvEv).then(go); else if (cvCards[n].key === 'profile') heroReady(myCover()).then(go); else go(); return; }
     cvS.job = setTimeout(() => { if (!idle()) return; const C = cvCards[cvIdx], i = cvIdx; if (!C || !cvData || cvData.img) return; cvEnsure(); const im = cvImgAt(i); if (im && cvData.img) im.src = cvData.img; }, 900); }, 90); } // and last, the finished picture of the card in view
 function cvFace(i) { // the words and dots for a card
   const C = cvCards[i]; if (!C) return; cvFace.i = i; $('#cvbub').innerHTML = 'Sends your card with “' + esc(C.text) + '” ' + (cvBase.url ? `<b>${esc(cvBase.url.replace(/^https:\/\//, ''))}</b>` : '<b>+ App Store link</b>');
@@ -12163,7 +12197,7 @@ const SOC_STATUS = ['just died on chill...', 'blaming the lag. there is no lag.'
 const SOC_SHOW = [['hi', 'High score'], ['rank', 'World rank'], ['combo', 'Best combo'], ['ach', 'Achievements'], ['achs', 'Showcased achievements'], ['crew', 'Crew'], ['sh', 'Mirror Shards'], ['runs', 'Runs played']];
 const SOC_SHOW_DEF = ['hi', 'rank', 'combo', 'ach', 'achs', 'crew'], SOC_ACHS = 3;
 { const S = prof.soc && typeof prof.soc === 'object' && !Array.isArray(prof.soc) ? prof.soc : {}; // what you chose for your card, your crew as last seen, and the rewards already credited
-  prof.soc = { status: Number.isInteger(S.status) && S.status >= -1 && S.status < SOC_STATUS.length ? S.status : 0, show: Array.isArray(S.show) ? S.show.filter(k => SOC_SHOW.some(s => s[0] === k)) : SOC_SHOW_DEF.slice(),
+  prof.soc = { cover: typeof S.cover === 'string' ? S.cover : '', status: Number.isInteger(S.status) && S.status >= -1 && S.status < SOC_STATUS.length ? S.status : 0, show: Array.isArray(S.show) ? S.show.filter(k => SOC_SHOW.some(s => s[0] === k)) : SOC_SHOW_DEF.slice(),
     achShow: Array.isArray(S.achShow) ? S.achShow.filter(x => typeof x === 'string').slice(0, SOC_ACHS) : [], crew: typeof S.crew === 'string' ? S.crew : '', crewName: typeof S.crewName === 'string' ? S.crewName : '',
     crewAt: +S.crewAt || 0, rd: typeof S.rd === 'string' ? S.rd : '', rw: typeof S.rw === 'string' ? S.rw : '', fol: Array.isArray(S.fol) ? S.fol.filter(f => f && typeof f.pid === 'string' && f.pid && typeof f.a === 'string').slice(0, 50).map(f => ({ pid: f.pid, a: f.a.slice(0, 40) })) : [], gifts: S.gifts && typeof S.gifts === 'object' ? S.gifts : {} };
   // stats for achievements (another part of the game reads them; see the report): world placings on OUR boards and crew placings
@@ -12201,7 +12235,7 @@ function socMyRank() { let r = 0, k = ''; for (const c of SOC_CATS) { const v = 
 function socFields() { const S = prof.soc, show = S.show, rk = socMyRank();
   const f = { alias: gc.alias, aliasKey: folKey(gc.alias), name: socName(), title: titleOf() ? prof.title : '', tier: ent | 0, vip: vip ? 1 : 0, status: S.status, show: show.join(','),
     shards: show.includes('sh') ? wal.sh | 0 : -1, runs: show.includes('runs') ? prof.st.runs | 0 : -1, achN: ACH.filter(achGot).length, achT: ACH.length,
-    achShow: S.achShow.filter(id => titleOf(id)).join(','), combo: prof.combo | 0, av: (prof.c | 0) + ',' + (prof.sym | 0), crew: S.crew, crewName: S.crewName, crewAt: S.crewAt | 0, rank: rk.r, rankK: rk.k, gifts: Object.keys(S.gifts).join(',') };
+    achShow: S.achShow.filter(id => titleOf(id)).join(','), combo: prof.combo | 0, av: (prof.c | 0) + ',' + (prof.sym | 0) + ',' + (PCOVS.indexOf(myCover()) + 1), crew: S.crew, crewName: S.crewName, crewAt: S.crewAt | 0, rank: rk.r, rankK: rk.k, gifts: Object.keys(S.gifts).join(',') };
   for (const k of SOC_CATS) f[SOC_F(k)] = socClamp(bests[k]); f.total = socTotal(f); return f; }
 function socSave(now) { if (!socWrite()) return; clearTimeout(soc.saveT); soc.saveT = setTimeout(socSaveNow, now ? 0 : 3000); }
 function socSaveNow() { if (!socWrite()) return; if (state === 'play' || state === 'paused') { soc.saveT = setTimeout(socSaveNow, 8000); return; } // never during a run
@@ -12329,53 +12363,67 @@ function socAvatar(p, ctx, big) { // their picture: their Game Center photo when
 function pcHTML() { const ctx = PC.ctx || {}, p = PC.p, load = PC.busy && !p, tier = p ? Math.max(0, Math.min(4, p.tier | 0)) : 0, show = p && typeof p.show === 'string' ? p.show.split(',') : SOC_SHOW_DEF;
   const name = p ? p.name || p.alias || ctx.alias : ctx.alias || 'Player', alias = p && p.alias || ctx.alias || '', t = p && p.title ? socAch(p.title) : null, st = p && p.status >= 0 && p.status < SOC_STATUS.length ? SOC_STATUS[p.status] : '';
   let h = `<button class="pcx" type="button" data-pc="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>`;
-  const ring = ctx.me ? supRing() : tier >= 3;
-  h += `<div class="pcr pchd"><div class="pcav${tier ? ' t' + tier : ''}${ring ? ' ring' : ''}${tier === 4 ? ' gold' : ''}">${socAvatar(p, ctx)}${RBEADS}</div><div class="pcnr"><span class="pcn" id="pcname">${esc(name)}</span>${p && p.vip ? VSTAR : ''}</div>${alias ? `<span class="pcu">@${esc(alias)}</span>` : ''}${t ? titleHTML(t, 'pctitle') : ''}`
-    + (tier ? `<div class="rks">${rankMark(tier, TIER_NAMES[tier], ' pctier t' + tier).replace('<span ', `<span style="--mc:${TIER_COL[tier]}" `)}</div>` : '') + '</div>';
+  const ring = ctx.me ? supRing() : tier >= 3, ink = t && titleInk(t), n0 = [...name].length;
+  if (tier) h += `<div class="pcrk">${rankMark(tier, TIER_NAMES[tier], ' pctier t' + tier).replace('<span ', `<span style="--mc:${TIER_COL[tier]}" `)}</div>`;
+  h += `<div class="pcr pchd"><div class="pcav${tier ? ' t' + tier : ''}${ring ? ' ring' : ''}${tier === 4 ? ' gold' : ''}">${socAvatar(p, ctx)}${RBEADS}</div><div class="pcnr"><span class="pcn${n0 > 17 ? ' xl' : n0 > 13 ? ' l' : ''}" id="pcname">${esc(name)}</span>${p && p.vip ? VSTAR : ''}</div>`
+    + (alias || t ? `<div class="pcsb">${t ? `<span class="pctitle${ink.g ? ' pg' : ''}" style="--tc:${ink.c}${ink.g ? `;--tg:linear-gradient(90deg,${ink.g.join(',')})` : ''}">${esc(t[1])}</span>` : ''}${alias ? `<span class="pcu">@${esc(alias)}</span>` : ''}</div>` : '') + '</div>';
   if (st) h += `<div class="pcr pcst">“${esc(st)}”</div>`;
   if (load) h += `<div class="pcr pcsk"><i></i></div>`;
-  else if (p) { const cell = (v, l, cls = '') => `<div class="${cls}"><b${v === '–' ? ' class="no"' : ''}>${v}</b><small>${l}</small></div>`, cells = [];
+  else if (p) { const cells = [], cell = (v, l, cls = '') => cells.push([v, l, cls]); // a number they don't have yet is simply not there
     for (const k of show) {
-      if (k === 'hi') cells.push(cell(socHi(p) ? socHi(p).toLocaleString() : '–', 'High score'));
-      else if (k === 'rank') cells.push(cell(+p.rank ? '#' + (+p.rank).toLocaleString() : '–', 'World rank' + (+p.rank && p.rankK ? `<em>${socBoardName(p.rankK)}</em>` : ''), +p.rank && +p.rank < 4 ? 'r' + +p.rank : ''));
-      else if (k === 'combo') cells.push(cell(+p.combo > 1 ? '×' + (+p.combo) : '–', 'Best combo'));
-      else if (k === 'ach') cells.push(cell(`${+p.achN | 0}<i>/${+p.achT || ACH.length}</i>`, 'Achievements'));
-      else if (k === 'sh' && +p.shards >= 0) cells.push(cell(`${SHARD_SVG}${(+p.shards).toLocaleString()}`, 'Mirror Shards', 'sh'));
-      else if (k === 'runs' && +p.runs >= 0) cells.push(cell((+p.runs).toLocaleString(), 'Runs'));
-    }
-    const n = cells.length, big = n === 5 || n === 1 || (n === 4 && !cells[0].includes('class="no"')); if (big) cells[0] = cells[0].replace('class="', 'class="wd '); if (n) h += `<div class="pcr pcgrid" style="--n:${n === 3 || n === 6 || (n === 4 && big) ? 3 : 2}">${cells.join('')}</div>`; /* the first number large, on a line of its own, the rest three across; or two by two */
+      if (k === 'hi') { if (socHi(p)) cell(socHi(p).toLocaleString(), 'High score'); }
+      else if (k === 'rank') { if (+p.rank) cell('#' + (+p.rank).toLocaleString(), p.rankK && socBoardName(p.rankK) ? 'World · ' + socBoardName(p.rankK).replace(' · ', ' ') : 'World rank', +p.rank < 4 ? 'r' + +p.rank : ''); }
+      else if (k === 'combo') { if (+p.combo > 1) cell('×' + (+p.combo), 'Best combo'); }
+      else if (k === 'ach') cell(`${+p.achN | 0}<i>/${+p.achT || ACH.length}</i>`, 'Achievements');
+      else if (k === 'sh' && +p.shards >= 0) cell(`${SHARD_SVG}${(+p.shards).toLocaleString()}`, 'Mirror Shards', 'sh');
+      else if (k === 'runs' && +p.runs >= 0) cell((+p.runs).toLocaleString(), 'Runs'); }
+    const row = (L, c) => L.length ? `<div class="pcgr${c}">${L.map(([v, l, k]) => `<div class="${k}"><b>${v}</b><small>${l}</small></div>`).join('')}</div>` : ''; if (cells.length) h += `<div class="pcr pcgrid">${row(cells.slice(0, 2), ' wd')}${row(cells.slice(2), cells.length === 5 ? ' th' : '')}</div>`; // the first two large, side by side; the others in a row beneath
     const A = show.includes('achs') && typeof p.achShow === 'string' ? p.achShow.split(',').map(socAch).filter(Boolean).slice(0, SOC_ACHS) : [];
-    if (A.length) h += `<div class="pcr pcachs" style="--n:${A.length}">${A.map(a => `<div class="pcach" style="--tc:${achCol(a)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.5l-5.4 3 1.2-6.1L3.3 9.2l6.1-.8z"/></svg><b>${esc(a[1])}</b><small>${TIER[a[4] | 0][0]}</small></div>`).join('')}</div>`;
+    if (A.length) h += `<div class="pcr pcachs" style="--n:${A.length}">${A.map(a => `<div class="pcach" style="--tc:${lite(achCol(a))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.5l-5.4 3 1.2-6.1L3.3 9.2l6.1-.8z"/></svg><b>${esc(a[1])}</b><small>${TIER[a[4] | 0][0]}</small></div>`).join('')}</div>`;
     if (show.includes('crew') && p.crew && p.crewName) h += `<div class="pcr pccrew"><button type="button" class="pcch" data-pc="crew" data-id="${esc(p.crew)}"><span aria-hidden="true">⚑</span>${esc(p.crewName)}<i aria-hidden="true">›</i></button></div>`;
-  } else h += `<div class="pcr pcnone">${esc(PC.err || (ctx.score ? `${(+ctx.score).toLocaleString()} on ${socBoardName(ctx.k)}` : 'No player card yet.'))}${PC.err ? '' : `<small>${ctx.gcOnly ? 'This player hasn\'t opened the new Mirror Drop yet.' : 'This player hasn\'t published a card yet.'}</small>`}</div>`;
-  const btns = []; if (ctx.me) btns.push(`<button type="button" class="btx btx-2 btx-s btx-ink" data-pc="edit" aria-label="Edit your card">Edit card</button>`);
+  } else h += `<div class="pcr pcnone">${esc(PC.err || (ctx.score ? [(+ctx.score).toLocaleString(), socBoardName(ctx.k)].filter(Boolean).join(' on ') : 'No player card yet.'))}${PC.err ? '' : `<small>${ctx.gcOnly ? 'This player hasn\'t opened the new Mirror Drop yet.' : 'This player hasn\'t published a card yet.'}</small>`}</div>`;
+  const btns = []; if (ctx.me) btns.push(`<button type="button" class="btx btx-2 btx-s btx-ink" data-pc="edit" aria-label="Edit your card">Edit card</button>`, `<button type="button" class="btx btx-2 btx-s btx-ink" data-pc="share" aria-label="Share your card">Share</button>`);
   if (p && !ctx.me && ctx.pid && !socWhy(true)) btns.push('<button type="button" class="btx btx-s btx-blue" data-pc="duel">Duel</button>');
   if (ctx.friend && !ctx.me) btns.push(`<button type="button" class="btx btx-2 btx-s btx-blue" data-pc="cmp" aria-label="Compare scores">Compare</button>`);
   if (p && !ctx.me && socAmOwner() && !(p.gifts || '').includes('fractal')) btns.push(`<button type="button" class="btx btx-2 btx-s" data-pc="gift" aria-label="Give Mirror Fractal">Give Mirror Fractal</button>`);
   if (btns.length) h += `<div class="pcr pcbt">${btns.join('')}</div>`;
   return h; }
+// the scene on it: painted once for the card's size, and again (melting from one to the other) only if it turns out to be another one
+function pcArt(fade) { const w = pcEl().querySelector('.pcw'), box = w.querySelector('.pcart'), hd = w.querySelector('.pchd'), W = w.offsetWidth; if (!hd || !W) return; const ctx = PC.ctx || {}, p = PC.p, k = ctx.me ? myCover() : p ? coverKey(p.av, p.tier | 0) : coverKey(hashStr(ctx.alias || '?') % 8 + ',0', 0), V = COV[k], y0 = Math.min(hd.offsetTop, 300) + 26, key = k + W + '_' + Math.round(y0 / 14), H = Math.round(y0 + 190);
+  if (box._k === key && box._ok) return; const D = Math.min(3, dpr) * (typeof uiBig === 'function' ? 1 : 1), was = box.querySelector('canvas'), gen = box._g = (box._g | 0) + 1; w.style.setProperty('--cc', V.c); w.parentElement.style.setProperty('--ca', V.a);
+  const paint = () => { if (box._g !== gen) return; const c = document.createElement('canvas'), w1 = W * 1.08; c.width = Math.round(w1 * D); c.height = Math.round(H * D); c.style.height = H + 'px'; const g = c.getContext('2d'); g.scale(D, D); box._ok = coverArt(g, k, w1, H, D, y0, y0 + 168); { const q = g.createLinearGradient(0, y0 + 150, 0, H); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(0, y0 + 150, w1, H); } box._k = key; const old = box.querySelector('canvas'); box.insertBefore(c, box.firstChild); if (old) { if (fade && old._src !== k && !reduceMo()) { box.insertBefore(old, c); c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }).onfinish = () => old.remove(); } else old.remove(); } c._src = k; };
+  const im = evHero(k); if (im && im.complete && im.naturalWidth) paint(); else { if (was) { was.remove(); box._k = ''; } heroReady(k).then(paint); } }
 { // a finger on the card tips it, and the light slides over it to where the finger is
-  const el = pcEl(), w = el.querySelector('.pcw'), at = e => { const r = el.getBoundingClientRect(), W = w.offsetWidth, H = w.offsetHeight, x = clamp01((e.clientX - r.left - (r.width - W) / 2) / W), y = clamp01((e.clientY - r.top - (r.height - H) / 2) / H); w.style.setProperty('--gx', x * 100 + '%'); w.style.setProperty('--gy', y * 100 + '%'); w.style.setProperty('--ry', (x - .5) * 13 + 'deg'); w.style.setProperty('--rx', (.5 - y) * 9 + 'deg'); }, off = () => { w.classList.remove('held'); w.style.setProperty('--rx', '0deg'); w.style.setProperty('--ry', '0deg'); };
+  const el = pcEl(), w = el.querySelector('.pcw'), at = e => { const r = el.getBoundingClientRect(), W = w.offsetWidth, H = w.offsetHeight, x = clamp01((e.clientX - r.left - (r.width - W) / 2) / W), y = clamp01((e.clientY - r.top - (r.height - H) / 2) / H); w.style.setProperty('--gx', x * 100 + '%'); w.style.setProperty('--gy', y * 100 + '%'); w.style.setProperty('--ry', (x - .5) * 14 + 'deg'); w.style.setProperty('--rx', (.5 - y) * 10 + 'deg'); w.style.setProperty('--px', (x - .5) * 2); w.style.setProperty('--py', (y - .5) * 2); }, off = () => { w.classList.remove('held'); w.style.setProperty('--px', 0); w.style.setProperty('--py', 0); w.style.setProperty('--rx', '0deg'); w.style.setProperty('--ry', '0deg'); };
   w.addEventListener('pointerdown', e => { if (reduceMo() || e.target.closest('button')) return; w.classList.add('held'); at(e); }); w.addEventListener('pointermove', e => { if (w.classList.contains('held') || (e.pointerType === 'mouse' && !reduceMo() && el.classList.contains('open') && performance.now() - (el._at || 0) > 700)) { w.classList.add('held'); at(e); } }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) w.addEventListener(n, off); }
-// Their card is lifted off the list toward you: everything is on it from the first moment, it tips up out of the page, its two lights part, a gleam runs across it, and the ring's two balls draw the ring round their picture
-const PCS = 'cubic-bezier(.22,1.12,.36,1)';
-function pcLift(w, from) { const c = w.getBoundingClientRect(), r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null, dy = r ? r.top + r.height / 2 - (c.top + c.height / 2) : 120, y = Math.max(-90, Math.min(110, dy * .30)), q = (e, k, o) => e && e.animate(k, Object.assign({ fill: 'backwards', easing: PCS }, o));
-  const at = (y, x, s) => `perspective(1100px) translateY(${y}px) rotateX(${x}deg) scale(${s})`; q(w, [{ transform: at(y, y < 0 ? 15 : -15, .80) }, { transform: at(0, 0, 1) }], { duration: 560 }); q(w, [{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'linear' });
-  const [a, b] = w.querySelectorAll('.pclt i'); q(a, [{ transform: 'translateX(112px) scale(.35)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 60, easing: 'cubic-bezier(.22,1,.36,1)' }); q(b, [{ transform: 'translateX(-112px) scale(.35)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 60, easing: 'cubic-bezier(.22,1,.36,1)' });
-  q(w.querySelector('.pcav'), [{ transform: 'scale(.72)' }, { transform: 'none' }], { duration: 640, delay: 30 });
-  w.querySelectorAll('.pcr:not(.pchd)').forEach((x, i) => q(x, [{ transform: `translateY(${16 + i * 7}px)` }, { transform: 'none' }], { duration: 560 + i * 30, delay: 20 })); // what is further down the card catches up with it
-  w.querySelector('.pcsn').animate([{ transform: 'translateX(-130%) skewX(-16deg)', opacity: 0 }, { opacity: .9, offset: .3 }, { opacity: .9, offset: .7 }, { transform: 'translateX(330%) skewX(-16deg)', opacity: 0 }], { duration: 760, delay: 230, easing: 'cubic-bezier(.4,.1,.4,1)' });
-  const av = w.querySelector('.pcav'), cv = av && av.querySelector('canvas.rb'); if (cv) { cv._in = performance.now() + 170; cv._ph = 0; av.classList.add('rin'); } pcCount(w, 190);
-  clearTimeout(pcLift.s); pcLift.s = setTimeout(() => { if (!PC.ctx) return; if (sndOn('fx')) [1046.5, 1568].forEach((f, i) => bell(f, .008, 1.0, 'fx', .8, i * .07)); haptic('light'); }, 930); } // the two balls meet
+// The opening: their card is dealt out of the list face down, turns over in the air as it comes to you, and settles; a gleam crosses the scene as it lands, the camera pulls back in the picture,
+// and what is on the card arrives in order: the picture (its ring drawn round it by its two balls), the name, the numbers running up
+const PCS = 'cubic-bezier(.22,1.12,.36,1)', PCO = 'cubic-bezier(.16,1,.3,1)';
+function pcLift(w, from) { const c = w.getBoundingClientRect(), r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null, dy = r && r.height ? Math.max(-innerHeight * .46, Math.min(innerHeight * .46, r.top + r.height / 2 - (c.top + c.height / 2))) : 150, up = dy > 0 ? 1 : -1, D = 860, q = (e, k, o) => e && e.animate(k, Object.assign({ fill: 'backwards', easing: PCO }, o));
+  const at = (y, s, ry, rx, rz) => `perspective(1200px) translateY(${y.toFixed(1)}px) scale(${s}) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`, bk = w.querySelector('.pcbk'), ed = .30; // (ed: the moment it stands edge on and its face takes over from its back)
+  q(w, [{ transform: at(dy, .30, -180, 0, 0), easing: 'cubic-bezier(.45,.05,.75,.6)' }, { transform: at(dy * .42, .66, -90, up * 9, -5 * up), offset: ed, easing: 'cubic-bezier(.2,.55,.3,1)' }, { transform: at(-10 * up, 1.035, 11, -3 * up, 1.2 * up), offset: .66, easing: 'cubic-bezier(.45,0,.3,1)' }, { transform: at(0, 1, 0, 0, 0) }], { duration: D, easing: 'linear' });
+  q(w, [{ opacity: 0 }, { opacity: 1 }], { duration: 90, easing: 'linear' });
+  if (bk) { bk.style.display = 'block'; bk.classList.toggle('g', w.classList.contains('t4')); const a = bk.animate([{ opacity: 1 }, { opacity: 1, offset: ed }, { opacity: 0, offset: ed + .0001 }, { opacity: 0 }], { duration: D, fill: 'forwards' }); a.onfinish = () => { bk.style.display = ''; a.cancel(); }; }
+  q(w.parentElement.querySelector('.pcgw'), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(.55)', opacity: 0, offset: .28 }, { transform: 'scale(1.12)', opacity: 1, offset: .55 }, { transform: 'scale(1)', opacity: .8 }], { duration: 1300 });
+  q(w.querySelector('.pcart'), [{ transform: 'scale(1.42) translateX(7%)' }, { transform: 'none' }], { duration: 1350, delay: D * ed });
+  q(w.querySelector('.pcsn'), [{ transform: 'translateX(-130%) skewX(-16deg)', opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .7 }, { transform: 'translateX(300%) skewX(-16deg)', opacity: 0 }], { duration: 880, delay: 430, easing: 'cubic-bezier(.35,.1,.35,1)' });
+  const T = 300, av = w.querySelector('.pcav'), cv = av && av.querySelector('canvas.rb'), rise = (e, d, y = 16) => q(e, [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], { duration: 620, delay: d });
+  q(av, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(.72)', opacity: 1, offset: .22 }, { transform: 'none', opacity: 1 }], { duration: 720, delay: T, easing: PCS });
+  rise(w.querySelector('.pcnr'), T + 70, 22); rise(w.querySelector('.pcsb'), T + 130, 18); q(w.querySelector('.pcrk'), [{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: T + 150 }); q(w.querySelector('.pcx'), [{ opacity: 0, scale: .5 }, { opacity: 1, scale: 1 }], { duration: 460, delay: T + 220 });
+  let d = T + 90; w.querySelectorAll('#pcbody>.pcr:not(.pchd)').forEach(x => { rise(x, d, 24); if (x.classList.contains('pcgrid')) x.querySelectorAll('.pcgr>div').forEach((e, i) => q(e, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: d + 60 + i * 45 })); if (x.classList.contains('pcachs')) [...x.children].forEach((e, i) => q(e.querySelector('svg'), [{ transform: 'scale(0) rotate(-70deg)' }, { transform: 'none' }], { duration: 620, delay: d + 90 + i * 70, easing: 'cubic-bezier(.3,1.7,.5,1)' })); d += 70; });
+  if (cv) { cv._in = performance.now() + T + 140; cv._ph = 0; av.classList.add('rin'); } pcCount(w, T + 260);
+  clearTimeout(pcLift.s); clearTimeout(pcLift.t); pcLift.t = setTimeout(() => { if (PC.ctx) haptic('medium'); }, D * .62); // it lands
+  if (sndOn('fx')) { bell(783.99, .006, .5, 'fx', .5, .05); bell(1174.66, .006, .6, 'fx', .6, D * ed / 1000); }
+  pcLift.s = setTimeout(() => { if (!PC.ctx) return; if (sndOn('fx')) [1046.5, 1568].forEach((f, i) => bell(f, .008, 1.0, 'fx', .8, i * .07)); haptic('light'); }, T + 900); } // the two balls meet
 function pcCount(w, wait) { w.querySelectorAll('.pcgrid b').forEach(b => { const n = [...b.childNodes].find(x => x.nodeType === 3 && /\d/.test(x.data)); if (!n) return; const v = n.data, m = v.match(/^(\D*)([\d.,\s\u202f\u00a0]+)$/), z = m ? +m[2].replace(/\D/g, '') : 0; if (z < 3) return; // the numbers run up to what they are; a rank runs down to it
     const t0 = performance.now() + wait, rk = m[1] === '#', set = q => { const e = 1 - Math.pow(1 - q, 4); n.data = q >= 1 ? v : m[1] + Math.round(rk ? z * (3 - 2 * e) : z * e).toLocaleString(); }, step = now => { if (!n.isConnected) return; const q = clamp01((now - t0) / 640); set(q); if (q < 1) requestAnimationFrame(step); }; set(0); requestAnimationFrame(step); }); }
-function pcRender(anim) { const b = pcBody(); if (!b) return; const w = b.parentElement, sk = !!b.querySelector('.pcsk'), h0 = w.offsetHeight; morph(b, pcHTML(), !anim || sk); if (reduceMo() || !anim) return;
+function pcRender(anim) { const b = pcBody(); if (!b) return; const w = b.parentElement, sk = !!b.querySelector('.pcsk'), h0 = w.offsetHeight; morph(b, pcHTML(), !anim || sk); pcArt(true); if (reduceMo() || !anim) return;
   const h1 = w.offsetHeight; if (Math.abs(h1 - h0) > 2) w.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }); // the card grows to fit what has just arrived; it never jumps
   if (sk) { b.querySelectorAll('.pcr:not(.pchd)').forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 40, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' })); pcCount(w, 60); } }
-function pcOpen(ctx, from) { if (!ctx) return; const el = pcEl(), w = el.querySelector('.pcw'); PC.ctx = ctx; PC.err = ''; PC.from = from || null;
+function pcOpen(ctx, from) { if (!ctx) return; const el = pcEl(), w = el.querySelector('.pcw'); if (el._closing) { el._closing = false; el.classList.remove('on'); if (el._ca) el._ca.cancel(); } /* (another card tapped while the last one is still leaving) */ PC.ctx = ctx; PC.err = ''; PC.from = from || null;
   const tier = ctx.me ? ent : 0; PC.p = ctx.me ? Object.assign({ pid: gc.pid || 'me' }, socFields(), { gifts: Object.keys(prof.soc.gifts).join(',') }) : (soc.cards[ctx.pid] && soc.cards[ctx.pid].p) || ctx.p || null;
   PC.busy = !ctx.me && !!ctx.pid && socRead(); if (!ctx.me && !socRead() && !PC.p) PC.err = SOC_ON ? '' : socWhy();
-  w.style.setProperty('--mc', TIER_COL[tier] || 'transparent'); pcBody().innerHTML = pcHTML(); pcTint(); el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); el._at = performance.now(); haptic('light');
+  w.style.setProperty('--mc', TIER_COL[tier] || 'transparent'); pcBody().innerHTML = pcHTML(); pcTint(); el.classList.add('on'); pcBody().scrollTop = 0; pcArt(); el.setAttribute('aria-hidden', 'false'); el._at = performance.now(); haptic('light');
   if (reduceMo()) w.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); else pcLift(w, from);
   requestAnimationFrame(() => el.classList.add('open'));
   if (!ctx.me && ctx.pid && IS_NATIVE && gc.ok) capCall('GameCenter', 'photoFor', { pid: ctx.pid }).then(r => { if (r && r.dataUrl && PC.ctx === ctx) { ctx.photo = r.dataUrl; pcRender(true); } }).catch(() => {});
@@ -12384,7 +12432,7 @@ function pcOpen(ctx, from) { if (!ctx) return; const el = pcEl(), w = el.querySe
     .finally(() => { if (PC.ctx !== ctx) return; PC.busy = false; pcTint(); pcRender(true); }); }
 function pcTint() { const w = pcEl().querySelector('.pcw'), p = PC.p, t = p ? Math.max(0, Math.min(4, p.tier | 0)) : 0; w.style.setProperty('--mc', TIER_COL[t] || 'rgba(255,255,255,0)'); for (let i = 0; i < 5; i++) w.classList.toggle('t' + i, i === t); w.classList.toggle('v0', !t && !!(p && p.vip)); }
 function pcClose() { const el = pcEl(); if (!el.classList.contains('on') || el._closing) return; el._closing = true; el.classList.remove('open'); el.setAttribute('aria-hidden', 'true');
-  const w = el.querySelector('.pcw'), a = w.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: reduceMo() ? 'none' : 'perspective(1100px) translateY(22px) rotateX(-7deg) scale(.92)' }], { duration: 210, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+  const w = el.querySelector('.pcw'), a = el._ca = w.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: reduceMo() ? 'none' : 'perspective(1200px) translateY(34px) scale(.84) rotateX(-8deg) rotateY(22deg)' }], { duration: 240, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
   a.onfinish = () => { el.classList.remove('on'); el._closing = false; a.cancel(); PC.ctx = null; }; }
 function socCardFrom(b) { // a tapped row → the card's context
   const d = b.dataset, me = !!d.me || (!!gc.pid && d.pid === gc.pid);
@@ -12392,6 +12440,7 @@ function socCardFrom(b) { // a tapped row → the card's context
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="socard"]'); if (!b) return; e.preventDefault(); haptic('selection'); pcOpen(socCardFrom(b), b); }, true);
 function socCardClick(e) { const b = e.target.closest('[data-pc]'); if (!b) { if (e.target.classList.contains('pcbd')) pcClose(); return; } const k = b.dataset.pc, ctx = PC.ctx || {};
   if (k === 'close') pcClose();
+  else if (k === 'share') { pcClose(); shareScore(null, b, null, null, 'profile'); }
   else if (k === 'edit') { pcClose(); socEdit = true; setTimeout(() => { if (!editPic) { editPic = true; if (sTab === 'p') renderSheet(); } }, 60); if (!pSheet.classList.contains('on')) openSheet('p'); else { if (sTab !== 'p') openSheet('p'); renderSheet(); } setTimeout(() => { const s = srows.querySelector('[data-sec="pcard"]'); if (s) s.scrollIntoView({ block: 'start', behavior: reduceMo() ? 'auto' : 'smooth' }); }, 420); }
   else if (k === 'duel') { pcClose(); closeSheet(); if (typeof closeFr === 'function') closeFr(); duWith(ctx.pid, ctx.alias, 420); }
   else if (k === 'cmp') { pcClose(); frPro = ctx.alias || ''; renderSheet(); }
@@ -12400,12 +12449,17 @@ function socCardClick(e) { const b = e.target.closest('[data-pc]'); if (!b) { if
 
 // ---- your card in the Profile sheet: status, showcase, showcased achievements ----
 let socEdit = false, socStOpen = false;
+let socCovOpen = false; const COVW = 150, COVT = {}; // the small pictures of the scenes, made one at a time the first time they are looked at
+async function covPaint() { if (covPaint.on) return; covPaint.on = 1; try { for (const c of srows.querySelectorAll('canvas[data-cov]')) { const k = c.dataset.cov; if (!COVT[k]) { const q = document.createElement('canvas'), [cy = .5, z = 1, cx = .5] = EV_CROP[k] || []; q.width = COVW; q.height = COVW * 1.4; await heroReady(k); const im = evHero(k); if (!im || !im.naturalWidth) continue; const w = im.naturalWidth / z, h = w * 1.4, g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, Math.max(0, Math.min(im.naturalWidth - w, cx * im.naturalWidth - w / 2)), Math.max(0, Math.min(im.naturalHeight - h, cy * im.naturalHeight - h / 2)), w, h, 0, 0, COVW, COVW * 1.4); COVT[k] = q; }
+    const e = srows.querySelector(`canvas[data-cov="${k}"]`); if (e && !e._d) { e._d = 1; e.getContext('2d').drawImage(COVT[k], 0, 0); if (!reduceMo()) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); } } } finally { covPaint.on = 0; } }
 function socCardHTML() { const S = prof.soc, got = ACH.filter(achGot).sort((a, b) => (b[4] | 0) - (a[4] | 0));
   let h = `<div class="sgrp" data-sec="pcard"><div class="slist socard">`;
   h += editName ? `<div class="sopt soname"><input class="nmi" id="nmi" maxlength="16" value="${esc(nameErr ? nameDraft : gc.ok && prof.name === 'Player' ? gc.alias : prof.name)}" enterkeyhint="done" autocomplete="nickname" autocorrect="off" spellcheck="false" aria-label="Name"><button class="mini btx btx-s btx-blue" data-act="save" aria-label="Save">Save</button></div>${nameErr ? `<div class="perr soperr">${esc(nameErr)}</div>` : ''}`
     : `<button type="button" class="sopt" data-act="name"><span class="tx"><b>Name</b><small>${esc(gc.ok ? socName() : prof.name)}${gc.ok ? ' · @' + esc(gc.alias) : ''}</small></span><span class="chev">›</span></button>`;
   h += `<button type="button" class="sopt" data-act="sost" aria-expanded="${socStOpen}"><span class="tx"><b>Status</b><small class="sostq">${S.status >= 0 ? '“' + esc(SOC_STATUS[S.status]) + '”' : 'None'}</small></span><span class="chev${socStOpen ? ' dn' : ''}">›</span></button>`;
   if (socStOpen) h += `<div class="sostl" role="radiogroup" aria-label="Status">${[-1, ...SOC_STATUS.keys()].map(i => `<button type="button" role="radio" aria-checked="${S.status === i}" class="${S.status === i ? 'on' : ''}" data-act="sostset" data-i="${i}">${i < 0 ? 'No status' : esc(SOC_STATUS[i])}</button>`).join('')}</div>`;
+  h += `<button type="button" class="sopt" data-act="socov" aria-expanded="${socCovOpen}"><span class="tx"><b>Scene</b><small>${esc(evName(myCover()))}</small></span><span class="chev${socCovOpen ? ' dn' : ''}">›</span></button>`;
+  if (socCovOpen) { const cur = myCover(); h += `<div class="socvs" role="radiogroup" aria-label="Scene behind your card">${PCOVS.filter(cvEvOpen).map(k => `<button type="button" role="radio" aria-checked="${k === cur}" class="socv${k === cur ? ' on' : ''}" data-act="socovset" data-v="${k}" style="--c:rgb(${COV[k].c})" aria-label="${esc(evName(k))}"><canvas data-cov="${k}" width="${COVW}" height="${COVW * 1.4}"></canvas><small>${esc(evName(k))}</small></button>`).join('')}</div>`; setTimeout(covPaint, 0); }
   h += `<button type="button" class="sopt" data-act="soshow" aria-expanded="${socEdit}"><span class="tx"><b>Showcase</b><small>${S.show.length ? S.show.map(k => SOC_SHOW.find(s => s[0] === k)[1]).join(' · ') : 'Nothing shown'}</small></span><span class="chev${socEdit ? ' dn' : ''}">›</span></button>`;
   h += `</div></div>`;
   if (socEdit) { h += `<div class="sgrp" data-sec="pshow"><h3>YOUR CARD SHOWS</h3><div class="slist">`;
@@ -12418,6 +12472,8 @@ function socCrewRowHTML() { const S = prof.soc, B = soc.crewB, rk = B && B.rank,
 srows.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
   if (a === 'somy') { pcOpen({ me: true, pid: gc.pid, alias: gc.alias }, b); }
   else if (a === 'sost') { socStOpen = !socStOpen; haptic('selection'); renderSheet(); }
+  else if (a === 'socov') { socCovOpen = !socCovOpen; haptic('selection'); renderSheet(); }
+  else if (a === 'socovset') { prof.soc.cover = b.dataset.v; haptic('selection'); saveBests(); renderSheet(); }
   else if (a === 'soshow') { socEdit = !socEdit; haptic('selection'); renderSheet(); }
   else if (a === 'sostset') { prof.soc.status = Math.max(-1, Math.min(SOC_STATUS.length - 1, +b.dataset.i | 0)); haptic('selection'); saveBests(); renderSheet(); }
   else if (a === 'soach') { const id = b.dataset.v, L = prof.soc.achShow.filter(x => titleOf(x)); if (L.includes(id)) prof.soc.achShow = L.filter(x => x !== id); else if (titleOf(id)) { L.push(id); prof.soc.achShow = L.slice(-SOC_ACHS); } haptic('selection'); saveBests(); renderSheet(); }
@@ -12934,9 +12990,9 @@ srows.addEventListener('click', e => { const b = e.target.closest('.wbtn'); if (
 const rpEl = $('#rp'), rpP = $('#rpp'), rpS = $('#rps'), rpK = $('#rpk'), rpT = $('#rpt'), rpE = $('#rpe');
 function runSave() { // everything a run is made of, so a crash screen comes back exactly as it was (and can still be continued)
   const O = [[SH, { ...SH }], [ABD, { ...ABD }], [TURB, { ...TURB }], [BH, { ...BH }], [CMB, { ...CMB }], [wx, { ...wx }], [fx, { ...fx }], [crash, { ...crash }], [RC, { ...RC }]], tr = [trail[0], trail[1]], b2 = [bv[0], bv[1]];
-  const v = [pos, dirv, bx, things, parts, floaters, scored, rowLog, score, combo, speed, nextY, pulse, lastSafe, genDir, level, levelT, fxA, banner, newBest, won, gate, runExt, goldOn, goldK, goldAt, runEv, runEvL, runEarned, runPrevBest, runCont, runRanked, runRankC, runPending, runShards, runGems, runT0, runNote, lastEntry, bestBanked, lastRank, rowRng, windDir, fog, dailyT, dailyFeat, shownScore];
+  const v = [pos, dirv, bx, things, parts, floaters, scored, rowLog, score, combo, speed, nextY, pulse, lastSafe, genDir, level, levelT, fxA, banner, newBest, won, gate, runExt, goldOn, goldK, goldAt, runEv, runEvL, runEarned, runPrevBest, runCont, runRanked, runRankC, runPending, runShards, runGems, runGot, runSec, runT0, runNote, lastEntry, bestBanked, lastRank, rowRng, windDir, fog, dailyT, dailyFeat, shownScore];
   return () => { for (const [o, c] of O) Object.assign(o, c); trail[0] = tr[0]; trail[1] = tr[1]; bv[0] = b2[0]; bv[1] = b2[1]; state = 'dead'; shake = 0;
-    [pos, dirv, bx, things, parts, floaters, scored, rowLog, score, combo, speed, nextY, pulse, lastSafe, genDir, level, levelT, fxA, banner, newBest, won, gate, runExt, goldOn, goldK, goldAt, runEv, runEvL, runEarned, runPrevBest, runCont, runRanked, runRankC, runPending, runShards, runGems, runT0, runNote, lastEntry, bestBanked, lastRank, rowRng, windDir, fog, dailyT, dailyFeat, shownScore] = v; }; }
+    [pos, dirv, bx, things, parts, floaters, scored, rowLog, score, combo, speed, nextY, pulse, lastSafe, genDir, level, levelT, fxA, banner, newBest, won, gate, runExt, goldOn, goldK, goldAt, runEv, runEvL, runEarned, runPrevBest, runCont, runRanked, runRankC, runPending, runShards, runGems, runGot, runSec, runT0, runNote, lastEntry, bestBanked, lastRank, rowRng, windDir, fog, dailyT, dailyFeat, shownScore] = v; }; }
 const rpVeil = f => { const v = $('#pvveil'); v.classList.add('on', 'q'); setTimeout(() => { try { f(); } finally { requestAnimationFrame(() => requestAnimationFrame(() => { v.classList.remove('on'); setTimeout(() => v.classList.remove('q'), 320); })); } }, 300); };
 function rpOpen(r, m) { if (!r || RP.on || RP.going || DUO.on || !['menu', 'dead'].includes(state)) return false; RP.going = true; audioWake();
   rpVeil(() => { RP.going = false; if (!['menu', 'dead'].includes(state)) return; const lb = pSheet._want ? { sect: lbSect, per: lbPer, top: srows.scrollTop } : null;
