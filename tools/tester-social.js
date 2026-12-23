@@ -21,6 +21,6 @@
   const runs = []; if (typeof SAMPLE_RUNS === 'object') for (const k in SAMPLE_RUNS) for (const i in SAMPLE_RUNS[k]) { const [score, data] = SAMPLE_RUNS[k][i], p = profiles[i]; p['b' + k] = score; runs.push({ k, pid: p.pid, alias: p.alias, name: p.name, av: '', score, data, at: p.at }); } // their best runs, to watch from the leaderboard (tools/tester-runs.js: played by a bot in the real game)
   const duels = [{ id: 'd_s1', a: 'T:s2', an: 'kai.taps', b: 'T:me', bn: 'you', seed: 4711, cfg: '3_2', at: now - 36e5 }, { id: 'd_s2', a: 'T:me', an: 'you', b: 'T:s0', bn: 'mirrorqueen', seed: 815, cfg: '2_3', at: now - 2e8, user: '_me' }, { id: 'd_s3', a: 'T:s4', an: 'quiet.storm', b: 'T:me', bn: 'you', seed: 99, cfg: '3_1', at: now - 1.5e8 }],
     duelScores = [{ duel: 'd_s1', pid: 'T:s2', score: 48, at: now - 35e5 }, { duel: 'd_s2', pid: 'T:me', score: 212, at: now - 2e8 }, { duel: 'd_s2', pid: 'T:s0', score: 187, at: now - 1e8 }, { duel: 'd_s3', pid: 'T:me', score: 96, at: now - 1.4e8 }, { duel: 'd_s3', pid: 'T:s4', score: 131, at: now - 1.4e8 }];
-  if (typeof MATCH_MOCK === 'function') MATCH_MOCK({ bots: [['kai.taps', '1,2'], ['mirrorqueen', '3,1'], ['pondlife', '5,8'], ['two.left.feet', '4,0']] });
+  if (typeof MATCH_MOCK === 'function') MATCH_MOCK({ bots: [['kai.taps', '1,2'], ['pondlife', '5,8']] });
   SOCIAL_MOCK({ demo: 3, duels, duelScores, rivals: 15000, events, runs, me: { pid: 'T:me', alias: 'you', user: '_me' }, profiles, crews: C });
 } catch (e) {} })();

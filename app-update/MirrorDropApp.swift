@@ -175,7 +175,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "a136c99"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "f163163"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -1117,7 +1117,8 @@ final class ShareCard: NSObject, UIActivityItemSource {
 
 /// Apple's matchmaking screen (invite friends, or let Game Center find players) and the messages between the phones in the match.
 /// GameKit carries them; there is no server of ours. The game itself (vote, seed, scores, who is left) is all in the page.
-/// Page -> app: open {min, max}, send {d, fast}, leave. App -> page, window.onMatch(event): found {me, players}, join {player}, msg {from, d}, left {id}, cancel, error.
+/// Page -> app: open {min, max} (Apple's screen), find {max} (look in the background), stop, send {d, fast}, leave.
+/// App -> page, window.onMatch(event): found {via, me, players}, join {player}, msg {from, d}, left {id}, cancel, error, nofind.
 @MainActor
 final class Match: NSObject, GKMatchmakerViewControllerDelegate, GKMatchDelegate, GKLocalPlayerListener {
     static let shared = Match()
@@ -1126,6 +1127,8 @@ final class Match: NSObject, GKMatchmakerViewControllerDelegate, GKMatchDelegate
     private var started = false                      // the page has been told who is in the match
     private var early: [[String: Any]] = []          // messages that came before that
     private var listening = false
+    private var via = "screen"                       // how the match came about: "screen" (an invitation or Apple's own screen) or "find"
+    private var searching = false                    // looking for players in the background, while the page shows its lobby
 
     /// after sign-in: from now on GameKit hands over invitations the player accepts
     func listen(_ b: NativeBridge) {
@@ -1146,6 +1149,14 @@ final class Match: NSObject, GKMatchmakerViewControllerDelegate, GKMatchDelegate
             request.maxPlayers = max(2, min(5, (opts["max"] as? NSNumber)?.intValue ?? 5))
             request.inviteMessage = "Last one left wins. Join my Mirror Drop match!"
             return present(GKMatchmakerViewController(matchRequest: request)) ? ([String: Any](), nil) : (nil, "unavailable")
+        case "find":                                 // look for players without any screen; the page fills the seats nobody takes
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            guard !GKLocalPlayer.local.isMultiplayerGamingRestricted else { return (nil, "restricted") }
+            find(max(2, min(5, (opts["max"] as? NSNumber)?.intValue ?? 5)))
+            return ([String: Any](), nil)
+        case "stop":
+            stopSearch()
+            return ([String: Any](), nil)
         case "send":
             guard let m = match, let text = opts["d"] as? String, text.utf8.count <= 1500, let data = text.data(using: .utf8) else { return (nil, "no match") }
             do {
@@ -1160,9 +1171,49 @@ final class Match: NSObject, GKMatchmakerViewControllerDelegate, GKMatchDelegate
         }
     }
 
+    private func request(_ most: Int) -> GKMatchRequest {
+        let r = GKMatchRequest()
+        r.minPlayers = 2
+        r.maxPlayers = most
+        return r
+    }
+
+    /// alone: ask Game Center for a match; already in one with seats left: ask it to add players to that match
+    private func find(_ most: Int) {
+        stopSearch()
+        searching = true
+        if let m = match, started {
+            guard m.players.count + 1 < most else { searching = false; return }
+            GKMatchmaker.shared().addPlayers(to: m, matchRequest: request(most)) { @Sendable [weak self] _ in
+                self?.main { self?.searching = false }
+            }
+            return
+        }
+        leave()
+        searching = true
+        GKMatchmaker.shared().findMatch(for: request(most)) { @Sendable [weak self] found, _ in
+            self?.main {
+                guard let self, self.searching else { found?.disconnect(); return }   // the page stopped looking in the meantime
+                self.searching = false
+                guard let found else { self.tell(["type": "nofind"]); return }
+                self.via = "find"
+                self.adopt(found)
+            }
+        }
+    }
+
+    private func stopSearch() {
+        guard searching else { return }
+        searching = false
+        GKMatchmaker.shared().cancel()
+        if let m = match { GKMatchmaker.shared().finishMatchmaking(for: m) }
+    }
+
     private func present(_ screen: GKMatchmakerViewController?) -> Bool {
         guard let screen, let top = bridge?.topViewController(), !(top is GKMatchmakerViewController) else { return false }
+        stopSearch()
         leave()
+        via = "screen"
         screen.matchmakerDelegate = self
         screen.canStartWithMinimumPlayers = true     // two are enough; nobody has to wait for all five
         top.present(screen, animated: true)
@@ -1170,6 +1221,7 @@ final class Match: NSObject, GKMatchmakerViewControllerDelegate, GKMatchDelegate
     }
 
     private func leave() {
+        stopSearch()
         match?.delegate = nil
         match?.disconnect()
         match = nil
@@ -1189,7 +1241,7 @@ final class Match: NSObject, GKMatchmakerViewControllerDelegate, GKMatchDelegate
         let me = GKLocalPlayer.local
         var list: [[String: Any]] = [["id": me.teamPlayerID, "pid": me.teamPlayerID, "alias": me.alias]]
         for p in m.players { bridge?.met(p); list.append(["id": p.teamPlayerID, "pid": p.teamPlayerID, "alias": p.alias]) }
-        tell(["type": "found", "me": me.teamPlayerID, "players": list])
+        tell(["type": "found", "via": via, "me": me.teamPlayerID, "players": list])
         early.forEach { tell($0) }
         early.removeAll()
     }
@@ -1212,15 +1264,22 @@ final class Match: NSObject, GKMatchmakerViewControllerDelegate, GKMatchDelegate
     nonisolated func matchmakerViewController(_ viewController: GKMatchmakerViewController, didFind match: GKMatch) {
         main {
             viewController.dismiss(animated: true)
-            self.match = match
-            self.started = false
-            match.delegate = self
-            self.begin(match)
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 10_000_000_000)
-                self.begin(match, force: true)
-                if match === self.match, !self.started { self.leave(); self.tell(["type": "error"]) }   // nobody ever connected
-            }
+            self.via = "screen"
+            self.adopt(match)
+        }
+    }
+
+    /// a match has been made: wait for its players to connect, then hand it to the page
+    private func adopt(_ m: GKMatch) {
+        match = m
+        started = false
+        early.removeAll()
+        m.delegate = self
+        begin(m)
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            self.begin(m, force: true)
+            if m === self.match, !self.started { let quiet = self.via == "find"; self.leave(); self.tell(["type": quiet ? "nofind" : "error"]) }   // nobody ever connected
         }
     }
 

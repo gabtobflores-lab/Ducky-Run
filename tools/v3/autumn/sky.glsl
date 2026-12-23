@@ -12,10 +12,10 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   { float st=fbm(vec2(P.x*2.+3.+t*.004,uv.y*18.))*smoothstep(.20,.30,uv.y)*smoothstep(.47,.37,uv.y);st=smoothstep(.56,.74,st); /* thin stratus, drifting */
     c=mix(c,mix(vec3(.92,.78,.80),vec3(1.,.92,.78),exp(-r*3.5)),st*.5); }
   c=mix(c,vec3(1.,.98,.92),smoothstep(.024,.018,r));
-  if(bk<.5){ /* stand-in landscape: soft hazy ranges and the valley mist */
+  if(bk<1.){float in0=1.-bk; /* stand-in landscape: soft hazy ranges and the valley mist, fading as the real ones fade in */
     vec3 hz=mix(vec3(.79,.70,.80),vec3(1.,.84,.64),exp(-r*3.));float px=1.2/res.y;
     for(int i=0;i<4;i++){float fi=float(i);float hy=.56+fi*.05-(.06-fi*.01)*vn(vec2(P.x*(6.-fi)+fi*3.,fi));
       vec3 lc=mix(mix(vec3(.33,.22,.34),vec3(.48,.24,.20),fi/3.),hz,.82-fi*.14);lc=mix(lc,hz,smoothstep(hy+.01,hy+.06,uv.y)*.6);
-      c=mix(c,lc,smoothstep(hy-px,hy+px,uv.y));}
-    c=mix(c,mix(hz,vec3(1.,.92,.84),.3),smoothstep(.70,.77,uv.y)*.75); }
+      c=mix(c,lc,smoothstep(hy-px,hy+px,uv.y)*in0);}
+    c=mix(c,mix(hz,vec3(1.,.92,.84),.3),smoothstep(.70,.77,uv.y)*.75*in0); }
   gl_FragColor=vec4(c+dith(),1.);}

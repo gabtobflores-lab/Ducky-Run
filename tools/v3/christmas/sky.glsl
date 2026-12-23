@@ -43,6 +43,6 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   if(sf.y>.001){float rn=length(nq);   /* the nose: a small, hot red light; the cloud in front dims it and glows with it */
     float pu=.88+.12*sin(t*5.);c+=(vec3(1.,.10,.055)*(exp(-rn*rn/.0000055)*1.6*(1.-.75*fog)+exp(-rn/.0065)*.50*(1.-.5*fog)+exp(-rn/.024)*(.10+.34*fog))+vec3(1.,.70,.58)*exp(-rn*rn/.0000014)*(1.-.8*fog))*pu*sf.y;}
   c+=sc*st*tw*clr;
-  if(bk<.5){float hy=HZ-.03*vn(vec2(P.x*4.,1.))-.015*vn(vec2(P.x*11.,4.));                /* stand-in: a soft sea of cloud until the scenery is ready */
-    c=mix(c,mix(vec3(.50,.55,.78),vec3(.22,.28,.52),smoothstep(HZ,1.,y)),smoothstep(hy-.004,hy+.02,y));}
+  if(bk<1.){float hy=HZ-.03*vn(vec2(P.x*4.,1.))-.015*vn(vec2(P.x*11.,4.));                /* stand-in: a soft sea of cloud until the scenery is ready */
+    c=mix(c,mix(vec3(.50,.55,.78),vec3(.22,.28,.52),smoothstep(HZ,1.,y)),smoothstep(hy-.004,hy+.02,y)*(1.-bk));}
   gl_FragColor=vec4(clamp(c,0.,1.)+dith(),1.);}

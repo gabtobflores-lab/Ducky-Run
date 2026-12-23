@@ -61,9 +61,9 @@ jobs:
             shot() { xcrun simctl io "$DEV" screenshot "$1.png" < /dev/null >/dev/null 2>&1 && { sips -g pixelWidth -g pixelHeight "$1.png" | tail -2 | tr '\n' ' '; echo "SHOT-$1-BEGIN"; base64 -i "$1.png"; echo "SHOT-$1-END"; }; }
             T0=$(date "+%Y-%m-%d %H:%M:%S")
             xcrun simctl launch "$DEV" "$BID" < /dev/null; sleep 6; shot "$MM-menu"; xcrun simctl terminate "$DEV" "$BID" < /dev/null; sleep 1
-            xcrun simctl launch "$DEV" "$BID" -demo play < /dev/null; sleep 5; shot "$MM-play1"; sleep 5; shot "$MM-play2"; sleep 9; shot "$MM-play3"
+            xcrun simctl launch "$DEV" "$BID" -demo play < /dev/null; sleep 14; shot "$MM-play1"; sleep 8; shot "$MM-play2"; sleep 9; shot "$MM-play3"
             xcrun simctl spawn "$DEV" launchctl list < /dev/null | grep -i "$BID" || echo "NOT RUNNING"; xcrun simctl terminate "$DEV" "$BID" < /dev/null; sleep 1
-            xcrun simctl launch "$DEV" "$BID" -demo over < /dev/null; sleep 26; shot "$MM-over"
+            xcrun simctl launch "$DEV" "$BID" -demo over < /dev/null; sleep 45; shot "$MM-over"
             xcrun simctl spawn "$DEV" log show --start "$T0" --style compact --predicate 'process == "MirrorDropWatch" AND messageType >= 16' < /dev/null 2>/dev/null | tail -15
             xcrun simctl shutdown "$DEV" < /dev/null
           done < watches.txt

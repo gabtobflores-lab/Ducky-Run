@@ -48,8 +48,8 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y)
   if(abs(P.y-M.y-Rm*.55)<Rm*2.3&&abs(P.x-M.x)<.85*asp){ float sy=M.y+Rm*.55+(P.x-M.x)*.09+.010*sin(P.x*5.+1.)+.012*(fbm3(vec2(P.x*3.-t*.006,5.))-.5),sw=Rm*(.10+.22*fbm3(vec2(P.x*5.-t*.008,2.)));   /* thin, broken streaks of cloud drifting across the moon's lower edge */
     float sn=fbm(vec2(P.x*9.-t*.012,(P.y-sy)*55.)),st=exp(-pow((P.y-sy)/sw,2.))*smoothstep(.42,.78,sn)*smoothstep(.75,.2,abs(P.x-M.x-.03)/asp);
     vec3 sc=mix(vec3(.46,.50,.76),vec3(.78,.78,.94),.5)+mN*.7*ml+vec3(.15)*mr;c=mix(c,sc,st*.38);}
-  if(bk<.5){float k=clamp((y-HZ)/(1.-HZ),0.,1.); /* a plain moonlit sea of cloud until the scenery is ready */
+  float un=smoothstep(.72,.78,y);if(bk<1.)un=mix(smoothstep(HZ-.004,HZ+.004,y+.006*sin(P.x*30.)+.01*(fbm3(vec2(P.x*12.,3.))-.5)),un,bk);   /* the banks of cloud arrive one after another: this stays underneath them, so the ground is never bare sky while one is still missing */
+  if(un>0.){float k=clamp((y-HZ)/(1.-HZ),0.,1.); /* a plain moonlit sea of cloud until the scenery is ready */
     vec3 s=mix(vec3(.88,.70,.72),vec3(.50,.52,.76),smoothstep(.0,.3,k));s=mix(s,vec3(.42,.46,.71),smoothstep(.4,1.,k));
-    s*=.96+.06*fbm(vec2(P.x*8./(.2+k),y*30./(.2+k)));float yy=y+.006*sin(P.x*30.)+.01*(fbm3(vec2(P.x*12.,3.))-.5);
-    c=mix(c,s,smoothstep(HZ-.004,HZ+.004,yy));}
+    s*=.96+.06*fbm(vec2(P.x*8./(.2+k),y*30./(.2+k)));c=mix(c,s,un);}
   gl_FragColor=vec4(clamp(c,0.,1.)+dith(),1.);}

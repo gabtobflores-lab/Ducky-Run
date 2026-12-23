@@ -47,13 +47,17 @@ final class Session: ObservableObject {
     #if DEBUG
     /// for pictures from the simulator:  simctl launch <watch> <app> -demo play   (or: over)
     private lazy var wanted = UserDefaults.standard.string(forKey: "demo")
+    /// (the simulator on a build machine has no graphics chip: at 60 pictures a second the drawing falls seconds behind the buttons)
+    static let pace = UserDefaults.standard.string(forKey: "demo") == nil ? 1.0 / 60 : 1.0 / 6
     private func demo() {
         guard let w = wanted else { return }
         if show.stage == .menu, show.clock > 1 { show.play() }
-        guard show.stage == .play, !(w == "over" && show.game.time > 14) else { return }
+        guard show.stage == .play, !(w == "over" && show.game.time > 3) else { return }
         let next = show.game.things.filter { $0.kind == .block && $0.y < show.game.ballY + 42 }.max { $0.y < $1.y }
         if let n = next { show.go(to: 1 - (n.lane < 2 ? n.lane : 3 - n.lane)) }
     }
+    #else
+    static let pace = 1.0 / 60
     #endif
 }
 
@@ -78,7 +82,7 @@ struct RootView: View {
     private func stage(_ size: CGSize, bar: CGFloat) -> some View {
         let u = size.width / 208, field = CGSize(width: size.width, height: size.height - bar)
         return ZStack(alignment: .top) {
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: phase != .active || dimmed)) { line in
+            TimelineView(.animation(minimumInterval: Session.pace, paused: phase != .active || dimmed)) { line in
                 let _ = session.frame(line.date, aspect: Double(field.height / field.width))
                 Picture(show: session.show, bar: bar, tick: line.date)
             }
