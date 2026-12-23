@@ -14,6 +14,7 @@ function SOCIAL_MOCK(seed) {
   for (const c of seed.crews || []) put('Crew', c.id, c, c.user || '_other');
   if (seed.admin) put('AdminConfig', 'admins', seed.admin, '_developer');
   for (const e of seed.events || []) put('EventScore', 'es_' + e.ev + '_' + hex(e.pid), e, e.user || ('_' + e.pid));
+  for (const d of seed.duels || []) put('Duel', d.id, d, d.user || ('_' + d.a)); for (const x of seed.duelScores || []) put('DuelScore', 'ds_' + String(x.duel).slice(2) + '_' + hex(x.pid), x, x.user || (x.pid === me.pid ? me.user : '_' + x.pid));
   (seed.gifts || []).forEach((g, i) => put('Gift', 'g_' + i, g, g.user));
   (seed.bans || []).forEach((b, i) => put('Ban', 'b_' + i, b, b.user));
   const PROFILE_KEYS = ['alias', 'aliasKey', 'name', 'title', 'tier', 'vip', 'status', 'show', 'shards', 'runs', 'achN', 'achT', 'achShow', 'combo', 'av', 'crew', 'crewName', 'crewAt', 'rank', 'rankK', 'gifts', 'total', 'at']
@@ -52,6 +53,12 @@ function SOCIAL_MOCK(seed) {
       case 'admin': return Promise.resolve(clone(DB.AdminConfig.admins) || { admins: [], owner: '', mom: '', momTitle: '' });
       case 'gifts': return Promise.resolve({ gifts: Object.values(DB.Gift).filter(g => g.to === o.pid).map(clone) });
       case 'giveTitle': { const g = put('Gift', 'g_' + Date.now(), { to: o.pid, title: o.title, at: Date.now() }, me.user); return Promise.resolve({ gift: clone(g) }); }
+      case 'createDuel': { if (!o.a || !o.b) return fail('bad'); const id = 'd_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)); return Promise.resolve({ duel: clone(put('Duel', id, { a: o.a, b: o.b, an: o.an, bn: o.bn, seed: o.seed, cfg: o.cfg, at: Date.now() }, me.user)) }); }
+      case 'postDuelScore': { const id = 'ds_' + String(o.duel).slice(2) + '_' + hex(o.pid), was = DB.DuelScore[id]; if (o.pid !== me.pid || (was && was.creator !== me.user)) return fail('permission'); return Promise.resolve({ score: clone(put('DuelScore', id, { duel: o.duel, pid: o.pid, score: o.score, at: Date.now() }, me.user)) }); }
+      case 'fetchDuel': return Promise.resolve({ duel: clone(DB.Duel[o.id] || null), scores: Object.values(DB.DuelScore).filter(x => x.duel === o.id).map(clone) });
+      case 'duels': { const D = Object.values(DB.Duel).filter(d => d.a === o.pid || d.b === o.pid).sort((a, b) => b.at - a.at).slice(0, 30), all = Object.values(DB.DuelScore);
+        if (seed.rivals) for (const d of D) { const mine = all.find(x => x.duel === d.id && x.pid === me.pid), r = d.a === me.pid ? d.b : d.a; if (mine && Date.now() - mine.at > seed.rivals && !all.some(x => x.duel === d.id && x.pid === r)) all.push(put('DuelScore', 'ds_' + d.id.slice(2) + '_' + hex(r), { duel: d.id, pid: r, score: Math.max(3, Math.round(mine.score * (.72 + (d.seed % 60) / 100))), at: Date.now() }, '_' + r)); } // the sample rivals play their half a little later
+        return Promise.resolve({ duels: D.map(clone), scores: all.filter(x => D.some(d => d.id === x.duel)).map(clone) }); }
       case 'bans': return Promise.resolve({ bans: Object.values(DB.Ban).map(clone) });
       default: return fail('Social.' + m + ' is not available');
     }
@@ -63,6 +70,7 @@ function SOCIAL_MOCK(seed) {
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', nativePromise: (plugin, method, opts) => {
     opts = JSON.parse(JSON.stringify(opts || {})); window.__soc.calls.push({ plugin, method, opts });
     if (plugin === 'Social') return social(method, opts);
+    if (plugin === 'Match' && window.__mdMatch) return window.__mdMatch(method, opts, e => window.onMatch(e));
     if (plugin === 'Preferences' && method === 'get') return Promise.resolve({ value: null });
     if (plugin === 'GameCenter' && (method === 'signIn' || method === 'player')) return Promise.resolve({ authenticated: true, alias: me.alias, displayName: 'Me', playerId: 'G:me', teamPlayerId: me.pid });
     if (plugin === 'GameCenter' && method === 'friends') { const boards = {}; for (const id of opts.leaderboardIds || []) boards[id] = friends; return Promise.resolve({ entries: friends, friends: friends.map(f => f.alias), boards }); }

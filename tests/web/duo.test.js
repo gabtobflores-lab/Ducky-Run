@@ -13,7 +13,7 @@ const step = (p, n, dt = .016) => p.evaluate(([n, dt]) => { for (let i = 0; i < 
   try {
     await Promise.all([0, 1, 2].map(async w => { for (let i = w; i < D.length; i += 3) {
       const [n, W, H, side] = D[i], p = await browser.newPage({ viewport: { width: W, height: H } }), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(NOGL); await p.goto(FILE); await p.waitForTimeout(700);
-      await p.click('#duob'); ok(await p.waitForFunction(() => DUO.on && DUO.ph === 'lobby', null, { timeout: 5000 }).then(() => true, () => false), n + ': the 2P button opens the two-player screen');
+      await p.click('#duob'); await p.waitForFunction(() => document.querySelector('#ptsh').classList.contains('open')); await p.waitForTimeout(500); await p.click('[data-act=ptsame]'); ok(await p.waitForFunction(() => DUO.on && DUO.ph === 'lobby', null, { timeout: 5000 }).then(() => true, () => false), n + ': VS, then Same screen, opens the two-player screen');
       await p.evaluate(() => { window.requestAnimationFrame = () => 0; }); // from here the test moves the clock
       const G = await p.evaluate(() => DUO.geo().map(g => ({ x: g.x, y: g.y, w: g.w, h: g.h, turn: g.turn, by: BY * g.s, left: g.ox * g.s, fw: W * g.s })));
       ok(G.every(g => g.left >= 0 && g.left * 2 + g.fw <= g.w + 1 && g.by + 24 < g.h) && G[0].w * G[0].h === G[1].w * G[1].h, n + ': two equal halves, each with its whole field');
@@ -53,7 +53,7 @@ const step = (p, n, dt = .016) => p.evaluate(([n, dt]) => { for (let i = 0; i < 
       ok(!errs.length, n + ': no page errors' + (errs.length ? ': ' + errs.join(' | ') : '')); await p.close(); } }));
     { const p = await browser.newPage({ viewport: { width: 402, height: 874 } }); await p.addInitScript(NOGL); await p.goto(FILE); await p.waitForTimeout(700);
       const r = await p.evaluate(() => { mode = 'zen'; syncDiffUI(); const off = document.querySelector('#duob').classList.contains('off'), lk = !canStart(); mode = 'normal'; syncDiffUI(); return { off, lk, back: !document.querySelector('#duob').classList.contains('off') }; });
-      ok(r.off === r.lk && r.back, 'the 2P button folds away while PLAY offers an unlock, and comes back'); await p.close(); }
+      ok(r.off === r.lk && r.back, 'the VS button folds away while PLAY offers an unlock, and comes back'); await p.close(); }
   } finally { await browser.close(); }
   console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

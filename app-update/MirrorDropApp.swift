@@ -175,7 +175,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "14fd62f"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "5664f14"   // replaced with the release's version by tools/build-app-update.sh
     private var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -449,6 +449,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         case ("Social", _):
             return await Social.shared.handle(method, opts)
 
+        // 3.x Survival: a live Game Center match between up to five players (see Match below)
+        case ("Match", _):
+            return Match.shared.handle(method, opts, self)
+
         // Haptics: the Taptic Engine, at the same moments as the game's sounds
         case ("Haptics", "feedback"):
             feedback(opts["kind"] as? String ?? "light")
@@ -581,6 +585,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     /// 3.x the players met on leaderboards this session, by teamPlayerID, so their card can show their Game Center picture
     private var players: [String: GKPlayer] = [:]
 
+    /// a player met in a live match: their picture can be asked for like any other
+    func met(_ p: GKPlayer) { players[p.teamPlayerID] = p }
+
     /// one leaderboard entry for the game; "pid" (the teamPlayerID) opens the player's card
     private func entry(_ e: GKLeaderboard.Entry) -> [String: Any] {
         let p = e.player
@@ -615,6 +622,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             return
         }
         let info = currentPlayer(error: error)
+        if info.authenticated { Match.shared.listen(self) }   // an accepted invitation to a match can arrive from now on
         // tell the game straight away, also when Game Center signs the player in later on its own (for example from Settings)
         if let data = try? JSONSerialization.data(withJSONObject: info.dictionary), let json = String(data: data, encoding: .utf8) {
             webView?.evaluateJavaScript("window.onGameCenter && window.onGameCenter(\(json))", completionHandler: nil)
@@ -624,7 +632,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         waiting.forEach { $0.resume(returning: info) }
     }
 
-    private func topViewController() -> UIViewController? {
+    func topViewController() -> UIViewController? {
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
         var vc = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
         while let presented = vc?.presentedViewController { vc = presented }
@@ -778,12 +786,14 @@ final class Social {
             case "bans":
                 let recs = try await query("Ban", NSPredicate(format: "at > 0"), limit: 200)
                 return (["bans": recs.map { dict($0) }], nil)
-            // duels: the data only (two players, one shared seed, a score each); the duel screens come later
+            // duels: two players, one shared seed, and a score each (an and bn: their usernames when it was sent)
             case "createDuel":
                 guard let a = Social.pid(opts["a"]), let b = Social.pid(opts["b"]) else { throw SocialError.bad("a and b are required") }
                 let d = CKRecord(recordType: "Duel", recordID: CKRecord.ID(recordName: "d_" + UUID().uuidString))
                 d["a"] = a
                 d["b"] = b
+                d["an"] = String((opts["an"] as? String ?? "").prefix(40))
+                d["bn"] = String((opts["bn"] as? String ?? "").prefix(40))
                 d["seed"] = (opts["seed"] as? NSNumber)?.int64Value ?? Int64.random(in: 1...Int64(Int32.max))
                 d["cfg"] = String((opts["cfg"] as? String ?? "").prefix(40))
                 d["at"] = Social.now()
@@ -801,6 +811,16 @@ final class Social {
                 let duel = try await fetch(CKRecord.ID(recordName: id))
                 let scores = try await query("DuelScore", NSPredicate(format: "duel == %@", id), limit: 4)
                 return (["duel": duel.map { dict($0) as Any } ?? NSNull(), "scores": scores.map { dict($0) }], nil)
+            // every duel you sent or were sent, newest first, and the scores posted for them
+            case "duels":
+                guard let pid = Social.pid(opts["pid"]) else { throw SocialError.bad("pid is required") }
+                let newest = [NSSortDescriptor(key: "at", ascending: false)]
+                let sent = try await query("Duel", NSPredicate(format: "a == %@", pid), sort: newest, limit: 30)
+                let got = try await query("Duel", NSPredicate(format: "b == %@", pid), sort: newest, limit: 30)
+                let duels = sent + got
+                let ids = duels.map { $0.recordID.recordName }
+                let scores = ids.isEmpty ? [] : try await query("DuelScore", NSPredicate(format: "duel IN %@", ids), limit: 120)
+                return (["duels": duels.map { dict($0) }, "scores": scores.map { dict($0) }], nil)
             default:
                 return (nil, "Social.\(method) is not available")
             }
@@ -1062,6 +1082,163 @@ final class ShareCard: NSObject, UIActivityItemSource {
         meta.imageProvider = NSItemProvider(object: image)
         meta.iconProvider = NSItemProvider(object: image)
         return meta
+    }
+}
+
+// MARK: - 3.x Survival: a live match
+
+/// Apple's matchmaking screen (invite friends, or let Game Center find players) and the messages between the phones in the match.
+/// GameKit carries them; there is no server of ours. The game itself (vote, seed, scores, who is left) is all in the page.
+/// Page -> app: open {min, max}, send {d, fast}, leave. App -> page, window.onMatch(event): found {me, players}, join {player}, msg {from, d}, left {id}, cancel, error.
+@MainActor
+final class Match: NSObject, GKMatchmakerViewControllerDelegate, GKMatchDelegate, GKLocalPlayerListener {
+    static let shared = Match()
+    private weak var bridge: NativeBridge?
+    private var match: GKMatch?
+    private var started = false                      // the page has been told who is in the match
+    private var early: [[String: Any]] = []          // messages that came before that
+    private var listening = false
+
+    /// after sign-in: from now on GameKit hands over invitations the player accepts
+    func listen(_ b: NativeBridge) {
+        bridge = b
+        guard !listening else { return }
+        listening = true
+        GKLocalPlayer.local.register(self)
+    }
+
+    func handle(_ method: String, _ opts: [String: Any], _ b: NativeBridge) -> (Any?, String?) {
+        bridge = b
+        switch method {
+        case "open":
+            guard GKLocalPlayer.local.isAuthenticated else { return (nil, "not signed in") }
+            guard !GKLocalPlayer.local.isMultiplayerGamingRestricted else { return (nil, "restricted") }
+            let request = GKMatchRequest()
+            request.minPlayers = 2
+            request.maxPlayers = max(2, min(5, (opts["max"] as? NSNumber)?.intValue ?? 5))
+            request.inviteMessage = "Last one left wins. Join my Mirror Drop match!"
+            return present(GKMatchmakerViewController(matchRequest: request)) ? ([String: Any](), nil) : (nil, "unavailable")
+        case "send":
+            guard let m = match, let text = opts["d"] as? String, text.utf8.count <= 1500, let data = text.data(using: .utf8) else { return (nil, "no match") }
+            do {
+                try m.sendData(toAllPlayers: data, with: (opts["fast"] as? Bool ?? false) ? .unreliable : .reliable)
+                return ([String: Any](), nil)
+            } catch { return (nil, error.localizedDescription) }
+        case "leave":
+            leave()
+            return ([String: Any](), nil)
+        default:
+            return (nil, "Match.\(method) is not available")
+        }
+    }
+
+    private func present(_ screen: GKMatchmakerViewController?) -> Bool {
+        guard let screen, let top = bridge?.topViewController(), !(top is GKMatchmakerViewController) else { return false }
+        leave()
+        screen.matchmakerDelegate = self
+        screen.canStartWithMinimumPlayers = true     // two are enough; nobody has to wait for all five
+        top.present(screen, animated: true)
+        return true
+    }
+
+    private func leave() {
+        match?.delegate = nil
+        match?.disconnect()
+        match = nil
+        started = false
+        early.removeAll()
+    }
+
+    private func tell(_ event: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: event), let json = String(data: data, encoding: .utf8) else { return }
+        bridge?.tellGame("window.onMatch && window.onMatch(\(json))")
+    }
+
+    /// everyone who was expected is connected (or ten seconds have passed): the page gets the list of players
+    private func begin(_ m: GKMatch, force: Bool = false) {
+        guard m === match, !started, !m.players.isEmpty, force || m.expectedPlayerCount == 0 else { return }
+        started = true
+        let me = GKLocalPlayer.local
+        var list: [[String: Any]] = [["id": me.teamPlayerID, "pid": me.teamPlayerID, "alias": me.alias]]
+        for p in m.players { bridge?.met(p); list.append(["id": p.teamPlayerID, "pid": p.teamPlayerID, "alias": p.alias]) }
+        tell(["type": "found", "me": me.teamPlayerID, "players": list])
+        early.forEach { tell($0) }
+        early.removeAll()
+    }
+
+    /// GameKit's callbacks can come on any thread: each one is handled on the main thread, in the order it came
+    nonisolated private func main(_ work: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.async { MainActor.assumeIsolated { work() } }
+    }
+
+    // MARK: the matchmaking screen
+
+    nonisolated func matchmakerViewControllerWasCancelled(_ viewController: GKMatchmakerViewController) {
+        main { viewController.dismiss(animated: true); self.tell(["type": "cancel"]) }
+    }
+
+    nonisolated func matchmakerViewController(_ viewController: GKMatchmakerViewController, didFailWithError error: Error) {
+        main { viewController.dismiss(animated: true); self.tell(["type": "error"]) }
+    }
+
+    nonisolated func matchmakerViewController(_ viewController: GKMatchmakerViewController, didFind match: GKMatch) {
+        main {
+            viewController.dismiss(animated: true)
+            self.match = match
+            self.started = false
+            match.delegate = self
+            self.begin(match)
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                self.begin(match, force: true)
+                if match === self.match, !self.started { self.leave(); self.tell(["type": "error"]) }   // nobody ever connected
+            }
+        }
+    }
+
+    // MARK: the match
+
+    nonisolated func match(_ match: GKMatch, didReceive data: Data, fromRemotePlayer player: GKPlayer) {
+        main {
+            guard match === self.match, data.count <= 1500, let text = String(data: data, encoding: .utf8) else { return }
+            let event: [String: Any] = ["type": "msg", "from": player.teamPlayerID, "d": text]
+            if self.started { self.tell(event) } else if self.early.count < 60 { self.early.append(event) }
+        }
+    }
+
+    nonisolated func match(_ match: GKMatch, player: GKPlayer, didChange state: GKPlayerConnectionState) {
+        main {
+            guard match === self.match else { return }
+            if state == .connected, self.started {        // the match began with fewer than five and somebody else arrived
+                self.bridge?.met(player)
+                self.tell(["type": "join", "player": ["id": player.teamPlayerID, "pid": player.teamPlayerID, "alias": player.alias]])
+            } else if state == .connected { self.begin(match) } else if state == .disconnected, self.started { self.tell(["type": "left", "id": player.teamPlayerID]) }
+        }
+    }
+
+    nonisolated func match(_ match: GKMatch, didFailWithError error: Error?) {
+        main {
+            guard match === self.match else { return }
+            let gone = match.players.map { $0.teamPlayerID }, was = self.started
+            self.leave()
+            if was { gone.forEach { self.tell(["type": "left", "id": $0]) } } else { self.tell(["type": "error"]) }
+        }
+    }
+
+    // MARK: invitations
+
+    nonisolated func player(_ player: GKPlayer, didAccept invite: GKInvite) {
+        main { _ = self.present(GKMatchmakerViewController(invite: invite)) }
+    }
+
+    nonisolated func player(_ player: GKPlayer, didRequestMatchWithRecipients recipientPlayers: [GKPlayer]) {
+        main {
+            let request = GKMatchRequest()
+            request.minPlayers = 2
+            request.maxPlayers = 5
+            request.recipients = recipientPlayers
+            _ = self.present(GKMatchmakerViewController(matchRequest: request))
+        }
     }
 }
 
