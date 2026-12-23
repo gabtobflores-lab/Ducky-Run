@@ -8,12 +8,13 @@ function SOCIAL_MOCK(seed) {
   seed = seed || {};
   const me = Object.assign({ pid: 'T:me', alias: 'tester', user: '_me' }, seed.me || {});
   const hex = s => Array.from(new TextEncoder().encode(String(s)), b => b.toString(16).padStart(2, '0')).join('');
-  const DB = { Profile: {}, Crew: {}, Gift: {}, Ban: {}, AdminConfig: {}, Duel: {}, DuelScore: {}, EventScore: {} };
+  const DB = { Profile: {}, Crew: {}, Gift: {}, Ban: {}, AdminConfig: {}, Duel: {}, DuelScore: {}, EventScore: {}, Run: {} };
   const put = (type, id, fields, user) => { DB[type][id] = Object.assign({}, fields, { id, creator: user, modified: Date.now() }); return DB[type][id]; };
   for (const p of seed.profiles || []) put('Profile', 'p_' + hex(p.pid), p, p.user || ('_' + p.pid));
   for (const c of seed.crews || []) put('Crew', c.id, c, c.user || '_other');
   if (seed.admin) put('AdminConfig', 'admins', seed.admin, '_developer');
   for (const e of seed.events || []) put('EventScore', 'es_' + e.ev + '_' + hex(e.pid), e, e.user || ('_' + e.pid));
+  for (const r of seed.runs || []) put('Run', 'run_' + r.k + '_' + hex(r.pid), r, r.user || ('_' + r.pid));
   for (const d of seed.duels || []) put('Duel', d.id, d, d.user || ('_' + d.a)); for (const x of seed.duelScores || []) put('DuelScore', 'ds_' + String(x.duel).slice(2) + '_' + hex(x.pid), x, x.user || (x.pid === me.pid ? me.user : '_' + x.pid));
   (seed.gifts || []).forEach((g, i) => put('Gift', 'g_' + i, g, g.user));
   (seed.bans || []).forEach((b, i) => put('Ban', 'b_' + i, b, b.user));
@@ -37,6 +38,10 @@ function SOCIAL_MOCK(seed) {
       case 'board': { const f = o.field; return Promise.resolve({ entries: Object.values(DB.Profile).filter(p => (p[f] || 0) > 0).sort((a, b) => b[f] - a[f] || (a.at || 0) - (b.at || 0)).slice(0, o.limit || 100).map(clone) }); }
       case 'saveEvent': { if (o.pid !== me.pid) return fail('permission'); const e = put('EventScore', 'es_' + o.ev + '_' + hex(o.pid), { ev: o.ev, pid: o.pid, alias: o.alias, name: o.name, tier: o.tier, score: o.score, at: Date.now() }, me.user); return Promise.resolve({ entry: clone(e) }); }
       case 'eventBoard': return Promise.resolve({ entries: Object.values(DB.EventScore).filter(e => e.ev === o.ev && e.score > 0).sort((a, b) => b.score - a.score).slice(0, o.limit || 20).map(clone) });
+      case 'saveRun': { if (o.pid !== me.pid) return fail('permission'); if (!/^[23]_[0-5]$/.test(o.k) || typeof o.data !== 'string' || o.data.length < 17 || o.data.length > 900000) return fail('bad'); const id = 'run_' + o.k + '_' + hex(o.pid), was = DB.Run[id]; if (was && was.creator !== me.user) return fail('permission');
+        const r = clone(put('Run', id, { k: o.k, pid: o.pid, alias: o.alias, name: o.name, av: o.av, score: o.score, data: o.data, at: Date.now() }, me.user)); delete r.data; return Promise.resolve({ run: r }); }
+      case 'topRuns': return Promise.resolve({ entries: Object.values(DB.Run).filter(r => r.k === o.k && r.score > 0).sort((a, b) => b.score - a.score).slice(0, o.limit || 20).map(({ id, k, pid, score, at, creator }) => ({ id, k, pid, score, at, creator })) });
+      case 'fetchRun': return Promise.resolve({ run: clone(DB.Run['run_' + o.k + '_' + hex(o.pid)] || null) });
       case 'createCrew': { const id = 'c_' + hex(o.key); if (DB.Crew[id]) return fail('exists'); const at = Date.now();
         const c = put('Crew', id, { name: o.name, key: o.key, owner: o.pid, ownerAlias: o.alias, members: 1, score: 0, at }, me.user);
         saveProfile(o.pid, Object.assign({}, o.fields || {}, { crew: id, crewName: o.name, crewAt: at })); return Promise.resolve({ crew: clone(c), crewAt: at }); }
@@ -64,8 +69,8 @@ function SOCIAL_MOCK(seed) {
     }
   };
   if (seed.demo) { // the tester page: only the Social calls (mirror.html uses them when it isn't in the app), remembered between visits
-    const KEY = 'mdSocDemo' + seed.demo; try { const o = JSON.parse(localStorage[KEY] || 'null'); if (o) for (const k in DB) if (o[k]) DB[k] = o[k]; } catch (e) {}
-    window.__mdSocial = (m, o) => social(m, JSON.parse(JSON.stringify(o || {}))).then(r => { try { localStorage[KEY] = JSON.stringify(DB); } catch (e) {} return r; }); return; }
+    const KEY = 'mdSocDemo' + seed.demo; try { const o = JSON.parse(localStorage[KEY] || 'null'); if (o) for (const k in DB) for (const id in o[k] || {}) if (!DB[k][id] || o[k][id].creator === me.user) DB[k][id] = o[k][id]; } catch (e) {} // what you did; the samples themselves always come fresh
+    window.__mdSocial = (m, o) => social(m, JSON.parse(JSON.stringify(o || {}))).then(r => { try { localStorage[KEY] = JSON.stringify(Object.assign({}, DB, { Run: Object.fromEntries(Object.entries(DB.Run).filter(([, r]) => r.creator === me.user)) })); } catch (e) {} return r; }); return; }
   const friends = seed.friends || [];
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', nativePromise: (plugin, method, opts) => {
     opts = JSON.parse(JSON.stringify(opts || {})); window.__soc.calls.push({ plugin, method, opts });

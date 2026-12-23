@@ -115,3 +115,8 @@ The app reads the real prices from the App Store, so changing a price there need
 Game Center: add one more leaderboard, `mirrordrop.daily` (Daily Challenge, high score).
 Founding Supporter: `Store.foundingUntil` in MirrorDropApp.swift, set it to one year after launch.
 Family Sharing: turn it on for each pack in App Store Connect (the purchase screen says it is included).
+
+## Before the next update goes live
+
+- **Privacy policy on the website.** The policy inside the game (`mirror.html`) already mentions recordings of best runs; `site/privacy.html` doesn't yet, because any push that changes `site/` puts it online at once. Copy the wording of "What stays on your iPhone" and "Player cards, world leaderboards and crews" across when the update is released.
+- **CloudKit.** Leaderboard replays need the record type `Run`: `k` (String, queryable), `score` (Int64, queryable and sortable), `pid`, `alias`, `name`, `av` (String), `at` (Int64), `data` (Bytes). Deploy the schema to Production with the rest.

@@ -671,6 +671,7 @@ enum SocialError: Error {
 final class Social {
     static let shared = Social()
     static let crewMax = 30
+    static let runMax = 900_000   // characters of a saved run (a CloudKit record holds 1 MB)
     static let boards: [String] = [2, 3].flatMap { p in (0..<6).map { "b\(p)_\($0)" } }
     static let texts: [String: Int] = ["alias": 40, "aliasKey": 40, "name": 24, "title": 24, "show": 80, "achShow": 120, "av": 12, "crew": 200, "crewName": 24, "rankK": 8, "gifts": 80]
     static let numbers: Set<String> = Set(["tier", "vip", "status", "shards", "runs", "achN", "achT", "combo", "crewAt", "rank", "total", "at"] + Social.boards)
@@ -726,6 +727,32 @@ final class Social {
                 let limit = max(1, min(50, (opts["limit"] as? NSNumber)?.intValue ?? 20))
                 let recs = try await query("EventScore", NSPredicate(format: "ev == %@ AND score > 0", ev), sort: [NSSortDescriptor(key: "score", ascending: false)], limit: limit)
                 return (["entries": recs.map { dict($0) }], nil)
+            // saved runs: one record per player and board (run_<board>_<player>), sent only for a best among the world's ten best, so anyone can watch it.
+            // The run itself is a few kilobytes the page wrote and checks again before it plays one; here it is only bytes
+            case "saveRun":
+                guard let pid = Social.pid(opts["pid"]), let k = opts["k"] as? String, Social.boards.contains("b" + k),
+                      let text = opts["data"] as? String, text.count <= Social.runMax, let data = Data(base64Encoded: text), data.count > 12 else { throw SocialError.bad("pid, k and data are required") }
+                let run = CKRecord(recordType: "Run", recordID: Social.runID(k, pid))
+                run["k"] = k
+                run["pid"] = pid
+                run["alias"] = String((opts["alias"] as? String ?? "").prefix(40))
+                run["name"] = String((opts["name"] as? String ?? "").prefix(24))
+                run["av"] = String((opts["av"] as? String ?? "").prefix(12))
+                run["score"] = max(0, (opts["score"] as? NSNumber)?.int64Value ?? 0)
+                run["data"] = data
+                run["at"] = Social.now()
+                return (["run": dict(try await save(run, policy: .changedKeys))], nil)
+            case "topRuns":   // who has a run to watch on this board (without the runs themselves)
+                guard let k = opts["k"] as? String, Social.boards.contains("b" + k) else { throw SocialError.bad("unknown board") }
+                let limit = max(1, min(50, (opts["limit"] as? NSNumber)?.intValue ?? 20))
+                let recs = try await query("Run", NSPredicate(format: "k == %@ AND score > 0", k), sort: [NSSortDescriptor(key: "score", ascending: false)], limit: limit, keys: ["k", "pid", "score", "at"])
+                return (["entries": recs.map { dict($0) }], nil)
+            case "fetchRun":
+                guard let pid = Social.pid(opts["pid"]), let k = opts["k"] as? String, Social.boards.contains("b" + k) else { throw SocialError.bad("pid and k are required") }
+                guard let rec = try await fetch(Social.runID(k, pid)), let data = rec["data"] as? Data else { return (["run": NSNull()], nil) }
+                var run = dict(rec)
+                run["data"] = data.base64EncodedString()
+                return (["run": run], nil)
             case "createCrew":
                 return try await createCrew(opts)
             case "joinCrew":
@@ -930,18 +957,18 @@ final class Social {
         return out
     }
 
-    private func query(_ type: String, _ predicate: NSPredicate, sort: [NSSortDescriptor] = [], limit: Int) async throws -> [CKRecord] {
+    private func query(_ type: String, _ predicate: NSPredicate, sort: [NSSortDescriptor] = [], limit: Int, keys: [CKRecord.FieldKey]? = nil) async throws -> [CKRecord] {
         let q = CKQuery(recordType: type, predicate: predicate)
         q.sortDescriptors = sort
         let database = try db()
         var out: [CKRecord] = []
-        var page = try await database.records(matching: q, inZoneWith: nil, desiredKeys: nil, resultsLimit: min(limit, 200))
+        var page = try await database.records(matching: q, inZoneWith: nil, desiredKeys: keys, resultsLimit: min(limit, 200))
         while true {
             for (_, result) in page.matchResults {
                 if case .success(let rec) = result { out.append(rec) }
             }
             guard out.count < limit, let cursor = page.queryCursor else { break }
-            page = try await database.records(continuingMatchFrom: cursor, desiredKeys: nil, resultsLimit: min(limit - out.count, 200))
+            page = try await database.records(continuingMatchFrom: cursor, desiredKeys: keys, resultsLimit: min(limit - out.count, 200))
         }
         return Array(out.prefix(limit))
     }
@@ -971,6 +998,7 @@ final class Social {
     static func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
     static func hex(_ s: String) -> String { s.utf8.map { String(format: "%02x", $0) }.joined() }
     static func profileID(_ pid: String) -> CKRecord.ID { CKRecord.ID(recordName: "p_" + hex(pid)) }
+    static func runID(_ k: String, _ pid: String) -> CKRecord.ID { CKRecord.ID(recordName: "run_" + k + "_" + hex(pid)) }
     static func pid(_ v: Any?) -> String? {
         guard let s = v as? String, !s.isEmpty, s.count <= 100 else { return nil }
         return s
