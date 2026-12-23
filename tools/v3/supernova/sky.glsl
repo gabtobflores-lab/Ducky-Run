@@ -15,8 +15,8 @@ float ridged(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(648.+p.x,1672.
 void main(){
   vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 p=vec2((uv.x-.5)*asp-cam.x*.006,.5-uv.y);p*=max(1.,asp*1.55);
   float tq=ev.y*DUR-TB;p=vec2(-.1385,.165)+(p-vec2(-.1385,.165))*mix(.80,1.,smoothstep(-.5,7.5,tq+TB));if(tq>0.){float e=1.-exp(-tq*.85),e2=e+1.15*smoothstep(1.5,16.6,tq);p=vec2(-.1385,.165)+(p-mix(vec2(-.1385,.165),vec2(-.012,.120),e*e*(3.-2.*e)))*(1.+.34*e2);}   /* the blast throws the camera back: it recoils and turns to face the star, so all of it can be seen */
-  if(tq>0.){vec2 k0=p-vec2(-.1385,.165);float k1=length(k0),k2=.1445*pow(tq,.62),kw=.010+.016*tq/(1.+tq*.3);p-=k0/max(k1,.001)*.030*exp(-pow((k1-k2)/kw,2.))*exp(-tq*.30);if(fla>.5)p=k0*(1.-.05*exp(-tq*3.2)*sin(tq*15.))+vec2(-.1385,.165);}   /* the shock wave bends the light it passes, and the blast gives the whole view one short kick */
-  vec3 rd=normalize(CF*1.370+CR*p.x+CU*p.y),ro=C0*(tq>0.?1.-.54*smoothstep(1.2,11.2,tq)-.19*smoothstep(6.5,17.5,tq):1.);   /* once it has burst, we drift in toward it */
+  if(tq>0.){vec2 k0=p-vec2(-.1385,.165);if(fla>.5)p=k0*(1.-.05*exp(-tq*3.2)*sin(tq*15.))+vec2(-.1385,.165);}   /* the blast gives the whole view one short kick */
+  vec3 rd=normalize(CF*1.370+CR*p.x+CU*p.y),ro=C0*(tq>0.?1.-.20*smoothstep(3.,16.,tq):1.);   /* once it has burst, we drift in toward it */
   float T=ev.y*DUR,tb=T-TB,sw=smoothstep(3.0,8.6,T),big=pow(smoothstep(2.4,8.9,T),1.35),fall=smoothstep(8.6,9.4,T),on=step(0.,tb),Rs=tb>0.?2.15*pow(tb,.70):0.;
   float beat=sw*(1.-fall)*(.5+.5*sin(T*T*.62));float R0=.558*(1.+1.42*big+.05*beat)*(1.-.94*fall)*(1.-on)+.012*on;
   
@@ -102,7 +102,7 @@ void main(){
     col+=mix(vec3(1.,.66,.42),vec3(1.,.69,.52),exp(-d*7.))*g*(1.-.9*(id==9?sA:0.))*(1.-on)*(1.-.75*fall)*(1.+.35*sw+.35*beat);}
   if(on<.5)for(int i=0;i<2;i++){vec4 q=W[i];vec3 w0=vec3(q.x,0.,q.y)-ro;float d=length(w0-rd*dot(w0,rd)),k=smoothstep(.16,.0,q.w-R0)*smoothstep(-.42,-.02,q.w-R0)*(1.-fall);col+=(vec3(1.,.86,.66)*exp(-d*d*150.)*2.6+vec3(1.,.52,.22)*exp(-d*7.)*.8)*k;}   /* a planet taken in: a splash of light */
   /* the blast itself is drawn live over this picture (gas.js): here, how far it has come */
-  float RN=5.5*(1.-exp(-.72*pow(max(tb,0.),.8)))+.16*tb+7.6*smoothstep(2.6,12.2,tb);
+  float RN=4.05*(1.-exp(-.80*pow(max(tb,0.),.85)))+.055*max(tb,0.);
   float in0=(id>=0&&id<9&&ts<-bb+1.)?mix(0.,mix(1.,.10,smoothstep(6.5,9.,tb)),smoothstep(-.25,.35,RN*.9-Q.w)):1.;   /* a planet the blast has not reached yet stands dark against it; then the cloud hides it; and when that has cleared, there it is again, scorched */
   /* what the blast tears off each planet, streaming away from the star */
   if(on>0.)for(int i=0;i<8;i++){vec4 q=W[i];float h=smoothstep(0.,.7,Rs-q.w)*exp(-max(0.,Rs-q.w)*.16);if(h<.01)continue;vec3 c=vec3(q.x,0.,q.y),u=c/q.w,w0=ro-c;float b=dot(rd,u),d=dot(rd,w0),e=dot(u,w0),D=1.-b*b,s=(e-b*d)/D,tc=(b*e-d)/D;if(s<-q.z||tc>ts+q.z)continue;
