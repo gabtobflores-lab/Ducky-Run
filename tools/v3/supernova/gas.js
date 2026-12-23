@@ -6,15 +6,17 @@
 uniform vec4 cm,cq,tm,md; /* cm: screen shape, zoom for wide screens, height in pixels, parallax; cq: the recoil, eased, the kick, the push-in; tm: seconds since the blast, its radius, the clock, how much moves; md: size, brightness, smallest grain, share */
 vec4 cam(vec3 P){vec3 v=P-C0;float z=dot(v,CF);vec2 c0=vec2(-.1385,.165),p=1.370*vec2(dot(v,CR),dot(v,CU))/max(z,.05);p=c0+(p-c0)/cq.z;p=(p-c0)/(1.+.34*cq.x)+mix(c0,vec2(-.012,.120),cq.y);vec2 u=vec2((p.x/cm.y+cm.w)/cm.x+.5,.5-p.y/cm.y);u=(u-vec2(.5,.62))*(1.+.04*cq.w)+vec2(.5,.62);return vec4(u.x*2.-1.,1.-u.y*2.,1.370*cm.z*(1.+.04*cq.w)/(max(z,.05)*(1.+.34*cq.x)*cm.y),z);}
 vec3 turn(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);}
+vec3 hol(vec3 p,float T){float r=length(p),h=.56*smoothstep(1.6,12.5,T);return p*(h/max(r,.06)+1.-h);}   /* the blast hollows itself out: what was a ball becomes a shell */
 vec3 drift(vec3 p,float t,float a){p+=a*vec3(sin(p.y*3.1+t*.31+1.),sin(p.z*2.7-t*.27+2.),sin(p.x*3.3+t*.23));return p+a*.5*vec3(sin(p.z*6.3-t*.55),sin(p.x*5.7+t*.49+1.),sin(p.y*6.9+t*.43+4.));}
 `;
   const HUE = `vec3 hue(float h,float r,float T){ /* h: which gas, r: how far out, T: seconds since the blast */
   vec3 gold=vec3(1.25,.66,.24),ember=vec3(1.15,.235,.085),rose=vec3(1.05,.30,.42),ice=vec3(.42,.66,1.25),teal=vec3(.12,.72,.86);
   vec3 c=mix(gold,ember,smoothstep(.35,.95,r+.35*(h-.5)));c=mix(c,rose,smoothstep(.62,.80,h)*.8);c=mix(c,teal,smoothstep(.885,.93,h)*smoothstep(.45,.75,r));c=mix(mix(ice,vec3(.86,.55,1.10),smoothstep(.22,.46,r)),c,smoothstep(.26,.60,r+.25*(h-.5)));
+  vec3 late=mix(vec3(.34,.58,1.30),vec3(.98,.36,.62),smoothstep(.12,.50,r+.22*(h-.5)));late=mix(late,vec3(1.22,.60,.26),smoothstep(.45,.75,r+.3*(h-.45)));late=mix(late,vec3(.10,.70,.92),smoothstep(.60,.78,h)*smoothstep(.30,.7,r));c=mix(c,late,smoothstep(3.,11.,T));   /* as it cools: blue at the heart, rose, gold, and the green-blue of oxygen */
   return mix(vec3(.78,.92,1.20),c,smoothstep(.05,1.9,T-1.2*(1.-r)));}
 `;
   const VP = CAM + HUE + `attribute vec3 s,f;attribute vec4 q;varying vec4 vc; /* s: its place in the smooth ball, f: in the threads; q: brightness, which gas, its own number, size */
-void main(){float T=tm.x,g=smoothstep(.05,3.4,T+.5*q.z),r=length(f);vec3 p=mix(s,f,g);p=drift(p,tm.z,(.016+.030*smoothstep(1.5,12.,T))*tm.w*(.4+r));float R=tm.y*(1.+.10*(q.z-.5)*exp(-T*.5));
+void main(){float T=tm.x,g=smoothstep(.05,3.4,T+.5*q.z),r=length(f);vec3 p=hol(mix(s,f,g),T);p=drift(p,tm.z,(.016+.052*smoothstep(1.5,13.,T))*tm.w*(.4+r));float R=tm.y*(1.+.10*(q.z-.5)*exp(-T*.5));
   vec4 c=cam(turn(p*R,.22+.030*tm.z*tm.w));float px=md.x*q.w*c.z,a=1.;if(px<md.z){a=px/md.z;a*=a;px=md.z;}
   float w=fract(T/3.1)*1.45-.12,pu=exp(-pow((r-w)/.075,2.))*smoothstep(1.6,3.,T);
   float b=q.x*(1.+2.2*pu)*(.80+.20*sin(tm.z*(1.3+2.7*q.z)+q.z*40.));
@@ -22,7 +24,7 @@ void main(){float T=tm.x,g=smoothstep(.05,3.4,T+.5*q.z),r=length(f);vec3 p=mix(s
   gl_Position=vec4(c.xy,0.,1.);gl_PointSize=px;if(c.w<1.2)gl_Position=vec4(9.);vc=vec4(hue(q.y,r,T)*b*a*md.y,a);}`;
   const FP = `precision mediump float;varying vec4 vc;void main(){vec2 d=gl_PointCoord*2.-1.;float r=dot(d,d);if(r>1.)discard;float k=(1.-r);k*=k;gl_FragColor=vec4(vc.rgb*k,.02*k*vc.a);}`;
   const VC = CAM + HUE + `attribute vec3 p,b;attribute vec4 q;attribute vec2 k;varying vec4 vc,vq; /* a sheet of gas hanging from a thread. p: where, b: its normal; q: how far along, how far across, which gas, how bright; k: its number, how it is worn at the ends */
-void main(){float T=tm.x,r=length(p);vec3 o=drift(p,tm.z,(.016+.030*smoothstep(1.5,12.,T))*tm.w*(.4+r));float a=.22+.030*tm.z*tm.w;vec3 w=turn(o*tm.y,a);vec4 c=cam(w);gl_Position=vec4(c.xy,0.,1.);
+void main(){float T=tm.x,r=length(p);vec3 o=drift(hol(p,T),tm.z,(.016+.052*smoothstep(1.5,13.,T))*tm.w*(.4+r));float a=.22+.030*tm.z*tm.w;vec3 w=turn(o*tm.y,a);vec4 c=cam(w);gl_Position=vec4(c.xy,0.,1.);
   float fr=1./max(abs(dot(turn(b,a),normalize(w-C0))),.16);float wf=fract(T/3.1)*1.45-.12,pu=exp(-pow((r-wf)/.085,2.))*smoothstep(1.6,3.,T);
   vc=vec4(hue(q.z,r,T)*q.w*k.y*(.55+.45*fr*.5)*(1.+1.5*pu)*mix(1.2,.55,smoothstep(16.,22.5,c.w))*md.y,fr);vq=vec4(q.x,q.y,k.x,tm.z*tm.w);}`;
   const FC = `precision highp float;varying vec4 vc,vq;uniform sampler2D art;
@@ -31,7 +33,7 @@ float cl(vec2 p){p=fract(p/6.)*366.+1.;return texture2D(art,vec2(264.+p.x,1672.+
 void main(){float x=vq.x-vq.w*.045,n=cl(vec2(x*2.1+vq.z*9.,vq.y*.9+vq.z*5.));vec2 u=vec2(x*1.7+(n-.5)*.9,vq.y*1.25+(n-.5)*.8+vq.z*7.);float f=rg(u),g=rg(u*2.3+vec2(vq.w*.03,1.7));   /* fine fibres, streaming along it */
   float e=1.-abs(vq.y),b=smoothstep(0.,.55,e+(n-.5)*.7)*(.05+1.7*f*f*f+1.3*g*g*f)*(.25+1.3*smoothstep(.25,.75,n))*(.45+.75*e*e);gl_FragColor=vec4(vc.rgb*b,.05*b);}`;
   const VT = CAM + HUE + `attribute vec3 p,b;attribute vec4 q;attribute vec2 k;varying vec4 vc;varying vec3 ve; /* a thread: b is the way it runs; q: how far along, which edge, which gas, how bright; k: its number, how thick */
-void main(){float T=tm.x,r=length(p),am=(.016+.030*smoothstep(1.5,12.,T))*tm.w*(.4+r),a=.22+.030*tm.z*tm.w;vec4 c=cam(turn(drift(p,tm.z,am)*tm.y,a)),d=cam(turn(drift(p+b*.02,tm.z,am)*tm.y,a));vec2 n=(d.xy-c.xy)*vec2(cm.x,1.);float l=length(n);n=l>1e-6?n/l:vec2(1.,0.);
+void main(){float T=tm.x,r=length(p),am=(.016+.052*smoothstep(1.5,13.,T))*tm.w*(.4+r),a=.22+.030*tm.z*tm.w;vec4 c=cam(turn(drift(hol(p,T),tm.z,am)*tm.y,a)),d=cam(turn(drift(hol(p+b*.02,T),tm.z,am)*tm.y,a));vec2 n=(d.xy-c.xy)*vec2(cm.x,1.);float l=length(n);n=l>1e-6?n/l:vec2(1.,0.);
   float px=k.y*c.z,al=1.,W=max(px,md.z);al=px/W;gl_Position=vec4(c.xy+vec2(-n.y,n.x)*q.y*W/cm.z*2.*vec2(1./cm.x,1.),0.,1.);
   float wf=fract(T/3.1)*1.45-.12,pu=exp(-pow((r-wf)/.075,2.))*smoothstep(1.6,3.,T),run=pow(.5+.5*sin(q.x*7.-tm.z*(1.1+k.x)+k.x*50.),6.);   /* light running along it */
   vc=vec4(hue(q.z,r,T)*q.w*al*(.62+.9*run+2.2*pu)*mix(1.25,.5,smoothstep(16.,22.5,c.w))*md.y,1.);ve=vec3(q.y,q.x,k.x);}`;
@@ -56,10 +58,12 @@ vec2 at(vec2 p,vec4 s){vec2 c0=vec2(-.1385,.165),q=(p-c0)/(1.+.34*s.x)+mix(c0,ve
 void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);float tb=fl.z,on=step(0.,tb);
   vec2 p=vec2((uv.x-.5)*cm.x-cm.w,.5-uv.y)*cm.y,c0=vec2(-.1385,.165);p=c0+(p-mix(c0,vec2(-.012,.120),cq.y))*(1.+.34*cq.x);vec4 b=mix(texture2D(pa,at(p,ra)),texture2D(pb,at(p,rb)),mx.x);vec3 col=-log(1.-min(b.rgb*b.rgb,vec3(.9985)))/.62;p=c0+(p-c0)*cq.z;
   vec3 rd=normalize(CF*1.370+CR*p.x+CU*p.y),np=C0-rd*dot(C0,rd);float dm=length(np);vec2 sd=vec2(dot(np,CR),dot(np,CU));float sa=atan(sd.y,sd.x);
-  if(mx.z>.5){float RN=max(tm.y,.02),x=dm/RN;vec3 g=(texture2D(g0,u).rgb+texture2D(g3,u).rgb+texture2D(g1,u).rgb+texture2D(g2,u).rgb*.55)*mx.y;
+  float beam=0.,blink=0.;if(mx.z>.5){float RN=max(tm.y,.02),x=dm/RN;vec3 g=(texture2D(g0,u).rgb+texture2D(g3,u).rgb+texture2D(g1,u).rgb+texture2D(g2,u).rgb*.55)*mx.y;
+    if(tb>4.){float k=smoothstep(4.2,7.5,tb),an=tb*(tm.w>.5?2.1:.25);vec3 ax=vec3(.30,.93,.21),bu=normalize(cross(ax,vec3(0.,0.,1.))),bv=cross(ax,bu),bd=ax*.42+(bu*cos(an)+bv*sin(an))*.907;vec2 b2=vec2(dot(bd,CR),dot(bd,CU));float l=max(length(b2),.02),al=dot(sd,b2/l),ac=abs(sd.x*b2.y-sd.y*b2.x)/l,wd=.030+.085*abs(al),bz=-dot(bd,CF)*sign(al);   /* what is left of the star turns, and its two beams sweep the cloud like a lighthouse */
+      beam=exp(-pow(ac/wd,2.))*exp(-abs(al)*.30/l)*smoothstep(.0,.10,abs(al))*k*(.68+.32*bz)*(.7+.3*l);blink=pow(abs(dot(bd,CF)),6.)*k;g*=1.+2.4*beam;g+=vec3(.42,.66,1.16)*beam*(.16+.42*exp(-abs(al)*.8));}
     float lu=dot(g,vec3(.36,.44,.20)),fill=smoothstep(1.05,.20,x)*exp(-tb*2.6),fade=mix(1.,.62,smoothstep(.50,.84,uv.y))*b.a,cv=1.-exp(-(lu*1.1+fill*8.)),bd=.66*smoothstep(1.05,.45,x)*smoothstep(.2,1.8,tb);
     g+=vec3(.62,.86,1.14)*fill*(1.2+24.*exp(-tb*2.8));col=mix(col,col*(1.-cv)*(1.-bd),fade)+g*fade;}
-  if(on>0.||fl.y>0.){float sx=abs(sd.x),sy=abs(sd.y),be=on>0.?(1.+.22*sin(tb*5.2)*smoothstep(3.,5.,tb))*(1.+4.5*exp(-tb*.9)):.9*fl.y,sk=vn(vec2(sa*9.,3.))*.6+vn(vec2(sa*23.,9.))*.4;
+  if(on>0.||fl.y>0.){float sx=abs(sd.x),sy=abs(sd.y),be=on>0.?(1.+.22*sin(tb*5.2)*smoothstep(3.,5.,tb))*(1.+4.5*exp(-tb*.9))*(1.+1.3*blink):.9*fl.y,sk=vn(vec2(sa*9.,3.))*.6+vn(vec2(sa*23.,9.))*.4;
     col+=vec3(.80,.90,1.)*(exp(-dm*38.)*3.+exp(-dm*(11.-4.5*sk)/(.6+.4*be))*.40*be)+vec3(.55,.74,1.)*(exp(-sy*58.)*exp(-sx*1.5)+.35*exp(-sx*80.)*exp(-sy*3.2))*.55*be+vec3(1.,.80,.72)*on*exp(-sy*30.)*exp(-sx*.75)*.95*smoothstep(.1,.6,tb)*exp(-tb*.55);}
   float flash=fl.x*mix(.20,1.,smoothstep(.03,.24,uv.y));   /* the score stays readable even then */
   if(flash>.002){float sk=vn(vec2(sa*13.,3.))*.40+vn(vec2(sa*37.,9.))*.35+vn(vec2(sa*90.,5.))*.25,d=dm*(1.10-.34*sk*sk),R=4.0*smoothstep(0.,.20,tb)*exp(-max(tb-.2,0.)*.9);   /* one overwhelming burst: a white disc with a fringe of shafts, a long level flare, and the air lit up behind */
@@ -118,6 +122,6 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
   /* pics: what draw gave (or null: no gas yet), pa, pb, m: the two pictures of the sky and how far from one to the other; f: [flash, dark, tb] */
   const mix = (gl, v, pics, pa, pb, m, f, w, h, A, B) => { if (G !== gl || !D) init(gl); const g = D.mx; gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.useProgram(g.p); gl.bindBuffer(gl.ARRAY_BUFFER, D.q); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     [['pa', pa], ['pb', pb], ['g0', pics ? pics.A : pa], ['g1', pics ? pics.B : pa], ['g2', pics ? pics.C : pa], ['g3', pics ? pics.H : pa]].forEach(([n, x], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(g.u(n), i); }); gl.activeTexture(gl.TEXTURE0);
-    gl.uniform4f(g.u('cm'), v.asp, v.Z, h, v.par); gl.uniform4f(g.u('cq'), v.e, v.ee, v.kick, v.push); gl.uniform4f(g.u('tm'), v.tb, v.RN, v.t, 1); gl.uniform4f(g.u('mx'), m, pics ? pics.gain : 1, pics ? 1 : 0, 0); gl.uniform4f(g.u('fl'), f[0], f[1], f[2], 0); gl.uniform1f(g.u('t'), v.t); gl.uniform4f(g.u('ra'), A.e, A.ee, A.push, A.par); gl.uniform4f(g.u('rb'), B.e, B.ee, B.push, B.par); gl.drawArrays(gl.TRIANGLES, 0, 3); return true; };
+    gl.uniform4f(g.u('cm'), v.asp, v.Z, h, v.par); gl.uniform4f(g.u('cq'), v.e, v.ee, v.kick, v.push); gl.uniform4f(g.u('tm'), v.tb, v.RN, v.t, v.rm ? .25 : 1); gl.uniform4f(g.u('mx'), m, pics ? pics.gain : 1, pics ? 1 : 0, 0); gl.uniform4f(g.u('fl'), f[0], f[1], f[2], 0); gl.uniform1f(g.u('t'), v.t); gl.uniform4f(g.u('ra'), A.e, A.ee, A.push, A.par); gl.uniform4f(g.u('rb'), B.e, B.ee, B.push, B.par); gl.drawArrays(gl.TRIANGLES, 0, 3); return true; };
   return { reset() { G = D = null; if (M) for (const k of ['bp', 'bb', 'bs', 'bi', 'bc', 'ci', 'bl', 'li']) delete M[k]; }, ready, draw, mix, ok: () => !!M, has: gl => G === gl && !!D, warm(gl) { if (G !== gl || !D) init(gl); }, free() { if (!D || !G) return; try { D.T.forEach(o => { if (o) { G.deleteTexture(o.tex); G.deleteFramebuffer(o.f); } }); } catch (e) {} D.T = []; } };
 })()
