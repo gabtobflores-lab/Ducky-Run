@@ -10,7 +10,7 @@ name: TestFlight
 on:
   push:
     branches: [claude/ducky-run-game]
-    paths: ['app-update/**', 'xcode/**', '.github/workflows/testflight.yml']
+    paths: ['app-update/**', 'watch-app/**', 'xcode/**', '.github/workflows/testflight.yml']
   workflow_dispatch:
 jobs:
   upload:
@@ -34,6 +34,8 @@ jobs:
           cp app-update/MirrorDropApp.swift app-update/index.html build/proj/MirrorDrop/; for v in aurora blackhole; do if [ -f app-update/$v.mp4 ]; then cp app-update/$v.mp4 build/proj/MirrorDrop/; fi; done
           cp -R app-update/LaunchBalls.imageset build/proj/MirrorDrop/Assets.xcassets/
           for ic in Gold VIP Storm Eclipse Modern Duck; do [ -d app-update/AppIcon-$ic.appiconset ] && cp -R app-update/AppIcon-$ic.appiconset build/proj/MirrorDrop/Assets.xcassets/; done
+          python3 tools/add-watch.py build/proj/MirrorDrop.xcodeproj --bundle "$BID"   # the Apple Watch app goes inside; it also puts the bundle ID in the project (never on the command line: both apps would get the same one)
+          xcrun simctl list runtimes | grep watchOS || xcodebuild -downloadPlatform watchOS
           cd build/proj && xcodebuild -list -project MirrorDrop.xcodeproj
       - name: Archive
         run: |
@@ -44,7 +46,7 @@ jobs:
             mkdir -p ~/keys && printf '%s\n' "$P8" > ~/keys/AuthKey_$KID.p8
             signed() { rm -rf MD.xcarchive; xcodebuild -project MirrorDrop.xcodeproj -scheme MirrorDrop -configuration Release -destination 'generic/platform=iOS' \
               -archivePath $PWD/MD.xcarchive archive \
-              DEVELOPMENT_TEAM="$TEAM" PRODUCT_BUNDLE_IDENTIFIER="$BID" CURRENT_PROJECT_VERSION=$BUILD CODE_SIGN_STYLE=Automatic \
+              DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION=$BUILD CODE_SIGN_STYLE=Automatic \
               -allowProvisioningUpdates -authenticationKeyPath ~/keys/AuthKey_$KID.p8 -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
               2>&1 | grep -E "error|warning: .*sign|ARCHIVE|BUILD" | tail -40; }
             # crews and the world boards need iCloud (CloudKit) on the App ID. Until it is enabled there, signing with it fails:

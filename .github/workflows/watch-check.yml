@@ -1,0 +1,80 @@
+# The Apple Watch app: plays its rules, builds it, runs it in the watch simulator and prints pictures of it (base64, between SHOT markers),
+# then builds the iPhone app with the watch app inside, the way it goes to the App Store.
+name: Apple Watch check
+on:
+  push:
+    branches: [claude/ducky-run-game]
+    paths: ['watch-app/**', 'tests/watch/**', 'tools/add-watch.py', 'tools/tester-watch.js', 'xcode/**', '.github/workflows/watch-check.yml']
+  workflow_dispatch:
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Play the rules
+        run: |
+          swiftc --version
+          swiftc -swift-version 5 watch-app/WatchGame.swift watch-app/WatchShow.swift tests/watch/main.swift -o /tmp/rules && /tmp/rules
+          bash tests/watch/same.sh
+  watch:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode, with its watchOS
+        run: |
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST/Contents/Developer"
+          xcodebuild -version; xcodebuild -showsdks | grep -i watch
+          xcrun simctl list runtimes | grep watchOS || xcodebuild -downloadPlatform watchOS
+          xcrun simctl list runtimes | grep watchOS
+      - name: Assemble the project
+        run: |
+          mkdir -p build && cp -R xcode build/proj
+          cp app-update/MirrorDropApp.swift app-update/index.html build/proj/MirrorDrop/
+          cp -R app-update/LaunchBalls.imageset build/proj/MirrorDrop/Assets.xcassets/
+          python3 tools/add-watch.py build/proj/MirrorDrop.xcodeproj --bundle com.gabtobflores.mirrordrop
+          plutil -lint build/proj/MirrorDrop.xcodeproj/project.pbxproj; cd build/proj && xcodebuild -list -project MirrorDrop.xcodeproj
+      - name: Build the watch app
+        run: |
+          set -o pipefail
+          cd build/proj
+          xcodebuild -project MirrorDrop.xcodeproj -target MirrorDropWatch -sdk watchsimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning: |BUILD" | grep -v "appintents" | tail -60
+          plutil -p build/Debug-watchsimulator/MirrorDropWatch.app/Info.plist
+      - name: Run it in the watch simulator
+        timeout-minutes: 25
+        run: |
+          APP=build/proj/build/Debug-watchsimulator/MirrorDropWatch.app; BID=com.gabtobflores.mirrordrop.watchkitapp
+          xcrun simctl list devices available | sed -n '/watchOS/,/^--/p' | grep -i watch
+          # the largest and the smallest watch there is
+          xcrun simctl list devices available -j | python3 -c "
+          import json, sys, re
+          d = json.load(sys.stdin)['devices']; c = [(k, x) for k, v in d.items() if 'watchOS' in k for x in v]
+          mm = lambda x: int((re.search(r'\((\d+)mm\)', x['name']) or [0, '49'])[1])
+          c.sort(key=lambda t: mm(t[1])); pick = [c[0][1], c[-1][1]] if len(c) > 1 else [c[0][1]]
+          print('\n'.join('%s %d' % (x['udid'], mm(x)) for x in pick))" > watches.txt; cat watches.txt
+          while read -r DEV MM; do
+            echo "== $MM mm ($DEV)"; xcrun simctl boot "$DEV" < /dev/null || true
+            for i in $(seq 1 60); do xcrun simctl list devices | grep "$DEV" | grep -q Booted && break; sleep 5; done; sleep 40
+            xcrun simctl install "$DEV" "$APP" < /dev/null && echo installed
+            shot() { xcrun simctl io "$DEV" screenshot "$1.png" < /dev/null >/dev/null 2>&1 && { sips -g pixelWidth -g pixelHeight "$1.png" | tail -2 | tr '\n' ' '; echo "SHOT-$1-BEGIN"; base64 -i "$1.png"; echo "SHOT-$1-END"; }; }
+            T0=$(date "+%Y-%m-%d %H:%M:%S")
+            xcrun simctl launch "$DEV" "$BID" < /dev/null; sleep 6; shot "$MM-menu"; xcrun simctl terminate "$DEV" "$BID" < /dev/null; sleep 1
+            xcrun simctl launch "$DEV" "$BID" -demo play < /dev/null; sleep 5; shot "$MM-play1"; sleep 5; shot "$MM-play2"; sleep 9; shot "$MM-play3"
+            xcrun simctl spawn "$DEV" launchctl list < /dev/null | grep -i "$BID" || echo "NOT RUNNING"; xcrun simctl terminate "$DEV" "$BID" < /dev/null; sleep 1
+            xcrun simctl launch "$DEV" "$BID" -demo over < /dev/null; sleep 26; shot "$MM-over"
+            xcrun simctl spawn "$DEV" log show --start "$T0" --style compact --predicate 'process == "MirrorDropWatch" AND messageType >= 16' < /dev/null 2>/dev/null | tail -15
+            xcrun simctl shutdown "$DEV" < /dev/null
+          done < watches.txt
+          for f in ~/Library/Logs/DiagnosticReports/MirrorDropWatch*; do [ -f "$f" ] && { echo "CRASH"; head -120 "$f"; exit 1; }; done; true
+      - name: Build the iPhone app with the watch app inside
+        run: |
+          set -o pipefail
+          cd build/proj
+          xcodebuild -project MirrorDrop.xcodeproj -scheme MirrorDrop -configuration Release -destination 'generic/platform=iOS' -archivePath $PWD/MD.xcarchive archive CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.3 CURRENT_PROJECT_VERSION=42 2>&1 | grep -E "error|ARCHIVE|BUILD" | tail -40
+          A=MD.xcarchive/Products/Applications/MirrorDrop.app; ls $A/Watch
+          for p in $A $A/Watch/MirrorDropWatch.app; do for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion; do /usr/libexec/PlistBuddy -c "Print $k" $p/Info.plist; done; done | tee ids.txt
+          /usr/libexec/PlistBuddy -c "Print WKCompanionAppBundleIdentifier" $A/Watch/MirrorDropWatch.app/Info.plist; /usr/libexec/PlistBuddy -c "Print WKApplication" $A/Watch/MirrorDropWatch.app/Info.plist
+          printf 'com.gabtobflores.mirrordrop\n1.3\n42\ncom.gabtobflores.mirrordrop.watchkitapp\n1.3\n42\n' | diff - ids.txt && echo "both apps carry matching IDs and versions"
+          lipo -archs $A/Watch/MirrorDropWatch.app/MirrorDropWatch; du -sh $A/Watch/MirrorDropWatch.app
