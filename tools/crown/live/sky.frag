@@ -1,7 +1,7 @@
 #extension GL_OES_standard_derivatives : enable
 /* 4.0 Crown, one real place: the Earth at the origin and its ring on the plane y = 0, the camera anywhere (tools/crown/live/scene.js says where) */
-uniform vec3 cp,rx,ry,rf,sd;uniform vec4 su,rg,rk,rw; /* where the camera is and which way it looks; sd: where the sun is; su: the sun in the picture, how strong; rg: the lens, how much of the ring there is, how far it has turned, how near the camera still is to its pieces; rk: how far away the camera is, -, how much the Earth has turned, how far the event has arrived; rw: a glint that runs round the ring: where, how strong */
-uniform sampler2D em,ec,nm,rp;
+uniform vec3 cp,rx,ry,rf,sd;uniform vec4 su,rg,rk,rw; /* where the camera is and which way it looks; sd: where the sun is; su: the sun in the picture, how strong; rg: the lens, how much of the ring there is, how far it has turned, how near the camera still is to its pieces; rk: how far away the camera is, how much the Moon has turned, how much the Earth has turned, how far the event has arrived; rw: a glint that runs round the ring: where, how strong */
+uniform vec4 mn;uniform sampler2D em,ec,nm,rp,mm; /* mn: where the Moon is, and how big */
 float n3(vec3 p){float i=floor(p.z),f=p.z-i;f=f*f*(3.-2.*f);return mix(vn(p.xy+i*vec2(37.1,17.7)),vn(p.xy+(i+1.)*vec2(37.1,17.7)),f);}
 vec2 sph(vec3 v){float a=atan(v.z,v.x)*.1591549,b=fract(a+.5)-.5+.5;a+=.5;b=fract(a+.25)-.25;return vec2(fwidth(a)<=fwidth(b)+1e-5?a:b,asin(clamp(v.y,-1.,1.))*.3183099+.5);}
 vec3 stars(vec3 d,float f,float th,float px){vec3 a=abs(d);vec2 g;float s;if(a.x>a.y&&a.x>a.z){g=d.yz/a.x;s=d.x>0.?1.:2.;}else if(a.y>a.z){g=d.xz/a.y;s=d.y>0.?3.:4.;}else{g=d.xy/a.z;s=d.z>0.?5.:6.;}
@@ -23,21 +23,24 @@ vec4 ring(vec3 P,vec3 rd,float px,float tp){float r=length(P.xz);if(r<1.235||r>2
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 q0=camUV(UV());float asp=res.x/res.y;vec2 uv=vec2((q0.x-.5)*asp+cam.x*.004,.5-q0.y);float L=rg.x,px=1./(L*res.y);vec3 rd=normalize(rf*L+rx*uv.x+ry*uv.y),S=sd;
   float b=dot(cp,rd),d=b<0.?length(cp-rd*b):9.,D=length(cp),e=clamp((1.-d)/(px*max(-b,.05)*1.3)+.5,0.,1.);
-  vec3 c=vec3(.0010,.0013,.0030);if(e<1.){vec3 nb=texture2D(nm,sph(rd)).rgb;nb*=nb;c+=nb*nb*.30+nb*.030;c+=(stars(rd,95.,.86,px*.75)*.55+stars(rd,52.,.88,px*.9)+stars(rd,23.,.93,px*1.4)*1.3)*(.55+1.4*dot(nb,vec3(.4)));}
+  vec3 c=vec3(.0010,.0013,.0030);if(e<1.){vec3 nb=texture2D(nm,sph(rd)).rgb;nb*=nb;c+=nb*nb*.30+nb*.030;float sp=max(px,1./(L*1600.));c+=(stars(rd,95.,.86-.10*rg.w,sp*.75)*.55+stars(rd,52.,.88-.08*rg.w,sp*.9)+stars(rd,23.,.93-.05*rg.w,sp*1.4)*1.3)*(.55+1.4*dot(nb,vec3(.4)))*(1.+.8*rg.w);
+    vec3 mo=mn.xyz-cp;float mb=dot(mo,rd),mq=length(mo-rd*mb);if(mb>0.&&mq<mn.w*1.5){float ma=clamp((mn.w-mq)/(px*mb*1.2)+.5,0.,1.);vec3 n=normalize(cp+rd*(mb-sqrt(max(0.,mn.w*mn.w-mq*mq)))-mn.xyz),n1=vec3(n.x*.93-n.y*.3676,n.x*.3676+n.y*.93,n.z);float cs=cos(rk.y),sn=sin(rk.y);vec3 q=vec3(n1.x*cs-n1.z*sn,n1.y,n1.x*sn+n1.z*cs),e3=normalize(vec3(-n1.z,0.,n1.x)+1e-5),nt=cross(e3,n1);
+      vec4 T=texture2D(mm,sph(q));vec3 S1=vec3(S.x*.93-S.y*.3676,S.x*.3676+S.y*.93,S.z),N=normalize(n1-(e3*(T.g-.5)+nt*(T.b-.5))*2.7);float g0=dot(n1,S1),lt=max(dot(N,S1),0.)*smoothstep(-.10,.10,g0),mv=max(dot(n,-rd),0.),al=T.r*T.r;
+      c=mix(c,vec3(1.,.965,.91)*al*lt/(lt+mv*.8+.05)*1.95+vec3(.030,.050,.095)*al*(.5+.5*mv),ma);c+=vec3(.55,.62,.80)*.020*exp(-max(mq-mn.w,0.)/(mn.w*.16))*(1.-ma);}} /* the Moon, far behind: grey, cratered, turning, lit by the same sun; its dark side holds a little of the Earth's light */
   float tE=1e4;if(d<1.)tE=-b-sqrt(max(0.,1.-d*d));float tp=abs(rd.y)>1e-4?-cp.y/rd.y:-1.;vec4 R=vec4(0.);bool bh=tp>-b;if(tp>0.&&rg.y>.003)R=ring(cp+rd*tp,rd,px,tp);
   float ss=length(uv-su.xy),bk=smoothstep(.90,.985,-dot(cp,S)/D);
   if(bh)c=c*(1.-R.a)+R.rgb;
   /* the air just outside its edge */
-  if(b<0.){vec3 up=normalize(cp-rd*b);float al=max(d-1.,0.),dy=dot(up,S),lt=smoothstep(-.30,.35,dy),A=exp(-al/.0095),A2=exp(-al/.032);
-    vec3 bl=mix(vec3(.95,.36,.10),vec3(.17,.42,1.),smoothstep(-.20,.04,dy));vec3 o=bl*lt*(A*1.55+A2*.16)+vec3(.55,.80,1.)*lt*A*A*.75;o+=mix(vec3(1.,.36,.10),vec3(1.,.82,.56),exp(-ss*8.))*(A*3.0+A2*.34)*(exp(-ss*6.5)*(1.+2.2*su.w)*1.6+.30*bk)*su.z+vec3(.16,.38,1.)*A2*.20*bk*su.z;o+=vec3(.05,.20,.11)*exp(-abs(al-.018)/.004)*.05*(1.-lt);c+=o*(1.-e);}
+  if(b<0.){vec3 up=normalize(cp-rd*b);float al=max(d-1.,0.),dy=dot(up,S),lt=smoothstep(-.30,.35,dy),nk=1.-.62*rg.w,A=exp(-al/(.0095*nk)),A2=exp(-al/(.032*nk));
+    vec3 bl=mix(vec3(.95,.36,.10),vec3(.17,.42,1.),smoothstep(-.20,.04,dy));vec3 o=bl*lt*(A*1.55+A2*.16)+vec3(.55,.80,1.)*lt*A*A*.75+vec3(.80,.94,1.)*exp(-al/.0016)*rg.w*(.35+1.1*lt);o+=mix(vec3(1.,.36,.10),vec3(1.,.82,.56),exp(-ss*8.))*(A*3.0+A2*.34)*(exp(-ss*6.5)*(1.+2.2*su.w)*1.6*(1.-.8*rg.w)+.30*bk)*su.z+vec3(.16,.38,1.)*A2*.20*bk*su.z;o+=vec3(.05,.20,.11)*exp(-abs(al-.018)/.004)*.05*(1.-lt);c+=o*(1.-e);}
   if(e>0.){float tt=d<1.?tE:-b;vec3 n=normalize(cp+rd*tt),m=vec3(n.x*cos(rk.z)-n.z*sin(rk.z),n.y,n.x*sin(rk.z)+n.z*cos(rk.z)),mc=vec3(n.x*cos(rk.z-t*.0035)-n.z*sin(rk.z-t*.0035),n.y,n.x*sin(rk.z-t*.0035)+n.z*cos(rk.z-t*.0035));
-    float mu=max(dot(n,-rd),0.),m0=dot(n,S);vec2 u=sph(m),uc=sph(mc);vec4 M=texture2D(em,u);vec3 g=M.rgb*M.rgb;vec4 C=texture2D(ec,uc);float cl=C.r;
+    float mu=max(dot(n,-rd),0.),m0=dot(n,S);vec2 u=sph(m),uc=sph(mc);vec4 M=texture2D(em,u);vec3 g=M.rgb*M.rgb;vec4 C=texture2D(ec,uc);float cl=C.r;if(rg.w>.01){float d1=n3(mc*70.)-.5,d2=n3(mc*230.+d1*4.)-.5;cl=clamp(cl+(d1*.60+d2*.58)*smoothstep(.02,.40,cl)*rg.w*1.5,0.,1.);} /* from close by, its clouds have a grain of their own */
     vec3 ts=S-n*m0,sc=vec3(ts.x*cos(rk.z)-ts.z*sin(rk.z),ts.y,ts.x*sin(rk.z)+ts.z*cos(rk.z));vec2 of=sph(normalize(mc+sc*.012))-uc;if(abs(of.x)>.1)of=vec2(0.);float cs=texture2D(ec,uc+of).r,cr=texture2D(ec,uc+of*.45).r;                                                              /* what lies toward the sun: shadows under the clouds, and light and dark on them */
     float day=smoothstep(-.02,.10,m0)*max(m0,0.)+.012*smoothstep(-.16,.04,m0);vec3 sun=vec3(1.,.975,.93)*2.5*exp(-vec3(.012,.040,.105)/(max(m0,0.)+.060));
     float hh=S.y!=0.?-n.y/S.y:-1.,rs=1.;if(hh>0.)rs=exp(-tauAt(length((n+S*hh).xz))/max(abs(S.y),.12))*.93+.07;rs=mix(1.,rs,rg.y);                                                                                                 /* the ring's own shadow, line for line */
     vec3 lt=sun*day*rs;float wa=M.a;vec3 G=g*lt*(1.-.62*cs);vec3 h=normalize(S-rd);float nh=max(dot(n,h),0.),fr=.02+.98*pow(1.-max(dot(h,-rd),0.),5.);G+=sun*rs*wa*(pow(nh,60.)*.085+pow(nh,14.)*.035)*(.35+fr*3.)*(.55+.9*n3(m*90.))*smoothstep(0.,.12,m0)*(1.-cs*.7);
     vec3 K=vec3(.90,.94,1.)*lt*(.62+.40*clamp((cl-cr)*2.6+.35,0.,1.))*mix(1.,.72,smoothstep(.55,1.,cl)*(1.-smoothstep(.0,.5,m0)));c=mix(c,vec3(0.),e);vec3 o=mix(G,K,cl*.94);
-    float hz=1.-exp(-.052/max(mu,.045));vec3 sky=(vec3(.17,.42,1.)*smoothstep(-.14,.24,m0)+vec3(1.,.40,.15)*exp(-pow((m0+.005)/.050,2.))*.30*(1.-.85*rg.w))*mix(1.,rs,.6);o=o*(1.-hz*.82)+sky*hz*1.05;
+    float hz=1.-exp(-.052*(1.-.55*rg.w)/max(mu,.045));vec3 sky=(vec3(.17,.42,1.)*smoothstep(-.14,.24,m0)+vec3(1.,.40,.15)*exp(-pow((m0+.005)/.050,2.))*.30*(1.-.85*rg.w))*mix(1.,rs,.6);o=o*(1.-hz*.82)+sky*hz*1.05;
     float ng=1.-smoothstep(-.16,.03,m0);o+=(vec3(1.,.62,.27)*C.g+vec3(1.,.40,.12)*C.g*C.g*.8)*ng*(1.-.72*cl)*1.15;o+=vec3(.010,.014,.026)*ng*(.4+cl)*.5+vec3(.02,.03,.045)*ng*(M.r*.25)*.35;
     o+=vec3(1.,.55,.25)*exp(-ss*5.)*pow(1.-mu,7.)*su.z*1.5;c+=o*e;}
   if(!bh)c=c*(1.-R.a)+R.rgb;
