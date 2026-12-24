@@ -4,7 +4,8 @@
 const TILE = /*@js:tile.js*/;
 const im = new Image(), fi = new Image(); let asked = 0, ok = 0, fok = 0, FAR = null, line = 1e9, tk = 0, done = false;
 const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c; };
-const ready = () => { if (!asked) { asked = 1; im.src = '@asset:atlas.webp'; im.decode().then(() => { ok = 1; }, () => {}); fi.src = '@asset:fish.webp'; fi.decode().then(() => { fok = 1; }, () => {}); return false; } if (!done && ++tk % 3 === 0) done = TILE.step(); return done && ok; }; // the water tile is worked out a small piece at a time
+const tiled = () => { if (!done && ++tk % 3 === 0) done = TILE.step(); return done; }; // (Doomsday's water uses the same tile)
+const ready = () => { if (!asked) { asked = 1; im.src = '@asset:atlas.webp'; im.decode().then(() => { ok = 1; }, () => {}); fi.src = '@asset:fish.webp'; fi.decode().then(() => { fok = 1; }, () => {}); return false; } return tiled() && ok; }; // the water tile is worked out a small piece at a time
 const FW = 160, FH = 112, far = () => FAR || (FAR = mk(FW * 12, FH * 3, g => { g.drawImage(fi, 0, 0); const w = FW * 12; g.globalCompositeOperation = 'overlay'; g.fillStyle = '#ffe23c'; g.fillRect(0, FH * 2, w, FH); g.globalCompositeOperation = 'screen'; g.fillStyle = '#4a3400'; g.fillRect(0, FH * 2, w, FH); g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(40,110,140,.30)'; g.fillRect(0, 0, w, FH * 3); g.globalCompositeOperation = 'destination-in'; g.drawImage(fi, 0, 0); })); // the same fish with more water between
 const hs = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 // schools: which fish (1 blue tang, 2 yellow tang), how many, when they set out, how long they take to cross, at what height, how big, near or far, which way
@@ -34,7 +35,7 @@ fx.dry = () => { line = -1e9; }; // (all under water: nothing to cut off)
 fx.wet = y => RM || !skyE ? wx.a : clamp01((y * scale + offY - line) / (30 * scale)); // how far something at this height is under
 fx.still = a => { ready(); line = -1e9; const w = cv.width, h = cv.height; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d86f0'); g.addColorStop(.22, '#5cc6f8'); g.addColorStop(.42, '#1591c4'); g.addColorStop(.72, '#0a5cb4'); g.addColorStop(1, '#0d7a5c'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); // without the GPU: the same water and the same painted sea bed, still
   if (ok) { const H1 = h * .38, W1 = H1 * 1700 / 646; ctx.drawImage(im, 0, 0, 1700, 646, (w - W1) / 2, h - H1, W1, H1); } ctx.restore(); fx(a); };
-fx.ready = ready; fx.art = () => ok ? im : null; fx.tile = () => TILE;
+fx.ready = ready; fx.art = () => ok ? im : null; fx.tile = () => TILE; fx.tiled = tiled;
   // the sunbeams depend on nothing but the direction from the sun, so each frame they are worked out once, along a strip of 512 directions, and the sky looks them up
   const RN = 512, RY = new Uint8Array(RN), RQ = new Float32Array(RN); for (let i = 0; i < RN; i++) { const q = ((i + .5) / RN - .5) * 4, m = Math.abs(q); RQ[i] = m <= 1 ? Math.atan2(q, 1 - m) : Math.atan2(Math.sign(q) * (2 - m), 1 - m); }
   let soft = null; const sm = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); };

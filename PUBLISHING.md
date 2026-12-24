@@ -84,7 +84,7 @@ Free download, four one-time purchases on one screen (design preview: appstore/u
 
 | Tier | Price | Role | Unlocks |
 |---|---|---|---|
-| Free | $0 | hook | Easy, Normal and Hard, 21 of the 27 events, the Daily Challenge, Play together, Game Center, share cards |
+| Free | $0 | hook | Easy, Normal and Hard, 21 of the 28 events, the Daily Challenge, Play together, Game Center, share cards |
 | Plus | $0.99 | real but looks small | Chill and Zen mode |
 | Pro | $1.79 | decoy | Chill, Zen, plus the events Skybound and Black Hole |
 | Max | $1.99 | main pick | Everything: Chill, Zen, Insane, Impossible, Infinite, every event (also Supernova, Crown, Alien invasion and Proton), card colours and rings |

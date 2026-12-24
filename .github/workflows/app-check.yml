@@ -35,7 +35,7 @@ jobs:
           xcodebuild -project MirrorDrop.xcodeproj -target MirrorDrop -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning: .*MirrorDropApp|BUILD" | tail -60
           ls build/Debug-iphonesimulator/
       - name: Run in the simulator
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: |
           DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']]; c.sort(key=lambda t:t[0]); print(c[-1][1]['udid']); print(c[-1][0], c[-1][1]['name'], file=sys.stderr)")
           echo "booting $DEV"; xcrun simctl boot "$DEV"
@@ -45,12 +45,14 @@ jobs:
           xcrun simctl install "$DEV" "$APP"; echo "installed"
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
           T0=$(date "+%Y-%m-%d %H:%M:%S")
-          xcrun simctl launch "$DEV" "$BID" < /dev/null; echo "launched"
+          PID=$(xcrun simctl launch "$DEV" "$BID" < /dev/null | awk '{print $NF}'); echo "launched ($PID)"
           for t in 3 8 15; do
             sleep $([ $t = 3 ] && echo 3 || echo 6)
             xcrun simctl io "$DEV" screenshot "shot$t.png" >/dev/null 2>&1 && sips -Z 360 "shot$t.png" --out "s$t.png" >/dev/null && { echo "SHOT-$t-BEGIN"; base64 -i "s$t.png"; echo "SHOT-$t-END"; }
           done
-          echo "== running?"; xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID" || echo "APP NOT RUNNING"
+          UP=1; kill -0 "$PID" 2>/dev/null || UP=0; echo "== running? $UP"   # a simulator's app is a process of this Mac: asking the simulator itself has taken minutes here
+          xcrun simctl terminate "$DEV" "$BID" < /dev/null || true   # so that the log is not read while the game still draws on a software GPU
           echo "== crash reports"; ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | tail
           for f in ~/Library/Logs/DiagnosticReports/MirrorDrop*; do [ -f "$f" ] && head -150 "$f"; done
           echo "== app log"; xcrun simctl spawn "$DEV" log show --start "$T0" --style compact --predicate 'process == "MirrorDrop"' 2>/dev/null | tail -120
+          [ "$UP" = 1 ] || { echo "APP NOT RUNNING"; exit 1; }

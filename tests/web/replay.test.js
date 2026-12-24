@@ -17,7 +17,7 @@ const MINE = () => JSON.stringify([prof, bests, wal, board, ent, Object.keys(loc
 const same = (r, a, type) => r && !r.over && Math.abs(r.natural - a.score) <= (r.edge ? 1 : 0) && r.score === a.score && r.combo === r.wcombo && r.end.type === type && r.state !== 'play';
 const seed = (x = {}) => Object.assign({ me: { pid: 'T:me', alias: 'tester', user: '_me' }, profiles: [] }, x);
 
-const EVENTS = 'fog storm hail wind heat sun aurora meteor rain snow eclipse halo firefly blossom golden alien autumn duck prism skybound supernova bhole light crown christmas shrink aqua'.split(' ');
+const EVENTS = 'fog storm hail wind heat sun aurora meteor rain snow eclipse halo firefly blossom golden alien autumn duck prism skybound supernova bhole light crown christmas shrink aqua doomsday'.split(' ');
 const events = (list, n) => async b => { console.log(`Runs through ${list.length} events play back exactly (${n})`); const o = await open(b), o2 = await open(b, null, { width: 834, height: 1194 }), o3 = await open(b, null, { width: 320, height: 568 }); await o.p.evaluate(`window.MINE=${MINE}`);
   for (const [i, ev] of list.entries()) { const a = await o.p.evaluate(([ev, i]) => { const r = BOT.run({ mode: i % 3 ? 'infinite' : 'normal', per: 2 + i % 2, sect: 1 + i % 3, ev, at: 2, stopAt: 30, tmax: 45, dt: () => (Math.random() < .1 ? 1 / 30 : 1 / 60) }); state = 'menu'; reset(); return r; }, [ev, i]);
     const R = await o.p.evaluate(d => { const was = MINE(), L = [1 / 60, 1 / 33, 1 / 120].map(dt => BOT.play(d, dt)); return { L, clean: MINE() === was }; }, a.data), S = [await o2.p.evaluate(d => BOT.play(d), a.data), await o3.p.evaluate(d => BOT.play(d), a.data)], all = R.L.concat(S);
