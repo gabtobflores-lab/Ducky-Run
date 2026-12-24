@@ -216,6 +216,37 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       ok(!/\bsg\b/.test(c.r1) && !/\bsg\b/.test(c.myth), 'generic milestones keep their tier colour');
       ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
       await ctx.close(); }
+
+    console.log('Speed never stops rising');
+    { const { ctx, p, errs } = await page(browser);
+      const r = await p.evaluate(() => { const was = [mode, diff, level], N = [1, 5, 10, 20, 40, 80, 160], out = { solo: [], gap: [] }; mode = 'normal'; state = 'play'; reset();
+        for (const d of [0, 1, 2]) { diff = d; out.solo.push(N.map(n => targetSpeed(n))); }
+        diff = was[1]; for (const n of [20, 40, 80, 160]) { level = n; speed = targetSpeed(n); out.gap.push(rowGap() / speed); }
+        const T0 = VS.T, k0 = VS.kind; mode = 'duel'; VS.kind = 'duel'; out.vs = [0, 29, 45, 60, 90, 120, 180].map(t => { VS.T = t; return [vsRamp(), vsRowK()]; }); VS.T = T0; VS.kind = k0; mode = 'normal'; out.off = [vsRamp(), vsRowK()]; [mode, diff, level] = was; state = 'menu'; return out; });
+      const up = a => a.every((v, i) => !i || v > a[i - 1]);
+      ok(r.solo.every(up) && r.solo.every(a => a[6] > a[4] * 1.5), 'in every difficulty each level is faster than the last, for ever');
+      ok(up(r.gap.map(v => -v)) && r.gap[3] > 0, 'and the time between rows keeps shrinking, but never to nothing');
+      ok(r.vs[0][0] === 1 && r.vs[1][0] === 1 && up(r.vs.slice(1).map(v => v[0])) && up(r.vs.slice(1).map(v => -v[1])), 'a duel starts as any run and speeds up without end from half a minute in');
+      ok(r.vs[4][0] - r.vs[3][0] > 2 * (r.vs[3][0] - r.vs[1][0]), 'and much faster from a minute on (sudden death)');
+      ok(r.off[0] === 1 && r.off[1] === 1, 'a normal run is not touched by the duel\'s rules');
+      ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+      await ctx.close(); }
+
+    console.log('Achievements: each kind has its own symbol');
+    { const { ctx, p, errs } = await page(browser);
+      const r = await p.evaluate(() => { const g = a => ACH_GK[a[0]] || 'star', ids = new Set(ACH.map(a => a[0])), up = ACH.filter(a => (a[4] | 0) >= 1); return { lost: Object.keys(ACH_GK).filter(k => !ids.has(k)), stars: up.filter(a => g(a) === 'star').map(a => a[0]), none: ACH.filter(a => { const k = g(a), d = k[0] === '@' ? WXICON[k.slice(1)] : ACH_GL[k]; return !d; }).map(a => a[0]), kinds: new Set(up.map(g)).size, common: ACH.filter(a => !(a[4] | 0) && g(a) === 'star').length, proton: achGlyph(ACH.find(a => a[0] === 'light1')) === `<svg viewBox="0 0 24 24" aria-hidden="true">${ACH_GL.star}</svg>` }; });
+      ok(!r.lost.length && !r.none.length && !r.stars.length, 'every achievement above Common has one that exists, and none of them is a plain star ' + JSON.stringify([r.lost, r.none, r.stars])); ok(r.kinds >= 40 && r.common >= 50, `${r.kinds} different ones; most Commons keep the star (${r.common})`); ok(r.proton, 'Proton is not given away by its symbol'); ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : '')); await ctx.close(); }
+    console.log('Statistics: the last twelve runs');
+    { const { ctx, p, errs } = await page(browser);
+      const r = await p.evaluate(async () => { const out = {}; prof.st.last = undefined; const d = document.createElement('div'); d.innerHTML = stChart(); out.none = d.textContent.includes('Your next run starts this chart') && d.querySelectorAll('button').length === 0;
+        mode = 'normal'; state = 'play'; reset(); runCont = 0; runExt = false; for (let i = 1; i <= 15; i++) { runRanked = null; score = i * 10; recordRun(i * 10); } out.n = prof.st.last.length; out.ends = [prof.st.last[0][0], prof.st.last[11][0]];
+        runCont = 1; recordRun(400); out.cont = [prof.st.last.length, prof.st.last[11][0], prof.st.last[10][0]]; runCont = 0; mode = 'zen'; recordRun(999); mode = 'practice'; recordRun(999); out.zen = prof.st.last[11][0]; mode = 'normal'; state = 'menu';
+        statsOpen = true; openSheet('p'); await new Promise(r => setTimeout(r, 900)); out.first = document.getElementById('stv').textContent; document.querySelector('[data-act=strun][data-i="3"]').click(); out.pick = [document.getElementById('stv').textContent, prof.st.last[3][0].toLocaleString(), document.querySelectorAll('.stb.on').length, document.getElementById('stc').textContent]; return out; });
+      ok(r.none, 'before the first run the chart says how it starts'); ok(r.n === 12 && r.ends[0] === 40 && r.ends[1] === 150, 'the last twelve runs are kept, oldest first');
+      ok(r.cont[0] === 12 && r.cont[1] === 400 && r.cont[2] === 140, 'a continued run takes the place of its own earlier entry'); ok(r.zen === 400, 'Zen and Practice are not in it');
+      ok(r.first === '400' && r.pick[0] === r.pick[1] && r.pick[2] === 1 && r.pick[3] === 'Normal · 8 runs ago', 'it opens on the latest run, and tapping another shows that one');
+      ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+      await ctx.close(); }
   } finally { await browser.close(); }
   console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

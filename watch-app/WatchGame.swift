@@ -38,10 +38,18 @@ final class WatchGame {
     }
 
     static func laneX(_ lane: Int) -> Double { (Double(lane) + 0.5) * width / Double(columns) }
-    /// big jumps first, smaller ones later, approaching the top speed (a small screen shows less of what is coming, so it is slower than on iPhone)
-    static func targetSpeed(_ level: Int) -> Double { 205 + (440 - 205) * (1 - pow(0.84, Double(level))) }
+    /// big jumps first, smaller ones later (a small screen shows less of what is coming, so it is slower than on iPhone); there is no top speed: after about
+    /// two minutes every step still adds a little more, and brings the rows a little closer, so every run ends
+    static func pastTop(_ level: Int) -> Double { max(0, Double(level) - 12) }
+    static func targetSpeed(_ level: Int) -> Double {
+        let x = pastTop(level)
+        return (205 + (440 - 205) * (1 - pow(0.84, Double(level)))) * (1 + 0.012 * x + 0.0005 * x * x)
+    }
     /// the room between two rows: the length of the blocks and balls themselves, plus the time a tap needs, which gets shorter with every level but never too short
-    var gap: Double { 86 + speed * max(0.32, 0.48 - Double(level) * 0.014) }
+    var gap: Double {
+        let x = WatchGame.pastTop(level)
+        return 86 + speed * max(0.32, 0.48 - Double(level) * 0.014) / (1 + 0.010 * x + 0.0003 * x * x)
+    }
     func target(_ ball: Int) -> Double { WatchGame.laneX(ball == 0 ? position : WatchGame.columns - 1 - position) }
 
     func tap() { move(to: 1 - position) }

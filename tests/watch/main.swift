@@ -50,8 +50,9 @@ do {
     var ups = 0
     for e in ev { if case .level = e { ups += 1 } }
     ok(ups == 5 || ups == 6, "a speed-up every ten seconds")
-    let start: Double = WatchGame.targetSpeed(0), top: Double = WatchGame.targetSpeed(200)
-    ok(g.speed > start + 80 && top <= 440, "faster and faster, up to a limit")
+    let start: Double = WatchGame.targetSpeed(0), v: [Double] = [0, 6, 12, 30, 60, 90].map { WatchGame.targetSpeed($0) }
+    ok(g.speed > start + 80, "faster and faster")
+    ok(zip(v, v.dropFirst()).allSatisfy { $0 < $1 } && v[2] < 440 && v[4] > 1000, "gently at first, and it never stops, so every run ends")
 }
 print("Moving and crashing")
 do {

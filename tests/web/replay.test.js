@@ -13,7 +13,8 @@ async function open(b, sd, vp = { width: 390, height: 844 }) { const ctx = await
 const quiet = (o, n) => { ok(!o.errs.length, n + ': no page errors' + (o.errs.length ? ': ' + o.errs.join(' | ') : '')); return o.ctx.close(); };
 // everything that belongs to the player: nothing in it may change while a replay runs
 const MINE = () => JSON.stringify([prof, bests, wal, board, ent, Object.keys(localStorage).sort().filter(k => k !== 'mirrorRanks').map(k => k + localStorage[k].length)]);
-const same = (r, a, type) => r && r.natural === a.score && r.score === a.score && r.combo === r.wcombo && r.end.type === type && r.state !== 'play';
+// counted afresh, the rows and gems must come to the very score of the run. (The way travelled is kept to about a pixel: only a row lying on the counting line at the moment it ended may fall on either side)
+const same = (r, a, type) => r && !r.over && Math.abs(r.natural - a.score) <= (r.edge ? 1 : 0) && r.score === a.score && r.combo === r.wcombo && r.end.type === type && r.state !== 'play';
 const seed = (x = {}) => Object.assign({ me: { pid: 'T:me', alias: 'tester', user: '_me' }, profiles: [] }, x);
 
 const EVENTS = 'fog storm hail wind heat sun aurora meteor rain snow eclipse halo firefly blossom golden alien autumn duck prism skybound supernova bhole light crown christmas shrink'.split(' ');
