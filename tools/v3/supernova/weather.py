@@ -86,9 +86,9 @@ def run(W,H,x0,x1,V):
             O[j,i,3]=fbm(X1*26.+2,Y1*30.,7,71,.60)                                  # torn stuff, carried a little way
             O[j,i,4]=fbm(X*9.+1,Y*26.,7,81,.62)                                     # ice cloud, drawn right out
             px=x+wx;py=y+wy
-            O[j,i,5]=wor(px*120,py*120,91)*.55+wor(px*270,py*270,93)*.45            # sheets of small cells
+            O[j,i,5]=wor(px*205,py*205,91)*.50+wor(px*450,py*450,93)*.50            # sheets of small cells
             st=fbm((X1*.8+Y1*.6)*7.,(Y1*.8-X1*.6)*62.,3,97)
-            O[j,i,6]=puff(px*260,py*260,101)*.75+puff(px*520+3,py*520,103)*.5*(.5+st);O[j,i,7]=fbm(X1*6.2+8,Y1*7.4,5,107)+st*.55   # cumulus, in streets
+            O[j,i,6]=puff(px*480,py*480,101)*.75+puff(px*900+3,py*900,103)*.5*(.5+st);O[j,i,7]=fbm(X1*6.2+8,Y1*7.4,5,107)+st*.55   # cumulus, in streets
             O[j,i,8]=fbm(X1*4.4+15,Y1*5.2,4,113)
             lx=x+fbm(x*5,y*5+3,6,101)*.10;ly=y+fbm(x*5+7,y*5,6,111)*.10
             O[j,i,9]=fbm(lx*2.3+11.2,ly*2.3+3.9,11,121,.53)+.10*rid(lx*7,ly*7,7,131)*max(0.,fbm(lx*2.3+11.2,ly*2.3+3.9,3,121)+.08)*2.4
@@ -120,7 +120,7 @@ def make(W,H,x0=-1.,x1=1.):
     c=big*1.60+sto*.34-.17;body=sm(-.10,.62,c+torn*.42)                                   # the systems: deep in the middle, torn at the edge
     body=np.clip(body*(1.02+.35*torn)-eye*1.1,0,1);deep=sm(.25,.95,body)
     sheet=sm(.02,.30,rg2+.10*torn)*sm(.55,.12,body)*sm(.24,.62,cell+.30*torn+rg2*.30)*.80            # sheets of cells
-    pop=sm(-.06,.22,reg)*sm(.30,.05,body)*sm(.10,.80,cum)*.92*(1-sheet)
+    pop=sm(-.06,.22,reg)*sm(.30,.05,body)*sm(.06,.95,cum)*.80*(1-sheet)
     cir=sm(.02,.55,ice+.35*c+.05)*.46*(1-.5*deep)
     T=1-(1-body*.985)*(1-sheet)*(1-pop)*(1-cir)
     puffy=.5+.5*np.clip(torn*1.6,-1,1);Hh=(gf(body,1.6*k)*11.+body*(puffy*7.+cell*3.4)+sheet*(1.6+2.6*cell)+pop*4.4+cir*1.2)*k
