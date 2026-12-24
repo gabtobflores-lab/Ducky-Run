@@ -2,7 +2,7 @@
 import sys, os, base64, json, re
 from PIL import Image
 src = sys.argv[1] if len(sys.argv) > 1 else None; here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here))
-TOP = {'shrink': 60, 'duck': 0, 'golden': 151, 'halo': 70, 'blossom': 90, 'firefly': 100, 'bhole': 10, 'crown': 0, 'eclipse': 20, 'supernova': 90, 'skybound': 8, 'autumn': 90, 'storm': 0, 'aurora': 6, 'meteor': 40, 'prism': 40, 'light': 0, 'christmas': 0}  # where each crop starts (CSS px of the 390x844 frame; the Supernova's is 424 wide, so that all of its cloud fits)
+TOP = {'shrink': 60, 'duck': 0, 'golden': 151, 'halo': 70, 'blossom': 90, 'firefly': 100, 'bhole': 10, 'crown': 0, 'eclipse': 20, 'supernova': 90, 'skybound': 8, 'autumn': 90, 'storm': 0, 'aurora': 6, 'meteor': 40, 'prism': 40, 'light': 0, 'christmas': 0, 'aqua': 60}  # where each crop starts (CSS px of the 390x844 frame; the Supernova's is 424 wide, so that all of its cloud fits)
 GRADE = {'storm': (1.6, (.84, .92, 1.0))}  # a still's grade: gamma, tint (the storm darker, so its lightning is what lights the card)
 Q = int(os.environ.get('Q', 80))
 if src:
