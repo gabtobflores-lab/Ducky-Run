@@ -29,5 +29,5 @@
   // its programs and pictures are made ready one at a time while the solar system still turns quietly, so that nothing is left to do when the star goes
   let rest = 0; const tidy = () => { rest = 0; if (wx.kind === 'supernova') rest = setTimeout(tidy, 4000); else { stage = 0; GAS.free(); } }; // its large pictures are let go again when it is over
   fx.blast = (gl, v, art, w, h) => { if (!rest) rest = setTimeout(tidy, 4000); if (seen !== gl) { seen = gl; stage = 0; } const k = Math.min(1, 1.5 * innerWidth / w * Math.max(.6, skyQs), Math.sqrt(1.4e6 / (w * h))), vw = Math.max(1, Math.round(w * k)), vh = Math.max(1, Math.round(h * k)); v.art = art; const p = performance.now(); if (now() > 1.2 && stage >= 0 && GAS.ok() && p - stAt > 120) { stAt = p; const r = GAS.draw(gl, { ...v, tb: 1, RN: 1, Rs: .1, d: 1, e: .5, ee: .5 }, vw, vh, stage); if (r !== 'wait') stage = r ? stage + 1 : -1; } return GAS.draw(gl, v, vw, vh); };
-  fx.mix = GAS.mix; fx.warm = GAS.warm; fx.laid = GAS.ok; fx.reset = () => { GAS.reset(); seen = null; stage = 0; }; return fx;
+  fx.mix = GAS.mix; fx.warm = GAS.warm; fx.prep = GAS.prep; fx.laid = GAS.ok; fx.reset = () => { GAS.reset(); seen = null; stage = 0; }; return fx;
 })()

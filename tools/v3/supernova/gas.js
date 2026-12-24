@@ -22,62 +22,44 @@ vec3 enc(vec3 c){return sqrt(1.-exp(-max(c,vec3(0.))*.62));}
 float n3(vec3 p){float z=p.z*1.7,i=floor(z),f=z-i;f=f*f*(3.-2.*f);return mix(cl(p.xy+i*vec2(1.37,2.11)),cl(p.xy+(i+1.)*vec2(1.37,2.11)),f);}
 `;
   /* the star itself */
-  const ST = LIB + `uniform vec2 res;uniform float T;uniform vec4 st,wd; /* st: centre on screen, its radius (1: the screen's height), how close we are; wd: the world below, which hides it */
-vec3 rot(vec3 v,vec3 k,float a){float c=cos(a);return v*c+cross(k,v)*sin(a)+k*dot(k,v)*(1.-c);}
-vec3 gas(vec3 u){return texture2D(fx,oct(u)).rgb;}
+  const ST = LIB + `uniform sampler2D sx,lx,sf;uniform vec2 res;uniform float T;uniform vec4 st,wd; /* st: centre on screen, its radius (1: the screen's height), how close we are; wd: the world below, which hides it. sx: its face (fibres, heat, where it burns or is cool), sf: which way its field runs, lx: what stands over its edge (arches, loops, jets): all three from sun.py */
 /* a star: heat is one number, 0 .. 1, and the colour comes from it alone */
-vec3 fire(float h){vec3 c=mix(vec3(.10,.006,.002),vec3(.72,.075,.010),ss(.0,.30,h));c=mix(c,vec3(1.9,.44,.05),ss(.24,.52,h));c=mix(c,vec3(3.0,1.42,.42),ss(.46,.74,h));return mix(c,vec3(5.2,3.9,2.6),ss(.70,1.02,h));}
-vec2 cell(vec2 p){vec2 i=floor(p),f=p-i;float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y)),k=i+g;float h=hs(k);vec2 o=g+vec2(h,fract(h*57.31))*.86+.07*sin(t*(1.1+h)+h*40.)-f;float d=dot(o,o);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(vec2(a,b));}   /* boiling cells: how far to the middle of the nearest, and of the next */
-/* what a day on the star looks like, from close by. A sea of small boiling cells, deep orange; ropes of cooler gas lying across it; and a few places, never more, where its field breaks through and it burns white */
-float skin(vec2 m,vec3 g,vec2 fl,float f1,float f2,float mx,float cz,float sw,out float act){
-  vec2 w=fl*.5,ma=mat2(.80,.60,-.60,.80)*m+fl*.75,mb=mat2(.91,-.41,.41,.91)*m;float ar=cl(ma*.62+vec2(3.1,t*.004)),br=rg(ma*1.15+w+vec2(.7,2.3));act=ss(.56,.80,ar*.72+br*.40+.10*sw);
-  float d1=mix(rg(mb*2.7+w+fl*(f1-.5)*.8),rg(mb*2.7+w+fl*(f2-.5)*.8),mx),d2=rg(m*6.7+w*2.+vec2(t*.02,1.7)),d3=cl(m*17.+w*4.+t*.03);vec2 wb=(vec2(d2,d3)-.5);float d4=rg(mb*13.+w*5.+wb*.35+vec2(3.3,-t*.03)),d5=rg(m*29.+w*9.+wb*.6+vec2(t*.05,.4));
-  float gr=cl(mb*23.+w*6.+vec2(0.,t*.06));if(cz>.02)gr=mix(gr,1.-ss(.0,.95,cell(m*mix(26.,64.,cz)+fl*5.+wb*3.2).x),ss(.02,.25,cz));   /* the finest grain of it: each cell bright in its middle */
-  float h=.355+(ar-.5)*.15+(gr-.42)*mix(.10,.15,cz)+(d1-.40)*mix(.34,.40,cz)+(d2-.42)*mix(.20,.28,cz)+(d4-.42)*mix(.10,.24,cz)+(d5-.42)*.17*cz+(d3-.5)*.12+(g.b-.5)*.14+g.r*.22;
-  h+=act*(.20+.42*d1+.34*d2+.12*gr);   /* there it burns */
-  float ro=rg(ma*.95+w*.9+vec2(4.1,.7)+(vec2(d3,d2)-.5)*.05),dk=ss(.66,.90,ro)*(1.-act)*ss(.30,.55,cl(ma*.9+8.));h-=dk*(.27-.10*d2);   /* the ropes: long and thin */
-  return h;}
-/* arches of gas, thread on thread, standing on the field over the edge. a: round the star, y: how high; they lean, they flow, and as it swells they rise until they tear */
-vec3 arcs(float a,float y,float R,float sw,float bt){vec3 c=vec3(0.);float w0=(cl(vec2(a*4.,y*5.-t*.06))-.5),w1=(cl(vec2(a*13.+4.,y*14.+t*.09))-.5),w2=rg(vec2(a*11.+w0,y*12.-t*.16)),w3=rg(vec2(a*31.+3.,y*29.-t*.3));
-  for(int i=0;i<5;i++){float fi=float(i),z=hs(vec2(fi,3.7)),T0=t*(.050+.03*z)+z*7.,life=fract(T0),n=floor(T0),q=hs(vec2(fi,n+.5)),an=(fi+q)*1.2566+t*.008*(z-.5),gw=ss(0.,.5,life),ou=1.-ss(.66,1.,life);
-    float s=mod(a-an+3.14159,6.28318)-3.14159,wd=(.050+.085*q)*(1.+.4*sw),ht=(.045+.13*q*q)*(1.+1.4*sw)*(.35+.65*gw+1.1*(1.-ou))*(1.+.22*bt);if(abs(s)>wd*2.6||y>ht*1.7)continue;
-    float sk=s+(z-.5)*y*1.3+w0*.10*min(y/ht,1.3)+w1*.030,yy=(y+w1*.022)/ht,e=length(vec2(sk/wd,yy)),al=atan(yy,sk/wd),fw=ss(.22,.85,rg(vec2(al*.9+(q>.5?-t:t)*.12,e*.9+fi))*.75+w2*.45);   /* gas runs along it, from foot to foot */
-    float w=.085+.07*yy,b=(e-.92)/w,b2=(e-.60)/(w*1.3),br=exp(-b*b)*(.25+1.1*fw)+exp(-b2*b2)*.40*fw,hz=ss(1.35,.75,e)*.10,ft=1.+1.5*exp(-yy*4.);
-    c+=(mix(vec3(1.5,.28,.040),vec3(3.6,1.60,.50),clamp(br*.75*ft*(.55+.8*w3),0.,1.))*br*ft*(.45+.95*w3)+vec3(1.2,.26,.04)*hz)*gw*ou*(1.1-.40*min(yy,1.));}
-  return c;}
+vec3 fire(float h){vec3 c=mix(vec3(.055,.004,.002),vec3(.62,.052,.008),ss(.02,.28,h));c=mix(c,vec3(1.75,.36,.036),ss(.22,.48,h));c=mix(c,vec3(3.1,1.28,.30),ss(.44,.72,h));return mix(c,vec3(5.6,4.1,2.5),ss(.70,1.06,h));}
+vec2 su(vec2 m){return vec2(.5+m.x/3.32,.5-m.y/3.32);}
+/* what stands over its edge. a: round the star, y: how high */
+vec3 rim(float a,float y,float sw,float bt,float cz){float gw=(1.+.9*sw+.16*bt)*mix(.94,1.06,ss(0.,5.,T)),dr=t*.0016,ty=min(1.,y*12.);
+  float s1=cl(vec2(a*4.,y*5.-t*.10))-.5,s2=cl(vec2(a*13.+4.,y*14.-t*.22))-.5,ax=a/3.14159+dr;vec2 sq=vec2(s1*.012+s2*.0045,(s1*.10+s2*.05)*y)*ty;
+  float ya=max(y+sq.y,0.)/gw,r1=t*.115,f1=fract(r1),f2=fract(r1+.5),mx=abs(f1-.5)*2.;
+  float A=ya<.60?texture2D(lx,vec2(ax+sq.x,sqrt(ya/.62))).r:0.,run=cl(vec2(a*11.+s2,y*9.-t*.42)),ru2=rg(vec2(a*23.,y*16.-t*.75));   /* gas streams up through the arches */
+  float L1=texture2D(lx,vec2(ax+sq.x*.35,sqrt(min(ya/(.80+.40*f1)/.62,1.)))).g,L2=texture2D(lx,vec2(ax+sq.x*.35,sqrt(min(ya/(.80+.40*f2)/.62,1.)))).g,L=mix(L1,L2,mx)*ss(.60,.50,ya);   /* and the loops swell, one after another, and are gone */
+  float F=texture2D(lx,vec2(ax+t*.0004,sqrt(min(y/(1.+.7*sw)/(.72+.62*vn(vec2(a*110.,t*1.3)))/.62,1.)))).b;
+  float ab=A*(.50+1.05*run+.35*ru2);return mix(vec3(1.7,.20,.022),vec3(4.4,1.75,.46),clamp(ab*.90,0.,1.))*ab*1.20+vec3(1.3,1.0,.62)*A*A*A*A*.9+mix(vec3(1.9,.62,.14),vec3(2.9,1.9,.95),L)*L*(.45+1.0*run)*1.05+vec3(2.8,.74,.12)*F*.80;}
 vec4 star(vec2 p){vec2 o=p-st.xy;float r=length(o),R=st.z,cz=st.w,sw=ss(3.,8.6,T),a=atan(o.y,o.x),fall=ss(8.55,9.35,T);vec3 col=vec3(0.);float A=0.,bt=sw*(1.-fall)*(.5+.5*sin(T*T*.62));
   R*=1.+(.0035+.020*sw*sw)*(cl(vec2(a*1.3+3.,t*.10*(1.+sw)))-.5)*(1.-cz)+.008*sw*(cl(vec2(a*4.,t*.22))-.5);float x=r/R;   /* it is a ball of gas: as it swells its edge begins to heave */
   float px=1.5/(res.y*R);
-  if(x<1.+px){vec3 n=vec3(o/R,sqrt(max(0.,1.-x*x))),ax=normalize(vec3(.25,.95,.18)),u=rot(n,ax,t*.035+.8);float mu=n.z;
-    vec2 m=n.xy/(.62+.38*mu)+vec2(t*.012,0.);
-    /* the plasma flows: two copies of the picture, each carried along and faded out in turn */
-    float ph=t*.16,f1=fract(ph),f2=fract(ph+.5),mx=abs(f1-.5)*2.;vec2 mt=mat2(.62,.78,-.78,.62)*m,fl=(vec2(cl(mt*1.6+2.),cl(mt*1.6+7.3))-.5);vec3 F=vec3(fl,-dot(fl,n.xy))*.42;
-    vec3 g=mix(gas(normalize(u+F*(f1-.5))),gas(normalize(u+F*(f2-.5))),mx);
-    float act,h=skin(m,g,fl,f1,f2,mx,cz,sw,act);
+  if(x<1.+px){vec3 n=vec3(o/R,sqrt(max(0.,1.-x*x)));float mu=n.z;vec2 m=(n.xy/(.62+.38*mu))*.985+vec2(t*.008-.05,0.);
+    /* its gas runs along its field, from pole to pole: two copies of the picture, each carried along and faded out in turn */
+    vec2 d=texture2D(sf,su(m)).rg*2.-1.;float ph=t*mix(.22,.30,cz),f1=fract(ph),f2=fract(ph+.5),mx=abs(f1-.5)*2.;vec2 bo=(vec2(cl(m*2.3+vec2(t*.02,2.)),cl(m*2.3+vec2(7.3,t*.02)))-.5)*.022*(1.+1.5*sw);
+    vec3 s0=texture2D(sx,su(m+bo-d*(f1-.5)*.085)).rgb,s1=texture2D(sx,su(m+bo-d*(f2-.5)*.085)).rgb,s=mix(s0,s1,mx);s.r=.5+(s.r-.5)*(1.12+.36*(1.-abs(2.*mx-1.)));
+    float act=max(s.b-.5,0.),cold=max(.5-s.b,0.)*2.,pl=mix(rg(m*7.+1.-d*f1*.55),rg(m*7.+1.-d*f2*.55),mx),gr=cl(m*31.+vec2(0.,t*.10)),g2=rg(m*vec2(43.,41.)+vec2(t*.07,.4));
+    float h=s.g+(s.r-.5)*(.36+.60*act)+act*s.r*.64+act*(pl-.38)*.55-cold*.40*(1.15-.55*s.r)+(gr-.5)*.10*cz+(g2-.40)*.12*cz*(1.-.6*cold);
     /* every beat runs over it as a wave of heat; and near the end it cracks open */
     float an_=T*T*.62-1.5708,b0=floor(an_/6.28318),ag=T-sqrt(max(1.5708+b0*6.28318,0.)/.62),wv=exp(-pow((x-ag*1.5)/.16,2.))*exp(-ag*1.1)*ss(3.4,6.,T)*(1.-fall);
-    h+=.06*sw+.06*bt+wv*(.16+.34*g.r);float ck=pow(rg(m*1.35+fl*.35+vec2(2.2,t*.02)),3.)*ss(5.4,8.4,T);h+=ck*(.42+.30*bt);
-    h=h*(.50+.56*pow(mu,.55))+.20*fall;   /* cooler, seen aslant */
-    col=fire(clamp(h,0.,1.15))*mix(1.02,.84,cz);col+=mix(vec3(1.5,.52,.12),vec3(3.2,1.9,.95),.35+.65*sw)*pow(mu,1.6)*mix(.16,.0,cz)*(.6+.4*g.b);   /* from afar its middle is almost too bright to look at */
-    float ri=pow(1.-mu,3.4);col+=vec3(2.2,.60,.11)*ri*(.35+.9*rg(vec2(a*3.2,t*.05+mu)))*mix(.65,1.,cz);   /* its thin outer air, seen edge on */
+    h+=.05*sw+.06*bt+wv*(.14+.30*s.r);float ck=pow(rg(m*1.35+bo*9.+vec2(2.2,t*.02)),3.)*ss(5.4,8.4,T);h+=ck*(.42+.30*bt)*(1.-.5*cold);
+    h=h*(.60+.44*pow(mu,.60))+.20*fall;   /* cooler, seen aslant */
+    col=fire(clamp(h,0.,1.15))*mix(1.05,.92,cz);col+=mix(vec3(1.5,.52,.12),vec3(3.2,1.9,.95),.35+.65*sw)*pow(mu,1.3)*mix(.15,.0,cz);   /* from afar its middle is almost too bright to look at */
+    float ri=pow(1.-mu,3.6);col+=vec3(2.4,.62,.10)*ri*(.30+.9*rg(vec2(a*3.2,t*.05+mu)))*mix(.60,.85,cz);   /* its thin outer air, seen edge on */
     col=mix(col,col*vec3(1.1,1.55,2.2)+vec3(1.6,1.8,2.2),fall*fall);   /* falling in on itself it burns blue-white */
     A=ss(1.+px,1.-px-.010*(1.-cz),x);col*=A;}
   float y=max(x-1.,0.),o1=ss(1.-px-.010*(1.-cz),1.+px,x);
-  if(x<2.6&&o1>0.){float s1=rg(vec2(a*9.,y*5.-t*.10)),s2=cl(vec2(a*34.,y*14.-t*.45)),s3=vn(vec2(a*160.,t*.6)),s4=rg(vec2(a*21.+y*3.,y*7.-t*.2));
-    col+=o1*(vec3(3.0,.86,.17)*exp(-y/(.004+.017*s2*s3+.020*s4*s4*s4))*mix(.30,.85,cz)+vec3(1.7,.40,.075)*exp(-y/(.016+.055*s1*s1))*mix(.40,.55,cz));   /* a fur of small flames */
-    if(y<.62)col+=o1*arcs(a,y,R,sw,bt)*mix(.80,1.15,cz)*(1.-fall)*(1.-.35*exp(-y*60.));
-    /* curtains of gas hanging on its field: threads torn upward and blown over, tall in a few places, low in the rest */
-    float cu=max(cz,.55*sw);if(cu>.02&&y<.55){float lean=(cl(vec2(a*1.1+3.,t*.01))-.5)*1.4,aa=a+y*lean+(cl(vec2(a*4.,y*5.-t*.06))-.5)*.10+(cl(vec2(a*13.+2.,y*13.-t*.12))-.5)*.030;
-      float tall=ss(.46,.80,cl(vec2(aa*1.05+5.2,t*.006))),H=.026+.24*tall*tall*(.6+.8*vn(vec2(aa*9.,t*.12))),k=y/H;
-      float th=pow(rg(vec2(aa*5.+y*1.5,y*2.4-t*.07)),2.)*1.4+pow(rg(vec2(aa*13.-y*3.,y*6.-t*.13)),2.4)*1.5;
-      float body=exp(-k*k*1.6)*(.25+1.1*ss(.25,.75,cl(vec2(aa*7.,y*8.-t*.10))));
-      col+=o1*cu*mix(vec3(1.5,.24,.035),vec3(3.6,1.55,.46),clamp(th*.6-k*.12,0.,1.))*(th*1.5+.06)*body*(.35+.65*tall)*(1.-fall);}
-    }
-  /* the corona: fine streamers, and the air round it all alight */
-  float r1=rg(vec2(a*1.9+.6,.6+y*.22-t*.010)),r2=rg(vec2(a*5.1,2.+y*.35-t*.016)),r3=vn(vec2(a*60.,y*1.2-t*.2));
-  col+=o1*(vec3(1.30,.58,.20)*exp(-y*mix(7.,3.6,cz))*.62*(.45+1.1*r1)+vec3(1.,.50,.22)*exp(-y*mix(2.6,1.5,cz))*.28*(.25+1.5*r2*r1+.25*r3)+vec3(.80,.42,.24)*.055*exp(-y*.8))*mix(vec3(1.),vec3(.8,1.1,1.6),fall);
+  if(x<2.6&&o1>0.){col+=o1*(vec3(3.2,.92,.17)*exp(-y/.0055)*mix(.45,1.,cz)+vec3(1.9,.40,.060)*exp(-y/(.020+.03*cl(vec2(a*9.,y*5.-t*.10))))*mix(.42,.55,cz));   /* the bright line of its edge */
+    if(y<1.2)col+=o1*rim(a,y,sw,bt,cz)*mix(.75,1.15,cz)*(1.-fall);
+    if(cz>.02&&y<1.)for(int k=0;k<2;k++){float fk=float(k);vec2 q=vec2((a+(cl(vec2(a*3.,y*2.-t*.05))-.5)*.10)*(26.+17.*fk),y*(6.5+3.*fk)-t*(.42+.25*fk)),c=floor(q),w=fract(q)-.5;float hh=hs(c+fk*31.);if(hh<.80)continue;w-=(vec2(hs(c+2.),hs(c+9.))-.5)*.55;w*=vec2(1.+y,1.)/vec2((26.+17.*fk),(6.5+3.*fk));float e=length(w*vec2(1.,.42))/(.0016+.0024*hs(c+5.));col+=o1*cz*vec3(3.6,1.35,.32)*exp(-e*e)*ss(0.,.06,y)*exp(-y*3.2)*(.5+.5*sin(t*5.+hh*90.));}}   /* sparks, carried off */
+  /* the corona: it falls away fast, in fine soft plumes and a few long streamers, into real darkness */
+  float r1=cl(vec2(a*2.1+.6,.6+y*.30-t*.012)),r2=rg(vec2(a*3.3+(r1-.5)*.5,2.+y*.30-t*.016)),r3=rg(vec2(a*9.7+(r1-.5)*.8,5.+y*.55-t*.03)),pm=mix(.42,ss(.22,.92,r2*.62+r3*.48),exp(-y*1.6)),lg=ss(.44,.80,cl(vec2(a*1.27+3.1,1.7-t*.004)));
+  col+=o1*(vec3(1.55,.52,.12)*exp(-y*mix(9.,7.5,cz))*(.30+.85*pm)*.85+vec3(1.05,.36,.10)*exp(-y*mix(3.4,3.6,cz))*(.14+.90*pm*(.45+.55*lg))*mix(.62,.44,cz)+vec3(.62,.24,.12)*exp(-y*mix(1.1,1.5,cz))*(.30+.70*lg*r1)*mix(.20,.12,cz))*mix(vec3(1.),vec3(.8,1.4,2.4),fall);
   return vec4(col,A);}
-void main(){vec2 p=(gl_FragCoord.xy-res*.5)/res.y;gl_FragColor=vec4(0.,0.,0.,1.);if(length(p-wd.xy)<wd.z)return;vec4 s=star(p);gl_FragColor=vec4(sqrt(1.-exp(-s.rgb*.62)),1.-s.a);}`;
+void main(){vec2 p=(gl_FragCoord.xy-res*.5)/res.y;gl_FragColor=vec4(0.,0.,0.,1.);if(length(p-wd.xy)<wd.z)return;vec4 s=star(p);gl_FragColor=vec4(sqrt(1.-exp(-s.rgb*.62))+(hs(floor(gl_FragCoord.xy)+7.)-.5)*.0039,1.-s.a);}   /* a grain finer than one step of brightness, or its glow would end in a ring */`;
   /* its cloud */
   const BK = `precision highp float;varying vec2 u;
 vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
@@ -159,7 +141,7 @@ vec3 dec(vec3 c){return -log(1.-min(c*c,vec3(.9985)))/.62;}
 float st(vec2 p,vec2 c,float z){vec2 o=(p-c)/z;float q=dot(o,o);if(q>.0484)return 0.;vec2 a=o*.866,b=o*.5;return exp(-q*30000.)*5.+exp(-sqrt(q)*230.)*.8+.7*(exp(-abs(a.x+b.y)*620.-abs(a.y-b.x)*52.)+exp(-abs(o.y)*620.-abs(o.x)*52.)+exp(-abs(b.y-a.x)*620.-abs(a.y+b.x)*52.));}   /* a near star, with the six points a great telescope gives it */
 /* the world we stand off, all through the film */
 float hg(vec2 g){float a=rg(g*1.7+1.7),b=rg(g*4.3+.6);return cl(g*1.3)*.42+a*.46+b*.26+cl(g*9.7+5.)*.17+rg(g*13.+2.)*.09;}
-vec2 mp(vec3 v){vec2 p=vec2(v.x,-v.y)/(1.+v.z)/1.24+.5;return 1.-abs(1.-abs(p));}   /* where a place lies on the picture of its surface */
+vec2 mp(vec3 v){vec2 p=vec2(v.x,-v.y)/(1.+v.z);float a=abs(p.x)*8.36841;p=vec2(.5+.5*sign(p.x)*log(a+sqrt(a*a+1.))/2.6,.5+p.y/.80);return 1.-abs(1.-abs(p));}   /* where a place lies on the picture of its surface, which is finest in the middle (weather.py) */
 vec2 wc(float T){float k=clamp((T-2.5)/3.0,0.,1.);k=1.-pow(1.-k,3.);float z=max(T-5.5,0.);return vec2(-.115,mix(-.72,-.196,k)+.0010*z-.78);}
 /* the world we stand off, all through the film: alive, green and blue under its clouds, its cities lit where the evening falls; then the light of the blast; then the fire, that comes over the edge and runs across it to our feet; then what is left */
 vec3 tv(vec2 m,vec4 k){float z=sqrt(max(0.,1.-dot(m,m)));vec3 v=vec3(m.x,m.y*k.x-z*k.y,m.y*k.y+z*k.x);v.xz=mat2(k.z,k.w,-k.w,k.z)*v.xz;return v;}   /* where on the world a place of the picture is */
@@ -176,22 +158,22 @@ vec3 world(vec3 col,vec2 q,float T,float bl,float sx){float tb=T-9.4,R=.78,px=fl
   if(o<.003){vec3 n=vec3(d/Rk,0.);n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));float ph=.98+(T-9.4)*.010+.05,cp=cos(ph),sp=sin(ph);vec3 v=vec3(n.x,n.y*cp-n.z*sp,n.y*sp+n.z*cp);vec2 g0=vec2(atan(v.x,v.z),v.y)*3.1,g=g0+(vec2(cl(g0*.8+1.),cl(g0*.8+4.))-.5)*.35;
     float s=1.-n.y,F=max(bt,0.)*.36,fn=(cl(g*1.3+2.)-.5)*.10+(rg(g*3.7)-.5)*.05,fr=F-s*1.25-.02+fn*ss(0.,.3,bt),bu=bt>0.?ss(-.006,.030,fr):0.;   /* how far the fire has come */
     vec3 L=normalize(vec3(-.10-q.x*.55,.80,-.36-.24*al)),w=vec3(0.),live=vec3(0.),dead=vec3(0.);float up=ss(.90,1.,n.y+.03),fre=pow(1.-n.z,5.);
-    if(bu<1.){vec3 vc=v;float cr0=T*.0016;vc.xz=mat2(cos(cr0),sin(cr0),-sin(cr0),cos(cr0))*vc.xz;vec2 a0=mp(v),a1=mp(vc);vec4 S0=texture2D(wx,a0),C=texture2D(wx,a1);float E0=S0.b,isl=ss(.496,.504,E0),thk=C.r,shd=texture2D(wx,a1-vec2(-.0015,.0075)).r;   /* its ground, and its weather, that drifts across it (weather.py) */
+    if(bu<1.){vec3 vc=v;float cr0=T*.0016;vc.xz=mat2(cos(cr0),sin(cr0),-sin(cr0),cos(cr0))*vc.xz;vec2 a0=mp(v),a1=mp(vc);vec4 S0=texture2D(wx,a0),C=texture2D(wx,a1);float E0=S0.b,isl=ss(.496,.504,E0),thk=C.r,shd=texture2D(wx,a1-vec2(-.0010,.0085)).r;   /* its ground, and its weather, that drifts across it (weather.py) */
       float wide=px/max(n.z,.02);if(wide>.0016){vec2 m0=d/Rk,rd=normalize(d)*px/Rk;vec4 k4=vec4(cp,sp,cos(cr0),sin(cr0));C.rg=.25*(texture2D(wx,mp(tv(m0-rd*.375,k4))).rg+texture2D(wx,mp(tv(m0-rd*.125,k4))).rg+texture2D(wx,mp(tv(m0+rd*.125,k4))).rg+texture2D(wx,mp(tv(m0+rd*.375,k4))).rg);thk=C.r;}   /* towards the edge a single point of the screen looks along a long strip of the weather: all of it counts */
-       float kz=ss(.05,.26,n.z),r1=mix(.40,rg(g*6.1+2.),kz),r2=mix(.42,rg(g*17.+5.),kz),dy=E0-texture2D(wx,a0-vec2(0.,.0022)).b,veg=cl(g*4.7+7.)*.6+cl(g*1.6+2.)*.6;
+       float kz=ss(.05,.26,n.z),r1=mix(.40,rg(g*6.1+2.),kz),r2=mix(.42,rg(g*17.+5.),kz),dy=E0-texture2D(wx,a0-vec2(0.,.0026)).b,veg=cl(g*4.7+7.)*.6+cl(g*1.6+2.)*.6;
       vec3 gr=mix(vec3(.016,.040,.014),vec3(.066,.090,.036),ss(.35,.75,veg));gr=mix(gr,vec3(.235,.168,.096),ss(.56,.84,cl(g*1.3+9.)+(r1-.4)*.2)*.60);gr*=.62+.55*r1+.35*r2;gr*=clamp(1.-dy*26.,.35,1.8);gr=mix(gr,vec3(.55,.58,.62),ss(.72,.86,E0+(r1-.4)*.2));
       vec3 sea=mix(vec3(.0035,.0200,.066),vec3(.012,.092,.120),ss(.462,.500,E0)*ss(.2,.7,r1));vec3 alb=mix(sea,gr,isl);
-      float day=ss(.53,.965,dot(n,vec3(-.19,.972,-.06))+.010);vec3 li=sky*(.28+.72*away)*(.006+1.22*day*mix(day,1.,.45))*mix(vec3(1.30,.66,.36),vec3(1.),ss(.02,.42,day));   /* the day, and the warm low light where it ends */
+      float day=ss(.46,.925,dot(n,vec3(-.19,.972,-.06))+.010);vec3 li=sky*(.28+.72*away)*(.006+1.22*day*mix(day,1.,.45))*mix(vec3(1.28,.70,.44),vec3(1.),ss(.02,.46,day));   /* the day, and the warm low light where it ends */
       live=alb*li*2.7*(1.-.72*shd*(1.-thk))+sea*vec3(.10,.22,.42)*(.2+day)*(1.-isl);
       /* the star on the water: a road of light, broken by the waves, cut by the clouds */
       float gx=x0/(.035+.42*(1.-n.y)+.02*r2),wv=cl(g*17.+t*.03)*.55+cl(g*43.-t*.05)*.55;live+=sky*(1.-isl)*(1.-.85*shd)*(exp(-gx*gx*1.2)*(pow(wv,3.)*1.7+.16)+exp(-gx*gx*.18)*.035)*(.10+.90*up)*day*1.5;
       /* the clouds: white on the star's side, blue in the shade of each other */
-      float gg=clamp(C.g*1.06+(r2-.42)*.16,0.,1.2),al0=clamp(thk*1.12+(r2-.42)*.35*thk*(1.-thk),0.,1.);vec3 cw=mix(vec3(.10,.16,.28),vec3(1.02,1.,.97),gg*gg*.45+gg*.55)*(li*1.42+vec3(.005,.008,.018));live=mix(live,cw,al0);
+      float gg=clamp(pow(C.g,.72)*1.10+(r2-.42)*.09,0.,1.2),al0=clamp(thk*1.04+(r2-.42)*.24*thk*(1.-thk),0.,1.);vec3 cw=mix(vec3(.10,.16,.28),vec3(1.02,1.,.97),gg*gg*.45+gg*.55)*(li*1.42+vec3(.005,.008,.018));live=mix(live,cw,al0);
       /* and in the evening half, lights: whole coasts of them */
       float nt=ss(.55,.12,day),dn=ss(.36,.62,cl(g*2.4+11.))*ss(.66,.52,E0)*isl,ct=pow(rg(g*7.3+4.),3.)*1.0+pow(rg(g*17.+1.),4.)*1.2;float pt=0.;vec2 ci=mat2(.83,.56,-.56,.83)*g*95.;for(int i=0;i<3;i++){vec2 c=floor(ci),o=fract(ci)-.5-(vec2(hs(c+1.3),hs(c+8.1))-.5)*.75;float z=hs(c+4.);pt+=step(.45,z)*ss(.05+.16*z*z,.0,length(o))*(.5+1.6*z*z*z);ci=mat2(.62,.78,-.78,.62)*ci*1.71+7.;}
       ct=ct*.55+pt*(.35+1.9*ct);live+=vec3(1.5,.80,.30)*ct*dn*nt*(1.-al0*.88)*1.9*(1.-.75*min(fl,1.));
       float hz=1.-exp(-.062/max(n.z,.05));live=live*(1.-hz*.85)+air*vec3(.62,.86,1.05)*(.10+.95*day)*hz*mix(1.,.7,fl*.4)*al;live*=1.+.5*bl;}   /* the air between: thin overhead, deep blue towards the edge */
-    if(bu>0.){float h0=hg(g),hx=hg(g+vec2(.016,0.)),hy=hg(g+vec2(0.,.016));float E1=texture2D(wx,mp(v)).b,hi=ss(.485,.515,E1),f1=rg(g*23.)-rg(g*23.+vec2(.02,.13)),f2=cl(g*51.)-cl(g*51.+vec2(.03,.16)),sh1=ss(.485,.515,texture2D(wx,mp(v)-vec2(0.,.006)).b);vec3 b=normalize(n+vec3(h0-hx,h0-hy,0.)*vec3(3.0,3.8,0.)*mix(.55,1.15,hi)+vec3(0.,(f1*.55+f2*.40)*mix(.45,1.,hi)+(sh1-hi)*-.55,0.));float gz=dot(b,normalize(vec3(-.10-q.x*.5,.86,-.50))),lit=max(gz,0.),wh=ss(.42,.66,cl(g*.7+2.)),cr=rg(g*1.05+.9),c2=rg(g*2.9+4.),c3=rg(g*7.1+2.),ho=clamp(pow(ss(.56,.90,cr),2.6)+(.85*pow(ss(.58,.92,c2),2.8)+.50*pow(ss(.60,.94,c3),2.8))*(.25+.75*wh),0.,1.2)*mix(1.25,.75,hi);
+    if(bu>0.){float h0=hg(g),hx=hg(g+vec2(.016,0.)),hy=hg(g+vec2(0.,.016));float E1=texture2D(wx,mp(v)).b,hi=ss(.485,.515,E1),f1=rg(g*23.)-rg(g*23.+vec2(.02,.13)),f2=cl(g*51.)-cl(g*51.+vec2(.03,.16)),sh1=ss(.485,.515,texture2D(wx,mp(v)-vec2(0.,.0093)).b);vec3 b=normalize(n+vec3(h0-hx,h0-hy,0.)*vec3(3.0,3.8,0.)*mix(.55,1.15,hi)+vec3(0.,(f1*.55+f2*.40)*mix(.45,1.,hi)+(sh1-hi)*-.55,0.));float gz=dot(b,normalize(vec3(-.10-q.x*.5,.86,-.50))),lit=max(gz,0.),wh=ss(.42,.66,cl(g*.7+2.)),cr=rg(g*1.05+.9),c2=rg(g*2.9+4.),c3=rg(g*7.1+2.),ho=clamp(pow(ss(.56,.90,cr),2.6)+(.85*pow(ss(.58,.92,c2),2.8)+.50*pow(ss(.60,.94,c3),2.8))*(.25+.75*wh),0.,1.2)*mix(1.25,.75,hi);
       vec3 skd=mix(vec3(1.10,.42,.24),vec3(.62,.60,1.25),late*.75);float aw=exp(-pow((q.x+.03)/.30,2.));
       dead=mix(vec3(.045,.034,.034),vec3(.46,.34,.30),ss(.42,1.02,h0+(hi-.5)*.22)*(.72+.56*rg(g*37.+3.)))*(skd*3.6*pow(lit,1.5)*(.38+.95*aw)*(1.+.6*bl)*mix(.60,1.,up)+vec3(.060,.052,.088)*(.6+.8*b.y));
       float ag=max(fr,0.)/.36,fresh=exp(-ag*2.3),ht=.30+.70*exp(-max(tb-6.,0.)*.13);dead=dead*(1.-.75*ho)+(vec3(1.05,.15,.022)*ho+vec3(1.5,.80,.30)*ho*ho*ho)*ht*(.80+.20*sin(tb*1.3+g.x*3.))*mix(.20,1.,ss(.10,.75,n.y))*1.15;
@@ -244,7 +226,7 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
     while (n < N * .88) { const d = dir(); thread(d, .40 + .38 * R(), 1.5, 50 + (R() * 2 | 0) * 9, 30 + 70 * R(), .003 + .005 * R(), .02 + .3 * R(), .22 + .45 * R(), true); if (n - y0 > 700) { y0 = n; yield; } }
     while (n < N) { const d = dir(), j = Math.pow(Math.max(0, nz(d[0] * 1.6 + 70, d[1] * 1.6, d[2] * 1.6) + .22), 1.2) * 2; if (R() > .10 + j) continue; const r = 1.0 + .40 * Math.pow(R(), 1.8) * (.5 + j); for (let i = 0; i < 4; i++) put(nrm([d[0] + G() * .010, d[1] + G() * .010, d[2] + G() * .010]), r + G() * .02, null, .42 + .5 * R() * R(), 2.2 + 3 * R(), .72 + .28 * R(), (.12 + .5 * R() * R()) * (.35 + .65 * j)); if (n - y0 > 700) { y0 = n; yield; } }
     return D; };
-  const IMG = ['@asset:n_f0.webp', '@asset:n_f1.webp', '@asset:n_f2.webp', '@asset:n_w0.webp', '@asset:n_w1.webp', '@asset:n_w2.webp'], PIC = []; let kept = 0; // the threads of the cloud, and the weather and lands of the world below: a gray picture for each kind
+  const IMG = ['@asset:n_f0.webp', '@asset:n_f1.webp', '@asset:n_f2.webp', '@asset:n_w0.webp', '@asset:n_w1.webp', '@asset:n_w2.webp', '@asset:n_s0.webp', '@asset:n_s1.webp', '@asset:n_s2.webp', '@asset:n_l0.webp', '@asset:n_l1.webp', '@asset:n_l2.webp', '@asset:n_s3.webp'], PIC = []; let kept = 0; // the threads of the cloud; the weather and lands of the world below; the star's face, and what stands over its edge: a gray picture for each kind (the last, its field, in colour)
   const load = () => { if (kept) return; kept = 1; const one = i => { if (i >= IMG.length) return; const m = new Image(); m.src = IMG[i]; (m.decode ? m.decode() : new Promise(r => { m.onload = r; })).catch(() => {}).then(() => createImageBitmap(m)).catch(() => m).then(b => { PIC[i] = b; setTimeout(one, 70, i + 1); }); }; one(0); }; // one picture at a time, with a pause after each: six at once would hold up the game
   const ready = () => { load(); if (M) return; let sd = 9176; const R = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; }, dir = () => { const z = R() * 2 - 1, a = R() * 6.2832, m = Math.sqrt(1 - z * z); return [m * Math.cos(a), z, m * Math.sin(a)]; };
     const S = new Float32Array(NS * 4 * 9), I = new Uint16Array(NS * 6); for (let i = 0; i < NS; i++) { const d = dir(), z = [2.5 + 15 * Math.pow(R(), 1.7), Math.pow(R(), 2.4) * 2.6, R(), .010 + .022 * R() * R()]; [[0, -1], [0, 1], [1, -1], [1, 1]].forEach((e, j) => S.set([...d, ...z, ...e], (i * 4 + j) * 9)); I.set([0, 1, 2, 2, 1, 3].map(v => v + i * 4), i * 6); }
@@ -258,9 +240,11 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
   const full = (pg, dst) => { G.bindFramebuffer(G.FRAMEBUFFER, dst ? dst.f : null); if (dst) G.viewport(0, 0, dst.w, dst.h); G.useProgram(pg.p); G.bindBuffer(G.ARRAY_BUFFER, D.q); G.enableVertexAttribArray(0); G.vertexAttribPointer(0, 2, G.FLOAT, false, 0, 0); }, off = () => { for (let i = 0; i < 4; i++) G.disableVertexAttribArray(i); };
   const quad = (pg, src, dst, sx, sy) => { full(pg, dst); G.activeTexture(G.TEXTURE0); G.bindTexture(G.TEXTURE_2D, src.tex); G.uniform1i(pg.u('x'), 0); G.uniform2f(pg.u('st'), sx / src.w, sy / src.h); G.drawArrays(G.TRIANGLES, 0, 3); };
   const cams = (pg, v, H) => { G.uniform4f(pg.u('cm'), v.asp, v.Z, H, v.par); G.uniform4f(pg.u('cq'), v.e, v.ee, v.kick, v.push); G.uniform4f(pg.u('tm'), v.tb, v.RN, v.t, v.rm ? .25 : 1); };
-  // one of the six gray pictures, into its own channel
-  const bake = () => { const i = D.bi; if (i > 5) return true; if (!PIC[i]) return false; const c = i % 3, o = i < 3 ? tgt('fx', 1024, 1024) : tgt('wx', 1280, 1280), x = G.createTexture(); G.activeTexture(G.TEXTURE0); G.bindTexture(G.TEXTURE_2D, x); G.texImage2D(G.TEXTURE_2D, 0, G.LUMINANCE, G.LUMINANCE, G.UNSIGNED_BYTE, PIC[i]); for (const [q, v] of [[G.TEXTURE_MIN_FILTER, G.NEAREST], [G.TEXTURE_MAG_FILTER, G.NEAREST], [G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE], [G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE]]) G.texParameteri(G.TEXTURE_2D, q, v);
-    G.colorMask(c === 0, c === 1, c === 2, true); quad(D.dn, { tex: x, w: 1, h: 1 }, o, 0, 0); G.colorMask(true, true, true, true); G.deleteTexture(x); D.bi++; return true; };
+  // the pictures, one at a time, each into its own channel; the star's are also kept in smaller sizes, for when it is far away
+  const JOB = [['fx', 1024, 1024], ['wx', 2048, 1536], ['sx', 2048, 2048], ['lx', 2048, 512], ['sf', 256, 256]], NB = 13;
+  const bake = () => { const i = D.bi; if (i >= NB) return true; if (!PIC[i]) return false; const c = i > 11 ? 3 : i % 3, J = JOB[i / 3 | 0], o = tgt(...J), x = G.createTexture(), F = c > 2 ? G.RGB : G.LUMINANCE; G.activeTexture(G.TEXTURE0); G.bindTexture(G.TEXTURE_2D, x); G.texImage2D(G.TEXTURE_2D, 0, F, F, G.UNSIGNED_BYTE, PIC[i]); for (const [q, v] of [[G.TEXTURE_MIN_FILTER, G.LINEAR], [G.TEXTURE_MAG_FILTER, G.LINEAR], [G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE], [G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE]]) G.texParameteri(G.TEXTURE_2D, q, v);
+    G.colorMask(c === 0 || c > 2, c === 1 || c > 2, c > 1, true); quad(D.dn, { tex: x, w: 1, h: 1 }, o, 0, 0); G.colorMask(true, true, true, true); G.deleteTexture(x);
+    if (c === 2 && i > 6) { G.bindFramebuffer(G.FRAMEBUFFER, null); G.bindTexture(G.TEXTURE_2D, o.tex); G.generateMipmap(G.TEXTURE_2D); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR); if (i > 9) G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, G.REPEAT); } D.bi++; return true; };
   // the camera, in numbers: the same one sky.glsl works out for itself. Where a place in the system stands on the screen (from the middle, up; 1: the screen's height), how large a thing is there, and how far off
   const cl01 = x => Math.min(1, Math.max(0, x)), sm = (a, b, x) => { const k = cl01((x - a) / (b - a)); return k * k * (3 - 2 * k); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], TB = 9.4, B0 = [0, 5.56231, 17.11902], BF = [.08902, -.42640, -.90014], BR = [.99159, -.04734, .12048], BU = [.09399, .90330, -.41860], K0 = [-.1385, .165];
   const aim = (v, s) => { let c = Math.cos(s[2]), d = Math.sin(s[2]); v = [v[0], c * v[1] + d * v[2], c * v[2] - d * v[1]]; c = Math.cos(s[1]); d = Math.sin(s[1]); return [c * v[0] - d * v[2], v[1], d * v[0] + c * v[2]]; };
@@ -279,7 +263,7 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
       full(D.gs, q); set(D.gs, q); G.drawArrays(G.TRIANGLES, 0, 3); full(D.fi, o); set(D.fi, o); G.activeTexture(G.TEXTURE2); G.bindTexture(G.TEXTURE_2D, B.tex); G.uniform1i(D.fi.u('bt'), 2); G.activeTexture(G.TEXTURE3); G.bindTexture(G.TEXTURE_2D, q.tex); G.uniform1i(D.fi.u('gs'), 3); G.activeTexture(G.TEXTURE0); G.drawArrays(G.TRIANGLES, 0, 3);
       if (KN && KN.n) { const g = D.kn; G.useProgram(g.p); set(g, o); if (D.kb !== KN.n) { D.kb = KN.n; if (!M.bk) M.bk = G.createBuffer(); G.bindBuffer(G.ARRAY_BUFFER, M.bk); G.bufferData(G.ARRAY_BUFFER, KN.D, G.STATIC_DRAW); } G.bindBuffer(G.ARRAY_BUFFER, M.bk); [[4, 0], [4, 16], [2, 32]].forEach(([n, a], i) => { G.enableVertexAttribArray(i); G.vertexAttribPointer(i, n, G.FLOAT, false, 40, a); }); G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE_MINUS_SRC_COLOR); G.colorMask(true, true, true, false); G.drawArrays(G.POINTS, 0, only ? 64 : KN.n); G.colorMask(true, true, true, true); G.disable(G.BLEND); off(); }
       return; }
-    const g = D.sn; full(g, o); if (only) { G.enable(G.SCISSOR_TEST); G.scissor(0, 0, o.w, Math.max(1, o.h >> 5)); } set(g, o);
+    const g = D.sn; full(g, o); ['sx', 'lx', 'sf'].forEach((k, i) => { G.activeTexture(G.TEXTURE2 + i); G.bindTexture(G.TEXTURE_2D, D.T[k].tex); G.uniform1i(g.u(k), 2 + i); }); if (only) { G.enable(G.SCISSOR_TEST); G.scissor(0, 0, o.w, Math.max(1, o.h >> 5)); } set(g, o);
     { const L = Math.hypot(...E.C), r = starR(E.T); G.uniform1f(g.u('T'), E.T); G.uniform4f(g.u('st'), S[0], S[1], r / Math.sqrt(Math.max(.01, L * L - r * r)) * L * S[2], E.near); }
     G.drawArrays(G.TRIANGLES, 0, 3); G.disable(G.SCISSOR_TEST); };
   // the planets, over it all
@@ -294,13 +278,13 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
     G.enable(G.BLEND); G.blendFunc(G.CONSTANT_ALPHA, G.ONE_MINUS_CONSTANT_ALPHA); for (const [b, k] of [[L[2], .5], [L[1], .5]]) { G.blendColor(0, 0, 0, k); quad(D.dn, b, b === L[2] ? L[1] : L[0], .5, .5); } G.disable(G.BLEND); return L[0]; };
   /* v: { tb, RN, Rs, d, t, asp, Z, par, e, ee, kick, push, rm, art }. Draws the star or the cloud (w x h) and its glow, and gives both. st: only that part of what the blast needs, to have it ready; false when there is nothing left to do */
   const draw = (gl, v, w, h, st) => { if (G !== gl || !D) init(gl); ready(); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); const end = () => { off(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
-    if (st !== undefined) { if (!built()) return 'wait'; if (D.bi < 6) { const r = bake(); end(); return r || 'wait'; } if ((D.bd | 0) < 4) { cells(); end(); return true; } if (!D.wm) { D.wm = 1; cloud(tgt('v0', w, h), v, true); end(); return true; } return false; }
-    if (!v.art) return null; while (D.bi < 6) if (!bake()) { end(); return null; } const V = tgt('v0', w, h); cloud(V, v); const g = glow(V); end(); return { V, g, v }; };
+    if (st !== undefined) { if (!built()) return 'wait'; if (D.bi < NB) { const r = bake(); end(); return r || 'wait'; } if ((D.bd | 0) < 4) { cells(); end(); return true; } if (!D.wm) { D.wm = 1; cloud(tgt('v0', w, h), v, true); end(); return true; } return false; }
+    if (!v.art) return null; while (D.bi < NB) if (!bake()) { end(); return null; } const V = tgt('v0', w, h); cloud(V, v); const g = glow(V); end(); return { V, g, v }; };
   /* pic: what draw gave (or null: no cloud yet), pa, pb, m: the two pictures of the sky and how far from one to the other; f: [flash, dark, tb]; A, B: the camera of each */
   const mix = (gl, v, pic, pa, pb, m, f, w, h, A, B) => { if (G !== gl || !D) init(gl); ready(); const g = D.mx; gl.disable(gl.BLEND); full(g, null); gl.viewport(0, 0, w, h);
     [['pa', pa], ['pb', pb], ['va', pic ? pic.V.tex : pa], ['ba', pic ? pic.g.tex : pa], ['art', v.art || pa], ['fx', D.T.fx ? D.T.fx.tex : pa], ['wx', D.T.wx ? D.T.wx.tex : pa]].forEach(([n, x], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(g.u(n), i); }); gl.activeTexture(gl.TEXTURE0); cams(g, v, h);
-    gl.uniform4f(g.u('mx'), m, 1, pic ? 1 : 0, v.art && D.bi > 5 ? 1 : 0); gl.uniform1f(g.u('sx0'), geo(v).at([0, 0, 0])[0]); gl.uniform4f(g.u('fl'), f[0], f[1], f[2], 1 / gl.drawingBufferHeight); gl.uniform1f(g.u('t'), v.t); gl.uniform4f(g.u('ra'), A.e, A.ee, A.push, A.par); gl.uniform4f(g.u('rb'), B.e, B.ee, B.push, B.par); gl.uniform4f(g.u('sc'), v.d, A.d, B.d, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform4f(g.u('mx'), m, 1, pic ? 1 : 0, v.art && D.bi >= NB ? 1 : 0); gl.uniform1f(g.u('sx0'), geo(v).at([0, 0, 0])[0]); gl.uniform4f(g.u('fl'), f[0], f[1], f[2], 1 / gl.drawingBufferHeight); gl.uniform1f(g.u('t'), v.t); gl.uniform4f(g.u('ra'), A.e, A.ee, A.push, A.par); gl.uniform4f(g.u('rb'), B.e, B.ee, B.push, B.par); gl.uniform4f(g.u('sc'), v.d, A.d, B.d, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (pic) planets(v, w, h); if (pic && v.tb > 0 && v.tb < 6 && !v.rm) { const s = D.st; gl.useProgram(s.p); cams(s, v, h); gl.uniform4f(s.u('md'), 1, 1.5, 1, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); buf(M, 'bs', M.S); [[3, 0], [4, 12], [2, 28]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 36, o); }); buf(M, 'bi', M.I, gl.ELEMENT_ARRAY_BUFFER); gl.drawElements(gl.TRIANGLES, NS * 6, gl.UNSIGNED_SHORT, 0); gl.disable(gl.BLEND); }
     off(); return true; };
-  return { reset() { G = D = null; if (M) for (const k of ['bs', 'bi', 'bk']) delete M[k]; }, ready, draw, mix, ok: () => !!M && [0, 1, 2, 3, 4, 5].every(i => PIC[i]) && !!(KN && KN.n), has: gl => G === gl && !!D, warm(gl) { if (G !== gl || !D) init(gl); ready(); }, free() { if (!D || !G) return; try { for (const o of Object.values(D.T)) { G.deleteTexture(o.tex); G.deleteFramebuffer(o.f); } } catch (e) {} D.T = {}; D.bi = 0; D.wm = 0; D.bd = 0; } };
+  return { reset() { G = D = null; if (M) for (const k of ['bs', 'bi', 'bk']) delete M[k]; }, ready, draw, mix, ok: () => !!M && IMG.every((u, i) => PIC[i]) && !!(KN && KN.n), has: gl => G === gl && !!D, warm(gl) { if (G !== gl || !D) init(gl); ready(); }, prep(gl) { if (G !== gl || !D || D.bi >= NB || !PIC[D.bi] || !built()) return; bake(); off(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } /* one picture handed over at a time while the event is still being announced */, free() { if (!D || !G) return; try { for (const o of Object.values(D.T)) { G.deleteTexture(o.tex); G.deleteFramebuffer(o.f); } } catch (e) {} D.T = {}; D.bi = 0; D.wm = 0; D.bd = 0; } };
 })()

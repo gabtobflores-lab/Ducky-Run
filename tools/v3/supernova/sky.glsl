@@ -66,7 +66,7 @@ void main(){
       if(h<bl*(k==0?.95:1.7)*(.12+2.1*smoothstep(.38,.68,vn(vec2(cx*.21+ring*.08,ring*.5))))){vec2 z=o-(vec2(hs(c+2.),hs(c+9.))-.5)*.36,e=er*z.x+vec2(-er.y,er.x)*z.y;e.y*=.36;float a=atan(e.y,e.x),sz=(.030+.100*pow(hs(c+4.),2.6))*(k==0?1.:1.15),jag=1.+.26*(vn(vec2(a*1.6+h*90.,h*30.))-.5)*2.+.14*sin(a*3.+h*50.),m=smoothstep(sz,sz*.74,length(e)*jag);   /* solid lumps, as round from here as from above */
         vec3 rc=mix(vec3(.022,.016,.013),vec3(.46,.34,.24)*Lm*1.5/(r*.55+.6),smoothstep(-.15*sz,-1.0*sz,dot(e,ei)+(vn(e*4./sz+h*9.)-.5)*sz*.7)*.75);col=mix(col,rc,m*(1.-gone)*.92);}}}}
   /* the star's light in the air */
-  {float d=max(dm-R0,0.),g=exp(-d*30.)*1.15+exp(-d*3.5)*.50+exp(-d*.55)*.065,ry=on>0.?0.:vn(vec2(sa*5.,t*.10))*.6+vn(vec2(sa*13.,t*.16+4.))*.4;g*=.86+.30*ry*smoothstep(0.,.8,d);
+  {float d=max(dm-R0,0.)*(1.+2.4*near),g=exp(-d*30.)*1.15+exp(-d*3.5)*.50+exp(-d*.55)*.065,ry=on>0.?0.:vn(vec2(sa*5.,t*.10))*.6+vn(vec2(sa*13.,t*.16+4.))*.4;g*=.86+.30*ry*smoothstep(0.,.8,d);
     col+=mix(vec3(1.,.63,.38),vec3(1.,.60,.34),exp(-d*7.))*g*(1.-on)*(1.-.75*fall)*(1.+.35*sw+.35*beat);}
   if(on<.5)for(int i=0;i<2;i++){vec4 q=W[i];vec3 w0=vec3(q.x,0.,q.y)-ro;float d=length(w0-rd*dot(w0,rd)),k=smoothstep(.16,.0,q.w-R0)*smoothstep(-.42,-.02,q.w-R0)*(1.-fall);col+=(vec3(1.,.86,.66)*exp(-d*d*150.)*2.6+vec3(1.,.52,.22)*exp(-d*7.)*.8)*k;}   /* a planet taken in: a splash of light */
   /* its light on everything round it, and the shock: a thin, broken skin of light running ahead of the fire */
