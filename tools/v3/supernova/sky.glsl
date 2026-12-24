@@ -1,11 +1,9 @@
 /* 1.9 Supernova. A young solar system: a star on the left and a thick turning disk of dust and broken rock, with the long dark shafts of shadow that the eight planets cut through it. This is the dust and the
    night only, one real space (the star at the origin, the disk on the plane y = 0); the star, its planets, the blast and the world below are drawn live over it (gas.js). The dust is a true volume, marched
    through; its wisps come from our own atlas (atlas.py). ev.y runs 0..1 over DUR seconds */
-uniform vec2 sp,ev;uniform float bk,fla;uniform sampler2D art;
+uniform vec2 sp,ev,mg;uniform vec4 sh;uniform float bk,fla;uniform sampler2D art;
 const float DUR=26.,TB=9.4;const vec3 B0=vec3(0.00000,5.56231,17.11902),BF=vec3(0.08902,-0.42640,-0.90014),BR=vec3(0.99159,-0.04734,0.12048),BU=vec3(0.09399,0.90330,-0.41860);vec3 C0,CF,CR,CU; /* where the wide shot is taken from; and where the camera is now */
-/* the film before the blast. It opens in the dark, right in front of the star: its edge, its fires, a small black world going by. Then the camera is drawn back and round, out past the planets, until the whole system lies there.
-   It comes slowly nearer as the star swells, and is pulled in with everything else when it falls. shot: how far out (1: the wide shot), how far round, how high */
-vec3 shot(float T){float e=smoothstep(.85,4.05,T),u=1.-clamp(T/4.05,0.,1.);e=mix(e,e*e*(3.-2.*e),.35);e=mix(e,1.-u*u,.15);return vec3(exp(-2.52*(1.-e)),-(1.62-.13*T)*(1.-smoothstep(.95,4.2,T)),-.172*(1.-smoothstep(1.,3.95,T)));}
+/* sh: where the film's camera is before the blast: how far out (1: the wide shot), how far round, how high, how near the lens (gas.js works it out: one path for everything); mg: how much more than the screen this picture shows */
 vec3 aim(vec3 v,vec3 s){float c=cos(s.z),d=sin(s.z);v=vec3(v.x,c*v.y+d*v.z,c*v.z-d*v.y);c=cos(s.y);d=sin(s.y);return vec3(c*v.x-d*v.z,v.y,d*v.x+c*v.z);}
 vec4 PL(int i){return i==0?vec4(0.902,0.498,0.023,1.031):i==1?vec4(1.324,-0.071,0.048,1.326):i==2?vec4(1.374,1.090,0.078,1.754):i==3?vec4(0.579,2.137,0.062,2.214):i==4?vec4(2.419,1.385,0.251,2.787):i==5?vec4(3.334,0.974,0.170,3.474):i==6?vec4(3.987,0.642,0.103,4.038):vec4(4.501,0.221,0.096,4.507);} /* x, z, size, distance from the star */
 float dustT(float r,float a){r=r>12.8?25.6-r:r;return texture2D(art,vec2(a/6.28318,sqrt(clamp(r,0.,12.9)/13.)*.4985+.0008)).r;}
@@ -16,9 +14,9 @@ float cl(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(264.+p.x,1672.+p.y
 float cl_(vec2 p){return cl(p);}
 float ridged(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(648.+p.x,1672.+p.y)/vec2(1024.,2048.)).r;}                /* and threads */
 void main(){
-  vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 p=vec2((uv.x-.5)*asp-cam.x*.006,.5-uv.y);p*=max(1.,asp*1.55);
-  float tq=ev.y*DUR-TB,T=tq+TB;vec3 sh0=tq>0.||fla<.5?vec3(1.,0.,0.):shot(T);float near=1.-smoothstep(.16,.62,sh0.x);C0=aim(B0,sh0);CF=aim(BF,sh0);CR=aim(BR,sh0);CU=aim(BU,sh0);
-  if(tq<0.)p=vec2(-.1385,.165)+(p-vec2(-.1385,.165)-vec2(.070,.030)*near)*(1.-.15*smoothstep(4.4,8.6,T)-.17*pow(smoothstep(8.55,9.4,T),2.));if(tq>0.){float e=1.-exp(-tq*.85),e2=e+1.15*smoothstep(1.5,16.6,tq);p=vec2(-.1385,.165)+(p-mix(vec2(-.1385,.165),vec2(-.012,.120),e*e*(3.-2.*e)))*(1.+.34*e2);}   /* the blast throws the camera back: it recoils and turns to face the star, so all of it can be seen */
+  vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 p=vec2((uv.x-.5)*asp-cam.x*.006,.5-uv.y);p*=max(1.,asp*1.55)*mg.x;
+  float tq=ev.y*DUR-TB,T=tq+TB;if(T>5.4&&mg.x<1.02&&length(vec2((uv.x-.5)*asp,.5-uv.y)-vec2(-.115,-.980))<.755){gl_FragColor=vec4(0.,0.,0.,1.);return;} /* the living world covers it */ vec3 sh0=tq>0.?vec3(1.,0.,0.):sh.xyz;float near=1.-smoothstep(.16,.62,sh0.x);C0=aim(B0,sh0);CF=aim(BF,sh0);CR=aim(BR,sh0);CU=aim(BU,sh0);
+  if(tq<0.)p=vec2(-.1385,.165)+(p-vec2(-.1385,.165)-vec2(.070,.030)*near)*sh.w;if(tq>0.){float e=1.-exp(-tq*.85),e2=e+1.15*smoothstep(1.5,16.6,tq)-.9412*exp(-tq*6.5);p=vec2(-.1385,.165)+(p-mix(vec2(-.1385,.165),vec2(-.012,.120),e*e*(3.-2.*e)))*(1.+.34*e2);}   /* the blast throws the camera back: it recoils and turns to face the star, so all of it can be seen */
   if(tq>0.){vec2 k0=p-vec2(-.1385,.165);if(fla>.5)p=k0*(1.-.05*exp(-tq*3.2)*sin(tq*15.))+vec2(-.1385,.165);}   /* the blast gives the whole view one short kick */
   vec3 rd=normalize(CF*1.370+CR*p.x+CU*p.y),ro=C0*(tq>0.?1.-.20*smoothstep(3.,16.,tq):sh0.x);   /* once it has burst, we drift in toward it */
   float tb=T-TB,sw=smoothstep(4.7,8.5,T),big=pow(smoothstep(4.5,8.9,T),1.25),fall=smoothstep(8.6,9.4,T),on=step(0.,tb),Rs=tb>0.?max(2.15*pow(tb,.70),2.9*pow(tb,.45)):0.;
@@ -31,7 +29,7 @@ void main(){
   vec4 W[8];for(int i=0;i<8;i++){vec4 q=PL(i);float an=arc+.24*OT/(q.w*sqrt(q.w)+.6),co=cos(an),si=sin(an);if(i<4)q.z*=(1.-step(8.6,T))*smoothstep(1.,1.06,q.w/R0);W[i]=vec4(co*q.x-si*q.y,si*q.x+co*q.y,max(q.z,.0004),q.w);}   /* (the small ones the star takes in as it swells, for good) */
   /* the night beyond */
   vec3 col=vec3(.006,.006,.010)+vec3(.014,.014,.022)*smoothstep(.35,.8,cl(p*3.1+4.));
-  float rq=rd.y<-.02?length((ro-rd*ro.y/rd.y).xz):99.;if(rq>9.5||rq<Rs){vec2 g=(p-vec2(sh0.y,sh0.z)*1.37)*46.;for(int k=0;k<2;k++){vec2 c=floor(g),o=fract(g)-.5;float h=hs(c+float(k)*17.);vec2 q=o-(vec2(hs(c+3.1),hs(c+7.7))-.5)*.7;col+=mix(vec3(1.,.86,.72),vec3(.76,.85,1.),hs(c+5.))*smoothstep(.10*h+.02,.0,length(q))*step(.86,h)*(.55+.25*sin(t*(1.+2.*h)+h*30.));g=g*1.9+11.;}}
+  float rq=rd.y<-.02?length((ro-rd*ro.y/rd.y).xz):99.;if(rq>9.5||rq<Rs){vec2 g=vec2(atan(rd.x,-rd.z),asin(clamp(rd.y,-1.,1.)))*63.;for(int k=0;k<2;k++){vec2 c=floor(g),o=fract(g)-.5;float h=hs(c+float(k)*17.);vec2 q=o-(vec2(hs(c+3.1),hs(c+7.7))-.5)*.7;col+=mix(vec3(1.,.86,.72),vec3(.76,.85,1.),hs(c+5.))*smoothstep(.10*h+.02,.0,length(q))*step(.86,h)*(.55+.25*sin(t*(1.+2.*h)+h*30.));g=g*1.9+11.;}}
   float bb=dot(ro,rd);vec3 np=ro-rd*bb;float dm=length(np);vec2 sd=vec2(dot(np,CR),dot(np,CU));float sa=atan(sd.y,sd.x);
   float an_=T*T*.62-1.5708,b0=floor(an_/6.28318),ag0=T-sqrt(max(1.5708+b0*6.28318,0.)/.62),ag1=T-sqrt(max(1.5708+(b0-1.)*6.28318,0.)/.62),pu=(1.-on)*(1.-fall)*smoothstep(4.9,6.4,T);   /* the star's heart beats, faster and faster: how long since the last, and the one before */
   /* the dust: a march through a real, flaring cloud, lit by the star through the dust in front of it, with the planets' shadows cut out of it */
