@@ -1,0 +1,17 @@
+# What one frame of every event costs on a real Apple graphics chip, in the web view the app uses (tools/bench). Only runs when the test itself changes, or by hand.
+name: Speed on an Apple chip
+on:
+  push:
+    branches: [claude/ducky-run-game]
+    paths: ['tools/bench/**', '.github/workflows/speed.yml']
+  workflow_dispatch:
+jobs:
+  speed:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure
+        run: |
+          sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | head -12
+          swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/speed.js

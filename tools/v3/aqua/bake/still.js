@@ -1,0 +1,19 @@
+// node still.js file.glsl out.png W H t samples [texture.png:name ...]  (four strips at once; TILE rows a time)
+const fs = require('fs'), { chromium } = require('playwright'), cp = require('child_process');
+(async () => { const [src0, out, W, H, T, N, ...tex] = process.argv.slice(2), w = +W, h = +H, P = +(process.env.P || 4), src = fs.readFileSync(src0, 'utf8'), TX = tex.map(x => { const [f, n] = x.split(':'); return [n, 'data:image/' + (/webp$/.test(f) ? 'webp' : 'png') + ';base64,' + fs.readFileSync(f).toString('base64')]; });
+  const part = async k => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(), h0 = Math.floor(h * k / P), h1 = Math.floor(h * (k + 1) / P);
+    const r = await p.evaluate(async ([src, W, H, T, N, h0, h1, TX, EX]) => { const c = document.createElement('canvas'), h = h1 - h0; c.width = W; c.height = h; const g = c.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false }); const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+      const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); g.attachShader(pr, sh(g.FRAGMENT_SHADER, src)); g.linkProgram(pr); g.useProgram(pr); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+      const U = n => g.getUniformLocation(pr, n); g.uniform2f(U('res'), W, H); g.uniform2f(U('org'), 0, h0); g.uniform1f(U('t'), T); for (const [k, v] of Object.entries(EX)) g['uniform' + v.length + 'f'](U(k), ...v);
+      for (const [i, [n, u]] of TX.entries()) { const im = new Image(); im.src = u; await im.decode(); g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); for (const [q, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, im.width === im.height && !(im.width & im.width - 1) ? g.REPEAT : g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, im.width === im.height && !(im.width & im.width - 1) ? g.REPEAT : g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, q, v); g.uniform1i(U(n), i); }
+      g.viewport(0, 0, W, h); const A = new Float32Array(W * h * 4), px = new Uint8Array(W * h * 4); g.enable(g.SCISSOR_TEST);
+      for (let i = 0; i < N; i++) { g.uniform1f(U('seed'), i + 1); for (let y = 0; y < h; y += 48) { g.scissor(0, y, W, 48); g.drawArrays(g.TRIANGLES, 0, 3); g.finish(); } g.readPixels(0, 0, W, h, g.RGBA, g.UNSIGNED_BYTE, px); for (let q = 0; q < px.length; q++) A[q] += px[q]; await new Promise(r => setTimeout(r)); }
+      const o = document.createElement('canvas'); o.width = W; o.height = h; const x = o.getContext('2d'), d = x.createImageData(W, h); for (let y = 0; y < h; y++) for (let q = 0; q < W * 4; q++) d.data[(h - 1 - y) * W * 4 + q] = A[y * W * 4 + q] / N + .5; x.putImageData(d, 0, 0); return o.toDataURL('image/png'); }, [src, w, h, +T, +N, h0, h1, TX, JSON.parse(process.env.EX || '{}')]);
+    fs.writeFileSync(out + '.' + k, Buffer.from(r.split(',')[1], 'base64')); await b.close(); };
+  await Promise.all([...Array(P).keys()].map(part));
+  cp.execFileSync('python3', ['-c', `import sys,os
+from PIL import Image
+o,n=sys.argv[1],int(sys.argv[2]);I=[Image.open(o+'.%d'%i).convert('RGBA') for i in range(n)][::-1]
+c=Image.new('RGBA',(I[0].width,sum(i.height for i in I)));y=0
+for i in I: c.paste(i,(0,y));y+=i.height
+c.save(o);[os.remove(o+'.%d'%i) for i in range(n)]`, out, String(P)]); })().catch(e => { console.error(String(e).slice(0, 1200)); process.exit(1); });

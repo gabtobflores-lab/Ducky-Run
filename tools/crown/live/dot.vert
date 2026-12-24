@@ -1,0 +1,2 @@
+precision highp float;attribute vec4 a,c;attribute float k;varying vec4 vc;varying vec2 vk;uniform vec2 res; /* the finest of the belt: grit too small to have faces, far fragments the lens has melted into discs of light, and the ember glow behind the rocks to dodge. a: where, how big, how far */
+void main(){float d=max(1.6,2.*a.z*res.y+1.);vc=c;vk=vec2(k,d);gl_PointSize=d;gl_Position=vec4(a.x*2.*res.y/res.x*a.w,a.y*2.*a.w,a.w-1.,a.w);}
