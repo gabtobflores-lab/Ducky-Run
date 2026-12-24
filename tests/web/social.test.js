@@ -82,6 +82,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
       const w = await p.evaluate(() => [...document.querySelectorAll('#srows .wrow')].map(r => r.textContent));
       ok(!w.some(t => /Cheat/.test(t)), 'an impossible score is left off the world board');
       ok(w.length >= 2 && /Bo/.test(w.join('|')), `the world board lists players from our own data (${w.length} rows)`);
+      ok(await p.evaluate(() => { const m = [...document.querySelectorAll('#sheet .row.mt')], first = m.filter(r => r.classList.contains('mt1')); return first.length > 0 && m.length > first.length && m.every(r => /gradient/.test(getComputedStyle(r).backgroundImage)) && getComputedStyle(first[0], '::after').animationName === 'mtfl' && [...first[0].children].every(x => getComputedStyle(x).zIndex === '1'); }), 'the top three are gold, silver and bronze, and the flare of light passes under their names');
       ok(await p.evaluate(() => prof.st.wRank['2_2'] === 1 && prof.st.wPlace[1] === 1 && prof.st.wP1['2_2'] === 1), 'your world rank on our board (950 beats 900): #1, recorded for the achievements');
       await shot(p, 'social_world');
       await p.click('#srows .wrow[data-pid="T:ava"]');

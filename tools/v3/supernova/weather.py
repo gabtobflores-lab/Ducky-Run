@@ -39,10 +39,20 @@ def puff(x,y,s,jit):   # single puffs, each its own size
             q=h(ix+a,iy+b,s);px=ix+a+.5+((q&1023)/1023.-.5)*jit;py=iy+b+.5+(((q>>10)&1023)/1023.-.5)*jit;r=.30+.62*((q>>20)&1023)/1023.;d=1-((px-x)**2+(py-y)**2)/(r*r)
             if d>0: m=1-(1-m)*(1-d)
     return m
+@nb.njit(inline='always')
+def wor(x,y,s):   # 1 in the middle of a puff, 0 in the crease between two
+    ix=int(np.floor(x));iy=int(np.floor(y));m=9.
+    for a in range(-1,2):
+        for b in range(-1,2):
+            q=h(ix+a,iy+b,s);dx=ix+a+(q&1023)/1023.-x;dy=iy+b+((q>>10)&1023)/1023.-y;d=dx*dx+dy*dy
+            if d<m:m=d
+    return 1-min(1.,np.sqrt(m)*1.05)
+@nb.njit(inline='always')
+def wf(x,y,s): return wor(x,y,s)*.50+wor(x*2.1+3.1,y*2.1+1.7,s+1)*.27+wor(x*4.3+7.7,y*4.3+2.9,s+2)*.15+wor(x*8.9+1.3,y*8.9+5.1,s+3)*.08
 V=np.array([[.20,.17,.150,2.3],[-.36,.40,.16,-1.7],[-.14,-.30,.15,1.8],[.44,-.14,.14,-1.5]],np.float64)   # the storms: where, how large, how far they have turned
 @nb.njit(parallel=True)
 def run(N,E):
-    O=np.zeros((N,N,5))
+    O=np.zeros((N,N,7))
     for j in nb.prange(N):
         for i in range(N):
             x=((i+.5)/N*2-1)*E;y=(1-(j+.5)/N*2)*E;X=x;Y=y
@@ -50,11 +60,15 @@ def run(N,E):
                 dx=X-V[k,0];dy=Y-V[k,1];r2=(dx*dx+dy*dy)/(V[k,2]*V[k,2]);a=V[k,3]*np.exp(-r2*1.1)/(1+.6*r2);c=np.cos(a);s=np.sin(a);X=V[k,0]+c*dx-s*dy;Y=V[k,1]+s*dx+c*dy
             wx=fbm(X*2.2+1,Y*2.2,5,11);wy=fbm(X*2.2,Y*2.2+9,5,21);A=X+wx*.22;B=Y+wy*.22
             big=fbm(A*2.1+4,B*2.9,9,31,.56)                                   # the systems
-            O[j,i,4]=fbm(A*8,B*13,7,41,.62)*.40+fbm(x*31+wx*5,y*31+wy*5,7,45,.66)*.75+(bil(x*19+wx*7,y*19+wy*7,5,47,.55)-.5)*1.1     # the grain of it: heaped, only a little drawn out
-            st=fbm(A*4.2+B*1.5,B*9.+7,7,51,.62)                              # high cloud, drawn out along the wind
-            n1=fbm(x*46+wx*6,y*46+wy*6,6,71,.62);n2=fbm(x*46+9+wx*6,y*46+wy*6,6,75,.62);cell=puff(x*24+wx*9+n1*.75,y*24+wy*9+n2*.75,77,1.)+n1*.55;cl2=puff(x*62+wx*20+n2*.8,y*62+wy*20+n1*.8,79,1.)+n2*.5   # small cumulus
+            # what the edges break into: puffs, not threads. They stand where they stand; the wind only bends them a little
+            px=x+wx*.030;py=y+wy*.030
+            O[j,i,4]=wf(px*15,py*15,41)*.55+wf(px*44,py*44,47)*.45
+            st=fbm(A*3.4+B*1.2,B*8.+7,7,51,.60)                              # high cloud, drawn out along the wind
+            C=x+wx*.10+(X-x)*.35;Q=y+wy*.10+(Y-y)*.35
+            O[j,i,5]=fbm(C*7.+2,Q*9.+5,5,131,.58);O[j,i,6]=fbm(A*6.+2,B*15.,6,141,.6)
+            cell=wf(px*34,py*34,71)                                          # small cumulus, in fields
             reg=fbm(x*3.4+8,y*3.4,4,91)
-            O[j,i,0]=big;O[j,i,1]=st;O[j,i,2]=max(cell*(.55+1.1*max(0.,reg+.25)),cl2*(.50+.9*max(0.,.25-reg)))+reg*.62+max(0.,big)*.25
+            O[j,i,0]=big+.10*fbm(A*7.,B*9.,4,61,.5);O[j,i,1]=st;O[j,i,2]=cell+reg*.55+fbm(px*9+3,py*9,4,97)*.35
             lx=x+fbm(x*5,y*5+3,6,101)*.10;ly=y+fbm(x*5+7,y*5,6,111)*.10
             O[j,i,3]=fbm(lx*2.3+11.2,ly*2.3+3.9,10,121,.53)+.10*rid(lx*7,ly*7,6,131)*max(0.,fbm(lx*2.3+11.2,ly*2.3+3.9,3,121)+.08)*2.4
     return O
@@ -75,11 +89,15 @@ def light(H,dx,dy,el,S,step):   # how much of the sun reaches each place across 
 if __name__=='__main__':
     N=int(sys.argv[1]) if len(sys.argv)>1 else 1280;t=time.time();E=.62;O=run(N,E);k=N/1280.
     sm=lambda a,b,v:(lambda q:q*q*(3-2*q))(np.clip((v-a)/(b-a),0,1))
-    big,st,cell,g=[O[...,i] for i in range(4)];O2=O[...,4]/O[...,4].std();bn=(big-big.mean())/big.std();sn=(st-st.mean())/st.std();cn=(cell-cell.mean())/cell.std()
-    fine=O2;dens=sm(.25,1.7,bn+.62*fine)                                                  # deep cloud
-    cum=sm(.55,2.1,cn)*sm(1.6,-.1,bn)            # small cloud, where there is no great system
-    ci=sm(.7,2.6,sn+.35*bn)*.42                                                  # high thin cloud
-    T=1-(1-dens)*(1-cum*.92)*(1-ci);H=(dens**.75*15+cum*6.5+dens*fine*4.2+ci*2)*k
+    big,st,cell,g=[O[...,i] for i in range(4)];ed=O[...,4];ed=(ed-ed.mean())/ed.std();nz=lambda a:(a-a.mean())/a.std();bn=nz(big);sn=nz(st);cn=nz(cell)
+    mid=nz(O[...,5]);thin=nz(O[...,6])
+    body=np.clip((bn+.55*mid+.35)/2.9,0,1)                                      # the systems, with their own gaps and bands; from nothing to deep over a long way
+    er=.62*sm(1.9,-1.9,ed)+.10                                                   # how much the creases between the puffs take away
+    dens=np.clip((body-er*(1-.80*body))/(1-er*(1-.80*body)),0,1);dens=sm(.0,.60,dens)
+    veil=sm(.05,.75,body)*(.34+.30*sm(-1,1.6,thin))*sm(.95,.4,dens)              # and a thin veil about them
+    cum=sm(.85,1.85,cn)*sm(.9,-.5,bn)                                            # small cloud, where there is no great system
+    ci=sm(.4,2.6,sn+.5*bn)*.42                                                   # high thin cloud
+    T=1-(1-dens*.97)*(1-cum*.88)*(1-ci)*(1-veil);rel=np.clip(.5+ed*.24,0,1);H=(gf(dens,2.2*k)*11+dens*(rel*6.5+np.clip(mid,-1,2)*1.6)+cum*5.0+ci*1.0+veil*1.5)*k
     Hs=gf(H,.7*k);L=light(Hs,.10,-1.,.40,72,1.35*k)
     gy,gx=np.gradient(gf(H,1.1*k));n=1/np.sqrt(1+gx*gx+gy*gy);lam=np.clip(.70+(-gx*.10+gy*1.0)*.42*n,0,1.5)
     G=(.34+.66*L)*(.30+.80*lam);G=G*(.74+.26*sm(0,.8,T));G=np.clip(G/np.percentile(G[T>.35],98.5),0,1)
