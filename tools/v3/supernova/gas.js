@@ -1,7 +1,8 @@
 /* The Supernova, live, as one film. First the star, so close that its flames stand over us; then the whole system, and along the bottom of the picture a great living world, seas and forests and cities; then the
-   star goes. Its cloud is drawn as fourteen torn shells of glowing threads, one inside another (threads.py makes the threads), so that it is as fine as the screen can show and turns with real depth: white-hot,
-   then gold and ember, then crimson with a cold teal skin over a blue heart. The planets are taken one after another; and at last the fire comes over the edge of the living world and runs across it to our feet */
-(() => { let G = null, D = null, M = null; const NS = 1500;
+   star goes: a white flash, and out of it a small ball of fire, heaped up and white-hot. It cools as it grows, tears open, and is a thin shell of glowing threads and shards round a hollow with a blue heart. The
+   fire and the gas are a shader; the threads are some eighty thousand points of light, every one on its own way out. The planets are taken one after another; and at last the fire comes over the edge of the living
+   world and runs across it to our feet */
+(() => { let G = null, D = null, M = null, KN = null; const NS = 1500, NK = 84000;
   const LIB = `precision highp float;uniform sampler2D fx,art;uniform float t;
 float ss(float a,float b,float v){return smoothstep(a,b,v);}
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -14,6 +15,11 @@ vec3 film(vec3 c){c=1.-exp(-max(c,vec3(0.))*1.22);float l=dot(c,vec3(.2126,.7152
   const CAM = `precision highp float;const vec3 C0=vec3(0.00000,5.56231,17.11902),CF=vec3(0.08902,-0.42640,-0.90014),CR=vec3(0.99159,-0.04734,0.12048),CU=vec3(0.09399,0.90330,-0.41860);
 uniform vec4 cm,cq,tm,md; /* cm: screen shape, zoom for wide screens, height in pixels, parallax; cq: the recoil, eased, the kick, the push-in; tm: seconds since the blast, its radius, the clock, how much moves; md: size, brightness, smallest grain, share */
 vec4 cam(vec3 P){vec3 v=P-C0;float z=dot(v,CF);vec2 c0=vec2(-.1385,.165),p=1.370*vec2(dot(v,CR),dot(v,CU))/max(z,.05);p=c0+(p-c0)/cq.z;p=(p-c0)/(1.+.34*cq.x)+mix(c0,vec2(-.012,.120),cq.y);vec2 u=vec2((p.x/cm.y+cm.w)/cm.x+.5,.5-p.y/cm.y);u=(u-vec2(.5,.62))*(1.+.04*cq.w)+vec2(.5,.62);return vec4(u.x*2.-1.,1.-u.y*2.,1.370*cm.z*(1.+.04*cq.w)/(max(z,.05)*(1.+.34*cq.x)*cm.y),z);}
+`;
+  const BLIB = `uniform vec2 res;uniform float tb;uniform vec4 st,wd; /* st: where it stands on the screen, how large (1: the screen's height), how far it has turned; wd: the world below, which hides it */
+mat3 cam(float y){float c=cos(y),s=sin(y);return mat3(c,0.,-s,0.,1.,0.,s,0.,c)*mat3(1.,0.,0.,0.,.9131,.4078,0.,-.4078,.9131)*mat3(.906,.423,0.,-.423,.906,0.,0.,0.,1.);}
+vec3 enc(vec3 c){return sqrt(1.-exp(-max(c,vec3(0.))*.62));}
+float n3(vec3 p){float z=p.z*1.7,i=floor(z),f=z-i;f=f*f*(3.-2.*f);return mix(cl(p.xy+i*vec2(1.37,2.11)),cl(p.xy+(i+1.)*vec2(1.37,2.11)),f);}
 `;
   /* the star itself */
   const ST = LIB + `uniform vec2 res;uniform float T;uniform vec4 st,wd; /* st: centre on screen, its radius (1: the screen's height), how close we are; wd: the world below, which hides it */
@@ -32,8 +38,8 @@ vec4 star(vec2 p){vec2 o=p-st.xy;float r=length(o),R=st.z,cz=st.w,x=r/R,sw=ss(3.
     float big=cl(m*.62+vec2(3.1,t*.004)),mu=n.z;
     float h=.40+(big-.5)*.55+(g.b-.5)*.36+g.r*.62+g.g*.30+(d1-.42)*mix(.34,.62,cz)+(d2-.42)*mix(.12,.40,cz)+(gr-.5)*mix(.10,.42,cz)+(g3-.5)*.22*cz;
     float dk=ss(.60,.86,rg(m*.80+w*.8+vec2(4.1,.7)))*ss(.62,.40,big);h-=dk*.38;h=mix(h,.16+.10*d2+.10*gr,ss(.22,-.10,h));   /* dark ropes of cooler gas lying across it */
-    h+=.20*sw+.10*sw*sin(T*T*.62-1.5708);h=mix(h,h*.62+.21,1.-cz);   /* from afar the eye takes in only the glare */
-    h*=.60+.40*pow(mu,mix(.70,.45,cz));col=fire(h)*mix(1.10,.86,cz);
+    h+=.05*sw+.09*sw*sin(T*T*.62-1.5708);h=mix(h,h*.80+.07,1.-cz);   /* from afar the eye takes in only the glare */
+    h*=mix(.40,.56,cz)+mix(.60,.44,cz)*pow(mu,mix(.62,.45,cz));col=fire(h)*mix(1.10,.86,cz);
     float ri=pow(1.-mu,2.6);col+=vec3(2.6,.72,.13)*ri*mix(.9,1.15,cz)*(.55+.9*rg(vec2(a*3.2,t*.05+mu)));   /* its thin outer air, seen edge on */
     A=ss(1.+px,1.-px,x);col*=A;}
   float y=max(x-1.,0.),o1=ss(1.-px,1.+px,x);
@@ -52,43 +58,40 @@ vec4 star(vec2 p){vec2 o=p-st.xy;float r=length(o),R=st.z,cz=st.w,x=r/R,sw=ss(3.
   return vec4(col,A);}
 void main(){vec2 p=(gl_FragCoord.xy-res*.5)/res.y;gl_FragColor=vec4(0.,0.,0.,1.);if(length(p-wd.xy)<wd.z)return;vec4 s=star(p);gl_FragColor=vec4(sqrt(1.-exp(-s.rgb*.62)),1.-s.a);}`;
   /* its cloud */
-  const NB = LIB + `uniform vec2 res;uniform float tb,mv;uniform vec4 st,wd; /* st: centre, radius, how far round we are; tb: seconds since the blast */
-vec3 rot(vec3 v,vec3 k,float a){float c=cos(a);return v*c+cross(k,v)*sin(a)+k*dot(k,v)*(1.-c);}
-vec3 gas(vec3 u,float i){return texture2D(fx,oct(rot(u,normalize(vec3(sin(i*2.1),cos(i*3.7),sin(i*5.3+1.))),i*2.399+1.+tb*mv*(.016+.012*sin(i*7.))))).rgb;}   /* each layer turns at its own pace: the whole of it is always at work */
-vec3 bb(float k){return mix(mix(vec3(.30,.030,.006),vec3(1.55,.36,.055),ss(.0,.42,k)),mix(vec3(2.3,1.20,.38),vec3(3.0,2.75,2.45),ss(.66,1.15,k)),ss(.36,.80,k));}   /* the colour of heat: from soot-red to white */
-const vec3 EL=vec3(1.22,.86,.94); /* longer one way than the others, as real ones are */
-void main(){vec2 p=(gl_FragCoord.xy-res*.5)/res.y;gl_FragColor=vec4(0.,0.,0.,1.);if(length(p-wd.xy)<wd.z)return;p-=st.xy;float R=st.z,yaw=st.w;float D=2.2;vec3 ro=vec3(0.,0.,D),rd=vec3(p,-D);
-  float a0=.62;p=mat2(cos(a0),sin(a0),-sin(a0),cos(a0))*p;rd=vec3(p,-D);
-  ro=rot(ro,vec3(1.,0.,0.),yaw);rd=rot(rd,vec3(1.,0.,0.),yaw);
-  ro/=EL;rd=normalize(rd/EL);
-  float b=dot(ro,rd),dm2=dot(ro,ro)-b*b,hot=exp(-tb*.42),late=ss(4.,9.,tb),fy=1.-ss(2.6,7.5,tb),q=sqrt(dm2)/R;
-  vec3 col=vec3(0.),T=vec3(1.),un=normalize(ro-rd*b);
-  const float N=6.;
-  for(float k=0.;k<12.;k++){
-    if(k==N){vec3 hh=normalize(un+rd*sqrt(max(0.,.30-q*q))/1.),gg=gas(hh,3.7),g2=gas(normalize(hh*1.+un*.4),8.2);float st=.35+1.5*gg.r*gg.b+.9*g2.g*g2.g+.35*gg.b;   /* half way: the heart, and the wind of fast particles that fills the inside with blue-white light */
-      vec3 w=mix(vec3(.95,.97,1.15),vec3(.20,.36,1.15),ss(.0,.55,q));
-      col+=T*(w*(exp(-q*q*11.)*.85+exp(-q*q*3.2)*.40)*st*mix(.5,1.,late)+vec3(1.6,1.15,.70)*exp(-q*q*7.)*2.4*hot+vec3(1.,.97,.92)*mix(.004,.0011,late)/(.0009+q*q));}
-    float back=step(N,k),i=back>.5?2.*N-1.-k:k,f=1.-i/(N-1.);
-    float rm=R*mix(.34,1.12,f),am=mix(.30,.42,f),c0=b*b-dot(ro,ro),ds=c0+rm*rm;if(ds<=0.)continue;float sg=back*2.-1.;ds=sqrt(ds);
-    vec3 u=(ro+rd*(-b+sg*ds))/rm;vec3 g=gas(u,i);float vis=1.,r2=rm;
-    for(int j=0;j<2;j++){r2=rm*(1.-am*(1.-g.b)-.10*(1.-g.r));float d2=c0+r2*r2;vis=ss(.004*rm*rm,.10*rm*rm,d2);if(d2<=0.)break;float t=-b+sg*sqrt(d2);if(t<0.){vis=0.;break;}u=(ro+rd*t)/r2;g=gas(u,i);}
-    if(vis<=0.)continue;float cs=abs(dot(u,rd)),lm=vis/(.30+.70*cs);
-    float web=g.r*g.r,hair=g.g*g.g,soft=ss(.35,.95,g.b),big=ss(.25,.70,gas(u.zxy,i+11.).b);   /* great voids, and great banks */
-    vec3 c1=mix(vec3(1.40,.86,.36),vec3(1.32,.33,.085),ss(.15,.70,f+(g.b-.5)*.6));c1=mix(c1,vec3(.95,.10,.13),ss(.65,1.05,f+(.5-g.b)*.5)*.85);
-    vec3 c2=mix(vec3(1.5,1.15,.75),vec3(1.35,.50,.22),f);float tl=late*ss(.45,.95,f)*ss(.62,.34,g.b);vec3 teal=vec3(.12,.70,.90);c1=mix(c1,teal,tl*.85);c2=mix(c2,vec3(.50,.95,1.10),tl*.85);
-    float w=mix(1.,.62,back)*lm*(.10+1.25*big);
-    vec3 e=c1*(web*1.3+pow(g.r,5.)*3.6)+c2*(hair*.55+pow(g.g,4.)*2.2)*(.3+.7*big)+c1*soft*soft*.13;e/=1.+late*.55*max(e.r,max(e.g,e.b))*(1.-back)*ss(.55,1.,f);   /* (the threads nearest us must not turn into white patches) */
-    vec3 ab=(web*.34+soft*soft*.30+hair*.10)*lm*(.3+.9*big)*vec3(.80,1.,1.2);
-    /* while it is young it is fire: white-hot within, its skin already cooling to dark, torn crust, and the heat shining out through every crack */
-    float deep=1.-g.b,ck=pow(clamp(g.r*1.15+g.g*.35-.12,0.,1.),2.2),kh=clamp(1.18*(1.-f)+.62*(deep-.42)+.42*ck+.55*exp(-tb*1.3)-.10*tb*.35,0.,1.3);
-    vec3 ef=bb(kh)*(.10+.9*kh*kh+1.5*ck*(.35+.65*kh))*(.55+.75*soft);vec3 af=(.10+.95*ss(.30,.85,g.b)*(.35+.65*f)+.30*g.r)*mix(.8,1.25,clamp(lm*.5,0.,1.))*vec3(.72,1.,1.35)*mix(.30,1.,ss(.15,2.2,tb));
-    float fn=rg(u.xy*6.5+u.z*3.7+i*1.7),f3=rg(u.yz*15.+u.x*7.+i*2.3);fn=clamp(fn*.75+f3*.55-.12,0.,1.3);e*=mix(1.,.16+2.5*fn*fn,ss(3.,8.,tb));ab*=mix(1.,.45+1.1*fn,late);   /* as it thins it frays, finer and finer */
-    e=mix(e*w*.30,ef*mix(.62,.40,back)*mix(1.,.75,f),fy);ab=mix(ab,af,fy);
-    col+=T*e*mix(1.,vis,fy);T*=1.-clamp(ab*mix(1.,.5,back)*mix(1.,vis,fy),0.,.94);
-  }
-  col+=vec3(1.5,1.28,1.05)*(exp(-q*q*7.)*2.2*exp(-tb*1.1)+exp(-q*q*2.2)*.9*exp(-tb*2.));   /* at first nothing can hold its light back */
-  gl_FragColor=vec4(sqrt(1.-exp(-col*.62)),dot(T,vec3(.333)));}`;
-  /* the planets, each on a square of its own */
+  const BK = `precision highp float;varying vec2 u;
+vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float wor(vec3 p){vec3 i=floor(p),f=fract(p);float d=1.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(float(x),float(y),float(z)),o=h3(i+g+40.)-f+g;d=min(d,dot(o,o));}return sqrt(d);}
+void main(){vec2 p=u*2.-1.;vec3 v=vec3(p,1.-abs(p.x)-abs(p.y));float k=max(-v.z,0.);v.x+=v.x>=0.?-k:k;v.y+=v.y>=0.?-k:k;v=normalize(v);float a=1.-wor(v*2.6),b=1.-wor(v*5.9+a*.7),c=1.-wor(v*13.+b*.9),d=1.-wor(v*29.+c*.8);gl_FragColor=vec4(a,b,c,d);}`,
+    GS = LIB + BLIB + `void main(){vec2 p=(gl_FragCoord.xy-res*.5)/res.y;gl_FragColor=vec4(0.,0.,0.,1.);if(length(p-wd.xy)<wd.z)return;p-=st.xy;float R=st.z,q=length(p)/R,vs=ss(.9,4.6,tb);if(vs<=0.||q>1.42)return;mat3 M=cam(st.w);
+  float Rv=1.42,zz=sqrt(Rv*Rv-q*q),jt=hs(gl_FragCoord.xy)-.5,sg=0.;vec3 g=vec3(0.);const float NS=16.;
+    for(float i=0.;i<NS;i++){float z=zz*(1.-2.*(i+.5+jt*.9)/NS);vec3 P=M*vec3(p/R,z);float r=length(P);vec3 d=P/r;float w1=n3(P*1.15+vec3(3.,7.+tb*.012,1.)),w2=n3(P*2.9+w1*1.3+vec3(9.,2.,tb*.02)),w3=rg(P.xy*3.4+P.z*2.3+w2*1.1+vec2(tb*.012,0.)),rw=r+(w1-.5)*.36;
+      w2=mix(w2,w3,.42);float m=ss(.34,.74,n3(d*.95+vec3(5.,1.,2.))),sh=exp(-pow((rw-.90)/.10,2.))*ss(.42,.80,w2)*(.25+.9*m),ou=exp(-pow((rw-1.12)/.12,2.))*ss(.40,.85,w2)*(.35+.65*(1.-m)),he=exp(-r*r*3.9)*(.10+2.4*w2*w2*w2);
+      vec3 e=mix(vec3(1.,.26,.09),vec3(.95,.25,.36),ss(.35,.7,w1))*sh*1.9+vec3(.52,.52,.66)*ou*1.1+mix(vec3(.07,.24,.52),vec3(.46,.56,.80),exp(-r*r*8.))*he*.85;
+      float a=(sh*.9+ou*.5)*zz/NS*1.2;g+=e*(1.-sg)*zz*2./NS;sg+=(1.-sg)*a*.6;}
+  gl_FragColor=vec4(enc(g*vs*(1.+1.6*exp(-tb*.45))),1.-sg*vs*.75);}`,
+    FI = LIB + BLIB + `uniform sampler2D bt,gs;
+vec4 bl4(vec3 u){return texture2D(bt,oct(normalize(u)));}
+vec3 bb(float k){vec3 c=mix(vec3(.02,.002,.002),vec3(.42,.030,.010),ss(.0,.25,k));c=mix(c,vec3(1.25,.22,.035),ss(.18,.45,k));c=mix(c,vec3(2.1,.86,.22),ss(.38,.66,k));c=mix(c,vec3(2.7,2.0,1.15),ss(.60,.88,k));return mix(c,vec3(3.4,3.5,3.7),ss(.86,1.2,k));}
+void main(){vec2 p=(gl_FragCoord.xy-res*.5)/res.y;gl_FragColor=vec4(0.,0.,0.,1.);if(length(p-wd.xy)<wd.z)return;p-=st.xy;float R=st.z,q=length(p)/R;vec3 col=vec3(0.);float A=0.;mat3 M=cam(st.w);
+  float die=ss(.9,3.3,tb),Rb=R*mix(1.02,.90,die);
+  if(die<1.&&q<2.2){vec2 o=p/Rb;float r2=dot(o,o),rr=1.,h=0.;vec3 n=vec3(o,0.),u=n;vec4 B=vec4(0.);bool hit=false;
+    for(int i=0;i<5;i++){if(r2>rr*rr)break;n=vec3(o,sqrt(rr*rr-r2))/rr;u=M*n;B=bl4(u);vec4 C=bl4(u.yzx+.13*sin(tb*.9+u*3.));h=B.x*.50+B.y*.26+mix(C.y,C.z,.6)*.15+B.w*.09;rr=.66+.40*h+.34*(cl(u.xy*.8+u.z*.6+3.)-.38);hit=true;}
+    if(hit&&r2<rr*rr){float mu=sqrt(rr*rr-r2)/rr,gap=1.-ss(.30,.62,h),fine=(B.z-.45)*.5+(B.w-.45)*.55,hot=exp(-tb*.80);
+      float k=.27+hot*.60+(h-.48)*1.75+fine*.55-gap*.20-(1.-mu)*mix(.06,.30,ss(.15,1.5,tb));
+      float w=rg(u.xy*2.3+B.xy*.5+tb*.05)*.55+rg(u.zy*4.9+B.yz*.4)*.45,th=die*1.05-.03,a=ss(th-.04,th+.16,mix(h*1.12,w*1.05+h*.12,ss(.0,.35,die)));   /* as it thins out it tears along threads, not into blobs */
+      col=bb(max(k,0.)-(1.-a)*.35-die*.34);A=a*ss(0.,.05+.16*(1.-h),rr*rr-r2);col*=A*mix(1.,.8,die);}
+    if(q>.5)col+=(1.-A)*mix(vec3(1.6,1.1,.75),vec3(1.1,.26,.06),ss(.1,1.1,tb))*exp(-max(q-.86,0.)*(5.5+3.*tb))*exp(-tb*1.0)*.75*(1.-die);   /* the air round it, alight */}
+  vec4 g=texture2D(gs,gl_FragCoord.xy/res);gl_FragColor=vec4(sqrt(1.-(1.-g.rgb*g.rgb*(1.-A))*exp(-col*.62)),(1.-A)*g.a);}`,
+    KV = LIB + BLIB + `attribute vec4 d,e;attribute vec2 f;varying vec4 vc;varying vec3 vd; /* d: which way, how far; e: along what, size, how long, colour; f: light, chance */
+void main(){float R=st.z,q=tb;mat3 M=cam(st.w);vec3 u=d.xyz;vec3 e1=normalize(abs(u.y)<.9?cross(u,vec3(0.,1.,0.)):cross(u,vec3(1.,0.,0.))),e2=cross(u,e1);float set=ss(.2,4.2,q),rr=mix(.60+.40*f.y,1.,set)*d.w;
+  vec3 tg=e.x>8.?u:e1*cos(e.x)+e2*sin(e.x);vec3 P=u*rr,Q=P+tg*.02;P=P*M;Q=Q*M;float D=4.2,pk=D/(D-P.z),qk=D/(D-Q.z);vec2 a=P.xy*pk,b=Q.xy*qk,s=b-a;float l=length(s);vec2 dr=l>1e-5?s/l:vec2(1.,0.);float fs=clamp(l/.02,0.,1.);
+  vec2 c=(st.xy+a*R)*vec2(res.y/res.x,1.)*2.;gl_Position=vec4(c,0.,1.);
+  float sz=e.y*pk*res.y*.00135*(1.+.5*exp(-q*.8)),el=1.+(e.z-1.)*fs,px=max(sz*el,1.6);gl_PointSize=px*2.;vd=vec3(dr,px/max(sz,.55));
+  float hot=exp(-q*.52),k=e.w,tw=.8+.2*sin(q*(1.+3.*f.y)+f.y*40.);
+  vec3 cool=mix(vec3(.55,.55,1.25),vec3(1.22,.40,.66),ss(.04,.24,k));cool=mix(cool,vec3(1.45,.36,.20),ss(.20,.44,k));cool=mix(cool,vec3(1.45,.70,.26),ss(.44,.72,k));cool=mix(cool,vec3(1.10,.92,.70),ss(.78,.98,k));
+  vec3 cc=mix(cool,vec3(2.3,1.35,.62),clamp(hot*1.7-.12,0.,1.));float back=ss(1.,-1.,P.z);cc*=mix(1.12,.55,back);cc=mix(cc,cc*vec3(.80,.72,1.25),back*.6);
+  float out_=ss(.99,1.03,d.w)*ss(.66,.72,k),on=mix(ss(1.1,3.2,q)*(.55+.45*ss(2.,5.,q)),ss(.10,.8,q),out_);vc=vec4(cc*f.x*tw*on*(1.15+mix(.9,2.4,out_)*hot),px);if(sz<.55)vc.rgb*=sz/.55;}`,
+    KF = `precision highp float;varying vec4 vc;varying vec3 vd;void main(){vec2 p=(gl_PointCoord-.5)*2.;p.y=-p.y;vec2 o=vec2(dot(p,vd.xy),dot(p,vec2(-vd.y,vd.x))*vd.z);float r=dot(o,o),a=exp(-r*3.4)*step(max(abs(p.x),abs(p.y)),1.);a=max(a-.034,0.);gl_FragColor=vec4(1.-exp(-vc.rgb*a*1.1),1.);}`;
   const PV = `attribute vec2 a;uniform vec4 pc;uniform vec3 pe;varying vec2 o;void main(){o=a*pe.x;gl_Position=vec4((pc.xy+o*pc.z)*vec2(2./pc.w,2.),0.,1.);}`;
   const PP = LIB + `varying vec2 o;uniform vec4 pc,pl,pk,ps;uniform vec3 lt,pe; /* pc: centre, radius, screen shape; pl: where the star is as we see it, which planet; pk: heat, share, its tail's way; ps: the star, if it stands in front */
 /* one planet. o: where on it (1: its edge), id: which, L: where the star is, as we see it; lt: its light; ht: how much the blast has done to it; px: a pixel */
@@ -138,29 +141,31 @@ float hg(vec2 g){float a=rg(g*1.7+1.7),b=rg(g*4.3+.6);return cl(g*1.3)*.42+a*.46
 vec2 mp(vec3 v){vec2 p=vec2(v.x,-v.y)/(1.+v.z)/1.24+.5;return 1.-abs(1.-abs(p));}   /* where a place lies on the picture of its surface */
 vec2 wc(float T){float k=clamp((T-2.5)/3.0,0.,1.);k=1.-pow(1.-k,3.);float z=max(T-5.5,0.);return vec2(-.115,mix(-.72,-.196,k)+.0010*z-.78);}
 /* the world we stand off, all through the film: alive, green and blue under its clouds, its cities lit where the evening falls; then the light of the blast; then the fire, that comes over the edge and runs across it to our feet; then what is left */
-vec3 world(vec3 col,vec2 q,float T,float bl,float sx){float tb=T-9.4,R=.78;vec2 d=q-wc(T);float an=atan(d.x,d.y),r=length(d);if(r>R*1.24)return col;
+vec3 tv(vec2 m,vec4 k){float z=sqrt(max(0.,1.-dot(m,m)));vec3 v=vec3(m.x,m.y*k.x-z*k.y,m.y*k.y+z*k.x);v.xz=mat2(k.z,k.w,-k.w,k.z)*v.xz;return v;}   /* where on the world a place of the picture is */
+vec3 world(vec3 col,vec2 q,float T,float bl,float sx){float tb=T-9.4,R=.78,px=fl.w;vec2 d=q-wc(T);float an=atan(d.x,d.y),r=length(d);if(r>R*1.24)return col;
   float bt=tb-4.75,al=1.-ss(.0,1.7,bt),late=ss(6.,12.,tb),fl=tb>0.?exp(-tb*1.5)*1.6+exp(-tb*.22)*1.25:0.,sw=ss(3.4,8.8,T)*(1.-ss(8.6,9.3,T)),dk=ss(8.55,9.25,T)*(1.-step(0.,tb));
   float Rk=R*(1.+(1.-al)*(.0052*(cl(vec2(an*21.,2.))-.5)+.0024*(cl(vec2(an*67.,4.))-.5)));
   vec3 sun=mix(vec3(1.25,1.05,.82),vec3(1.45,.80,.42),sw)*(1.-.93*dk);if(tb>0.)sun=mix(vec3(1.12,.62,.40),vec3(.62,.60,1.25),late*.75);
   vec3 sky=mix(sun,vec3(1.),0.)+vec3(1.5,1.35,1.15)*(tb>0.?exp(-tb*.8)*1.8:0.);float x0=q.x-sx,away=.18+.95*exp(-x0*x0/.12),o=r-Rk;
   /* its air: a thin blue skin while it lives, torn away and red when it burns */
   float lm=.30+.85*away;vec3 air=mix(sky*vec3(.95,.52,.34),mix(vec3(.16,.48,1.25),vec3(.55,.80,1.2),.25*away)*(.35+.65*dot(sun,vec3(.33)))+sky*.30*fl,al);
-  col+=air*(exp(-max(o,0.)*mix(95.,150.,al))*mix(.34,1.05,al)+exp(-max(o,0.)*mix(24.,34.,al))*mix(.10,.34,al)+al*exp(-max(o,0.)*11.)*.06)*lm*(1.+.9*bl)*step(-.003,o);
+  col+=air*(exp(-max(o,0.)*mix(95.,150.,al))*mix(.34,1.05,al)+exp(-max(o,0.)*mix(24.,46.,al))*mix(.10,.34,al)+al*exp(-max(o,0.)*13.)*.028)*lm*(1.+.9*bl)*step(-.003,o);
   if(al<1.&&o>0.){float sk=cl(vec2(an*10.-t*.012,o*13.-t*.05))*.7+cl(vec2(an*27.+t*.02,o*30.-t*.09))*.4;col=mix(col,sky*vec3(.30,.20,.22)*lm+vec3(.10,.028,.008)*lm,(1.-al)*.80*exp(-o*(30.+70.*(1.-sk)))*ss(.25,.75,sk+.4*exp(-o*60.)));}   /* and rises off it in rags */
-  if(bt>-.6&&bt<3.&&o>0.){float w=exp(-pow((bt-.5)/.7,2.)),fy=o/(.030+.050*cl(vec2(an*9.,t*.3)));float n1=cl(vec2(an*16.,o*9.-t*1.2))*.6+rg(vec2(an*31.,o*20.-t*1.9))*.6;col+=mix(vec3(1.4,.30,.05),vec3(2.4,1.5,.75),n1*n1)*w*exp(-fy*1.3)*ss(.35,.8,n1)*2.2;}   /* the fire stands up over the edge as it comes */
+  if(bt>-.6&&bt<3.&&o>0.){float w=exp(-pow((bt-.5)/.7,2.)),fy=o/(.010+.030*ss(.30,.75,cl(vec2(an*7.,t*.22))));float n1=cl(vec2(an*19.,o*8.-t*.9))*.7+cl(vec2(an*47.,o*17.-t*1.6))*.45;col+=(mix(vec3(1.5,.26,.04),vec3(2.4,1.25,.50),ss(.45,.95,n1-fy*.12))*exp(-fy*1.1)*ss(.22,.75,n1)*2.0+vec3(1.3,.34,.07)*exp(-o*26.)*.35)*w;}   /* the fire stands up over the edge as it comes */
   if(o<.003){vec3 n=vec3(d/Rk,0.);n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));float ph=.98+(T-9.4)*.010+.05,cp=cos(ph),sp=sin(ph);vec3 v=vec3(n.x,n.y*cp-n.z*sp,n.y*sp+n.z*cp);vec2 g0=vec2(atan(v.x,v.z),v.y)*3.1,g=g0+(vec2(cl(g0*.8+1.),cl(g0*.8+4.))-.5)*.35;
     float s=1.-n.y,F=max(bt,0.)*.36,fn=(cl(g*1.3+2.)-.5)*.10+(rg(g*3.7)-.5)*.05,fr=F-s*1.25-.02+fn*ss(0.,.3,bt),bu=bt>0.?ss(-.006,.030,fr):0.;   /* how far the fire has come */
     vec3 L=normalize(vec3(-.10-q.x*.55,.80,-.36-.24*al)),w=vec3(0.),live=vec3(0.),dead=vec3(0.);float up=ss(.90,1.,n.y+.03),fre=pow(1.-n.z,5.);
     if(bu<1.){vec3 vc=v;float cr0=T*.0016;vc.xz=mat2(cos(cr0),sin(cr0),-sin(cr0),cos(cr0))*vc.xz;vec2 a0=mp(v),a1=mp(vc);vec4 S0=texture2D(wx,a0),C=texture2D(wx,a1);float E0=S0.b,isl=ss(.496,.504,E0),thk=C.r,shd=texture2D(wx,a1-vec2(-.0015,.0075)).r;   /* its ground, and its weather, that drifts across it (weather.py) */
-      float r1=rg(g*6.1+2.),r2=rg(g*17.+5.),dy=E0-texture2D(wx,a0-vec2(0.,.0022)).b,veg=cl(g*4.7+7.)*.6+cl(g*1.6+2.)*.6;
-      vec3 gr=mix(vec3(.020,.036,.014),vec3(.075,.078,.038),ss(.35,.75,veg));gr=mix(gr,vec3(.215,.150,.090),ss(.52,.80,cl(g*1.3+9.)+(r1-.4)*.2)*.85);gr*=.62+.55*r1+.35*r2;gr*=clamp(1.-dy*26.,.35,1.8);gr=mix(gr,vec3(.55,.58,.62),ss(.72,.86,E0+(r1-.4)*.2));
+      float wide=px/max(n.z,.02);if(wide>.0016){vec2 m0=d/Rk,rd=normalize(d)*px/Rk;vec4 k4=vec4(cp,sp,cos(cr0),sin(cr0));C.rg=.25*(texture2D(wx,mp(tv(m0-rd*.375,k4))).rg+texture2D(wx,mp(tv(m0-rd*.125,k4))).rg+texture2D(wx,mp(tv(m0+rd*.125,k4))).rg+texture2D(wx,mp(tv(m0+rd*.375,k4))).rg);thk=C.r;}   /* towards the edge a single point of the screen looks along a long strip of the weather: all of it counts */
+       float kz=ss(.05,.26,n.z),r1=mix(.40,rg(g*6.1+2.),kz),r2=mix(.42,rg(g*17.+5.),kz),dy=E0-texture2D(wx,a0-vec2(0.,.0022)).b,veg=cl(g*4.7+7.)*.6+cl(g*1.6+2.)*.6;
+      vec3 gr=mix(vec3(.020,.036,.014),vec3(.075,.078,.038),ss(.35,.75,veg));gr=mix(gr,vec3(.170,.128,.082),ss(.56,.84,cl(g*1.3+9.)+(r1-.4)*.2)*.60);gr*=.62+.55*r1+.35*r2;gr*=clamp(1.-dy*26.,.35,1.8);gr=mix(gr,vec3(.55,.58,.62),ss(.72,.86,E0+(r1-.4)*.2));
       vec3 sea=mix(vec3(.0025,.0125,.040),vec3(.010,.055,.085),ss(.462,.500,E0)*ss(.2,.7,r1));vec3 alb=mix(sea,gr,isl);
-      float day=ss(.60,.985,n.y);vec3 li=sky*(.28+.72*away)*(.03+1.05*day)*mix(vec3(1.25,.74,.46),vec3(1.),ss(.10,.75,day));   /* the day, and the warm low light where it ends */
+      float day=ss(.70,.985,n.y);vec3 li=sky*(.28+.72*away)*(.006+1.08*day*day)*mix(vec3(1.30,.66,.36),vec3(1.),ss(.02,.42,day));   /* the day, and the warm low light where it ends */
       live=alb*li*2.7*(1.-.72*shd*(1.-thk))+sea*vec3(.10,.22,.42)*(.2+day)*(1.-isl);
       /* the star on the water: a road of light, broken by the waves, cut by the clouds */
       float gx=x0/(.035+.42*(1.-n.y)+.02*r2),wv=cl(g*17.+t*.03)*.55+cl(g*43.-t*.05)*.55;live+=sky*(1.-isl)*(1.-.85*shd)*(exp(-gx*gx*1.2)*(pow(wv,3.)*1.7+.16)+exp(-gx*gx*.18)*.035)*(.10+.90*up)*day*1.5;
       /* the clouds: white on the star's side, blue in the shade of each other */
-      float gg=clamp(C.g*1.06+(r2-.42)*.16,0.,1.2),al0=clamp(thk*1.12+(r2-.42)*.35*thk*(1.-thk),0.,1.);vec3 cw=mix(vec3(.055,.090,.170),vec3(.98,.965,.95),gg*gg*.55+gg*.45)*(li*1.28+vec3(.006,.010,.022));live=mix(live,cw,al0);
+      float gg=clamp(C.g*1.06+(r2-.42)*.16,0.,1.2),al0=clamp(thk*1.12+(r2-.42)*.35*thk*(1.-thk),0.,1.);vec3 cw=mix(vec3(.055,.090,.170),vec3(.98,.965,.95),gg*gg*.55+gg*.45)*(li*1.28+vec3(.004,.007,.016));live=mix(live,cw,al0);
       /* and in the evening half, lights: whole coasts of them */
       float nt=ss(.55,.12,day),dn=ss(.36,.62,cl(g*2.4+11.))*ss(.66,.52,E0)*isl,ct=pow(rg(g*7.3+4.),3.)*1.0+pow(rg(g*17.+1.),4.)*1.2;float pt=0.;vec2 ci=mat2(.83,.56,-.56,.83)*g*95.;for(int i=0;i<3;i++){vec2 c=floor(ci),o=fract(ci)-.5-(vec2(hs(c+1.3),hs(c+8.1))-.5)*.75;float z=hs(c+4.);pt+=step(.45,z)*ss(.05+.16*z*z,.0,length(o))*(.5+1.6*z*z*z);ci=mat2(.62,.78,-.78,.62)*ci*1.71+7.;}
       ct=ct*.55+pt*(.35+1.9*ct);live+=vec3(1.5,.80,.30)*ct*dn*nt*(1.-al0*.88)*1.9*(1.-.75*min(fl,1.));
@@ -168,7 +173,7 @@ vec3 world(vec3 col,vec2 q,float T,float bl,float sx){float tb=T-9.4,R=.78;vec2 
     if(bu>0.){float h0=hg(g),hx=hg(g+vec2(.016,0.)),hy=hg(g+vec2(0.,.016));float E1=texture2D(wx,mp(v)).b,hi=ss(.485,.515,E1),f1=rg(g*23.)-rg(g*23.+vec2(.02,.13)),f2=cl(g*51.)-cl(g*51.+vec2(.03,.16)),sh1=ss(.485,.515,texture2D(wx,mp(v)-vec2(0.,.006)).b);vec3 b=normalize(n+vec3(h0-hx,h0-hy,0.)*vec3(3.0,3.8,0.)*mix(.55,1.15,hi)+vec3(0.,(f1*.55+f2*.40)*mix(.45,1.,hi)+(sh1-hi)*-.55,0.));float gz=dot(b,normalize(vec3(-.10-q.x*.5,.86,-.50))),lit=max(gz,0.),wh=ss(.42,.66,cl(g*.7+2.)),cr=rg(g*1.05+.9),c2=rg(g*2.9+4.),c3=rg(g*7.1+2.),ho=clamp(pow(ss(.56,.90,cr),2.6)+(.85*pow(ss(.58,.92,c2),2.8)+.50*pow(ss(.60,.94,c3),2.8))*(.25+.75*wh),0.,1.2)*mix(1.25,.75,hi);
       vec3 skd=mix(vec3(1.10,.42,.24),vec3(.62,.60,1.25),late*.75);float aw=exp(-pow((q.x+.03)/.30,2.));
       dead=mix(vec3(.045,.034,.034),vec3(.46,.34,.30),ss(.42,1.02,h0+(hi-.5)*.22)*(.72+.56*rg(g*37.+3.)))*(skd*3.6*pow(lit,1.5)*(.38+.95*aw)*(1.+.6*bl)*mix(.60,1.,up)+vec3(.060,.052,.088)*(.6+.8*b.y));
-      float ag=max(fr,0.)/.36,fresh=exp(-ag*1.15),ht=.30+.70*exp(-max(tb-6.,0.)*.13);dead=dead*(1.-.75*ho)+(vec3(1.05,.15,.022)*ho+vec3(1.5,.80,.30)*ho*ho*ho)*ht*(.80+.20*sin(tb*1.3+g.x*3.))*mix(.20,1.,ss(.10,.75,n.y))*1.15;
+      float ag=max(fr,0.)/.36,fresh=exp(-ag*2.3),ht=.30+.70*exp(-max(tb-6.,0.)*.13);dead=dead*(1.-.75*ho)+(vec3(1.05,.15,.022)*ho+vec3(1.5,.80,.30)*ho*ho*ho)*ht*(.80+.20*sin(tb*1.3+g.x*3.))*mix(.20,1.,ss(.10,.75,n.y))*1.15;
       float em=h0*.6+c2*.5+c3*.35;dead+=(vec3(1.9,.42,.06)*ss(.55,1.05,em+fresh*.35)+vec3(2.6,1.5,.6)*ss(.85,1.2,em+fresh*.30))*fresh*.80;   /* where it has just passed, everything still burns */
       dead+=skd*fre*.75*(.25+.95*aw)*(1.+bl);float hd=1.-exp(-.055/max(n.z,.06));dead=mix(dead,(skd*vec3(.34,.24,.26)+vec3(.30,.085,.02)*ht*.6)*(.30+1.*aw)*(.75+.5*cl(vec2(g0.x*2.-t*.02,n.y*16.))),hd*.80);}   /* smoke lies over it, thicker towards the edge, lit by the cloud beyond */
     w=mix(live,dead,bu);
@@ -183,7 +188,7 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
     if(tb>7.){float k=smoothstep(7.5,10.5,tb),an=tb*(tm.w>.5?2.1:.25);vec3 ax=vec3(.30,.93,.21),bu=normalize(cross(ax,vec3(0.,0.,1.))),bv=cross(ax,bu),bd=ax*.42+(bu*cos(an)+bv*sin(an))*.907;vec2 b2=vec2(dot(bd,CR),dot(bd,CU));float l=max(length(b2),.02),al=dot(sd,b2/l),ac=abs(sd.x*b2.y-sd.y*b2.x)/l,wd=.030+.085*abs(al),bz=-dot(bd,CF)*sign(al);   /* what is left of the star turns, and its two beams sweep the cloud like a lighthouse */
       beam=exp(-pow(ac/wd,2.))*exp(-abs(al)*.30/l)*smoothstep(.0,.10,abs(al))*k*(.68+.32*bz)*(.7+.3*l);blink=pow(abs(dot(bd,CF)),6.)*k;for(int i=0;i<2;i++){float e0=tb-8.6-float(i)*1.9,n0=floor(e0/3.8),ag=e0-n0*3.8;if(e0<0.||hid)continue;float sp1=.75+.42*sin(sd.x*1.9+n0*3.1+1.4*sin(sd.y*1.3+n0*2.))+.30*sin(sd.y*2.7-n0*1.7+1.1*sin(sd.x*2.2+n0)),ro1=ag*1.55*(.72+.40*sp1),dd1=dm-ro1,ec=(.7*exp(-pow(dd1/.17,2.))+.36*exp(min(dd1,0.)*2.2)*smoothstep(.16,-.22,dd1))*exp(-ag*.55)*smoothstep(.12,.75,dm);float lm=dot(g,vec3(.3,.5,.2));g*=1.+2.4*ec/(1.+2.6*lm);g+=vec3(.30,.55,1.)*ec*.10*lm/(1.+lm);}   /* echoes of light: every few seconds a ring of it runs out through the gas, lighting each layer as it gets there */
       g*=1.+.55*beam;g+=vec3(.42,.66,1.16)*beam*(.03+.12*exp(-abs(al)*.8));}
-    g+=hz*.46;if(on>0.)g+=vec3(5.,4.2,3.2)*exp(-dm*dm/(.10+tm.y*tm.y*.05))*exp(-tb*1.4)*2.;   /* the glow it gives the air (and the lens), and the fire at its heart */
+    g+=hz*(on>0.?.42+.55*exp(-tb*.7):.62);if(on>0.)g+=vec3(5.,4.4,3.6)*exp(-dm*dm/(.05+tm.y*tm.y*.03))*exp(-tb*2.6)*2.;   /* the glow it gives the air (and the lens), and the fire at its heart */
     float fade=mix(1.,.46,smoothstep(.46,.80,uv.y)*smoothstep(3.,6.5,tb))*mix(1.,.52,smoothstep(.17,.02,uv.y)*smoothstep(1.5,4.,tb));cl=mix(1.,V.a,b.a);col=col*cl+g*fade*b.a;}
   if(on>0.&&tm.w>.5&&abs(tb-5.95)<1.3){float e1=(tb-5.85)/(tb<5.85?.16:.42),ew=length((uv-vec2(.36,.34))*vec2(min(cm.x,1.),1.));col+=vec3(.30,.52,1.05)*exp(-e1*e1)*(.035+.30*smoothstep(.10,.75,ew-.55*(tb-5.85)))*(.75+.5*vn(vec2(sa*7.,tb*1.5)));}   /* and there it goes, past us on every side, as the ground shakes */
   if(on>0.&&tb<6.6&&tm.w>.5){float q=qs,br=.05+1.5*smoothstep(.36,.80,vn(vec2(sin(sa)*1.7+4.3,cos(sa)*1.7+tb*.22)))*(.25+1.4*vn(vec2(sin(sa)*9.+4.,cos(sa)*9.-tb*.4))),e=smoothstep(.15,.9,tb)*exp(-tb*.20)*smoothstep(6.6,5.4,tb);   /* the shock: a thin shell of light that runs on through the dark, and at last over us */
@@ -197,14 +202,35 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
     col+=vec3(.93,.97,1.)*flash*(4.4*exp(-pow(d/(R+.05),2.2)*1.1)+1.35*exp(-d*.42)*(.70+.75*sk))+vec3(.62,.80,1.)*flash*exp(-abs(sd.y)*1.6)*exp(-abs(sd.x)*.10)*1.3+vec3(.34,.40,.80)*flash*.55;}
   col*=1.-.72*fl.y*smoothstep(.15,1.6,dm);   /* a breath held: the light goes out of everything but one point */
   col=film(col)*mix(1.,.74,smoothstep(.80,1.,uv.y));col*=mix(vec3(1.),mix(vec3(.30,.24,.22),vec3(1.),smoothstep(.02,.25,uv.y)),1.-smoothstep(1.6,3.2,T));vec2 q=gl_FragCoord.xy+fract(t*7.)*61.;gl_FragColor=vec4(clamp(col,0.,1.)+(h12(q)+h12(q+17.3)-1.)*.75/255.,1.);}`;
+  // what the star throws out, as real things in real space: tens of thousands of glowing knots, strung on threads that wind round great bubbles in a broken, hollow shell; more arcs of them inside it, and fast bullets that outrun it
+  function* knots(N) { /* made a little at a time, so that nothing waits for it */ let sd = 77123; const R = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; }, G = () => (R() + R() + R() - 1.5) * 1.15;
+    const P = new Uint8Array(512); for (let i = 0; i < 256; i++) P[i] = i; for (let i = 255; i > 0; i--) { const j = R() * (i + 1) | 0, k = P[i]; P[i] = P[j]; P[j] = k; } for (let i = 0; i < 256; i++) P[i + 256] = P[i];
+    const gr = (h, x, y, z) => { h &= 15; const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return (h & 1 ? -u : u) + (h & 2 ? -v : v); }, fd = a => a * a * a * (a * (a * 6 - 15) + 10), lr = (a, b, k) => a + (b - a) * k;
+    const nz = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); x -= X; y -= Y; z -= Z; const a = X & 255, b = Y & 255, c = Z & 255, u = fd(x), v = fd(y), w = fd(z), A = P[a] + b, B = P[a + 1] + b, AA = P[A] + c, AB = P[A + 1] + c, BA = P[B] + c, BB = P[B + 1] + c;
+      return lr(lr(lr(gr(P[AA], x, y, z), gr(P[BA], x - 1, y, z), u), lr(gr(P[AB], x, y - 1, z), gr(P[BB], x - 1, y - 1, z), u), v), lr(lr(gr(P[AA + 1], x, y, z - 1), gr(P[BA + 1], x - 1, y, z - 1), u), lr(gr(P[AB + 1], x, y - 1, z - 1), gr(P[BB + 1], x - 1, y - 1, z - 1), u), v), w); };
+    const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dir = () => { const z = R() * 2 - 1, a = R() * 6.2832, m = Math.sqrt(1 - z * z); return [m * Math.cos(a), z, m * Math.sin(a)]; };
+    const F = 10, D = new Float32Array(N * F); let n = 0, y0 = 0; const put = (d, r, tg, sz, el, k, b) => { if (n >= N) return; const e1 = nrm(Math.abs(d[1]) < .9 ? crs(d, [0, 1, 0]) : crs(d, [1, 0, 0])), e2 = crs(d, e1), an = tg ? Math.atan2(tg[0] * e2[0] + tg[1] * e2[1] + tg[2] * e2[2], tg[0] * e1[0] + tg[1] * e1[1] + tg[2] * e1[2]) : 9; D.set([d[0], d[1], d[2], r, an, sz, el, k, b, R()], n++ * F); };
+    const mask = d => { const m = nz(d[0] * 1.25 + 5, d[1] * 1.25 + 2, d[2] * 1.25 + 9) + .45 * nz(d[0] * 2.9 + 1, d[1] * 2.9, d[2] * 2.9 + 4); return Math.min(1, Math.max(0, (m + .10) / .42)); };
+    const phi = (d, f, s) => nz(d[0] * f + s, d[1] * f + s * 1.7, d[2] * f - s) + .42 * nz(d[0] * f * 2.7 - s, d[1] * f * 2.7, d[2] * f * 2.7 + s) + .16 * nz(d[0] * f * 7, d[1] * f * 7 + s, d[2] * f * 7);
+    const curl = (d, f, s) => { const e = .01, a = phi(d, f, s), g = [phi([d[0] + e, d[1], d[2]], f, s) - a, phi([d[0], d[1] + e, d[2]], f, s) - a, phi([d[0], d[1], d[2] + e], f, s) - a]; return nrm(crs(d, g)); };
+    const thread = (d, r0, f, s, len, w, k, br, in_) => { let t; const st = .011 + .006 * R(); for (let i = 0; i < len && n < N; i++) { t = curl(d, f, s); d = nrm([d[0] + t[0] * st, d[1] + t[1] * st, d[2] + t[2] * st]); const u = i / len, e = Math.sin(Math.PI * Math.min(1, u * 1.02)), cl = Math.pow(Math.max(0, .5 + .9 * nz(d[0] * 13 + s, d[1] * 13, d[2] * 13)), 1.6), r = r0 + .10 * nz(d[0] * 2.1 + 30, d[1] * 2.1, d[2] * 2.1) + .045 * nz(d[0] * 7 + 3, d[1] * 7, d[2] * 7 + s);
+        const m = in_ ? 1 : mask(d); if (R() > .25 + .75 * m) continue; for (let q = 0; q < 2; q++) { const o = q ? 3.2 : 1, a = G() * w * o, b = G() * w * o, e1 = nrm(crs(d, t)); put(nrm([d[0] + e1[0] * a + t[0] * b, d[1] + e1[1] * a + t[1] * b, d[2] + e1[2] * a + t[2] * b]), r + Math.abs(G()) * w * o * 1.6 * (R() < .6 ? 1 : -1), R() < (q ? .35 : .8) ? t : null, (q ? .55 : .9) * (.6 + .8 * R() * R()), q ? 1.6 + 2 * R() : 2.4 + 2.4 * R(), k + .12 * G(), br * e * (.10 + cl) * (q ? .55 : 1) * (.35 + .65 * m)); } } };
+    /* feathers: where the shell is bright, short strands stand out from the threads like the pile of a carpet, violet at the root, rose, then orange at the tip */
+    const feather = (d, r0, f, s, len, k0, br) => { const st = .010 + .006 * R(), hi = .035 + .075 * R() * R(); for (let i = 0; i < len && n < N; i++) { const t = curl(d, f, s); d = nrm([d[0] + t[0] * st, d[1] + t[1] * st, d[2] + t[2] * st]); const e = Math.sin(Math.PI * i / len), m = mask(d), cl = Math.pow(Math.max(0, .45 + 1.0 * nz(d[0] * 11 + s, d[1] * 11, d[2] * 11)), 1.5); if (R() > .2 + .8 * m) continue; const r = r0 + .09 * nz(d[0] * 2.1 + 30, d[1] * 2.1, d[2] * 2.1) + .04 * nz(d[0] * 7 + 3, d[1] * 7, d[2] * 7 + s), h = hi * (.4 + cl) * e, c = 5 + 9 * cl | 0;
+        for (let q = 0; q < c; q++) { const u = R(), a = G() * .010, b = G() * .010, dd = nrm([d[0] + a, d[1] + b, d[2] + G() * .010]); put(dd, r + h * u, null, (.42 + .5 * R() * R()) * (1.15 - .5 * u), 2.2 + 2.6 * R(), k0 + .52 * u + .10 * G(), br * (.10 + cl) * (1.05 - .7 * u) * (.4 + .6 * m)); } } };
+    while (n < N * .50) { const d = dir(), m = mask(d); if (R() > m * m * 1.1) continue; const big = R() < .30; feather(d, .90, 2.0, 3 + (R() * 3 | 0) * 11, 24 + 70 * R(), .06 + .16 * R(), big ? 1.35 : .30 + .45 * R()); if (n - y0 > 700) { y0 = n; yield; } }
+    while (n < N * .72) { const d = dir(), m = mask(d); if (R() > .10 + m * m) continue; const big = R() < .22; thread(d, .90, 2.0, 3 + (R() * 3 | 0) * 11, 30 + 90 * R(), .003 + .004 * R(), .30 + .35 * R(), big ? 1.3 : .30 + .5 * R()); if (n - y0 > 700) { y0 = n; yield; } }
+    while (n < N * .88) { const d = dir(); thread(d, .40 + .38 * R(), 1.5, 50 + (R() * 2 | 0) * 9, 30 + 70 * R(), .003 + .005 * R(), .02 + .3 * R(), .22 + .45 * R(), true); if (n - y0 > 700) { y0 = n; yield; } }
+    while (n < N) { const d = dir(), j = Math.pow(Math.max(0, nz(d[0] * 1.6 + 70, d[1] * 1.6, d[2] * 1.6) + .22), 1.2) * 2; if (R() > .10 + j) continue; const r = 1.0 + .40 * Math.pow(R(), 1.8) * (.5 + j); for (let i = 0; i < 4; i++) put(nrm([d[0] + G() * .010, d[1] + G() * .010, d[2] + G() * .010]), r + G() * .02, null, .42 + .5 * R() * R(), 2.2 + 3 * R(), .72 + .28 * R(), (.12 + .5 * R() * R()) * (.35 + .65 * j)); if (n - y0 > 700) { y0 = n; yield; } }
+    return D; };
   const IMG = ['@asset:n_f0.webp', '@asset:n_f1.webp', '@asset:n_f2.webp', '@asset:n_w0.webp', '@asset:n_w1.webp', '@asset:n_w2.webp'], PIC = []; let kept = 0; // the threads of the cloud, and the weather and lands of the world below: a gray picture for each kind
   const load = () => { if (kept) return; kept = 1; IMG.forEach((u, i) => { const m = new Image(); m.src = u; (m.decode ? m.decode() : new Promise(r => { m.onload = r; })).catch(() => {}).then(() => createImageBitmap(m)).catch(() => m).then(b => { PIC[i] = b; }); }); };
   const ready = () => { load(); if (M) return; let sd = 9176; const R = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; }, dir = () => { const z = R() * 2 - 1, a = R() * 6.2832, m = Math.sqrt(1 - z * z); return [m * Math.cos(a), z, m * Math.sin(a)]; };
     const S = new Float32Array(NS * 4 * 9), I = new Uint16Array(NS * 6); for (let i = 0; i < NS; i++) { const d = dir(), z = [2.5 + 15 * Math.pow(R(), 1.7), Math.pow(R(), 2.4) * 2.6, R(), .010 + .022 * R() * R()]; [[0, -1], [0, 1], [1, -1], [1, 1]].forEach((e, j) => S.set([...d, ...z, ...e], (i * 4 + j) * 9)); I.set([0, 1, 2, 2, 1, 3].map(v => v + i * 4), i * 6); }
-    M = { S, I }; };
+    M = { S, I }; if (!KN) { KN = {}; const it = knots(NK), go = () => { const z = performance.now(); let r; do r = it.next(); while (!r.done && performance.now() - z < 5); if (r.done) KN = { D: r.value, n: NK }; else setTimeout(go, 12); }; setTimeout(go, 30); } };
   const init = gl => { G = gl; const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return o; }, mk = (v, f, at) => { const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); at.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); const L = {}; /* (not asked how it went until its first use: the phone builds it meanwhile) */ return { p, u: n => n in L ? L[n] : (L[n] = gl.getUniformLocation(p, n)) }; };
-    D = { sn: mk(QV, ST, ['a']), nb: mk(QV, NB, ['a']), pp: mk(PV, PP, ['a']), st: mk(VS_, FS_, ['d', 'q', 'e']), dn: mk(QV, FD, ['a']), bl: mk(QV, FB, ['a']), mx: mk(QV, FM_, ['a']), T: {}, q: gl.createBuffer(), s: gl.createBuffer(), bk: 0 }; gl.bindBuffer(gl.ARRAY_BUFFER, D.s); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, D.q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); };
-  const built = () => { if (D.ok) return true; const x = G.getExtension('KHR_parallel_shader_compile'); return D.ok = !x || [D.sn, D.nb, D.pp, D.dn, D.bl, D.st].every(g => G.getProgramParameter(g.p, x.COMPLETION_STATUS_KHR)); }; // whether the phone has finished building all of it: asking any more than this would make the game wait
+    D = { sn: mk(QV, ST, ['a']), bk: mk(QV, BK, ['a']), gs: mk(QV, GS, ['a']), fi: mk(QV, FI, ['a']), kn: mk(KV, KF, ['d', 'e', 'f']), pp: mk(PV, PP, ['a']), st: mk(VS_, FS_, ['d', 'q', 'e']), dn: mk(QV, FD, ['a']), bl: mk(QV, FB, ['a']), mx: mk(QV, FM_, ['a']), T: {}, q: gl.createBuffer(), s: gl.createBuffer(), bi: 0 }; gl.bindBuffer(gl.ARRAY_BUFFER, D.s); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, D.q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); };
+  const built = () => { if (D.ok) return true; const x = G.getExtension('KHR_parallel_shader_compile'); return D.ok = !x || [D.sn, D.bk, D.gs, D.fi, D.kn, D.pp, D.dn, D.bl, D.st].every(g => G.getProgramParameter(g.p, x.COMPLETION_STATUS_KHR)); }; // whether the phone has finished building all of it: asking any more than this would make the game wait
   const buf = (o, k, d, t = G.ARRAY_BUFFER) => { if (!o[k]) { o[k] = G.createBuffer(); G.bindBuffer(t, o[k]); G.bufferData(t, d, G.STATIC_DRAW); } G.bindBuffer(t, o[k]); };
   const tgt = (i, w, h) => { const o = D.T[i]; if (o && o.w === w && o.h === h) return o; if (o) { G.deleteTexture(o.tex); G.deleteFramebuffer(o.f); } const tex = G.createTexture(); G.bindTexture(G.TEXTURE_2D, tex); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, w, h, 0, G.RGBA, G.UNSIGNED_BYTE, null); for (const [q, v] of [[G.TEXTURE_MIN_FILTER, G.LINEAR], [G.TEXTURE_MAG_FILTER, G.LINEAR], [G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE], [G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE]]) G.texParameteri(G.TEXTURE_2D, q, v);
     const f = G.createFramebuffer(); G.bindFramebuffer(G.FRAMEBUFFER, f); G.framebufferTexture2D(G.FRAMEBUFFER, G.COLOR_ATTACHMENT0, G.TEXTURE_2D, tex, 0); return D.T[i] = { tex, f, w, h }; };
@@ -212,8 +238,8 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
   const quad = (pg, src, dst, sx, sy) => { full(pg, dst); G.activeTexture(G.TEXTURE0); G.bindTexture(G.TEXTURE_2D, src.tex); G.uniform1i(pg.u('x'), 0); G.uniform2f(pg.u('st'), sx / src.w, sy / src.h); G.drawArrays(G.TRIANGLES, 0, 3); };
   const cams = (pg, v, H) => { G.uniform4f(pg.u('cm'), v.asp, v.Z, H, v.par); G.uniform4f(pg.u('cq'), v.e, v.ee, v.kick, v.push); G.uniform4f(pg.u('tm'), v.tb, v.RN, v.t, v.rm ? .25 : 1); };
   // one of the six gray pictures, into its own channel
-  const bake = () => { const i = D.bk; if (i > 5) return true; if (!PIC[i]) return false; const c = i % 3, o = i < 3 ? tgt('fx', 1024, 1024) : tgt('wx', 1280, 1280), x = G.createTexture(); G.activeTexture(G.TEXTURE0); G.bindTexture(G.TEXTURE_2D, x); G.texImage2D(G.TEXTURE_2D, 0, G.LUMINANCE, G.LUMINANCE, G.UNSIGNED_BYTE, PIC[i]); for (const [q, v] of [[G.TEXTURE_MIN_FILTER, G.NEAREST], [G.TEXTURE_MAG_FILTER, G.NEAREST], [G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE], [G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE]]) G.texParameteri(G.TEXTURE_2D, q, v);
-    G.colorMask(c === 0, c === 1, c === 2, true); quad(D.dn, { tex: x, w: 1, h: 1 }, o, 0, 0); G.colorMask(true, true, true, true); G.deleteTexture(x); D.bk++; return true; };
+  const bake = () => { const i = D.bi; if (i > 5) return true; if (!PIC[i]) return false; const c = i % 3, o = i < 3 ? tgt('fx', 1024, 1024) : tgt('wx', 1280, 1280), x = G.createTexture(); G.activeTexture(G.TEXTURE0); G.bindTexture(G.TEXTURE_2D, x); G.texImage2D(G.TEXTURE_2D, 0, G.LUMINANCE, G.LUMINANCE, G.UNSIGNED_BYTE, PIC[i]); for (const [q, v] of [[G.TEXTURE_MIN_FILTER, G.NEAREST], [G.TEXTURE_MAG_FILTER, G.NEAREST], [G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE], [G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE]]) G.texParameteri(G.TEXTURE_2D, q, v);
+    G.colorMask(c === 0, c === 1, c === 2, true); quad(D.dn, { tex: x, w: 1, h: 1 }, o, 0, 0); G.colorMask(true, true, true, true); G.deleteTexture(x); D.bi++; return true; };
   // the camera, in numbers: the same one sky.glsl works out for itself. Where a place in the system stands on the screen (from the middle, up; 1: the screen's height), how large a thing is there, and how far off
   const cl01 = x => Math.min(1, Math.max(0, x)), sm = (a, b, x) => { const k = cl01((x - a) / (b - a)); return k * k * (3 - 2 * k); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], TB = 9.4, B0 = [0, 5.56231, 17.11902], BF = [.08902, -.42640, -.90014], BR = [.99159, -.04734, .12048], BU = [.09399, .90330, -.41860], K0 = [-.1385, .165];
   const aim = (v, s) => { let c = Math.cos(s[2]), d = Math.sin(s[2]); v = [v[0], c * v[1] + d * v[2], c * v[2] - d * v[1]]; c = Math.cos(s[1]); d = Math.sin(s[1]); return [c * v[0] - d * v[2], v[1], d * v[0] + c * v[2]]; };
@@ -226,27 +252,34 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
   const PLN = [[.902, .498, .023, 1.031], [1.324, -.071, .048, 1.326], [1.374, 1.090, .078, 1.754], [.579, 2.137, .062, 2.214], [2.419, 1.385, .251, 2.787], [3.334, .974, .170, 3.474], [3.987, .642, .103, 4.038], [4.501, .221, .096, 4.507]];
   const texs = (pg, v) => { G.activeTexture(G.TEXTURE1); G.bindTexture(G.TEXTURE_2D, v.art); G.uniform1i(pg.u('art'), 1); G.activeTexture(G.TEXTURE0); G.bindTexture(G.TEXTURE_2D, D.T.fx.tex); G.uniform1i(pg.u('fx'), 0); G.uniform1f(pg.u('t'), v.t); };
   // the star, or its cloud, as it is at v
-  const cloud = (o, v, only) => { const g = v.tb > 0 ? D.nb : D.sn, E = geo(v), S = E.at([0, 0, 0]), W = wdc(E.T, 1 + .04 * v.push); full(g, o); if (only) { G.enable(G.SCISSOR_TEST); G.scissor(0, 0, o.w, Math.max(1, o.h >> 5)); } texs(g, v); G.uniform2f(g.u('res'), o.w, o.h); G.uniform4f(g.u('wd'), W[0], W[1], W[2], 0);
-    if (v.tb > 0) { G.uniform1f(g.u('tb'), v.tb); G.uniform1f(g.u('mv'), v.rm ? .25 : 1); G.uniform4f(g.u('st'), S[0], S[1], v.Rs, .2 + v.tb * (v.rm ? .012 : .05)); } else { const L = Math.hypot(...E.C), r = starR(E.T); G.uniform1f(g.u('T'), E.T); G.uniform4f(g.u('st'), S[0], S[1], r / Math.sqrt(Math.max(.01, L * L - r * r)) * L * S[2], E.near); }
+  const cells = () => { const B = tgt('bt', 1024, 1024), k = D.bd | 0; full(D.bk, B); G.enable(G.SCISSOR_TEST); G.scissor(0, k * 256, 1024, 256); G.drawArrays(G.TRIANGLES, 0, 3); G.disable(G.SCISSOR_TEST); D.bd = k + 1; return true; }; // how its fire heaps up, painted once, a quarter at a time
+  const cloud = (o, v, only) => { const E = geo(v), S = E.at([0, 0, 0]), W = wdc(E.T, 1 + .04 * v.push), on = v.tb > 0, set = (g, d) => { texs(g, v); G.uniform2f(g.u('res'), d.w, d.h); G.uniform4f(g.u('wd'), W[0], W[1], W[2], 0); if (on) { G.uniform1f(g.u('tb'), v.tb); G.uniform4f(g.u('st'), S[0], S[1], v.Rs, .35 + v.tb * (v.rm ? .012 : .045)); } };
+    if (on) { const q = tgt('gs', Math.max(8, o.w >> 1), Math.max(8, o.h >> 1)), B = tgt('bt', 1024, 1024); while ((D.bd | 0) < 4) cells(); // its gas, at half the size (it is soft); then its fire, over that; then the knots
+      full(D.gs, q); set(D.gs, q); G.drawArrays(G.TRIANGLES, 0, 3); full(D.fi, o); set(D.fi, o); G.activeTexture(G.TEXTURE2); G.bindTexture(G.TEXTURE_2D, B.tex); G.uniform1i(D.fi.u('bt'), 2); G.activeTexture(G.TEXTURE3); G.bindTexture(G.TEXTURE_2D, q.tex); G.uniform1i(D.fi.u('gs'), 3); G.activeTexture(G.TEXTURE0); G.drawArrays(G.TRIANGLES, 0, 3);
+      if (KN && KN.n) { const g = D.kn; G.useProgram(g.p); set(g, o); if (D.kb !== KN.n) { D.kb = KN.n; if (!M.bk) M.bk = G.createBuffer(); G.bindBuffer(G.ARRAY_BUFFER, M.bk); G.bufferData(G.ARRAY_BUFFER, KN.D, G.STATIC_DRAW); } G.bindBuffer(G.ARRAY_BUFFER, M.bk); [[4, 0], [4, 16], [2, 32]].forEach(([n, a], i) => { G.enableVertexAttribArray(i); G.vertexAttribPointer(i, n, G.FLOAT, false, 40, a); }); G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE_MINUS_SRC_COLOR); G.colorMask(true, true, true, false); G.drawArrays(G.POINTS, 0, only ? 64 : KN.n); G.colorMask(true, true, true, true); G.disable(G.BLEND); off(); }
+      return; }
+    const g = D.sn; full(g, o); if (only) { G.enable(G.SCISSOR_TEST); G.scissor(0, 0, o.w, Math.max(1, o.h >> 5)); } set(g, o);
+    { const L = Math.hypot(...E.C), r = starR(E.T); G.uniform1f(g.u('T'), E.T); G.uniform4f(g.u('st'), S[0], S[1], r / Math.sqrt(Math.max(.01, L * L - r * r)) * L * S[2], E.near); }
     G.drawArrays(G.TRIANGLES, 0, 3); G.disable(G.SCISSOR_TEST); };
   // the planets, over it all
   const planets = (v, w, h) => { const E = geo(v), T = E.T, tb = v.tb, on = tb > 0, g = D.pp, S = E.at([0, 0, 0]), sr = on ? 0 : starR(T) * S[2], rs = on ? Math.max(2.15 * Math.pow(tb, .7), v.RN * .97) : 0, rg = on ? v.RN : 0, arc = (T / 26 - .13) * .12, OT = (on ? TB + tb * .45 : T) - 4.2, sw = sm(3, 8.6, T), fall = sm(8.6, 9.4, T), Lm = on ? 2.6 * Math.exp(-tb * .95) + 1.5 * Math.exp(-tb * .12) + .4 : (1 + .35 * sw + .25 * beatOf(T)) * (1 - .93 * fall), wm = on ? [1.15, .85, .62] : [1, .80 - .14 * sw, .58 - .18 * sw];
     G.bindFramebuffer(G.FRAMEBUFFER, null); G.useProgram(g.p); texs(g, v); G.bindBuffer(G.ARRAY_BUFFER, D.s); G.enableVertexAttribArray(0); G.vertexAttribPointer(0, 2, G.FLOAT, false, 0, 0); G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA);
     const L = PLN.map(([x, y, r, d], i) => { const a = arc + .24 * OT / (d * Math.sqrt(d) + .6), P = [Math.cos(a) * x - Math.sin(a) * y, 0, Math.sin(a) * x + Math.cos(a) * y], q = E.at(P); return { i, P, r, d, q }; }).sort((a, b) => b.q[3] - a.q[3]);
-    for (const { i, P, r, d, q } of L) { if (q[3] < .05) continue; const R = r * q[2], ht = on ? sm(-.1, .8, rs - d) * (.45 + .55 * Math.exp(-Math.max(0, rs - d) * .30)) : 0, al = !on ? 1 : i < 4 ? 1 - sm(.1, .9, rg - d) : 1 - .30 * sm(0, 2, rg - d); if (al < .01 || R * h < .35) continue; const ex = ht > .01 ? 7 : i === 5 ? 2.6 : 1.7; if (Math.abs(q[0]) - R * ex > v.asp / 2 || Math.abs(q[1]) - R * ex > .5) continue;
+    for (const { i, P, r, d, q } of L) { if (q[3] < .05) continue; const R = r * q[2], ht = on ? sm(-.1, .8, rs - d) * (.45 + .55 * Math.exp(-Math.max(0, rs - d) * .30)) : 0, al = !on ? 1 : i < 4 ? (1 - sm(.1, .9, rg - d)) * sm(.84, 1.10, Math.hypot(q[0] - S[0], q[1] - S[1]) / Math.max(.001, rg * S[2])) /* (the small ones are lost in its glare as soon as it reaches them: dark against the fire they looked like holes in it) */ : 1 - .30 * sm(0, 2, rg - d); if (al < .01 || R * h < .35) continue; const ex = ht > .01 ? 7 : i === 5 ? 2.6 : 1.7; if (Math.abs(q[0]) - R * ex > v.asp / 2 || Math.abs(q[1]) - R * ex > .5) continue;
       const u = P.map(x => -x / d), vw = [dot(u, E.R), dot(u, E.U), -dot(u, E.F)], f = .55 * (1 - E.near); vw[2] += f; vw[1] += .10 * f; const l = Math.hypot(...vw), I = 1.75 * Lm / (1 + .014 * d * d), tl = Math.hypot(q[0] - S[0], q[1] - S[1]) || 1;
       G.uniform4f(g.u('pc'), q[0], q[1], R, v.asp); G.uniform3f(g.u('pe'), ex, 1.2 / (R * h), 0); G.uniform4f(g.u('pl'), vw[0] / l, vw[1] / l, vw[2] / l, i); G.uniform4f(g.u('pk'), ht, al, (q[0] - S[0]) / tl, (q[1] - S[1]) / tl); G.uniform4f(g.u('ps'), S[0], S[1], sr || 1, !on && q[3] > S[3] ? 1 : 0); G.uniform3f(g.u('lt'), wm[0] * I, wm[1] * I, wm[2] * I); G.drawArrays(G.TRIANGLE_STRIP, 0, 4); }
     G.disable(G.BLEND); };
-  const glow = o => { const w = Math.max(8, o.w >> 2), h = Math.max(8, o.h >> 2), a = tgt('t', w, h), b = tgt('g', w >> 1, h >> 1), c = tgt('u', w >> 1, h >> 1); quad(D.dn, o, a, 1, 1); quad(D.dn, a, b, 1, 1); for (const r of [1, 2.3]) { quad(D.bl, b, c, r, 0); quad(D.bl, c, b, 0, r); } return b; };
+  const glow = o => { const n = k => [Math.max(4, o.w >> k), Math.max(4, o.h >> k)], a = tgt('t', ...n(2)); quad(D.dn, o, a, 1, 1); let p = a; const L = [3, 4, 5].map(k => { const b = tgt('g' + k, ...n(k)), c = tgt('u' + k, ...n(k)); quad(D.dn, p, b, 1, 1); quad(D.bl, b, c, 1, 0); quad(D.bl, c, b, 0, 1); return p = b; }); // the light round it: near, wide and very wide
+    G.enable(G.BLEND); G.blendFunc(G.CONSTANT_ALPHA, G.ONE_MINUS_CONSTANT_ALPHA); for (const [b, k] of [[L[2], .5], [L[1], .5]]) { G.blendColor(0, 0, 0, k); quad(D.dn, b, b === L[2] ? L[1] : L[0], .5, .5); } G.disable(G.BLEND); return L[0]; };
   /* v: { tb, RN, Rs, d, t, asp, Z, par, e, ee, kick, push, rm, art }. Draws the star or the cloud (w x h) and its glow, and gives both. st: only that part of what the blast needs, to have it ready; false when there is nothing left to do */
   const draw = (gl, v, w, h, st) => { if (G !== gl || !D) init(gl); ready(); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); const end = () => { off(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
-    if (st !== undefined) { if (!built()) return 'wait'; if (D.bk < 6) { const r = bake(); end(); return r || 'wait'; } if (!D.wm) { D.wm = 1; cloud(tgt('w0', w, h), v, true); end(); return true; } return false; }
-    if (!v.art) return null; while (D.bk < 6) if (!bake()) { end(); return null; } const V = tgt('v0', w, h); cloud(V, v); const g = glow(V); end(); return { V, g, v }; };
+    if (st !== undefined) { if (!built()) return 'wait'; if (D.bi < 6) { const r = bake(); end(); return r || 'wait'; } if ((D.bd | 0) < 4) { cells(); end(); return true; } if (!D.wm) { D.wm = 1; cloud(tgt('v0', w, h), v, true); end(); return true; } return false; }
+    if (!v.art) return null; while (D.bi < 6) if (!bake()) { end(); return null; } const V = tgt('v0', w, h); cloud(V, v); const g = glow(V); end(); return { V, g, v }; };
   /* pic: what draw gave (or null: no cloud yet), pa, pb, m: the two pictures of the sky and how far from one to the other; f: [flash, dark, tb]; A, B: the camera of each */
   const mix = (gl, v, pic, pa, pb, m, f, w, h, A, B) => { if (G !== gl || !D) init(gl); ready(); const g = D.mx; gl.disable(gl.BLEND); full(g, null); gl.viewport(0, 0, w, h);
     [['pa', pa], ['pb', pb], ['va', pic ? pic.V.tex : pa], ['ba', pic ? pic.g.tex : pa], ['art', v.art || pa], ['fx', D.T.fx ? D.T.fx.tex : pa], ['wx', D.T.wx ? D.T.wx.tex : pa]].forEach(([n, x], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(g.u(n), i); }); gl.activeTexture(gl.TEXTURE0); cams(g, v, h);
-    gl.uniform4f(g.u('mx'), m, 1, pic ? 1 : 0, v.art && D.bk > 5 ? 1 : 0); gl.uniform1f(g.u('sx0'), geo(v).at([0, 0, 0])[0]); gl.uniform4f(g.u('fl'), f[0], f[1], f[2], 0); gl.uniform1f(g.u('t'), v.t); gl.uniform4f(g.u('ra'), A.e, A.ee, A.push, A.par); gl.uniform4f(g.u('rb'), B.e, B.ee, B.push, B.par); gl.uniform4f(g.u('sc'), v.d, A.d, B.d, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform4f(g.u('mx'), m, 1, pic ? 1 : 0, v.art && D.bi > 5 ? 1 : 0); gl.uniform1f(g.u('sx0'), geo(v).at([0, 0, 0])[0]); gl.uniform4f(g.u('fl'), f[0], f[1], f[2], 1 / gl.drawingBufferHeight); gl.uniform1f(g.u('t'), v.t); gl.uniform4f(g.u('ra'), A.e, A.ee, A.push, A.par); gl.uniform4f(g.u('rb'), B.e, B.ee, B.push, B.par); gl.uniform4f(g.u('sc'), v.d, A.d, B.d, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (pic) planets(v, w, h); if (pic && v.tb > 0 && v.tb < 6 && !v.rm) { const s = D.st; gl.useProgram(s.p); cams(s, v, h); gl.uniform4f(s.u('md'), 1, 1.5, 1, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); buf(M, 'bs', M.S); [[3, 0], [4, 12], [2, 28]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 36, o); }); buf(M, 'bi', M.I, gl.ELEMENT_ARRAY_BUFFER); gl.drawElements(gl.TRIANGLES, NS * 6, gl.UNSIGNED_SHORT, 0); gl.disable(gl.BLEND); }
     off(); return true; };
-  return { reset() { G = D = null; if (M) for (const k of ['bs', 'bi']) delete M[k]; }, ready, draw, mix, ok: () => !!M && [0, 1, 2, 3, 4, 5].every(i => PIC[i]), has: gl => G === gl && !!D, warm(gl) { if (G !== gl || !D) init(gl); ready(); }, free() { if (!D || !G) return; try { for (const o of Object.values(D.T)) { G.deleteTexture(o.tex); G.deleteFramebuffer(o.f); } } catch (e) {} D.T = {}; D.bk = 0; D.wm = 0; } };
+  return { reset() { G = D = null; if (M) for (const k of ['bs', 'bi', 'bk']) delete M[k]; }, ready, draw, mix, ok: () => !!M && [0, 1, 2, 3, 4, 5].every(i => PIC[i]) && !!(KN && KN.n), has: gl => G === gl && !!D, warm(gl) { if (G !== gl || !D) init(gl); ready(); }, free() { if (!D || !G) return; try { for (const o of Object.values(D.T)) { G.deleteTexture(o.tex); G.deleteFramebuffer(o.f); } } catch (e) {} D.T = {}; D.bi = 0; D.wm = 0; D.bd = 0; } };
 })()

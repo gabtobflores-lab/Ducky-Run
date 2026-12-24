@@ -20,9 +20,9 @@ out = {f[:-5]: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(he
 mp = os.path.join(root, 'mirror.html'); s = open(mp).read()
 s2 = re.sub(r'/\*EVHERO\*/.*?/\*EVHERO END\*/', lambda m: '/*EVHERO*/window.EVHERO = ' + json.dumps(out, separators=(',', ':')).replace('"', "'") + ';/*EVHERO END*/', s, count=1, flags=re.S)
 # the event picker's chips: a small square of each scene round its subject, so the share screen never decodes the full heroes just for a dot
-FOC = {'aurora': .3, 'autumn': .4, 'bhole': .25, 'blossom': .72, 'crown': .45, 'duck': .56, 'eclipse': .2, 'firefly': .7, 'golden': .7, 'halo': .62, 'supernova': .6, 'light': .4, 'meteor': .35, 'prism': .3, 'shrink': .5, 'skybound': .35, 'storm': .4}
+FOC = {'aurora': .3, 'autumn': .4, 'bhole': .25, 'blossom': .72, 'crown': .45, 'duck': .56, 'eclipse': .2, 'firefly': .7, 'golden': .7, 'halo': .62, 'supernova': .44, 'light': .4, 'meteor': .35, 'prism': .3, 'shrink': .5, 'skybound': .35, 'storm': .4}
 import io
-BOX = {'aurora': (.55, .42, 1.2), 'autumn': (.52, .44, 1.15), 'bhole': (.62, .36, 1.25), 'blossom': (.5, .74, 1.25), 'christmas': (.36, .66, 1.5), 'crown': (.56, .42, 1.15), 'duck': (.32, .52, 1.35), 'eclipse': (.62, .2, 1.9), 'firefly': (.6, .72, 1.3), 'golden': (.5, .72, 1.1), 'halo': (.52, .62, 1.15), 'light': (.62, .52, 1.25), 'meteor': (.36, .36, 1.35), 'prism': (.36, .2, 1.25), 'shrink': (.56, .86, 2.9), 'skybound': (.66, .48, 1.35), 'storm': (.68, .5, 1.3), 'supernova': (.32, .6, 1.4)}  # closer in: centre x, y (parts of the picture) and zoom
+BOX = {'aurora': (.55, .42, 1.2), 'autumn': (.52, .44, 1.15), 'bhole': (.62, .36, 1.25), 'blossom': (.5, .74, 1.25), 'christmas': (.36, .66, 1.5), 'crown': (.56, .42, 1.15), 'duck': (.32, .52, 1.35), 'eclipse': (.62, .2, 1.9), 'firefly': (.6, .72, 1.3), 'golden': (.5, .72, 1.1), 'halo': (.52, .62, 1.15), 'light': (.62, .52, 1.25), 'meteor': (.36, .36, 1.35), 'prism': (.36, .2, 1.25), 'shrink': (.56, .86, 2.9), 'skybound': (.66, .48, 1.35), 'storm': (.68, .5, 1.3), 'supernova': (.38, .435, 1.45)}  # closer in: centre x, y (parts of the picture) and zoom
 th = {}
 for f in sorted(os.listdir(here)):
     if not f.endswith('.webp') or '_' in f: continue
