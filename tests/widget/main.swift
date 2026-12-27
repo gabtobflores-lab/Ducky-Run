@@ -3,7 +3,6 @@ import SwiftUI
 import AppKit
 
 let folder = URL(fileURLWithPath: CommandLine.arguments[1]), out = URL(fileURLWithPath: CommandLine.arguments[2])
-let balls = NSImage(contentsOf: folder.appendingPathComponent("balls.png"))?.cgImage(forProposedRect: nil, context: nil, hints: nil)
 let S = CGSize(width: 170, height: 170), M = CGSize(width: 364, height: 170), L = CGSize(width: 364, height: 382)
 var bad = 0
 for s in EventScene.all { for z in [S, M, L] {
@@ -13,7 +12,7 @@ for s in EventScene.all { for z in [S, M, L] {
 
 @MainActor func tile<V: View, B: View>(_ v: V, _ b: B, _ z: CGSize) -> some View { v.frame(width: z.width, height: z.height).background(b).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)) }
 @MainActor func play(_ k: String, _ z: CGSize) -> some View { let s = EventScene.named(k); return tile(PlayWidgetView(scene: s, size: z), PlayBackground(scene: s, folder: folder), z) }
-@MainActor func level(_ s: LevelStats, _ z: CGSize) -> some View { tile(LevelWidgetView(stats: s, size: z, balls: balls), LevelBackground(), z) }
+@MainActor func level(_ s: LevelStats, _ z: CGSize) -> some View { tile(LevelWidgetView(stats: s, size: z), LevelBackground(), z) }
 
 struct Sheet: View {
     var body: some View {
@@ -26,7 +25,7 @@ struct Sheet: View {
             HStack(spacing: 16) { level(done, S); level(LevelStats(shards: 940, level: 9, part: 0.99, left: 6), S); level(done, M).environment(\.colorScheme, .dark); level(.sample, S).environment(\.colorScheme, .dark) }
             HStack(spacing: 16) {   // the tinted and clear looks, and the smallest iPhone's sizes
                 tile(PlayWidgetView(scene: .named("halo"), size: S, tinted: true), Color(red: 0.2, green: 0.24, blue: 0.34), S)
-                tile(LevelWidgetView(stats: .sample, size: M, balls: balls, tinted: true), Color(red: 0.2, green: 0.24, blue: 0.34), M)
+                tile(LevelWidgetView(stats: .sample, size: M, tinted: true), Color(red: 0.2, green: 0.24, blue: 0.34), M)
                 play("blossom", CGSize(width: 141, height: 141)); level(rich, CGSize(width: 141, height: 141)); level(rich, CGSize(width: 292, height: 141))
             }
         }.padding(24).background(Color(red: 0.62, green: 0.68, blue: 0.8)).environment(\.colorScheme, .light)

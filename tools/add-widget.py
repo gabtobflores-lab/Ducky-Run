@@ -65,7 +65,6 @@ def main():
         os.makedirs(os.path.join(there, 'scenes'))
         for s in SCENES:
             shutil.copy(os.path.join(here, 'tools', 'evcards', s + '.webp'), os.path.join(there, 'scenes'))
-        shutil.copy(os.path.join(here, 'xcode', 'MirrorDrop', 'Assets.xcassets', 'LaunchBalls.imageset', 'balls@3x.png'), os.path.join(there, 'scenes', 'balls.png'))
         with open(os.path.join(there, 'Widgets.entitlements'), 'wb') as f:
             plistlib.dump({GROUPS: [group]}, f)
         own = os.path.join(beside, rights)

@@ -14,7 +14,7 @@ struct EventScene {
         .init(key: "blossom", name: "Cherry Blossom", small: (0.52, 0.73, 0.94), medium: 0.72, large: 0.66),
         .init(key: "aurora", name: "Aurora", small: (0.50, 0.56, 0.95), medium: 0.56, large: 0.50),
         .init(key: "golden", name: "Golden Hour", small: (0.50, 0.68, 0.90), medium: 0.69, large: 0.66),
-        .init(key: "aqua", name: "Aqua", small: (0.60, 0.55, 0.84), medium: 0.53, large: 0.55),
+        .init(key: "aqua", name: "Aqua", small: (0.60, 0.55, 0.84), medium: 0.468, large: 0.55),
         .init(key: "meteor", name: "Meteor Shower", small: (0.45, 0.30, 0.85), medium: 0.28, large: 0.34),
         .init(key: "firefly", name: "Fireflies", small: (0.55, 0.72, 0.90), medium: 0.74, large: 0.68),
         .init(key: "christmas", name: "Winter Night", small: (0.42, 0.62, 0.90), medium: 0.60, large: 0.45),
@@ -42,7 +42,37 @@ struct EventScene {
 
 private extension Color {
     init(hex: UInt32) { self.init(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
-    static let coral = Color(hex: 0xff6b81), teal = Color(hex: 0x2ec4d6), night = Color(hex: 0x1f2138)
+    static let coral = Color(hex: 0xff6b81), teal = Color(hex: 0x2ec4d6)
+}
+
+/// The game's logo: MIRROR in coral, DROP in teal, each lit from above, as on the menu.
+struct Logo: View {
+    let size: CGFloat, tinted: Bool
+    var body: some View {
+        let ink = { (hi: UInt32, mid: UInt32, lo: UInt32) in tinted ? LinearGradient(colors: [.white, .white], startPoint: .top, endPoint: .bottom)
+            : LinearGradient(stops: [.init(color: Color(hex: hi), location: 0.10), .init(color: Color(hex: mid), location: 0.54), .init(color: Color(hex: lo), location: 0.90)], startPoint: .top, endPoint: .bottom) }
+        let mirror = Text("MIRROR").foregroundStyle(ink(0xff8c9d, 0xff6b81, 0xec4f6a)), drop = Text("DROP").foregroundStyle(ink(0x5fd6e3, 0x2ec4d6, 0x1aa9bc))
+        Text("\(mirror) \(drop)").font(.system(size: size, weight: .black)).tracking(size * 0.02).lineLimit(1).fixedSize()
+    }
+}
+
+/// The game's own PLAY button (.btx in mirror.html): the same colours, light, shadow and lettering.
+struct PlayButton: View {
+    let height: CGFloat, font: CGFloat, tinted: Bool
+    var body: some View {
+        let gap = font * 0.15, k = height / 55
+        Text("PLAY NOW").font(.system(size: font, weight: .black)).tracking(gap).padding(.leading, gap)
+            .lineLimit(1).fixedSize().foregroundStyle(.white)
+            .frame(maxWidth: .infinity).frame(height: height)
+            .background {
+                if tinted { Capsule().fill(.white.opacity(0.24)) } else {
+                    Capsule().fill(LinearGradient(colors: [Color(hex: 0xff8c9d), .coral, Color(hex: 0xec4f6a)], startPoint: .top, endPoint: .bottom)
+                        .shadow(.inner(color: .white.opacity(0.45), radius: 0, y: 1)).shadow(.inner(color: .black.opacity(0.07), radius: 0, y: -2)))
+                        .shadow(color: Color(hex: 0xec4f6a).opacity(0.25), radius: 2 * k, y: 2 * k)
+                        .shadow(color: Color(hex: 0x3c1430).opacity(0.30), radius: 9 * k, y: 7 * k)
+                }
+            }
+    }
 }
 
 // MARK: Play Now
@@ -56,9 +86,9 @@ struct PlayBackground: View {
                 Color(hex: 0x28365f)
                 if let p = scene.picture(g.size, in: folder) { Image(decorative: p, scale: 1).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped() }
                 if g.size.width > g.size.height * 1.4 {
-                    RadialGradient(colors: [Color(hex: 0x080a1c).opacity(0.44), Color(hex: 0x080a1c).opacity(0)], center: .topLeading, startRadius: 0, endRadius: g.size.width * 0.66)
+                    RadialGradient(colors: [Color(hex: 0x080a1c).opacity(0.60), Color(hex: 0x080a1c).opacity(0)], center: .topLeading, startRadius: 0, endRadius: g.size.width * 0.72)
                 } else {
-                    LinearGradient(stops: [.init(color: Color(hex: 0x080a1c).opacity(0.42), location: 0), .init(color: Color(hex: 0x080a1c).opacity(0), location: 0.48)], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(stops: [.init(color: Color(hex: 0x080a1c).opacity(0.55), location: 0), .init(color: Color(hex: 0x080a1c).opacity(0), location: 0.50)], startPoint: .top, endPoint: .bottom)
                 }
             }
         }
@@ -70,26 +100,18 @@ struct PlayWidgetView: View {
     var tinted = false   // the Home Screen's tinted and clear looks: one colour on glass, no picture
     var body: some View {
         let small = size.width < 230, large = size.height > 230, k = min(1.25, max(0.8, size.width / (small ? 170 : 364)))
+        let edge = (small ? 14 : large ? 20 : 18) * k, wide = small || large ? size.width - 2 * edge : 196 * k   // the logo and the button share one width, as on the menu
         VStack(alignment: .leading, spacing: 0) {
-            Text("Mirror Drop").font(.system(size: (small ? 20 : large ? 33 : 26) * k, weight: .heavy)).tracking((small ? -0.5 : -0.9) * k)
-            Text(scene.name).font(.system(size: (small ? 13 : large ? 17 : 15) * k, weight: .semibold)).opacity(0.94).padding(.top, 1)
+            Logo(size: wide / 7.35, tinted: tinted)
+                .shadow(color: Color(hex: 0x080a1c).opacity(tinted ? 0 : 0.30), radius: 5 * k, y: 1.5 * k)
+            Text(scene.name).font(.system(size: (small ? 12.5 : large ? 17 : 14.5) * k, weight: .semibold)).lineLimit(1).foregroundStyle(.white).opacity(0.95).padding(.leading, 1)
+                .shadow(color: Color(hex: 0x080a1c).opacity(tinted ? 0 : 0.35), radius: 3 * k, y: 1)
             Spacer(minLength: 4)
-            HStack(spacing: (small ? 6 : 8) * k) {
-                Image(systemName: "play.fill").font(.system(size: (small ? 11 : large ? 15 : 13) * k, weight: .semibold))
-                Text("Play Now").font(.system(size: (small ? 14.5 : large ? 18 : 16) * k, weight: .bold)).tracking(-0.2)
-            }
-            .foregroundStyle(tinted ? Color.white : Color.night)
-            .padding(.horizontal, (small ? 14 : large ? 21 : 17) * k)
-            .frame(height: (small ? 34 : large ? 46 : 39) * k)
-            .background(Capsule().fill(tinted ? AnyShapeStyle(Color.white.opacity(0.24)) : AnyShapeStyle(LinearGradient(colors: [.white, Color(hex: 0xf0f0f6)], startPoint: .top, endPoint: .bottom)))
-                .shadow(color: Color(hex: 0x080a28).opacity(tinted ? 0 : 0.28), radius: 7 * k, y: 4 * k))
+            PlayButton(height: (small ? 38 : large ? 55 : 44) * k, font: (small ? 14 : large ? 19 : 16) * k, tinted: tinted)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .foregroundStyle(.white)
-        .shadow(color: Color(hex: 0x000014).opacity(tinted ? 0 : 0.18), radius: 4 * k, y: 1)
-        .padding((small ? 15 : large ? 19 : 17) * k)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(width: wide)
+        .padding(edge)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Mirror Drop, \(scene.name). Play now")
     }
@@ -107,7 +129,7 @@ struct LevelBackground: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         GeometryReader { g in
-            let dark = scheme == .dark, r = max(g.size.width, g.size.height) * 0.72
+            let dark = scheme == .dark, r = min(g.size.width, g.size.height) * 0.8
             ZStack {
                 dark ? Color(hex: 0x191b2e) : Color(hex: 0xfaf7f3)
                 RadialGradient(colors: [.coral.opacity(dark ? 0.42 : 0.34), .coral.opacity(0)], center: .topLeading, startRadius: 0, endRadius: r)
@@ -117,29 +139,28 @@ struct LevelBackground: View {
     }
 }
 
-/// The way to the next level, drawn by the game's two balls: coral where it starts, teal where you are.
+/// The way to the next level: the same ring as the win rate in the game's statistics, its two ends rounded.
 struct LevelRing: View {
-    let stats: LevelStats, size: CGFloat, balls: CGImage?, ink: Color, tinted: Bool
+    let stats: LevelStats, size: CGFloat, ink: Color
     var body: some View {
-        let full = stats.level >= LevelStats.top, line = size * 0.055, ball = size * 0.125, r = (size - ball) / 2
-        let least = ball * 1.02 / (2 * .pi * r), p = full ? 1 : least + (1 - 2 * least) * min(1, max(0, stats.part))   // never so short or so long that the balls overlap
+        let full = stats.level >= LevelStats.top, line = size * 0.122, r = (size - line) / 2, cap = line / 2 / (2 * .pi * r), p = full ? 1 : min(1, max(0, stats.part))
+        let from = Color(hex: full ? 0xffd56a : 0x5fe0e4), to = Color(hex: full ? 0xdc9a22 : 0xff5a72), a = min(cap, p / 2), b = max(p - cap, p / 2)
         ZStack {
-            Circle().stroke(ink.opacity(0.11), lineWidth: line).frame(width: 2 * r, height: 2 * r)
-            Circle().trim(from: 0, to: p)
-                .stroke(AngularGradient(colors: full ? [Color(hex: 0xe0a33a), Color(hex: 0xf7d67c), Color(hex: 0xd9942b), Color(hex: 0xe0a33a)] : [.coral, .teal], center: .center, startAngle: .zero, endAngle: .degrees(360 * p)), lineWidth: line)
-                .rotationEffect(.degrees(-90)).frame(width: 2 * r, height: 2 * r)
-            half(0, ball).offset(x: full ? -ball * 0.55 : 0, y: -r)
-            half(1, ball).offset(x: full ? ball * 0.55 : 0).offset(x: full ? 0 : r * sin(2 * .pi * p), y: full ? -r : -r * cos(2 * .pi * p))
-            VStack(spacing: -size * 0.02) {
+            Circle().stroke(LinearGradient(colors: [ink.opacity(0.16), ink.opacity(0.08)], startPoint: .top, endPoint: .bottom), lineWidth: line).frame(width: 2 * r, height: 2 * r)
+            if full {
+                Circle().stroke(AngularGradient(colors: [from, to, from], center: .center, angle: .degrees(-90)), lineWidth: line).frame(width: 2 * r, height: 2 * r)
+            } else if p > 0.004 {
+                Circle().fill(from).frame(width: line, height: line).offset(y: -r)
+                Circle().trim(from: 0, to: p)
+                    .stroke(AngularGradient(stops: [.init(color: from, location: 0), .init(color: from, location: a), .init(color: Color(hex: 0x7dbcff), location: a + (b - a) / 3), .init(color: Color(hex: 0xd685f1), location: a + (b - a) * 2 / 3), .init(color: to, location: b), .init(color: to, location: 1)], center: .center), style: StrokeStyle(lineWidth: line, lineCap: .butt))
+                    .rotationEffect(.degrees(-90)).frame(width: 2 * r, height: 2 * r)
+                Circle().fill(to).frame(width: line, height: line).offset(x: r * sin(2 * .pi * p), y: -r * cos(2 * .pi * p))
+            }
+            VStack(spacing: -size * 0.015) {
+                Text("\(stats.level)").font(.system(size: size * 0.35, weight: .heavy)).tracking(-size * 0.014).monospacedDigit()
                 Text("Level").font(.system(size: size * 0.115, weight: .semibold)).opacity(0.62)
-                Text("\(stats.level)").font(.system(size: size * 0.36, weight: .heavy)).tracking(-size * 0.016).monospacedDigit()
             }.foregroundStyle(ink)
         }.frame(width: size, height: size)
-    }
-    @ViewBuilder private func half(_ n: Int, _ d: CGFloat) -> some View {
-        if let b = balls, let one = b.cropping(to: CGRect(x: n == 0 ? 0 : b.width - b.height, y: 0, width: b.height, height: b.height)) {
-            Image(decorative: one, scale: 1).resizable().interpolation(.high).frame(width: d, height: d)
-        } else { Circle().fill(n == 0 ? Color.coral : Color.teal).frame(width: d, height: d) }
     }
 }
 
@@ -156,22 +177,22 @@ struct ShardMark: View {   // the game's own shard
 
 struct LevelWidgetView: View {
     @Environment(\.colorScheme) private var scheme
-    let stats: LevelStats, size: CGSize, balls: CGImage?
+    let stats: LevelStats, size: CGSize
     var tinted = false
     var body: some View {
         let ink: Color = tinted || scheme == .dark ? .white : Color(hex: 0x22243c), k = min(1.25, max(0.8, size.height / 170)), full = stats.level >= LevelStats.top
         Group {
             if size.width < 230 {
                 VStack(spacing: 7 * k) {
-                    LevelRing(stats: stats, size: 106 * k, balls: balls, ink: ink, tinted: tinted)
-                    count(20 * k, 5 * k)
+                    LevelRing(stats: stats, size: 106 * k, ink: ink)
+                    count(20 * k, 5 * k, room: size.width - 20 * k)
                 }.padding(.top, 2)
             } else {
                 HStack(spacing: 20 * k) {
-                    LevelRing(stats: stats, size: 134 * k, balls: balls, ink: ink, tinted: tinted)
+                    LevelRing(stats: stats, size: 134 * k, ink: ink)
                     VStack(alignment: .leading, spacing: 3 * k) {
                         Text("Mirror Shards").font(.system(size: 14.5 * k, weight: .semibold)).opacity(0.64)
-                        count(33 * k, 6 * k).padding(.leading, -3 * k)
+                        count(33 * k, 6 * k, room: size.width - 190 * k).padding(.leading, -4 * k)   // (what the ring and the margins leave)
                         Text(full ? "Highest level" : "\(stats.left.formatted()) to level \(stats.level + 1)").font(.system(size: 14 * k, weight: .semibold)).opacity(0.6)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }.padding(.horizontal, 18 * k)
@@ -182,7 +203,9 @@ struct LevelWidgetView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Level \(stats.level), \(stats.shards) Mirror Shards" + (full ? "" : ", \(stats.left) more to level \(stats.level + 1)"))
     }
-    private func count(_ z: CGFloat, _ gap: CGFloat) -> some View {
-        HStack(spacing: gap) { ShardMark(size: z * 1.02); Text(stats.shards.formatted()).font(.system(size: z, weight: .heavy)).tracking(-z * 0.028).monospacedDigit() }.padding(.horizontal, 8)
+    /// The shards, as large as the room allows: a million has to fit where a hundred stands.
+    private func count(_ most: CGFloat, _ gap: CGFloat, room: CGFloat) -> some View {
+        let text = stats.shards.formatted(), em = text.reduce(1.02) { $0 + ($1.isNumber ? 0.64 : 0.28) }, z = min(most, (room - gap) / em)
+        return HStack(spacing: gap) { ShardMark(size: z * 1.02); Text(text).font(.system(size: z, weight: .heavy)).tracking(-z * 0.028).monospacedDigit().fixedSize() }
     }
 }

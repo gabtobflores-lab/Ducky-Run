@@ -9,10 +9,6 @@ struct MirrorDropWidgets: WidgetBundle {
 }
 
 private let scenes = Bundle.main.url(forResource: "scenes", withExtension: nil)
-private func ballsPicture() -> CGImage? {
-    guard let url = scenes?.appendingPathComponent("balls.png"), let s = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-    return CGImageSourceCreateImageAtIndex(s, 0, nil)
-}
 
 // MARK: Play Now
 
@@ -103,7 +99,7 @@ struct LevelFace: View {
     @Environment(\.widgetRenderingMode) private var mode
     let entry: LevelEntry
     var body: some View {
-        LevelWidgetView(stats: entry.stats, size: entry.size, balls: ballsPicture(), tinted: mode != .fullColor)
+        LevelWidgetView(stats: entry.stats, size: entry.size, tinted: mode != .fullColor)
             .containerBackground(for: .widget) { LevelBackground() }
             .widgetURL(URL(string: "mirrordrop://profile"))
     }
