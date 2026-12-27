@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adds the two Home Screen widgets (widget-app/) to a Mirror Drop Xcode project, inside the iPhone app.
+"""Adds the Home Screen widgets (widget-app/) to a Mirror Drop Xcode project, inside the iPhone app.
 
     python3 tools/add-widget.py path/to/MirrorDrop.xcodeproj [--bundle com.you.mirrordrop]
 
@@ -12,7 +12,6 @@ import os, plistlib, re, shutil, sys
 
 NAME = 'MirrorDropWidgets'
 SWIFT = ['WidgetApp.swift', 'WidgetViews.swift']
-SCENES = ['halo', 'skybound', 'storm', 'blossom', 'aurora', 'golden', 'aqua', 'meteor', 'firefly', 'christmas', 'autumn', 'eclipse']   # the events in WidgetViews.swift
 GROUPS = 'com.apple.security.application-groups'
 
 
@@ -62,9 +61,6 @@ def main():
         if os.path.isdir(there):
             shutil.rmtree(there)
         shutil.copytree(os.path.join(here, 'widget-app'), there)
-        os.makedirs(os.path.join(there, 'scenes'))
-        for s in SCENES:
-            shutil.copy(os.path.join(here, 'tools', 'evcards', s + '.webp'), os.path.join(there, 'scenes'))
         with open(os.path.join(there, 'Widgets.entitlements'), 'wb') as f:
             plistlib.dump({GROUPS: [group]}, f)
         own = os.path.join(beside, rights)
@@ -88,14 +84,14 @@ def main():
     pr = block(root)
     main_group, products = re.search(r'mainGroup = (\w{24})', pr)[1], re.search(r'productRefGroup = (\w{24})', pr)[1]
     product, folder, target, sources, frameworks, resources, proxy, depend, embed, embedded, conf, debug, release = (new() for _ in range(13))
-    refs = {f: (new(), new()) for f in SWIFT + ['scenes']}   # file reference, build file
+    refs = {f: (new(), new()) for f in SWIFT}   # file reference, build file
     plain = {f: new() for f in ('Info.plist', 'Widgets.entitlements')}
 
     objects = ['/* Begin Home Screen widgets */']
     obj = lambda i, note, body: objects.append('\t\t%s /* %s */ = {\n%s\t\t};' % (i, note, ''.join('\t\t\t%s\n' % l for l in body.strip('\n').split('\n'))))
     ref = lambda i, f, kind: objects.append('\t\t%s /* %s */ = {isa = PBXFileReference; lastKnownFileType = %s; path = %s; sourceTree = "<group>"; };' % (i, f, kind, f))
     for f, (r, build) in refs.items():
-        ref(r, f, 'sourcecode.swift' if f.endswith('.swift') else 'folder')
+        ref(r, f, 'sourcecode.swift')
         objects.append('\t\t%s /* %s */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };' % (build, f, r, f))
     ref(plain['Info.plist'], 'Info.plist', 'text.plist.xml')
     ref(plain['Widgets.entitlements'], 'Widgets.entitlements', 'text.plist.entitlements')
@@ -106,7 +102,7 @@ def main():
     phase = lambda i, note, isa, files: obj(i, note, 'isa = %s;\nbuildActionMask = 2147483647;\nfiles = (\n%s);\nrunOnlyForDeploymentPostprocessing = 0;' % (isa, listed(files)))
     phase(sources, 'Sources', 'PBXSourcesBuildPhase', [refs[f][1] for f in SWIFT])
     phase(frameworks, 'Frameworks', 'PBXFrameworksBuildPhase', [])
-    phase(resources, 'Resources', 'PBXResourcesBuildPhase', [refs['scenes'][1]])
+    phase(resources, 'Resources', 'PBXResourcesBuildPhase', [])
     obj(target, NAME, '''isa = PBXNativeTarget;
 buildConfigurationList = %s;
 buildPhases = (

@@ -40,7 +40,7 @@ final class OrientationDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
-/// 2.1 the two Home Screen widgets (widget-app/): Play Now, and your level and shards. The game says what to show; a tap on a widget tells the game what to open.
+/// 2.1 the Home Screen widgets (widget-app/): Play Now, and your level and shards. The game says what to show; a tap on a widget tells the game what to open.
 @MainActor
 enum HomeWidgets {
     /// the App Group both sides can read. Without it (not switched on for the App ID yet) the widget shows level 1 and no shards; nothing else changes
@@ -59,11 +59,24 @@ enum HomeWidgets {
     }
 }
 
-extension View {
-    @ViewBuilder func hideHomeIndicator() -> some View {
-        // the first swipe at the top edge belongs to the game: with two players, one of them taps right there
-        if #available(iOS 16.0, *) { self.persistentSystemOverlays(.hidden).defersSystemGestures(on: .top) } else { self }
+/// Whether someone is playing right now. The game says so.
+@MainActor
+final class PlayState: ObservableObject {
+    static let shared = PlayState()
+    @Published var on = false
+}
+
+/// During play the first swipe at any edge belongs to the game: a finger sliding along the bottom must never switch apps, and with two players one of them taps
+/// right at the top. In the menus only the top edge waits, so one swipe up leaves the app as usual.
+private struct EdgeGuard: ViewModifier {
+    @ObservedObject private var play = PlayState.shared
+    func body(content: Content) -> some View {
+        content.persistentSystemOverlays(.hidden).defersSystemGestures(on: play.on ? .all : .top)
     }
+}
+
+extension View {
+    func hideHomeIndicator() -> some View { modifier(EdgeGuard()) }
 }
 
 struct GameView: UIViewRepresentable {
@@ -196,7 +209,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "f3124be"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "b94853f"   // replaced with the release's version by tools/build-app-update.sh
     private(set) var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -358,6 +371,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         // The exact safe area (the Dynamic Island and the home indicator), so the score never sits under the island
         // Start-up check: the game reports when its menu is up, and anything that goes wrong on the way
         case ("App", "ready"):
+            PlayState.shared.on = false   // a fresh page starts on the menu
             ready = true; panel?.removeFromSuperview(); panel = nil
             var back: [String: Any] = [:]
             if let link = HomeWidgets.link { back["link"] = link; HomeWidgets.link = nil }
@@ -371,6 +385,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
 
         case ("App", "practice"):
             watchCapture(opts["on"] as? Bool ?? false)
+            return ([String: Any](), nil)
+
+        case ("App", "playing"):   // a run (or a two-player game) has started or stopped
+            PlayState.shared.on = opts["on"] as? Bool ?? false
             return ([String: Any](), nil)
 
         case ("App", "safeArea"):
