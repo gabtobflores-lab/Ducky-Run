@@ -18,7 +18,7 @@ func watchdog(_ s: Double) { DispatchQueue.global(qos: .userInteractive).asyncAf
   say(((try? String(contentsOfFile: "/tmp/stuck.txt", encoding: .utf8)) ?? "").split(separator: "\n").prefix(70).joined(separator: "\n")); exit(1) } }
 final class Runner: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
   func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { say("\(m.body)") } // each result as it comes
-  var window: NSWindow!, view: WKWebView!, left = ["new", "old"]
+  var window: NSWindow!, view: WKWebView!, left = args.count > 4 ? [args[4]] : ["new", "old"] // (the two kinds of noise, or just one of them)
   func applicationDidFinishLaunching(_ n: Notification) {
     window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 844), styleMask: [.borderless], backing: .buffered, defer: false); window.orderFrontRegardless(); say("window up"); next()
   }
