@@ -111,6 +111,17 @@ async function checkPlace(p, id, sel, what) { const e = await entry(p, id), r = 
       ok(await p.evaluate(() => window.__glassTap('cvcopy')), '__glassTap(cvcopy) answers true');
       ok(await until(p, () => window.__calls.some(c => c.method === 'copyImage')), '__glassTap(cvcopy) clicks Copy Image (the app is asked to copy the picture)');
       ok(await until(p, () => /copied/.test(document.querySelector('#cvmsg').textContent)), 'the share screen confirms the copy');
+      { // the cards, in three neat categories
+        const cats = await p.evaluate(() => [...document.querySelectorAll('#cvseg button')].map(b => b.textContent)); ok(cats[0] === 'Standard' && cats[1] === 'Events' && (cats.length === 2 || cats[2] === 'Others'), `the cards come in categories: ${cats.join(', ')}`);
+        const chips = i => p.evaluate(i => [...document.querySelectorAll(`#cvrows .cvev[data-i="${i}"] button`)].map(b => [b.dataset.k, b.classList.contains('lock'), b.classList.contains('on')]), i);
+        const st = await chips(0); ok(st.map(x => x[0]).join() === 'classic,gold,purple' && st.filter(x => x[2]).length === 1, 'Standard holds Standard, Gold and VIP');
+        ok((await chips(1)).length === await p.evaluate(() => cvEvKeys().length), 'Events holds every event with a card');
+        if (st[1][1]) { await p.evaluate(() => document.querySelector('#cvrows [data-k="gold"]').click()); ok(await p.evaluate(() => /Supporter/.test(document.querySelector('#cvmsg').textContent) && cvVar(cvCards[0]).key === 'classic'), 'a card you don\'t have stays locked and says what it comes with'); }
+        await p.evaluate(() => { ent = 4; vip = true; closeFsh(cardv); }); await p.waitForTimeout(700); await p.evaluate(() => shareScore(120)); await until(p, () => document.querySelector('#cardv').classList.contains('open') && cvCards.length > 1 && !cvS.raf, null, 6000);
+        await p.evaluate(() => document.querySelector('#cvrows [data-k="purple"]').click()); await p.waitForTimeout(900); ok(await p.evaluate(() => cvKey(cvCards[0]) === 'std:purple' && cvIdx === 0 && !!cvPicAt(0) && cvStage.children[0].dataset.vk === 'std:purple'), 'choosing VIP deals its card');
+        await p.click('#cvseg button:nth-of-type(2)'); await until(p, () => cvIdx === 1 && !cvS.raf, null, 5000); ok(await p.evaluate(() => document.querySelector('#cvrows .cvev.on').dataset.i === '1' && document.querySelector('#cvseg button.on').textContent === 'Events' && getComputedStyle(document.querySelector('#cvrows .cvev[data-i="0"]')).visibility === 'hidden'), 'a tap on Events goes there, with its own row of cards');
+        await p.click('#cvseg button:nth-of-type(1)'); await until(p, () => cvIdx === 0 && !cvS.raf, null, 5000); ok(await p.evaluate(() => cvStage.children[0].dataset.vk === 'std:purple'), 'and each category remembers the card chosen in it');
+        await p.evaluate(() => { ent = 0; vip = false; }); }
       ok(await p.evaluate(() => window.__glassTap('nope')) === false, 'an unknown id does nothing');
       await p.waitForTimeout(400);
       ok(await p.evaluate(() => window.__glassTap('cvclose')), '__glassTap(cvclose) answers true');

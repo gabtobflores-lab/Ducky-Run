@@ -180,6 +180,19 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
       await ctx.close(); }
 
+    // ---- the Home Screen widgets: the app hears your level and shards, and a tap on a widget starts a run or opens the profile ----
+    console.log('Home Screen widgets');
+    { const { p, errs, ctx } = await page(browser); const sent = () => p.evaluate(() => window.__calls.filter(c => c.plugin === 'App' && c.method === 'widget').map(c => c.opts));
+      await until(p, () => window.__calls.some(c => c.method === 'widget'), null, 5000); const n0 = (await sent()).length;
+      await p.evaluate(() => { prof.st.shEarn = 22100; wal.sh = 12480; for (let i = 0; i < 5; i++) { saveWallet(); saveBests(); } }); await p.waitForTimeout(1500); const a = await sent(), w = a[a.length - 1];
+      ok(a.length === n0 + 1 && w.shards === 12480 && w.level === 25 && w.part >= 0 && w.part < 1 && w.left === await p.evaluate(() => LV_AT[26] - 22100), `the widget gets the level and the shards once, however often the game saves (${JSON.stringify(w)})`);
+      await p.evaluate(() => saveBests()); await p.waitForTimeout(1500); ok((await sent()).length === a.length, 'and nothing when nothing changed');
+      await p.evaluate(() => window.__open('profile')); await p.waitForTimeout(1200); ok(await p.evaluate(() => pSheet._want && sTab === 'p'), 'a tap on the level widget opens the profile');
+      await p.evaluate(() => window.__open('play')); await p.waitForTimeout(700); ok(await p.evaluate(() => state === 'menu' && pSheet._want), 'with a sheet open, Play Now leaves the game as it was');
+      await p.evaluate(() => closeSheet()); await p.waitForTimeout(700); await p.evaluate(() => window.__open('play')); await p.waitForTimeout(700); ok(await p.evaluate(() => state === 'play'), 'on the menu, Play Now starts a run');
+      await p.evaluate(() => { score = 7; window.__open('play'); }); await p.waitForTimeout(700); ok(await p.evaluate(() => state === 'play' && score >= 7), 'during a run, it only comes back to it');
+      ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : '')); await ctx.close(); }
+
     // ---- 5. Proton, the Mythic event: its achievements stay out of sight until it is survived; crashing during or just before it earns real titles ----
     console.log('Proton (the Mythic event) and signature title colours');
     { const { p, errs, ctx } = await page(browser);

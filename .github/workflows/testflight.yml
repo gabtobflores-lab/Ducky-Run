@@ -10,7 +10,7 @@ name: TestFlight
 on:
   push:
     branches: [claude/ducky-run-game]
-    paths: ['app-update/**', 'watch-app/**', 'xcode/**', '.github/workflows/testflight.yml']
+    paths: ['app-update/**', 'watch-app/**', 'widget-app/**', 'xcode/**', '.github/workflows/testflight.yml']
   workflow_dispatch:
 jobs:
   upload:
@@ -35,6 +35,7 @@ jobs:
           cp -R app-update/LaunchBalls.imageset build/proj/MirrorDrop/Assets.xcassets/
           for ic in Gold VIP Storm Eclipse Modern Duck; do [ -d app-update/AppIcon-$ic.appiconset ] && cp -R app-update/AppIcon-$ic.appiconset build/proj/MirrorDrop/Assets.xcassets/; done
           python3 tools/add-watch.py build/proj/MirrorDrop.xcodeproj --bundle "$BID"   # the Apple Watch app goes inside; it also puts the bundle ID in the project (never on the command line: both apps would get the same one)
+          python3 tools/add-widget.py build/proj/MirrorDrop.xcodeproj   # and the two Home Screen widgets
           xcrun simctl list runtimes | grep watchOS || xcodebuild -downloadPlatform watchOS
           cd build/proj && xcodebuild -list -project MirrorDrop.xcodeproj
       - name: Archive

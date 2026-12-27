@@ -11,6 +11,7 @@ import AVFoundation
 import LinkPresentation
 import MessageUI
 import CloudKit
+import WidgetKit
 
 @main
 struct MirrorDropApp: App {
@@ -23,6 +24,7 @@ struct MirrorDropApp: App {
                 .hideHomeIndicator()
                 .background(Color(red: 0xf6 / 255, green: 0xf1 / 255, blue: 0xea / 255)) // the cream of the loading screen, so launch never flashes black
                 .onAppear { UIApplication.shared.isIdleTimerDisabled = true } // the screen stays on while playing
+                .onOpenURL { HomeWidgets.open($0) } // a tap on a Home Screen widget
         }
     }
 }
@@ -35,6 +37,25 @@ final class OrientationDelegate: NSObject, UIApplicationDelegate {
         let b = (window?.windowScene?.screen ?? UIScreen.main).nativeBounds
         let ratio = max(b.width, b.height) / max(1, min(b.width, b.height))
         return ratio < 1.7 ? .allButUpsideDown : .portrait
+    }
+}
+
+/// 2.1 the two Home Screen widgets (widget-app/): Play Now, and your level and shards. The game says what to show; a tap on a widget tells the game what to open.
+@MainActor
+enum HomeWidgets {
+    /// the App Group both sides can read. Without it (not switched on for the App ID yet) the widget shows level 1 and no shards; nothing else changes
+    static let group = "group." + (Bundle.main.bundleIdentifier ?? "")
+    static var link: String?   // tapped before the game was up: handed over with its first "ready"
+
+    static func open(_ url: URL) {
+        guard url.scheme == "mirrordrop", let to = url.host, ["play", "profile"].contains(to) else { return }
+        if let b = Store.shared.bridge, b.ready { b.tellGame("window.__open && window.__open('\(to)')") } else { link = to }
+    }
+    static func save(_ o: [String: Any]) {
+        guard let box = UserDefaults(suiteName: group) else { return }
+        for k in ["shards", "level", "left"] { box.set((o[k] as? NSNumber)?.intValue ?? 0, forKey: k) }
+        box.set((o["part"] as? NSNumber)?.doubleValue ?? 0, forKey: "part")
+        WidgetCenter.shared.reloadTimelines(ofKind: "MirrorDropLevel")
     }
 }
 
@@ -175,8 +196,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "29824d9"   // replaced with the release's version by tools/build-app-update.sh
-    private var ready = false
+    static let appBuild = "40de333"   // replaced with the release's version by tools/build-app-update.sh
+    private(set) var ready = false
     private var events: [String] = []
     private var panel: UIView?
 
@@ -338,6 +359,11 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         // Start-up check: the game reports when its menu is up, and anything that goes wrong on the way
         case ("App", "ready"):
             ready = true; panel?.removeFromSuperview(); panel = nil
+            var back: [String: Any] = [:]
+            if let link = HomeWidgets.link { back["link"] = link; HomeWidgets.link = nil }
+            return (back, nil)
+        case ("App", "widget"):   // your level and shards, for the Home Screen widget
+            HomeWidgets.save(opts)
             return ([String: Any](), nil)
         case ("App", "log"):
             note(String((opts["msg"] as? String ?? "").prefix(220)))
@@ -674,7 +700,7 @@ final class Social {
     static let runMax = 900_000   // characters of a saved run (a CloudKit record holds 1 MB)
     static let boards: [String] = [2, 3].flatMap { p in (0..<6).map { "b\(p)_\($0)" } }
     static let texts: [String: Int] = ["alias": 40, "aliasKey": 40, "name": 24, "title": 24, "show": 80, "achShow": 120, "av": 12, "crew": 200, "crewName": 24, "rankK": 8, "gifts": 80]
-    static let numbers: Set<String> = Set(["tier", "vip", "status", "shards", "runs", "achN", "achT", "lv", "combo", "crewAt", "rank", "total", "at"] + Social.boards)
+    static let numbers: Set<String> = Set(["tier", "vip", "status", "shards", "runs", "achN", "achT", "lv", "lvp", "combo", "crewAt", "rank", "total", "at"] + Social.boards)
 
     private var container: CKContainer?
     private var user: String?   // this iCloud user's record name, to tell records you wrote from other players'

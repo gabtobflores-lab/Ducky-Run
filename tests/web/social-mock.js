@@ -17,7 +17,7 @@ function SOCIAL_MOCK(seed) {
   for (const d of seed.duels || []) put('Duel', d.id, d, d.user || ('_' + d.a)); for (const x of seed.duelScores || []) put('DuelScore', 'ds_' + String(x.duel).slice(2) + '_' + hex(x.pid), x, x.user || (x.pid === me.pid ? me.user : '_' + x.pid));
   (seed.gifts || []).forEach((g, i) => put('Gift', 'g_' + i, g, g.user));
   (seed.bans || []).forEach((b, i) => put('Ban', 'b_' + i, b, b.user));
-  const PROFILE_KEYS = ['alias', 'aliasKey', 'name', 'title', 'tier', 'vip', 'status', 'show', 'shards', 'runs', 'achN', 'achT', 'lv', 'achShow', 'combo', 'av', 'crew', 'crewName', 'crewAt', 'rank', 'rankK', 'gifts', 'total', 'at']
+  const PROFILE_KEYS = ['alias', 'aliasKey', 'name', 'title', 'tier', 'vip', 'status', 'show', 'shards', 'runs', 'achN', 'achT', 'lv', 'lvp', 'achShow', 'combo', 'av', 'crew', 'crewName', 'crewAt', 'rank', 'rankK', 'gifts', 'total', 'at']
     .concat([2, 3].flatMap(p => [0, 1, 2, 3, 4, 5].map(d => 'b' + p + '_' + d)));
   const clone = x => x ? JSON.parse(JSON.stringify(x)) : x;
   const fail = m => Promise.reject(new Error(m));
