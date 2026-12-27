@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The dolphins of the Aqua event: one body, bent through a whole beat of its tail, rendered with Blender's Cycles.
-Usage: python3 dolphin.py <out folder> <frame width> <samples> [number of frames]      ->  dolphin_00.png ...  (it swims to the right; clear all around)"""
+"""The dolphins of the Aqua event: one body, held straight, rendered with Blender's Cycles. The game bends it as it swims (life.glsl, the same wave as bend() below).
+Usage: python3 dolphin.py <out folder> <frame width> <samples> [number of frames of a whole beat, to compare with]      ->  dolphin_00.png ...  (it swims to the right; clear all around)"""
 import sys, math, os
 import numpy as np
 import bpy
-OUT, FW, SPP = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); NF = int(sys.argv[4]) if len(sys.argv) > 4 else 20; ONLY = os.environ.get('ONLY')
+OUT, FW, SPP = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); NF = int(sys.argv[4]) if len(sys.argv) > 4 else 1; REST = NF == 1; ONLY = os.environ.get('ONLY')
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def sp(xs, ys, x):  # a smooth curve through points
     from scipy.interpolate import PchipInterpolator; return PchipInterpolator(xs, ys)(x)
@@ -40,7 +40,7 @@ for sg in (1, -1): fin(np.array([-.955, sg * .001, .005]), np.array([-.10, sg * 
 V, F, C, A = np.concatenate(V), np.concatenate(F), np.concatenate(C), np.concatenate(A)
 # the swimming: a wave runs down the spine, small at the head and wide at the tail; the flukes trail behind it
 def bend(p):
-    ph = p * 2 * np.pi; q = np.linspace(0, 1.25, 400); amp = .010 + .30 * np.clip(q - .30, 0, None) ** 2.0; ang = np.gradient(amp * np.sin(ph - q * 3.6), q); ang = np.where(q > .97, ang[np.argmin(abs(q - .97))] + (q - .97) * 0, ang); fl = -.55 * math.sin(ph - 3.6 + .9)
+    ph = p * 2 * np.pi; q = np.linspace(0, 1.25, 400); amp = (.010 + .30 * np.clip(q - .30, 0, None) ** 2.0) * (not REST); ang = np.gradient(amp * np.sin(ph - q * 3.6), q); ang = np.where(q > .97, ang[np.argmin(abs(q - .97))] + (q - .97) * 0, ang); fl = -.76 if REST else -.55 * math.sin(ph - 3.6 + .9)
     dz = np.cumsum(np.sin(np.arctan(ang))) * (q[1] - q[0]); dx = np.cumsum(np.cos(np.arctan(ang))) * (q[1] - q[0]); i0 = np.argmin(abs(q - .30)); dz -= dz[i0]; dx += .30 - dx[i0]; x = -V[:, 0]; th = np.interp(x, q, np.arctan(ang)); X0, Z0 = np.interp(x, q, dx), np.interp(x, q, dz); z = V[:, 2].copy(); f = sm(.955, 1.0, x); zz = z + f * (x - .965) * np.tan(fl * .5)
     return np.c_[-(X0 - 0 * zz) + zz * np.sin(th) * 1, V[:, 1], Z0 + zz * np.cos(th)].astype('f4')
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)

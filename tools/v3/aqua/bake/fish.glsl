@@ -1,10 +1,10 @@
-/* tropical fish, painted once: twelve moments of the swim across, one kind a row (clownfish, blue tang, yellow tang), swimming to the right */
+/* tropical fish, painted once, held straight, one kind a row (clownfish, blue tang, yellow tang), swimming to the right; the game bends them as they swim (life.glsl) */
 const float PI=3.14159265;
 float kn(float i,vec4 a,vec4 b){return i<.5?a.x:i<1.5?a.y:i<2.5?a.z:i<3.5?a.w:i<4.5?b.x:i<5.5?b.y:i<6.5?b.z:b.w;}
 float prof(float x,vec4 a,vec4 b){ /* a smooth outline through eight heights from tail root (0) to snout (1) */
   float u=clamp(x,0.,1.)*7.,i=min(floor(u),6.),f=u-i,p0=kn(max(i-1.,0.),a,b),p1=kn(i,a,b),p2=kn(i+1.,a,b),p3=kn(min(i+2.,7.),a,b);return max(p1+.5*f*(p2-p0+f*(2.*p0-5.*p1+4.*p2-p3+f*(3.*(p1-p2)+p3-p0))),.012);}
 uniform float K;float KD,PH;
-vec3 bend(vec3 p){float u=clamp((.9-p.x)/1.8,0.,1.);float A=.015+.20*u*u;p.z-=A*sin(PH-u*3.6);return p;}
+vec3 bend(vec3 p){float u=clamp((.9-p.x)/1.8,0.,1.);float A=0.;p.z-=A*sin(PH-u*3.6);return p;}   /* (A=.015+.20*u*u: the wave life.glsl sends down them) */
 /* x: distance, y: part (0 body, 1 fin, 2 eye) */
 vec2 fish(vec3 p0){vec3 p=bend(p0);float x=(p.x+.62)/1.40;float hu,hd,wd;
   if(KD<.5){hu=prof(x,vec4(.10,.15,.24,.31),vec4(.335,.31,.235,.05));hd=prof(x,vec4(.10,.15,.24,.31),vec4(.34,.30,.21,.05));wd=prof(x,vec4(.035,.07,.12,.155),vec4(.17,.165,.13,.04));}
@@ -31,7 +31,7 @@ vec3 paint(vec3 p0,float m,out float gl){vec3 p=bend(p0);gl=1.;float x=p.x,y=p.y
   if(m>1.5){float r=length(p.xy-vec2(.56,.055));c=mix(vec3(.01),mix(vec3(1.,.72,.25),vec3(.95),step(.5,KD)*.4),smoothstep(.026,.031,r));gl=1.6;}
   if(m<.5&&x>.60&&y<-.03)c*=.80;
   return c;}
-void main(){vec2 fc=gl_FragCoord.xy+org+vec2(hs(vec2(seed,3.)),hs(vec2(seed,7.)))-.5;vec2 g=vec2(12.,3.),c=fc/res*g;vec2 id=floor(c);KD=2.-id.y;PH=id.x/12.*2.*PI;vec2 q=(fract(c)*2.-1.)*vec2(1.18,1.18*(res.y/3.)/(res.x/12.));
+void main(){vec2 fc=gl_FragCoord.xy+org+vec2(hs(vec2(seed,3.)),hs(vec2(seed,7.)))-.5;vec2 g=vec2(1.,3.),c=fc/res*g;vec2 id=floor(c);KD=2.-id.y;PH=3.4;vec2 q=(fract(c)*2.-1.)*vec2(1.18,1.18*(res.y/3.)/res.x);
   float yw=.42,pt=.10;mat2 Y=mat2(cos(yw),sin(yw),-sin(yw),cos(yw));vec3 ro=vec3(q,3.),rd=vec3(0.,0.,-1.);ro.yz=mat2(cos(pt),-sin(pt),sin(pt),cos(pt))*ro.yz;rd.yz=mat2(cos(pt),-sin(pt),sin(pt),cos(pt))*rd.yz;ro.xz=Y*ro.xz;rd.xz=Y*rd.xz;ro.x-=.045;
   float s=1.6;vec2 m=vec2(1.);bool hit=false;for(int i=0;i<150;i++){m=fish(ro+rd*s);if(m.x<.0008){hit=true;break;}s+=min(m.x,.05);if(s>4.6)break;}
   if(!hit){gl_FragColor=vec4(0.);return;}vec3 P=ro+rd*s;vec2 e=vec2(.003,0.);vec3 n=normalize(vec3(fish(P+e.xyy).x-fish(P-e.xyy).x,fish(P+e.yxy).x-fish(P-e.yxy).x,fish(P+e.yyx).x-fish(P-e.yyx).x));

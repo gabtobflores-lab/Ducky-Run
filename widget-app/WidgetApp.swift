@@ -1,4 +1,4 @@
-// Mirror Drop's three Home Screen widgets: Play Now (small; tap to play), and your level with your Mirror Shards (small and medium; tap for your profile).
+// Mirror Drop's three Home Screen widgets: Quick Play (small; the watch app's menu; tap to play), and your level with your Mirror Shards (small and medium; tap for your profile).
 import WidgetKit
 import SwiftUI
 
@@ -7,7 +7,7 @@ struct MirrorDropWidgets: WidgetBundle {
     var body: some Widget { PlayWidget(); LevelWidget() }
 }
 
-// MARK: Play Now
+// MARK: Quick Play
 
 struct PlayEntry: TimelineEntry { let date: Date, size: CGSize }
 
@@ -20,7 +20,7 @@ struct PlayProvider: TimelineProvider {   // always the same picture: it never h
 struct PlayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MirrorDropPlay", provider: PlayProvider()) { PlayFace(entry: $0) }
-            .configurationDisplayName("Play Now")
+            .configurationDisplayName("Quick Play")
             .description("Tap to play Mirror Drop.")
             .supportedFamilies([.systemSmall])
             .contentMarginsDisabled()
@@ -32,7 +32,7 @@ struct PlayFace: View {
     let entry: PlayEntry
     var body: some View {
         PlayWidgetView(size: entry.size, tinted: mode != .fullColor)
-            .containerBackground(for: .widget) { GameBackground() }
+            .containerBackground(for: .widget) { PlayField() }
             .widgetURL(URL(string: "mirrordrop://play"))
     }
 }

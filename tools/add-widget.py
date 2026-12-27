@@ -12,6 +12,7 @@ import os, plistlib, re, shutil, sys
 
 NAME = 'MirrorDropWidgets'
 SWIFT = ['WidgetApp.swift', 'WidgetViews.swift']
+PICTURES = ['BallPink.imageset', 'BallTeal.imageset']   # Quick Play shows the watch app's menu, with the watch app's own balls
 GROUPS = 'com.apple.security.application-groups'
 
 
@@ -61,6 +62,13 @@ def main():
         if os.path.isdir(there):
             shutil.rmtree(there)
         shutil.copytree(os.path.join(here, 'widget-app'), there)
+        for p in ['Contents.json'] + PICTURES:
+            a, b = os.path.join(here, 'watch-app', 'Assets.xcassets', p), os.path.join(there, 'Assets.xcassets', p)
+            if os.path.isdir(a):
+                shutil.copytree(a, b)
+            else:
+                os.makedirs(os.path.dirname(b), exist_ok=True)
+                shutil.copy(a, b)
         with open(os.path.join(there, 'Widgets.entitlements'), 'wb') as f:
             plistlib.dump({GROUPS: [group]}, f)
         own = os.path.join(beside, rights)
@@ -73,6 +81,8 @@ def main():
         open(path, 'w', encoding='utf-8').write(text)
 
     if NAME in original:   # already in: only the ID may have changed
+        if '4D44BB000000000000000014' not in original:   # (the pictures' own entry, below)
+            sys.exit('This project has an older copy of the widgets, without their pictures. Start again from a fresh copy of xcode/.')
         text = re.sub(r'(PRODUCT_BUNDLE_IDENTIFIER = )"[^"]*\.widget";', r'\g<1>"%s.widget";' % ident, text)
         save()
         print('The Home Screen widgets are up to date (%s.widget).' % ident)
@@ -85,7 +95,8 @@ def main():
     main_group, products = re.search(r'mainGroup = (\w{24})', pr)[1], re.search(r'productRefGroup = (\w{24})', pr)[1]
     product, folder, target, sources, frameworks, resources, proxy, depend, embed, embedded, conf, debug, release = (new() for _ in range(13))
     refs = {f: (new(), new()) for f in SWIFT}   # file reference, build file
-    plain = {f: new() for f in ('Info.plist', 'Widgets.entitlements')}
+    plain = {f: new() for f in ('Info.plist', 'Widgets.entitlements', 'Assets.xcassets')}
+    drawn = new()   # the pictures' build file
 
     objects = ['/* Begin Home Screen widgets */']
     obj = lambda i, note, body: objects.append('\t\t%s /* %s */ = {\n%s\t\t};' % (i, note, ''.join('\t\t\t%s\n' % l for l in body.strip('\n').split('\n'))))
@@ -95,6 +106,8 @@ def main():
         objects.append('\t\t%s /* %s */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };' % (build, f, r, f))
     ref(plain['Info.plist'], 'Info.plist', 'text.plist.xml')
     ref(plain['Widgets.entitlements'], 'Widgets.entitlements', 'text.plist.entitlements')
+    ref(plain['Assets.xcassets'], 'Assets.xcassets', 'folder.assetcatalog')
+    objects.append('\t\t%s /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = %s /* Assets.xcassets */; };' % (drawn, plain['Assets.xcassets']))
     objects.append('\t\t%s /* %s.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = %s.appex; sourceTree = BUILT_PRODUCTS_DIR; };' % (product, NAME, NAME))
     objects.append('\t\t%s /* %s.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = %s /* %s.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };' % (embedded, NAME, product, NAME))
     listed = lambda ids: ''.join('\t%s,\n' % i for i in ids)
@@ -102,7 +115,7 @@ def main():
     phase = lambda i, note, isa, files: obj(i, note, 'isa = %s;\nbuildActionMask = 2147483647;\nfiles = (\n%s);\nrunOnlyForDeploymentPostprocessing = 0;' % (isa, listed(files)))
     phase(sources, 'Sources', 'PBXSourcesBuildPhase', [refs[f][1] for f in SWIFT])
     phase(frameworks, 'Frameworks', 'PBXFrameworksBuildPhase', [])
-    phase(resources, 'Resources', 'PBXResourcesBuildPhase', [])
+    phase(resources, 'Resources', 'PBXResourcesBuildPhase', [drawn])
     obj(target, NAME, '''isa = PBXNativeTarget;
 buildConfigurationList = %s;
 buildPhases = (

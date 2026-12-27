@@ -1,5 +1,6 @@
 // What the Home Screen widgets look like. Plain SwiftUI, so tests/widget can draw them on a Mac too; WidgetApp.swift puts them on the Home Screen.
 import SwiftUI
+import WidgetKit
 
 private extension Color {
     init(hex: UInt32) { self.init(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
@@ -24,20 +25,18 @@ struct Logo: View {
     }
 }
 
-/// The game's own PLAY button (.btx in mirror.html): the same colours, light, shadow and lettering.
+/// The watch menu's Play button: a red capsule lit from above, with its own soft glow. `u`: the watch app's unit, 208 to the width.
 struct PlayButton: View {
-    let height: CGFloat, font: CGFloat, tinted: Bool
+    let u: CGFloat, tinted: Bool
     var body: some View {
-        let gap = font * 0.15, k = height / 55
-        Text("PLAY NOW").font(.system(size: font, weight: .black)).tracking(gap).padding(.leading, gap)
+        Text("PLAY").font(.system(size: 19 * u, weight: .black)).tracking(3 * u).padding(.leading, 3 * u)
             .lineLimit(1).fixedSize().foregroundStyle(.white)
-            .frame(maxWidth: .infinity).frame(height: height)
+            .frame(width: 140 * u, height: 46 * u)
             .background {
                 if tinted { Capsule().fill(.white.opacity(0.24)) } else {
-                    Capsule().fill(LinearGradient(colors: [Color(hex: 0xff8c9d), .coral, Color(hex: 0xec4f6a)], startPoint: .top, endPoint: .bottom)
-                        .shadow(.inner(color: .white.opacity(0.45), radius: 0, y: 1)).shadow(.inner(color: .black.opacity(0.07), radius: 0, y: -2)))
-                        .shadow(color: Color(hex: 0xec4f6a).opacity(0.25), radius: 2 * k, y: 2 * k)
-                        .shadow(color: Color(hex: 0x3c1430).opacity(0.22), radius: 8 * k, y: 6 * k)
+                    Capsule().fill(LinearGradient(stops: [.init(color: Color(hex: 0xff8c9d), location: 0), .init(color: .coral, location: 0.55), .init(color: Color(hex: 0xec4f6a), location: 1)], startPoint: .top, endPoint: .bottom))
+                        .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.6), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
+                        .shadow(color: .coral.opacity(0.42), radius: 8 * u, y: 5 * u)
                 }
             }
     }
@@ -58,21 +57,44 @@ struct GameBackground: View {
     }
 }
 
-// MARK: Play Now
+// MARK: Quick Play
 
-/// The logo and PLAY NOW, nothing else.
+/// The watch app's page (WatchApp.swift, Picture): coral on the left, teal on the right, a soft seam where they meet.
+struct PlayField: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        GeometryReader { g in
+            let dark = scheme == .dark, w = g.size.width, x = { (c: Color, a: Double, b: Double) in LinearGradient(colors: [c.opacity(a), c.opacity(b)], startPoint: .leading, endPoint: .trailing) }
+            ZStack {
+                LinearGradient(colors: dark ? [Color(hex: 0x20223a), Color(hex: 0x15172a)] : [Color(hex: 0xfbf7f2), Color(hex: 0xf2ece4)], startPoint: .top, endPoint: .bottom)
+                HStack(spacing: 0) { x(.coral, dark ? 0.30 : 0.17, dark ? 0.10 : 0.07); x(.teal, dark ? 0.09 : 0.07, dark ? 0.28 : 0.18) }
+                LinearGradient(colors: [.white.opacity(0), .white.opacity(dark ? 0.05 : 0.4), .white.opacity(0)], startPoint: .leading, endPoint: .trailing).frame(width: w * 0.07)
+                (dark ? Color.white : Color(hex: 0x2b2d42)).opacity(0.08).frame(width: max(1, w * 0.005))
+            }
+        }
+    }
+}
+
+/// The watch's menu, the same screen: the name, the two balls, Play.
 struct PlayWidgetView: View {
     let size: CGSize
     var tinted = false   // the Home Screen's tinted and clear looks: one colour on glass
+    static var art: (String) -> Image = { Image($0) }   // the balls are the watch app's own pictures (tools/add-widget.py brings them); tests/widget reads them from the folder
     var body: some View {
-        let k = min(size.width, size.height) / 170, wide = 140 * k   // the logo and the button share one width, as on the menu
-        VStack(spacing: 18 * k) {
-            Logo(width: wide, tinted: tinted)
-            PlayButton(height: 42 * k, font: 15 * k, tinted: tinted).frame(width: wide)
+        let u = min(size.width, size.height) / 208
+        VStack(spacing: 0) {
+            Logo(width: 152 * u, tinted: tinted).shadow(color: Color(hex: 0x2b2d42).opacity(tinted ? 0 : 0.12), radius: 3 * u, y: 1.5 * u)
+            HStack(spacing: 34 * u) { ball("BallPink", u); ball("BallTeal", u) }.frame(height: 57 * u)
+            PlayButton(u: u, tinted: tinted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Mirror Drop. Play now")
+        .accessibilityLabel("Mirror Drop. Play")
+    }
+    @ViewBuilder private func ball(_ name: String, _ u: CGFloat) -> some View {
+        let picture = PlayWidgetView.art(name).resizable()
+        Group { if #available(iOS 18, macOS 15, *) { picture.widgetAccentedRenderingMode(.desaturated) } else { picture } }   // (tinted: its light and shade stay)
+            .saturation(tinted ? 0 : 1).brightness(tinted ? 0.22 : 0).frame(width: 62 * u, height: 62 * u)   // the picture is the ball and its glow
     }
 }
 
@@ -87,9 +109,15 @@ struct LevelStats: Equatable {
 /// The way to the next level: the same ring as the win rate in the game's statistics, its two ends rounded.
 struct LevelRing: View {
     let stats: LevelStats, size: CGFloat, ink: Color
+    /// aqua (0), sky, violet, coral (1)
+    static func colour(_ k: Double) -> Color {
+        let path: [(Double, Double, Double)] = [(95, 224, 228), (125, 188, 255), (214, 133, 241), (255, 90, 114)], x = min(2.9999, max(0, k * 3)), i = Int(x), f = x - Double(i), p = path[i], q = path[i + 1]
+        return Color(red: (p.0 + (q.0 - p.0) * f) / 255, green: (p.1 + (q.1 - p.1) * f) / 255, blue: (p.2 + (q.2 - p.2) * f) / 255)
+    }
     var body: some View {
         let full = stats.level >= LevelStats.top, line = size * 0.122, r = (size - line) / 2, cap = line / 2 / (2 * .pi * r), p = full ? 1 : min(1, max(0, stats.part))
-        let from = Color(hex: full ? 0xffd56a : 0x5fe0e4), to = Color(hex: full ? 0xdc9a22 : 0xff5a72), a = min(cap, p / 2), b = max(p - cap, p / 2)
+        let k = min(1, max(0, (p - 0.03) / 0.3)), far = k * k * (3 - 2 * k)   // a short arc has not come far through its colours: one clean dash, not two dots
+        let from = full ? Color(hex: 0xffd56a) : LevelRing.colour(0), to = full ? Color(hex: 0xdc9a22) : LevelRing.colour(far), a = min(cap, p / 2), b = max(p - cap, p / 2)
         ZStack {
             Circle().stroke(LinearGradient(colors: [ink.opacity(0.16), ink.opacity(0.08)], startPoint: .top, endPoint: .bottom), lineWidth: line).frame(width: 2 * r, height: 2 * r)
             if full {
@@ -97,7 +125,7 @@ struct LevelRing: View {
             } else if p > 0.004 {
                 Circle().fill(from).frame(width: line, height: line).offset(y: -r)
                 Circle().trim(from: 0, to: p)
-                    .stroke(AngularGradient(stops: [.init(color: from, location: 0), .init(color: from, location: a), .init(color: Color(hex: 0x7dbcff), location: a + (b - a) / 3), .init(color: Color(hex: 0xd685f1), location: a + (b - a) * 2 / 3), .init(color: to, location: b), .init(color: to, location: 1)], center: .center), style: StrokeStyle(lineWidth: line, lineCap: .butt))
+                    .stroke(AngularGradient(stops: [.init(color: from, location: 0), .init(color: from, location: a), .init(color: LevelRing.colour(far / 3), location: a + (b - a) / 3), .init(color: LevelRing.colour(far * 2 / 3), location: a + (b - a) * 2 / 3), .init(color: to, location: b), .init(color: to, location: 1)], center: .center), style: StrokeStyle(lineWidth: line, lineCap: .butt))
                     .rotationEffect(.degrees(-90)).frame(width: 2 * r, height: 2 * r)
                 Circle().fill(to).frame(width: line, height: line).offset(x: r * sin(2 * .pi * p), y: -r * cos(2 * .pi * p))
             }

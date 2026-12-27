@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Packs the Aqua event's rendered parts into atlas.webp (colour already multiplied by cover, as the sky shader blends it), dolphin.webp and fish.webp.
-Usage: python3 atlas.py <folder with reef.exr, isle.png, dolphin_00.png .. and, if it was drawn again, fish.png>   (needs OpenEXR, numpy, scipy, pillow)
+"""Packs the Aqua event's rendered parts into atlas.webp (colour already multiplied by cover, as the sky shader blends it), and life.webp (the animals, held straight).
+Usage: python3 atlas.py <folder with reef.exr, isle.png, dolphin_00.png and fish.png>   (needs OpenEXR, numpy, scipy, pillow)
 The sea bed is rendered in clear air: here the water between it and the eye is added, by its distance."""
 import os, sys, glob
 import numpy as np
@@ -26,8 +26,11 @@ i = fit(L(os.path.join(D, 'isle.png')), 640, 640); i = np.clip(i, 0, 255); i[...
 v = np.clip((1 / s[..., 0] - .04) / .21, 0, 1) * 255; ix = distance_transform_edt(a[..., 0] < .78, return_distances=False, return_indices=True); v = v[tuple(ix)]; v = np.pad(np.asarray(Image.fromarray(v.astype('float32')).resize((340, 129), Image.BICUBIC)), 3, mode='edge')   # how near each part is: 1 / distance
 out[652 - 3:652 + 129 + 3, 680 - 3:680 + 340 + 3, :3] = v[..., None]; out[652 - 3:652 + 129 + 3, 680 - 3:680 + 340 + 3, 3] = 255
 Image.fromarray(np.clip(out + .5, 0, 255).astype('uint8'), 'RGBA').save(os.path.join(OUT, 'atlas.webp'), quality=int(os.environ.get('Q', 82)), alpha_quality=80, method=6, exact=True)
-F = sorted(glob.glob(os.path.join(D, 'dolphin_*.png'))) or sorted(glob.glob(os.path.join(D, 'd', 'dolphin_*.png'))); fw, fh = 380, 190; sh = np.zeros((fh * -(-len(F) // 5), fw * 5, 4), 'float32')
-for k, f in enumerate(F): p = np.clip(fit(L(f), fw, fh), 0, 255); q = p[..., :3] / 255; q = q * np.array([.86, .97, 1.0]) + np.array([.02, .13, .20]) * (1 - q) * .55; p[..., :3] = np.clip(q, 0, 1) * 255; p[..., :3][p[..., 3] < 1] = 0; sh[k // 5 * fh:(k // 5 + 1) * fh, k % 5 * fw:(k % 5 + 1) * fw] = p   # with a few metres of water before them
-Image.fromarray(np.clip(sh + .5, 0, 255).astype('uint8'), 'RGBA').save(os.path.join(OUT, 'dolphin.webp'), quality=int(os.environ.get('QD', 80)), alpha_quality=84, method=6)
-if os.path.exists(os.path.join(D, 'fish.png')): f = L(os.path.join(D, 'fish.png')); fa = f[..., 3:4]; f[..., :3] = np.where(fa > 0, np.clip(f[..., :3] / np.maximum(fa, 1) * 255, 0, 255), 0); Image.fromarray(np.clip(f + .5, 0, 255).astype('uint8'), 'RGBA').save(os.path.join(OUT, 'fish.webp'), quality=84, alpha_quality=85, method=6)
-print({n: os.path.getsize(os.path.join(OUT, n)) // 1024 for n in ('atlas.webp', 'dolphin.webp', 'fish.webp')}, 'KB', len(F), 'dolphins')
+p = np.clip(fit(L(os.path.join(D, 'dolphin_00.png')), 768, 384), 0, 255); q = p[..., :3] / 255; q = q * np.array([.86, .97, 1.0]) + np.array([.02, .13, .20]) * (1 - q) * .55; p[..., :3] = np.clip(q, 0, 1) * p[..., 3:4]; sh = np.zeros((512, 1024, 4), 'float32'); sh[:384, :768] = p   # with a few metres of water before it
+f = L(os.path.join(D, 'fish.png')); n = f.shape[0] // 3   # (still.js: colour already multiplied by cover)
+for k in range(3):
+    g = np.clip(fit(f[k * n:(k + 1) * n], 240, 168), 0, 255)
+    if k == 2: a = g[..., 3:4] / 255; c = np.where(a > 0, g[..., :3] / 255 / np.maximum(a, 1e-3), 0); t = np.array([1., .886, .235]); c = np.where(c < .5, 2 * c * t, 1 - 2 * (1 - c) * (1 - t)); c = 1 - (1 - c) * (1 - np.array([.29, .204, 0])); g[..., :3] = np.clip(c, 0, 1) * a * 255   # a warmer yellow
+    sh[k * 170:k * 170 + 168, 776:1016] = g
+Image.fromarray(np.clip(sh + .5, 0, 255).astype('uint8'), 'RGBA').save(os.path.join(OUT, 'life.webp'), quality=int(os.environ.get('QD', 86)), alpha_quality=90, method=6, exact=True)
+print({n: os.path.getsize(os.path.join(OUT, n)) // 1024 for n in ('atlas.webp', 'life.webp')}, 'KB')

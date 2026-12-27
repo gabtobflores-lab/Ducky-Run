@@ -8,6 +8,7 @@ Each event lives in tools/v3/<event>/:
   scene.glsl   the scenery, rendered once on the phone in tiles: a SCENE shader body that defines vec4 scene(vec2 uv, vec2 P)
                (straight colour + alpha; prelude: hs, vn, fbm, fbm3, ridge, canopy, conifer, over, px, asp; uniforms variant, sunp).
   layers.json  {"sun": [x, y], "layers": [{"v": 0, "top": .44, "ov": 1.08, "par": .4, "drift": [speed, phase] or 0}, ...]}
+  life.glsl    optional: a second fragment shader, for animals and the like (program v3<event>life).
   overlay.js   optional: a JS function expression (a) => { ... } drawing live details over the scenery each frame. Its .art() may give
                a picture for the sky shader's `art` sampler ('@asset:name.webp' becomes that file).
   paint.js     optional: an expression for an object with tick(key) that paints the scenery on a 2D canvas a little each frame and
@@ -49,6 +50,8 @@ with open(HTML + '.lock', 'w') as lk:
         if not all(os.path.exists(f) for f in need):
             continue
         sky.append('\n    v3%s: `%s`,' % (k, body(need[0])))
+        if os.path.exists(os.path.join(d, 'life.glsl')):  # optional: a second program, for what lives in the sky (its vertex shader is in SKYGL's VSX)
+            sky.append('\n    v3%slife: `%s`,' % (k, body(os.path.join(d, 'life.glsl'))))
         sfs.append('\n  v3%s: `%s`,' % (k, body(need[1])))
         cfg[k] = json.load(open(need[2]))
         o = os.path.join(d, 'overlay.js')

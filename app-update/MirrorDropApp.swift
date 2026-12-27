@@ -4,6 +4,7 @@
 // Works in Swift Playgrounds (iPad or Mac) and in a plain Xcode SwiftUI project. No Capacitor or npm needed.
 
 import SwiftUI
+import Combine
 import WebKit
 import GameKit
 import StoreKit
@@ -209,7 +210,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "5a7d86c"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "b939489"   // replaced with the release's version by tools/build-app-update.sh
     private(set) var ready = false
     private var events: [String] = []
     private var panel: UIView?

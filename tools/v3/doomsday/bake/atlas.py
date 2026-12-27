@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Packs the renders of the Doomsday street into the three pictures its sky shader reads (colours are square roots of light, already multiplied by cover).
+"""Packs the renders of the Doomsday street into the two pictures its sky shader reads (colours are square roots of light, already multiplied by cover).
 city.webp   the street above the water, 1250 x 1420 of the 1250 x 1600 frame; beside it the leaning tower, and what stands in front of it
-dust.webp   sixteen moments of a swelling cloud of dust (dust.glsl)
 parts.webp  the marched sky; the reflection; and in shades of grey the distance, the fires' light, its reflection and the sunbeams
-Usage: python3 atlas.py <folder with view_day/view_fire/mirror_day/mirror_fire/tower_day.exr, sky.png and dust.png>   (needs OpenEXR, numpy, scipy, pillow)"""
+Usage: python3 atlas.py <folder with view_day/view_fire/mirror_day/mirror_fire/tower_day.exr, and sky.png>   (needs OpenEXR, numpy, scipy, pillow)"""
 import os, sys
 import numpy as np, OpenEXR
 from PIL import Image
@@ -43,7 +42,6 @@ for i in range(N): k = i / N; b = b + mc(open_, [sy + (yy - sy) * (1 - k * .97),
 b = gf(b, .6); b = b / b.max(); put('SH', sq(b, 1), 956, 968)
 Q = int(os.environ.get('Q', 88)); f = lambda a: Image.fromarray(np.clip(a + .5, 0, 255).astype('uint8'), 'RGBA')
 f(city).save(os.path.join(OUT, 'city.webp'), quality=Q, alpha_quality=80, method=6, exact=True); f(P).save(os.path.join(OUT, 'parts.webp'), quality=Q + 4, alpha_quality=80, method=6, exact=True); f(P).save(os.path.join(D, 'parts.png')); f(city).save(os.path.join(D, 'city.png'))
-du = np.asarray(Image.open(os.path.join(D, 'dust.png')).convert('RGBA')).astype('float32'); f(du).save(os.path.join(OUT, 'dust.webp'), quality=Q - 6, alpha_quality=70, method=6, exact=True)
-print({n: os.path.getsize(os.path.join(OUT, n)) // 1024 for n in ('city.webp', 'parts.webp', 'dust.webp')}, 'KB')
+print({n: os.path.getsize(os.path.join(OUT, n)) // 1024 for n in ('city.webp', 'parts.webp')}, 'KB')
 for k, q in spots.items(): print(k + '=vec4(' + ','.join('%.5f' % x for x in q) + ')', end=',')
 print()

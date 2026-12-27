@@ -1,6 +1,7 @@
 // Mirror Drop for Apple Watch. One screen: the name, the two balls and Play. No events, just the game, very small.
 // Tap anywhere to move both balls, or turn the Digital Crown so the finger never covers them. WatchGame.swift has the rules, WatchShow.swift what happens around them.
 import SwiftUI
+import Combine
 import WatchKit
 
 @main

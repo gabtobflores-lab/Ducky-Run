@@ -38,21 +38,25 @@ jobs:
         timeout-minutes: 20
         run: |
           DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']]; c.sort(key=lambda t:t[0]); print(c[-1][1]['udid']); print(c[-1][0], c[-1][1]['name'], file=sys.stderr)")
-          echo "booting $DEV"; xcrun simctl boot "$DEV"
-          for i in $(seq 1 60); do xcrun simctl list devices | grep "$DEV" | grep -q Booted && break; sleep 5; done
-          sleep 20; echo "booted"
-          APP=build/proj/build/Debug-iphonesimulator/MirrorDrop.app
-          xcrun simctl install "$DEV" "$APP"; echo "installed"
-          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          T0=$(date "+%Y-%m-%d %H:%M:%S")
-          PID=$(xcrun simctl launch "$DEV" "$BID" < /dev/null | awk '{print $NF}'); echo "launched ($PID)"
-          for t in 3 8 15; do
-            sleep $([ $t = 3 ] && echo 3 || echo 6)
-            xcrun simctl io "$DEV" screenshot "shot$t.png" >/dev/null 2>&1 && sips -Z 360 "shot$t.png" --out "s$t.png" >/dev/null && { echo "SHOT-$t-BEGIN"; base64 -i "s$t.png"; echo "SHOT-$t-END"; }
+          APP=build/proj/build/Debug-iphonesimulator/MirrorDrop.app; BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }                    # a simulator that has died can leave its own commands waiting for ever
+          alive() { lim 60 xcrun simctl list devices | grep "$DEV" | grep -q Booted; }
+          for try in 1 2; do                                                     # a second go only if the simulator itself went down: an app that stops still fails, below
+            echo "booting $DEV (try $try)"; lim 120 xcrun simctl boot "$DEV" || true
+            for i in $(seq 1 60); do alive && break; sleep 5; done
+            sleep 20; echo "booted"
+            lim 180 xcrun simctl install "$DEV" "$APP" && echo "installed"
+            T0=$(date "+%Y-%m-%d %H:%M:%S")
+            PID=$(lim 180 xcrun simctl launch "$DEV" "$BID" < /dev/null | awk '{print $NF}') || PID=; echo "launched ($PID)"
+            for t in 3 8 15; do
+              sleep $([ $t = 3 ] && echo 3 || echo 6)
+              lim 90 xcrun simctl io "$DEV" screenshot "shot$t.png" >/dev/null 2>&1 && sips -Z 360 "shot$t.png" --out "s$t.png" >/dev/null && { echo "SHOT-$t-BEGIN"; base64 -i "s$t.png"; echo "SHOT-$t-END"; }
+            done
+            alive && break; echo "THE SIMULATOR WENT DOWN"; [ $try = 2 ] || { lim 120 xcrun simctl shutdown "$DEV" || true; lim 120 xcrun simctl erase "$DEV" || true; }
           done
-          UP=1; kill -0 "$PID" 2>/dev/null || UP=0; echo "== running? $UP"   # a simulator's app is a process of this Mac: asking the simulator itself has taken minutes here
-          xcrun simctl terminate "$DEV" "$BID" < /dev/null || true   # so that the log is not read while the game still draws on a software GPU
+          UP=1; [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null || UP=0; echo "== running? $UP"   # a simulator's app is a process of this Mac: asking the simulator itself has taken minutes here
+          lim 60 xcrun simctl terminate "$DEV" "$BID" < /dev/null || true   # so that the log is not read while the game still draws on a software GPU
           echo "== crash reports"; ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | tail
           for f in ~/Library/Logs/DiagnosticReports/MirrorDrop*; do [ -f "$f" ] && head -150 "$f"; done
-          echo "== app log"; xcrun simctl spawn "$DEV" log show --start "$T0" --style compact --predicate 'process == "MirrorDrop"' 2>/dev/null | tail -120
+          echo "== app log"; lim 240 xcrun simctl spawn "$DEV" log show --start "$T0" --style compact --predicate 'process == "MirrorDrop"' 2>/dev/null | tail -120
           [ "$UP" = 1 ] || { echo "APP NOT RUNNING"; exit 1; }

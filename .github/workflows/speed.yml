@@ -15,6 +15,10 @@ jobs:
         run: |
           sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | head -12
           swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/speed.js "" new
+      - name: The Versus ring, frame by frame
+        run: |
+          swiftc -swift-version 5 tools/bench/shots.swift -o shots && ./shots mirror.html tools/bench/ring.js ring.jpg 3
+          echo "SHOT-ring-BEGIN"; base64 -i ring.jpg; echo "SHOT-ring-END"
       - name: The longest frames in each event
         run: ./speed mirror.html tools/bench/hitch.js "" new
       - name: What a frame is made of

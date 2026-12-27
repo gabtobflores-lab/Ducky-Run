@@ -4,6 +4,7 @@
 // Works in Swift Playgrounds (iPad or Mac) and in a plain Xcode SwiftUI project. No Capacitor or npm needed.
 
 import SwiftUI
+import Combine
 import WebKit
 import GameKit
 import StoreKit
