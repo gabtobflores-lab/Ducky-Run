@@ -22,7 +22,8 @@ const ok = (cond, msg) => { if (cond) { passed++; out.push('  ok  ' + msg); } el
     await Promise.all([
       (async () => { // the Supernova's score sits on the picture
         const p = await page(), r = await render(p, 'supernova', 12.4), d = r.db, top = d.indexOf(Math.max(...d)), hush = mean(d.slice(88, 90)), b = d[94] > d[95] ? d[94] : d[95];
-        ok(top >= 94 && top <= 96, `the blast is the loudest moment, and lands with the star (${(top / 10).toFixed(1)} s)`);
+        const hit = d.findIndex(v => v > d[top] - 2); // (the blast is noise, and stays within a decibel or so for half a second: which tenth of it is the very loudest is luck, but when it strikes is not)
+        ok(hit >= 94 && hit <= 95 && top <= 99, `the blast is the loudest moment, and lands with the star (strikes at ${(hit / 10).toFixed(1)} s, loudest at ${(top / 10).toFixed(1)} s)`);
         ok(b - hush > 20, `a held breath just before it (${hush.toFixed(0)} dB, then ${b.toFixed(0)} dB)`);
         ok(mean(d.slice(20, 80)) > -48, `music and a heartbeat before it (${mean(d.slice(20, 80)).toFixed(0)} dB)`); ok(r.peak < .95 && !r.bad, `never clips (peak ${r.peak.toFixed(2)})`); })(),
       (async () => { // every event is heard, and the two switches are obeyed

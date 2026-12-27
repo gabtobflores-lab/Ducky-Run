@@ -1,7 +1,7 @@
 Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother leading three ducklings across, a pair far off going the other way, one close by. The duck
    is drawn once, in detail, and never animated frame by frame: all its life is in how it moves (buoyant on the swell, paddling, turning, looking about)
    and in what the water does round it (its reflection, a Kelvin wake, rings, foam, the bow wave) */
-  if (a <= .004 && a !== -1) return; // (-1: only build the duck, while the menu is up)
+  if (a <= .004 && a !== -1 && a !== -2) return; // (-1: only build the duck, -2: and its reflection and the wakes' crests, while the menu is up)
   const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .6;
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
@@ -67,6 +67,18 @@ Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother
   window.__duckDraw = drawDuck; // (the Rubber Ducks share card draws the duck large)
   const DK = sprite('duck13', 870, 720, g => { g.scale(2, 2); g.translate(-80, -50); drawDuck(g, 'rgb(18,56,76)'); });
   if (a === -1) return;
+  const RF = sprite('duck13r', 436, 300, g => { // the duck's reflection: the duck flipped, sunk into the lake's blue, fading away from the waterline
+    g.save(); g.translate(0, 300); g.scale(1, -1); g.drawImage(DK, 0, 4, 870, 600, 0, 0, 436, 300); g.restore();
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(70,112,140,.3)'; g.fillRect(0, 0, 436, 300);
+    g.globalCompositeOperation = 'destination-in'; const gr = g.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, '#000'); gr.addColorStop(.45, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 436, 300); });
+  /* the crests of the wakes: 300 short curved strokes a frame, so each shape they come in (by thickness, then by length) is drawn once, white and trough blue,
+     at the screen's own pixels, and put down turned and trimmed to size */
+  const CT = 1.12, CL = 1.22, CR = sprite('duckcr' + scale.toFixed(3), 1024, 1100, (g, W0) => { const F = [], cap = 290 * scale; g.lineCap = 'round'; let x = 0, y = 1, hr = 0; const c0 = g.canvas; c0.cells = F;
+    for (let i = 0, th = .8 * scale * .8; th < 14 * scale; i++, th *= CT) { F[i] = []; const q = Math.min(1, (.034 - Math.min(.034, th / cap)) / .026), rm = (.09 + .08 * q) / (.034 - .026 * q);
+      for (let j = 0, r = .25; j < 40; j++, r *= CL) { const L = th * r, w = Math.ceil(L + th + 3), h = Math.ceil(th + L * .15 + 3); if (x + w > W0) { x = 0; y += hr + 1; hr = 0; } if (y + h * 2 + 2 > 1100) return;
+        const ax = x + 1.5 + th / 2, ay = y + 1.5 + th / 2; g.lineWidth = th; for (const [k, col] of [[0, 'rgb(248,253,255)'], [1, 'rgb(24,74,124)']]) { const yy = ay + k * (h + 1); g.strokeStyle = col; g.beginPath(); g.moveTo(ax, yy); g.quadraticCurveTo(ax + L * (.5 + .1026), yy + L * .1476, ax + L, yy); g.stroke(); }
+        F[i][j] = [x, y, w, h, ax - x + L / 2, ay - y, th, L]; x += w + 1; hr = Math.max(hr, h * 2 + 1); if (r > rm) break; } } });
+  if (a === -2) return;
   const A = a * clamp01(skyE * 1.15); if (A <= .004) return;
   const EW = WX.duck, T = wx.kind === 'duck' ? (wx.phase === 'warn' ? wx.t : wx.phase === 'on' ? EW.warn + wx.t : EW.warn + EW.dur + wx.t) : t % 30;
   const S = Math.sin, C = Math.cos, PI = Math.PI, fq = y => (y - HZ) / (1 - HZ), pf = y => .3 + .24 * fq(y), cl = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v; // pf: how much a distance across the water shrinks into the screen at that depth
@@ -151,10 +163,8 @@ Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother
       g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wd, -len * .55, 0, -len); g.quadraticCurveTo(-wd, -len * .55, 0, 0); g.fill(); g.restore(); };
     for (const an of [-1.25, 1.25, -.85, .85]) petal(an, 56, 20, '#f6c3d4', '#fff3f7'); for (const an of [-.5, .5, -.2, .2, 0]) petal(an, 62, 18, '#f3a8c2', '#fff6f9');
     g.fillStyle = '#ffd45a'; g.beginPath(); g.ellipse(cx, cy - 10, 11, 6, 0, 0, 6.3); g.fill(); return c; })());
-  const RF = sprite('duck13r', 436, 300, g => { // the duck's reflection: the duck flipped, sunk into the lake's blue, fading away from the waterline
-    g.save(); g.translate(0, 300); g.scale(1, -1); g.drawImage(DK, 0, 4, 870, 600, 0, 0, 436, 300); g.restore();
-    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(70,112,140,.3)'; g.fillRect(0, 0, 436, 300);
-    g.globalCompositeOperation = 'destination-in'; const gr = g.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, '#000'); gr.addColorStop(.45, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 436, 300); });
+  const CM = ctx.getTransform(), crest = (k, x, y, dx, dy, sg, L, th) => { const T0 = th * scale, i = Math.max(0, Math.ceil(Math.log(T0 / (.64 * scale)) / Math.log(CT) - .01)), R = CR.cells[i]; if (!R) return false; const j = Math.max(0, Math.ceil(Math.log(L * scale / R[0][6] / .25) / Math.log(CL) - .01)), q = R[j]; if (!q) return false;
+    const u = (L + th) / (q[7] + q[6]), v = th / q[6], e = v * sg, a = dx * u, b = dy * u, c = -dy * e, d = dx * e; ctx.setTransform(CM.a * a + CM.c * b, CM.b * a + CM.d * b, CM.a * c + CM.c * d, CM.b * c + CM.d * d, CM.a * x + CM.c * y + CM.e, CM.b * x + CM.d * y + CM.f); ctx.drawImage(CR, q[0], q[1] + k * (q[3] + 1), q[2], q[3], -q[4], -q[5], q[2], q[3]); return true; };
   /* the water round each duck, all of it first: its reflection (cut into strips the ripples slide apart), a soft contact shadow, rings spreading where it
      kicked, stopped or turned, the Kelvin wake (two arms at 19.5 degrees off its real path, built from where it actually was, so the V curves where it
      curved, spreads while it swims and fades when it stops; tapered crests, thick near the bow, broken and thin behind, a darker trough under each, and
@@ -182,9 +192,10 @@ Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother
     for (const sd of [0, 1]) { const sg = sd ? 1 : -1, pts = arm[sd]; // each arm: a row of short, separate crests, curved like a bracket opening into the V, thick and bright near the bow, thinning and fading behind
       for (let k = 1; k < pts.length; k++) { const [ax, ay, fade, , , q] = pts[k], [px, py] = pts[k - 1], ux = ax - px, uy = ay - py, ul = Math.hypot(ux, uy) || 1, nx = -uy / ul * sg, ny = ux / ul * sg;
         const L = Math.min(ul * .7, w * (.09 + .08 * q)), th = Math.max(.8, w * (.034 - .026 * q)), cx = (ax + px) / 2, cy = (ay + py) / 2, ca = .82, sa = .57 * sg, dxu = (ux / ul * ca - uy / ul * sa), dyu = (uy / ul * ca + ux / ul * sa), ex = dxu * L / 2, ey = dyu * L / 2, bo = L * .18; // turned outward a little off the arm, as the Kelvin crests stand in echelon
+        ctx.globalAlpha = A * .22 * fade; if (crest(1, cx, cy + th, dxu, dyu, sg, L, th * .8)) { ctx.globalAlpha = A * Math.min(1, 1.05 * fade); if (crest(0, cx, cy, dxu, dyu, sg, L, th)) continue; } ctx.setTransform(CM);
         ctx.globalAlpha = A * .22 * fade; ctx.strokeStyle = 'rgba(24,74,124,1)'; ctx.lineWidth = th * .8; ctx.beginPath(); ctx.moveTo(cx - ex, cy - ey + th); ctx.quadraticCurveTo(cx + nx * bo, cy + ny * bo + th, cx + ex, cy + ey + th); ctx.stroke(); // a faint trough under it
         ctx.globalAlpha = A * Math.min(1, 1.05 * fade); ctx.strokeStyle = 'rgba(248,253,255,1)'; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(cx - ex, cy - ey); ctx.quadraticCurveTo(cx + nx * bo, cy + ny * bo, cx + ex, cy + ey); ctx.stroke(); } }
-    ctx.strokeStyle = 'rgba(248,253,255,1)';
+    ctx.setTransform(CM); ctx.strokeStyle = 'rgba(248,253,255,1)';
     for (const [sx, sy, c, s, of, fade, Pe] of tr) { const lx = sx - s * of * .7, ly = sy + c * of * .7 * Pe, rx = sx + s * of * .7, ry = sy - c * of * .7 * Pe; // transverse waves across the V, their middles lagging behind
       ctx.globalAlpha = A * .22 * fade; ctx.lineWidth = Math.max(.7, w * .008); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(sx - c * of * .45, sy - s * of * .45 * Pe, rx, ry); ctx.stroke(); }
     ctx.setLineDash([]); ctx.fillStyle = 'rgba(250,254,255,1)';
