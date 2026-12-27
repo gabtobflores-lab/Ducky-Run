@@ -12,7 +12,7 @@ async function open(b, sd, vp = { width: 390, height: 844 }) { const ctx = await
   await p.goto(FILE); await p.waitForFunction(sd ? () => typeof soc === 'object' && soc.init && gc.ok : () => typeof rcRead === 'function' && state === 'menu', null, { timeout: 30000 }); await p.addScriptTag({ path: BOTJS }); return { p, ctx, errs }; }
 const quiet = (o, n) => { ok(!o.errs.length, n + ': no page errors' + (o.errs.length ? ': ' + o.errs.join(' | ') : '')); return o.ctx.close(); };
 // everything that belongs to the player: nothing in it may change while a replay runs
-const MINE = () => JSON.stringify([prof, bests, wal, board, ent, Object.keys(localStorage).sort().filter(k => k !== 'mirrorRanks').map(k => k + localStorage[k].length)]);
+const MINE = () => JSON.stringify([Object.assign({}, prof, { st: Object.assign({}, prof.st, { rep: 0 }), ach: Object.assign({}, prof.ach, { rep1: 0 }) }), bests, wal, board, ent, Object.keys(localStorage).sort().filter(k => k !== 'mirrorRanks' && k !== 'mirrorProfile').map(k => k + localStorage[k].length)]);
 // counted afresh, the rows and gems must come to the very score of the run. (The way travelled is kept to about a pixel: only a row lying on the counting line at the moment it ended may fall on either side)
 const same = (r, a, type) => r && !r.over && Math.abs(r.natural - a.score) <= (r.edge ? 1 : 0) && r.score === a.score && r.combo === r.wcombo && r.end.type === type && r.state !== 'play';
 const seed = (x = {}) => Object.assign({ me: { pid: 'T:me', alias: 'tester', user: '_me' }, profiles: [] }, x);

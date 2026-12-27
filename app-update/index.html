@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="2987461">
+<meta name="build" content="29824d9">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -939,7 +939,7 @@
   .tchips button.on{color:#fff;background-color:var(--tc0);background-image:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.06) 55%,rgba(255,255,255,0));
     box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc0) 70%,#000 6%),inset 0 1px 0 rgba(255,255,255,.55),0 5px 14px color-mix(in srgb,var(--tc0) 34%,transparent);animation:chipOn .5s var(--spring)}
   @keyframes chipOn{0%{scale:.92}100%{scale:1}}
-  /* 1.6 achievements: 250 in nine tiers. Each tier folds open on its own glass panel; a search on top; a Use title button on every one you hold */
+  /* 1.6 achievements: 350 in nine tiers. Each tier folds open on its own glass panel; a search on top; a Use title button on every one you hold */
   .tsel{display:flex;flex-direction:column;gap:9px} .tcur{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}
   .tbig{font-size:19px;font-weight:900;letter-spacing:.01em;line-height:1.15;color:var(--ink)} .tnone{font-size:14px;font-weight:700;color:var(--ink-3)}
   .achtools{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
@@ -993,7 +993,7 @@
   @keyframes tShine{to{background-position:-220% 0}} @keyframes tPulse{50%{filter:drop-shadow(0 0 11px var(--tc))}}
   .achr.on.gold>.ai{--a1:#fff1a8;--a2:#d9a520;--a3:#8a5a00}
  
-  #wxnote.ach .tn{font-weight:900} #wxnote.ach.at0 small,#wxnote.ach.at1 small{color:var(--ink-2)}
+  #wxnote.ach .tn{font-weight:900} #wxnote.few{padding:6px 15px 6px 7px;gap:8px} #wxnote.few .ic{width:24px;height:24px} #wxnote.few b{font-size:13px;font-weight:700} #wxnote.ach.few .ic.ai svg{width:14px;height:14px} /* the everyday ones: one small line */
   #wxnote.ach.at5,#wxnote.ach.at6,#wxnote.ach.at7,#wxnote.ach.at8{box-shadow:0 0 0 1px color-mix(in srgb,var(--tc) 40%,transparent),0 10px 30px color-mix(in srgb,var(--tc) 35%,transparent)}
   @media (prefers-reduced-motion:reduce){.tn{animation:none!important}}
   /* rows inside a grouped list are part of it, not cards of their own */
@@ -1704,9 +1704,9 @@ prof.snd = Object.assign({ fx: true, music: true }, prof.snd && typeof prof.snd 
 prof.sup = Object.assign({ run: true, ring: true, rs: '', badge: true, vip: true, cards: true, icon: 'classic' }, prof.sup && typeof prof.sup === 'object' ? prof.sup : {}); // Supporter look, each part can be switched off
 prof.st = Object.assign({ runs: 0, score: 0, time: 0, gems: 0, longest: 0, daily: 0, conts: 0, diff: [0, 0, 0, 0, 0, 0], first: Date.now() }, prof.st && typeof prof.st === 'object' ? prof.st : {}); /* lifetime statistics (Statistics Center) */
 if (!prof.st.ev || typeof prof.st.ev !== 'object') prof.st.ev = {}; if (!prof.st.place || typeof prof.st.place !== 'object') prof.st.place = {}; /* 1.2: events ridden out, by kind; best world placings */
-{ const st = prof.st; for (const k of ['evh', 'cols', 'modes', 'first', 'clean', 'p1', 't100', 'died']) if (!st[k] || typeof st[k] !== 'object' || Array.isArray(st[k])) st[k] = {}; /* 1.5: the statistics behind the 250 achievements */
+{ const st = prof.st; for (const k of ['evh', 'cols', 'modes', 'first', 'clean', 'p1', 't100', 'died', 'pair', 'tw']) if (!st[k] || typeof st[k] !== 'object' || Array.isArray(st[k])) st[k] = {}; /* 1.5: the statistics behind the 350 achievements */
   if (!Array.isArray(st.chal)) st.chal = []; if (typeof st.lastDay !== 'string') st.lastDay = '';
-  for (const k of ['near', 'lvl', 'zen', 'prac', 'shHi', 'shEarn', 'shSpent', 'days', 'dstr', 'infBest', 'extBest', 'ext', 'wins', 'fail', 'legRun', 'jack', 'twice', 'abduct', 'evo', 'xg', 'emp', 'p1All', 'king', 'shares', 'titled', 'myW', 'myD']) st[k] = Math.max(0, +st[k] || 0);
+  for (const k of ['near', 'lvl', 'zen', 'prac', 'shHi', 'shEarn', 'shSpent', 'days', 'dstr', 'infBest', 'extBest', 'ext', 'wins', 'fail', 'legRun', 'jack', 'twice', 'abduct', 'evo', 'xg', 'gemRun', 'evRun', 'bub', 'duoN', 'rep', 'hrs', 'emp', 'p1All', 'king', 'shares', 'titled', 'myW', 'myD']) st[k] = Math.max(0, +st[k] || 0);
   if (!st.v15) { st.v15 = 1; st.diff.forEach((n, d) => { if ((n | 0) > 0 && !(d in st.first)) st.first[d] = -1; }); /* updating: a difficulty already played has had its first run */
     if (st.runs > 0 && !st.days) st.days = 1; st.shHi = Math.max(st.shHi, wal.sh | 0); if (typeof prof.title === 'string' && prof.title) st.titled = 1; }
   if (MD_TEST !== 'all') st.shEarn = Math.max(st.shEarn, (wal.sh | 0) + (st.shSpent | 0)); } // (shards from before they were counted: whatever is held or was spent must have been earned)
@@ -1779,7 +1779,9 @@ function recordRun(sc) { // this phone's top ten runs for each setting, plus Gam
     if (state === 'dead' && crash.xp) st.xn = (st.xn | 0) + 1; // 1.6: crashed into a wrapped present
     if (state === 'dead' && wx.kind === 'duck' && wx.a > .3) st.fried = (st.fried | 0) + 1; // 1.2: crashed while the rubber ducks were out
     { const L = st.last = Array.isArray(st.last) ? st.last : [], e = [Math.max(0, sc | 0), d, mode === 'daily' ? 'd' : mode === 'infinite' ? 'i' : 'n']; if ((runCont || runExt) && L.length) L.pop(); L.push(e); if (L.length > 12) L.splice(0, L.length - 12); } // the last twelve runs, for the chart in Statistics
-    st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); }
+    st.score += Math.max(0, sc | 0); st.time += t; st.longest = Math.max(st.longest, t); st.gems += runGems; runGems = 0; runT0 = performance.now(); st.gemRun = Math.max(st.gemRun | 0, runGot);
+    { const now = new Date(), hr = now.getHours(), wd = now.getDay(); st.hrs |= (hr < 4 ? 1 : hr < 7 ? 2 : 0) | (wd === 0 || wd === 6 ? 4 : 0); } // the hour and the day of the week, for Night Owl, Early Bird and Weekender
+    if (state === 'dead' && !won) { const L = st.last, a = L[L.length - 1], b = L[L.length - 2]; if (sc === 777) st.s777 = 1; if (!runCont && a && b && a[0] >= 25 && a[0] === b[0]) st.echo = 1; } }
   if (!runCont && !runExt) prof.runs++; prof.combo = Math.max(prof.combo, fx.maxCombo | 0); saveBests(); // a continued run is still one run
   if (!(sc > 0) || mode === 'practice' || mode === 'duel') return 0; const k = bkey(), L = board[k] = Array.isArray(board[k]) ? board[k] : [], e = Object.assign({ s: runRanked === null ? sc : runRanked, d: Date.now(), c: runRanked === null ? runCont : runRankC, m: mode === 'infinite' ? 'i' : mode === 'normal' ? (runExt ? 'e' : 'n') : mode[0] }, runRanked !== null && sc > runRanked ? { px: sc } : {}); // 1.5: past the continue cap the board keeps the official score; the run's full score is its Practice Score
   if ((runCont || runExt) && lastEntry) { const j = L.indexOf(lastEntry); if (j >= 0) L.splice(j, 1); } lastEntry = e; // after a continue, the run's earlier entry gives way to its final score
@@ -2506,21 +2508,16 @@ function updateGold(dt) {
   if (goldK > .5 && state === 'play') for (let i = 0; i < 2; i++) if (Math.random() < dt * (RM ? 8 : 26)) { const k = Math.random(), l = rand(.6, 1.25); // a wake of gold light: fine motes that sink and fade, now and then a glint; it leans the way the ball is moving
     parts.push({ x: bx[i] + rand(-11, 11), y: BY + rand(4, 16), vx: rand(-9, 9) - bv[i] * .05, vy: rand(34, 92), g: -26, life: l, max: l, col: k < .4 ? '#fffaf0' : '#ffe19a', gw: '246,190,70', r: k > .86 ? rand(1.8, 2.7) : rand(.8, 1.9), tw: k < .5 ? 10 : 0, st: k > .86, ro: rand(0, 1.5) }); }
 }
+const goldPool = () => sprite('goldp', 128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,196,90,1)'); q.addColorStop(1, 'rgba(255,196,90,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
+const goldSkin = (side, R) => discSpr('goldl' + side, R, (g, r) => { // the sky mirrored in the gold's upper half, and the amber depth round its edge
+  g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip(); const sky = g.createLinearGradient(0, -r, 0, r * .2); sky.addColorStop(0, 'rgba(255,253,240,.55)'); sky.addColorStop(.55, 'rgba(255,248,220,.12)'); sky.addColorStop(1, 'rgba(255,248,220,0)'); g.fillStyle = sky; g.fillRect(-r, -r, r * 2, r * 1.2);
+  const amber = g.createRadialGradient(-r * .1 * side, -r * .25, r * .4, 0, 0, r * 1.02); amber.addColorStop(0, 'rgba(160,96,10,0)'); amber.addColorStop(.85, 'rgba(160,96,10,.16)'); amber.addColorStop(1, 'rgba(140,82,6,.34)'); g.fillStyle = amber; g.fillRect(-r, -r, r * 2, r * 2); });
 function drawGoldBall(x, y, r, side, sx, sy, k, time) { // the game's glass ball, filled with liquid gold
-  ctx.save();
-  ctx.save(); ctx.translate(x, y + r * 1.05); ctx.scale(1, .24); const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.7);
-  pool.addColorStop(0, `rgba(255,196,90,${.5 * k})`); pool.addColorStop(1, 'rgba(255,196,90,0)'); ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 7); ctx.fill(); ctx.restore();
-  const halo = ctx.createRadialGradient(x, y, r * .7, x, y, r * 2.7); halo.addColorStop(0, `rgba(255,212,110,${.42 * k})`); halo.addColorStop(1, 'rgba(255,212,110,0)');
-  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, r * 2.7, 0, 7); ctx.fill();
-  ctx.restore();
+  if (!(r > .2) || !(k > 0)) return;
+  ctx.save(); { const pr = r * 1.7, im = goldPool(); ctx.globalAlpha = .5 * Math.min(1, k); ctx.drawImage(im, x - pr, y + r * 1.05 - pr * .24, pr * 2, pr * .48); ctx.globalAlpha = Math.min(1, .42 * k * .65 * 2.7 / 2); softPic(coneSpr('255,212,110'), x, y, r * 2.7); } ctx.restore(); // its light on the ground and round it
   drawBall(x, y, r, GOLDP, side, sx, sy, .35, 0, k);
-  ctx.save(); ctx.globalAlpha = k; ctx.translate(x, y); ctx.scale(sx, sy); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();
-  const sky = ctx.createLinearGradient(0, -r, 0, r * .2); sky.addColorStop(0, 'rgba(255,253,240,.55)'); sky.addColorStop(.55, 'rgba(255,248,220,.12)'); sky.addColorStop(1, 'rgba(255,248,220,0)');
-  ctx.fillStyle = sky; ctx.fillRect(-r, -r, r * 2, r * 1.2);
-  const amber = ctx.createRadialGradient(-r * .1 * side, -r * .25, r * .4, 0, 0, r * 1.02); amber.addColorStop(0, 'rgba(160,96,10,0)'); amber.addColorStop(.85, 'rgba(160,96,10,.16)'); amber.addColorStop(1, 'rgba(140,82,6,.34)');
-  ctx.fillStyle = amber; ctx.fillRect(-r, -r, r * 2, r * 2);
-  const sweep = Math.sin(time * 1 + side) * r * .8, band = ctx.createLinearGradient(-r, -r + sweep, r, r + sweep);
-  band.addColorStop(.38, 'rgba(255,255,255,0)'); band.addColorStop(.5, 'rgba(255,253,240,.55)'); band.addColorStop(.62, 'rgba(255,255,255,0)'); ctx.fillStyle = band; ctx.fillRect(-r, -r, r * 2, r * 2);
+  const R = ballR(r * pxOf()); ctx.save(); ctx.globalAlpha = Math.min(1, k); ctx.translate(x, y); ctx.scale(sx, sy); roundPic(goldSkin(side, R), R, r / R);
+  { const sweep = Math.sin(time * 1 + side) * r * .8, band = ctx.createLinearGradient(-r, -r + sweep, r, r + sweep); band.addColorStop(.38, 'rgba(255,255,255,0)'); band.addColorStop(.5, 'rgba(255,253,240,.55)'); band.addColorStop(.62, 'rgba(255,255,255,0)'); ctx.fillStyle = band; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); } // the light sliding across it
   ctx.restore();
   ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(255,240,190,.75)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(x, y, (r - .8) * sx, (r - .8) * sy, 0, 0, 7); ctx.stroke();
   if (k > .5) for (let i = 0; i < 2; i++) { const a = time * .9 + i * 2.6 + side, s2 = Math.pow(Math.sin(time * 2.6 + i * 3) * .5 + .5, 3) * k; goldStar(x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .48, r * .42 * s2, s2); }
@@ -2722,7 +2719,7 @@ function update(dt) {
         if (o.k === 'b') { if (o.fk) { if (!o.pass) prismPass(o, bi); continue; } if (RP.on) continue; if (mode !== 'zen') return die(x, o.y, bi, o); if (!o.zen) { o.zen = true; o.zt = t; combo = 1; ghostFX(bi, o); haptic('soft'); } continue; } // Zen: nothing breaks, the combo just resets
         if (!o.got && o.sd) { o.got = true; if (RC.on) rcGot(o, 0); if (mode !== 'zen' && mode !== 'duel' && !previewEv && !RP.on) runShards += 10; SDC.n = t - SDC.t < .6 ? SDC.n + (bi ? 0 : 1) : 0; SDC.t = t; if (!bi) { beep(880 * [1, 1.125, 1.25, 1.5, 1.6667][SDC.n % 5] * (1 + (SDC.n / 5 | 0) % 2), .13, 'sine', .05, 0); haptic('soft'); } burst(x, o.y, 5, '#ffe2a0', 150, .4, 60, .8); burst(x, o.y, 3, '#ffffff', 110, .3, 0, .8); const F = SDC.f[bi]; if (F && F.life > .35 && Math.abs(F.x - x) < 12) { F.n += 10; F.txt = '+' + F.n; F.life = 1; F.y = Math.min(F.y, o.y - 22); } else { float(x, o.y - 22, '+10', '#ffc867'); SDC.f[bi] = floaters[floaters.length - 1]; SDC.f[bi].n = 10; } } // one number a ball, counting up
         else if (!o.got) {
-          o.got = true; if (RP.on && o.rc) combo = o.rc & 15; const gm = RP.on && o.rc ? o.rc >> 4 : wxOn('golden') ? 3 : o.ff || o.xg || o.bu ? 2 : 1, gv = combo * gm; if (RC.on) rcGot(o, gm << 4 | combo); if (mode !== 'zen' && mode !== 'duel' && !previewEv && !RP.on) { runGems++; runGot++; runShards += ECON.perGem * gm; } if (o.xg) { if (mode !== 'zen' && mode !== 'practice' && mode !== 'duel' && !previewEv && !RP.on) prof.st.xg = (prof.st.xg | 0) + 1; xmasJingle(.5); burst(x, o.y, 6, '#ff5a5a', 150, .45, 60, .9); burst(x, o.y, 4, '#3fc46f', 130, .4, 60, .8); } /* 1.6 Christmas: a gift gem, with a shake of sleigh bells (Present Hunter) */ if (o.bu) { BPOP.push({ x, y: o.y, t }); blup(.05, 0, 620, 1500); hush(5200, 2, .05, .02, 0, .02, .3); } /* Aqua: the bubble pops */ /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' && !runExt ? Math.min(GOAL, score + gv) : score + gv; /* 1.5 fix: Extended Normal was clamped back to 1,000 by every gem */ if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
+          o.got = true; if (RP.on && o.rc) combo = o.rc & 15; const gm = RP.on && o.rc ? o.rc >> 4 : wxOn('golden') ? 3 : o.ff || o.xg || o.bu ? 2 : 1, gv = combo * gm; if (RC.on) rcGot(o, gm << 4 | combo); if (mode !== 'zen' && mode !== 'duel' && !previewEv && !RP.on) { runGems++; runGot++; runShards += ECON.perGem * gm; } if (o.xg) { if (mode !== 'zen' && mode !== 'practice' && mode !== 'duel' && !previewEv && !RP.on) prof.st.xg = (prof.st.xg | 0) + 1; xmasJingle(.5); burst(x, o.y, 6, '#ff5a5a', 150, .45, 60, .9); burst(x, o.y, 4, '#3fc46f', 130, .4, 60, .8); } /* 1.6 Christmas: a gift gem, with a shake of sleigh bells (Present Hunter) */ if (o.bu) { if (mode !== 'zen' && mode !== 'practice' && mode !== 'duel' && !previewEv && !RP.on) prof.st.bub = (prof.st.bub | 0) + 1; BPOP.push({ x, y: o.y, t }); blup(.05, 0, 620, 1500); hush(5200, 2, .05, .02, 0, .02, .3); } /* Aqua: the bubble pops */ /* Mirror Shards: worth more in golden hour and among the fireflies */ score = mode === 'normal' && !runExt ? Math.min(GOAL, score + gv) : score + gv; /* 1.5 fix: Extended Normal was clamped back to 1,000 by every gem */ if (gv > combo) float(x, o.y - 44, '×' + gv / combo, '#f2a93b'); /* golden hour: every gem counts triple */ combo = Math.min(wxOn('blossom') ? 12 : 8, combo + 1); beep(700 + combo * 70, .12, 'triangle', .07, 400); haptic('soft');
           fx.gem = 1; fx.combo = 1; fx.maxCombo = Math.max(fx.maxCombo, combo); // visual feedback only
           burst(x, o.y, 7, '#ffc867', 160, .4, 60, .9); burst(x, o.y, 3, '#ffffff', 120, .3, 0, .8); float(x, o.y - 24, '+' + (combo - 1 || 1), '#e9a23b');
         }
@@ -2779,52 +2776,53 @@ function txt(s, x, y, size, col = '#2b2d42', al = 'center', w = 800) {
   if (typeof uiNight === 'function' && state !== 'menu' && uiNight() > .5) { const ga = ctx.globalAlpha; ctx.fillStyle = 'rgba(0,0,12,.22)'; ctx.fillText(s, x, y + 1.5); ctx.fillText(s, x + .8, y + .8); ctx.globalAlpha = ga; } // a soft shadow for legibility at night, without the cost of shadowBlur
   ctx.fillStyle = col; ctx.fillText(s, x, y);
 }
-function goldTxt(s, x, y, size, al = 'center', w = 900, k = 1) { // liquid-gold lettering: a metallic gradient, a soft warm glow, a fine bevel shadow, and a highlight sweeping slowly across
+function goldTxt(s, x, y, size, al = 'center', w = 900, k = 1, part = 0) { // liquid-gold lettering: a metallic gradient, a soft warm glow, a fine bevel shadow, and a highlight sweeping slowly across
   if (k <= .01) return; ctx.save(); ctx.globalAlpha *= k; ctx.font = `${w} ${size}px -apple-system,BlinkMacSystemFont,"SF Pro Rounded",system-ui,sans-serif`; ctx.textAlign = al; ctx.textBaseline = 'alphabetic';
   const m = ctx.measureText(s), wd = m.width, x0 = al === 'center' ? x - wd / 2 : al === 'right' ? x - wd : x, top = y - size * .74, bot = y + size * .04;
+  if (part !== 2) { // (part 1: the metal, which stays as it is; part 2: only the light moving over it)
   ctx.globalAlpha = k * .55; ctx.shadowColor = 'rgba(255,190,70,.55)'; ctx.shadowBlur = size * .35; ctx.fillStyle = 'rgba(255,214,120,.5)'; ctx.fillText(s, x, y); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; // the glow
   ctx.globalAlpha = k; ctx.fillStyle = 'rgba(110,64,6,.55)'; ctx.fillText(s, x, y + Math.max(1, size * .035)); // the bevel's shadow edge
   const g = ctx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, '#fff6d2'); g.addColorStop(.32, '#ffd66b'); g.addColorStop(.52, '#f2b631'); g.addColorStop(.56, '#d99a1e'); g.addColorStop(.8, '#e9b440'); g.addColorStop(1, '#a86f12'); // polished gold: pale at the top, a bright band, the horizon line of a metal, a deeper base
-  ctx.fillStyle = g; ctx.fillText(s, x, y);
+  ctx.fillStyle = g; ctx.fillText(s, x, y); } if (part === 1) { ctx.restore(); return; } ctx.globalAlpha = k;
   const sw = ((t * .35) % 1.6 - .3) * (wd + size) + x0 - size * .5, hg = ctx.createLinearGradient(sw - size * .5, top, sw + size * .5, bot); hg.addColorStop(0, 'rgba(255,255,255,0)'); hg.addColorStop(.5, 'rgba(255,253,235,.75)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = hg; ctx.fillText(s, x, y); ctx.restore(); } // the moving highlight
 // The ball: one renderer for the home preview and gameplay. side -1 = left (light from upper-left), +1 = right (mirrored).
 // A glossy glass shell around a softly pulsing energy core: inner depth, a slow internal swirl, a rim light and a specular highlight.
+// Every part of it that does not change from frame to frame is painted once, as fine as the screen can show, and reused: the light round it, its glass, its core, everything the light does on it.
+const BALLR = [12, 16, 20, 25, 31, 39, 49, 61, 76, 95, 119, 149, 186, 232], ballR = px => { for (const v of BALLR) if (v >= px) return v; return Math.ceil(px / 64) * 64; }; // the radii they are painted at, in the picture's own pixels: just finer than the screen, so the edge stays as smooth as a drawn one
+const pxOf = () => { const m = ctx.getTransform(); return Math.hypot(m.a, m.b); }; // how many of the canvas's pixels one unit is just now
+const discSpr = (key, R, draw) => sprite(key + '@' + R, 2 * R + 4, 2 * R + 4, g => { g.translate(R + 2, R + 2); draw(g, R); });
+const roundPic = (im, R, k) => { const w = (2 * R + 4) * k; ctx.drawImage(im, -w / 2, -w / 2, w, w); };
+const coneSpr = rgb => sprite('cone' + rgb, 192, 192, g => { const q = g.createRadialGradient(96, 96, 96 * .35, 96, 96, 96); q.addColorStop(0, `rgba(${rgb},1)`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 192, 192); }); // light that falls away evenly from a round thing
+const flatDisc = (rgb, R) => discSpr('disc' + rgb, R, (g, r) => { g.fillStyle = `rgb(${rgb})`; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); });
+const ballBody = (P, side, R) => discSpr('ballb' + P.base + side, R, (g, r) => { const q = g.createRadialGradient(side * r * .3, -r * .36, r * .06, 0, r * .08, r * 1.04); q.addColorStop(0, P.hi); q.addColorStop(.42, P.base); q.addColorStop(.82, P.lo); q.addColorStop(1, P.deep); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }); // the shell
+const ballCore = P => sprite('ballc' + P.base, 128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, `rgba(${P.core},.34)`); q.addColorStop(.22, `rgba(${P.core},.27)`); q.addColorStop(.6, `rgba(${P.rgb},.16)`); q.addColorStop(1, `rgba(${P.rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
+const ballLit = () => sprite('balll', 128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,.16)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
+const ballGlass = (side, R) => discSpr('ballg' + side, R, (g, r) => { // everything white the light does on the glass (white over white gives the same picture in any order)
+  g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip(); g.save(); g.translate(-side * r * .2, r * .62); g.scale(1, .5); const cg = g.createRadialGradient(0, 0, 0, 0, 0, r * .62); // caustic: light pooling inside the lower glass
+  cg.addColorStop(0, 'rgba(255,255,255,.24)'); cg.addColorStop(.5, 'rgba(255,255,255,.10)'); cg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = cg; g.fillRect(-r, -r * 2, r * 2, r * 4); g.restore();
+  const bx2 = -side * r * .62, by2 = r * .58, rl = g.createRadialGradient(bx2, by2, 0, bx2, by2, r * .55); rl.addColorStop(0, 'rgba(255,255,255,.30)'); rl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rl; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); // the light leaving on the far side
+  const fr = g.createRadialGradient(0, 0, r * .70, 0, 0, r); fr.addColorStop(0, 'rgba(255,255,255,0)'); fr.addColorStop(.72, 'rgba(255,255,255,.05)'); fr.addColorStop(1, 'rgba(255,255,255,.34)'); g.fillStyle = fr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); // glass edge: the rim brightens smoothly toward the edge
+  g.translate(side * r * .36, -r * .44); g.rotate(side * .65); g.scale(1, .58); const h = g.createRadialGradient(0, 0, 0, 0, 0, r * .5); // the highlight: one soft, wide sheen that melts into the glass (no hard dot)
+  h.addColorStop(0, 'rgba(255,255,255,.62)'); h.addColorStop(.25, 'rgba(255,255,255,.50)'); h.addColorStop(.6, 'rgba(255,255,255,.16)'); h.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = h; g.beginPath(); g.arc(0, 0, r * .5, 0, 7); g.fill(); });
+const ballNight = R => discSpr('balln', R, (g, r) => { const q = g.createRadialGradient(0, 0, r * .70, 0, 0, r); for (let i = 0; i <= 14; i++) { const o = i / 14, a0 = o < .72 ? o / .72 * .05 : .05 + (o - .72) / .28 * .29, d = o < .72 ? o / .72 * .12 : .12 + (o - .72) / .28 * .38; q.addColorStop(o, `rgba(255,255,255,${(.8 * d / (1 - a0)).toFixed(4)})`); } g.fillStyle = q; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }); // what the rim gains at night
+const ballShade = R => sprite('balls@' + R, Math.ceil(1.44 * R) + 4, Math.ceil(.4 * R) + 4, (g, w, h) => { g.fillStyle = 'rgb(43,45,66)'; g.beginPath(); g.ellipse(w / 2, h / 2, .72 * R, .2 * R, 0, 0, 7); g.fill(); });
+const softPic = (im, cx, cy, q) => ctx.drawImage(im, cx - q, cy - q, q * 2, q * 2);
 function drawBall(x, y, r, P, side, sx = 1, sy = 1, glow = .2, bright = 0, a = 1) {
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y);
-  const gr = r * (2 + glow * .55), g = ctx.createRadialGradient(0, 0, r * .7, 0, 0, gr);
-  g.addColorStop(0, `rgba(${P.rgb},${.18 + glow * .32})`); g.addColorStop(1, `rgba(${P.rgb},0)`);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, gr, 0, 7); ctx.fill();
-  ctx.fillStyle = 'rgba(43,45,66,.09)'; ctx.beginPath(); ctx.ellipse(0, r * .98, r * .72 * sx, r * .2, 0, 0, 7); ctx.fill();
-  ctx.scale(sx, sy);
-  // shell
-  const body = ctx.createRadialGradient(side * r * .3, -r * .36, r * .06, 0, r * .08, r * 1.04);
-  body.addColorStop(0, P.hi); body.addColorStop(.42, P.base); body.addColorStop(.82, P.lo); body.addColorStop(1, P.deep);
-  ctx.fillStyle = body; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();
+  if (!(r > .2) || !(a > 0)) return; a = Math.min(1, a);
+  const R = ballR(r * pxOf()), k = r / R;
+  ctx.save(); ctx.translate(x, y);
+  const gr = r * (2 + glow * .55); ctx.globalAlpha = Math.min(1, a * (.18 + glow * .32) * .65 * gr / (gr - .7 * r)); softPic(coneSpr(P.rgb), 0, 0, gr);
+  { const im = ballShade(R); ctx.globalAlpha = a * .09; ctx.drawImage(im, -im.width / 2 * k * sx, r * .98 - im.height / 2 * k, im.width * k * sx, im.height * k); }
+  ctx.scale(sx, sy); ctx.globalAlpha = a; roundPic(ballBody(P, side, R), R, k);
   // energy core: a brighter heart sitting a little low and behind, breathing slowly (same beat for both balls)
-  const beat = .82 + .18 * Math.sin(t * 2.6), cx = -side * r * .08, cy = r * .14;
-  const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * .66);
-  core.addColorStop(0, `rgba(${P.core},${.34 * beat})`); core.addColorStop(.22, `rgba(${P.core},${.27 * beat})`); core.addColorStop(.6, `rgba(${P.rgb},${.16 * beat})`); core.addColorStop(1, `rgba(${P.rgb},0)`);
-  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, r * .66, 0, 7); ctx.fill();
+  const cx = -side * r * .08, cy = r * .14; ctx.globalAlpha = a * (.82 + .18 * Math.sin(t * 2.6)); softPic(ballCore(P), cx, cy, r * .66);
   // a slow drift of light inside, soft all the way round (no drawn lines), mirrored for the right ball
-  const sw = t * .9 * -side, lx = cx + Math.cos(sw) * r * .30, ly = cy + Math.sin(sw) * r * .24, lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, r * .52);
-  lg.addColorStop(0, 'rgba(255,255,255,.16)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = lg; ctx.fillRect(-r, -r, r * 2, r * 2);
-  // caustic: light pooling inside the lower glass
-  ctx.save(); ctx.translate(-side * r * .2, r * .62); ctx.scale(1, .5); const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * .62);
-  cg.addColorStop(0, 'rgba(255,255,255,.24)'); cg.addColorStop(.5, 'rgba(255,255,255,.10)'); cg.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = cg; ctx.fillRect(-r, -r * 2, r * 2, r * 4); ctx.restore();
-  ctx.restore();
-  if (bright > 0) { ctx.fillStyle = `rgba(255,255,255,${bright * .55})`; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); }
-  // glass edge: the rim brightens smoothly toward the edge, most on the side away from the highlight, and is antialiased by a hairline
-  { const fr = ctx.createRadialGradient(0, 0, r * .70, 0, 0, r); fr.addColorStop(0, 'rgba(255,255,255,0)'); fr.addColorStop(.72, `rgba(255,255,255,${.05 + rimA * .12})`); fr.addColorStop(1, `rgba(255,255,255,${.34 + rimA * .5})`); ctx.fillStyle = fr; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip(); const bx2 = -side * r * .62, by2 = r * .58, rl = ctx.createRadialGradient(bx2, by2, 0, bx2, by2, r * .55); rl.addColorStop(0, 'rgba(255,255,255,.30)'); rl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = rl; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore(); }
-  const sg = ctx === mainCtx ? sunGlint(x, y) : 0; if (sg > 0) { ctx.fillStyle = `rgba(255,240,205,${.45 * sg})`; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); }
-  // the highlight: one soft, wide sheen that melts into the glass (no hard dot)
-  ctx.save(); ctx.translate(side * r * .36, -r * .44); ctx.rotate(side * .65); ctx.scale(1, .58);
-  const h = ctx.createRadialGradient(0, 0, 0, 0, 0, r * .5);
-  h.addColorStop(0, 'rgba(255,255,255,.62)'); h.addColorStop(.25, 'rgba(255,255,255,.50)'); h.addColorStop(.6, 'rgba(255,255,255,.16)'); h.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = h; ctx.beginPath(); ctx.arc(0, 0, r * .5, 0, 7); ctx.fill(); ctx.restore();
+  const sw = t * .9 * -side; ctx.globalAlpha = a; softPic(ballLit(), cx + Math.cos(sw) * r * .30, cy + Math.sin(sw) * r * .24, r * .52);
+  if (bright > 0) { ctx.globalAlpha = Math.min(1, a * bright * .55); roundPic(flatDisc('255,255,255', R), R, k); }
+  const sg = ctx === mainCtx ? sunGlint(x, y) : 0; if (sg > 0) { ctx.globalAlpha = Math.min(1, a * .45 * sg); roundPic(flatDisc('255,240,205', R), R, k); }
+  ctx.globalAlpha = a; roundPic(ballGlass(side, R), R, k);
+  if (rimA > .004) { ctx.globalAlpha = a * Math.min(1, rimA / .8); roundPic(ballNight(R), R, k); }
   ctx.restore();
 }
 
@@ -10055,11 +10053,12 @@ const lavaBar = (w, h) => blkSpr('lavabar', w, h, (g, s) => blkBar(g, s, w, h, {
 const tiGleam = (i, w, h) => blkSpr('tigl' + i, w, h, g => { g.beginPath(); g.roundRect(.8, .8, w - 1.6, h - 1.6, 11.4); g.clip(); const c = w * (-.35 + 1.7 * i / 23), q = g.createLinearGradient(c - w * .30, h * .30, c + w * .30, -h * .02); q.addColorStop(0, 'rgba(255,246,230,0)'); q.addColorStop(.36, 'rgba(255,246,230,.10)'); q.addColorStop(.5, 'rgba(255,250,240,.52)'); q.addColorStop(.64, 'rgba(255,246,230,.10)'); q.addColorStop(1, 'rgba(255,246,230,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }); // light sliding over polished metal, at one of 24 moments
 function tiBlock(im, x0, y0, w, h, y) { blkBlit(im, x0, y0); const q = ((y + 60 + x0 * .35) / 420 % 1 + 1) % 1 * 2.1; if (q >= 1) return; const u = q * 23, i = Math.min(22, u | 0), f = u - i, ga = ctx.globalAlpha; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga * (1 - f); blkBlit(tiGleam(i, w, h), x0, y0); ctx.globalAlpha = ga * f; blkBlit(tiGleam(i + 1, w, h), x0, y0); ctx.restore(); } // 4.1 Crown: a block of brushed titanium (tools/blocks), its edge cut and polished; as it falls, the sun runs across it
 function ruBlock(im, x0, y0) { blkBlit(im, x0, y0); const ga = ctx.globalAlpha; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga * (.13 + .07 * Math.sin(t * 5.1 + x0 * .05 + y0 * .011) + .04 * Math.sin(t * 11.7 + x0)); blkBlit(im, x0, y0); ctx.restore(); } // Doomsday: a chunk of concrete with the steel bare in it, embers still breathing in its cracks (tools/blocks/ruin.py)
+const blkGhost = (w, h) => { const s = scale; return sprite('blkg' + w + 'x' + h + '@' + s.toFixed(3), Math.ceil((w - 4) * s), Math.ceil((h + 4) * s), (g, a, b) => { g.scale(a / (w - 4), b / (h + 4)); g.fillStyle = 'rgb(43,45,66)'; g.beginPath(); g.roundRect(2, 2, w - 8, h, 12); g.fill(); }); }; // the faint trail above a fast block
 function drawBlock(x, y, w, h, motion, elec = false) {
   const r = 12, x0 = x - w / 2, y0 = y - h / 2;
   const bhK = wx.kind === 'bhole' ? wx.a : 0; // 1.2 Black Hole: over the bright disk, a block gets a soft dark halo so it reads cleanly, and no motion ghost (it smeared across the light)
   if (bhK > .02) { ctx.globalAlpha = .55 * bhK; ctx.drawImage(softBlob('3,2,8'), x - w * .8, y - h * 1.5, w * 1.6, h * 3); ctx.globalAlpha = 1; }
-  if (motion > 0 && bhK < .5) { ctx.fillStyle = `rgba(43,45,66,${.05 * motion * (1 - bhK * 2)})`; ctx.beginPath(); ctx.roundRect(x0 + 4, y0 - 26 * motion, w - 8, h, r); ctx.fill(); }
+  if (motion > 0 && bhK < .5) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * .05 * motion * (1 - bhK * 2); ctx.drawImage(blkGhost(w, h), x0 + 4 - 2, y0 - 26 * motion - 2, w - 4, h + 4); ctx.globalAlpha = ga; }
   const ti = wx.kind === 'crown' && !elec ? smooth(clamp01(wx.a * 1.3 - .15)) : 0, tim = ti > .01 && blkArt('titan', w, h, (g, s) => blkShadow(g, s, w, h, r, '2,3,8', 1)); if (tim && ti > .99) { tiBlock(tim, x0, y0, w, h, y); return; }
   const aq = wx.kind === 'aqua' && !elec ? V3FX.aqua.wet(y) : 0; if (aq > .99) { blkBlit(aeroBlock(w, h), x0, y0); return; } // Aqua: a block turns to glass as the water line passes it
   const ru = wx.kind === 'doomsday' && !elec ? smooth(clamp01(wx.a * 1.3 - .15)) : 0, rum = ru > .01 && blkArt('ruin' + (x > W / 2 ? 1 : 0), w, h, (g, s) => blkShadow(g, s, w, h, r, '14,8,6', 1.1)); if (rum && ru > .99) { ruBlock(rum, x0, y0); return; }
@@ -10341,16 +10340,14 @@ function drawXmasDeath(c, x, y, r, P, side, k) { // 1.6 Christmas: the ball glow
   for (const p of c.xm) { if (p.t !== 2) continue; const dm = (1 - Math.exp(-u * 2.4)) / 2.4, px = x + p.vx * dm + Math.sin(u * 1.6 + p.ph) * 8, py = y + p.vy * dm + 24 * u * u; // snow crystals, drifting slowly
     ctx.save(); ctx.globalAlpha = fade * smooth(clamp01(u / .1)) * .9; ctx.translate(px, py); ctx.rotate(p.rot + p.vr * u); ctx.drawImage(XMFLAKE(), -p.s, -p.s, p.s * 2, p.s * 2); ctx.restore(); }
   ctx.globalAlpha = 1; }
+const gemGlow = () => sprite('gemg', 128, 128, g => { const q = g.createRadialGradient(64, 64, 64 * 4 / 30, 64, 64, 64); q.addColorStop(0, 'rgba(255,200,103,.30)'); q.addColorStop(1, 'rgba(255,200,103,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }), gemPic = n => sprite('gem@' + n, 28 * n, 28 * n, g => { g.scale(n, n); g.translate(14, 14); const q = g.createLinearGradient(-14, -14, 14, 14); q.addColorStop(0, '#ffd37a'); q.addColorStop(.55, '#ffad33'); q.addColorStop(1, '#f08f1c');
+  g.fillStyle = q; g.beginPath(); g.roundRect(-13, -13, 26, 26, 6); g.fill(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.roundRect(-9, -9, 8, 8, 2); g.fill(); }); // a Mirror Shard and the light round it, painted once
 function drawGem(x, y, ph) {
   const s = 1 + Math.sin(t * 5 + ph) * .06;
-  const gl = ctx.createRadialGradient(x, y, 4, x, y, 30); gl.addColorStop(0, 'rgba(255,200,103,.30)'); gl.addColorStop(1, 'rgba(255,200,103,0)');
-  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4 + Math.sin(t * 2.4 + ph) * .18); ctx.scale(s, s);
-  const g = ctx.createLinearGradient(-14, -14, 14, 14); g.addColorStop(0, '#ffd37a'); g.addColorStop(.55, '#ffad33'); g.addColorStop(1, '#f08f1c');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-13, -13, 26, 26, 6); ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.roundRect(-13, -13, 26, 26, 6); ctx.clip(); // shimmer sweep
-  const sw = ((t * .9 + ph) % 2.2) * 40 - 40; ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(sw - 4, -20, 6, 40); ctx.restore();
-  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.roundRect(-9, -9, 8, 8, 2); ctx.fill();
+  ctx.drawImage(gemGlow(), x - 30, y - 30, 60, 60);
+  const n = Math.min(12, Math.max(2, Math.ceil(pxOf()))), im = gemPic(n); ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4 + Math.sin(t * 2.4 + ph) * .18); ctx.scale(s, s); ctx.drawImage(im, -14, -14, 28, 28);
+  const sw = ((t * .9 + ph) % 2.2) * 40 - 40, l = Math.max(-13, sw - 4), q = Math.min(13, sw + 2); // the shimmer sweeping across, cut to the shard's rounded outline
+  if (q > l) { ctx.fillStyle = 'rgba(255,255,255,.45)'; if (l >= -7 && q <= 7) ctx.fillRect(l, -13, q - l, 26); else { const e = v => { const d = Math.abs(v) - 7; return d <= 0 ? 13 : 7 + Math.sqrt(Math.max(0, 36 - d * d)); }; ctx.beginPath(); for (let i = 0; i <= 4; i++) { const v = l + (q - l) * i / 4; i ? ctx.lineTo(v, -e(v)) : ctx.moveTo(v, -e(v)); } for (let i = 4; i >= 0; i--) { const v = l + (q - l) * i / 4; ctx.lineTo(v, e(v)); } ctx.fill(); } }
   ctx.restore();
 }
 function drawArrow(x, y, dir, a, nudge, off = 33) {
@@ -10369,6 +10366,14 @@ function drawBackground(pulseA) {
   const cg = ctx.createRadialGradient(W / 2, BY, 10, W / 2, BY, H * .7); cg.addColorStop(0, `rgba(255,255,255,${.35 + pulseA * .25})`); cg.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = cg; ctx.fillRect(-SX, -20, W + 2 * SX, H + 40);
 }
+let guideS = null, guideK = ''; const guideC = () => { const k = H + '@' + scale; if (guideK !== k) { guideK = k; const c = guideS || (guideS = document.createElement('canvas')); c.width = Math.ceil(4 * scale); c.height = Math.ceil((H + 64) * scale); const g = c.getContext('2d'); g.scale(scale, scale); g.fillStyle = 'rgb(43,45,66)'; for (let y = 0; y < H + 64; y += 64) { g.beginPath(); g.roundRect(.5, y, 3, 22, 1.5); g.fill(); } } return guideS; }; // a column's guide: its dashes from top to bottom
+const STILL = {}; // big lettering at rest is one picture, painted again only when it says something new (key); slot: which piece of lettering; hw, up, dn: how far it reaches from the origin
+function still(slot, key, hw, up, dn, paint) {
+  const m = ctx.getTransform(), q = STILL[slot] || (STILL[slot] = {}); key += '|' + m.a.toFixed(4); if (m.b || m.c) return paint();
+  if (q.key !== key) { if (q.want !== key) { q.want = key; return paint(); } // (the first time straight onto the screen: it may be changing on every frame)
+    const c = q.c || (q.c = document.createElement('canvas')), X = Math.ceil(hw * m.a), Y = Math.ceil(up * m.a), w = X * 2, h = Y + Math.ceil(dn * m.a), keep = ctx; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } ctx = c.getContext('2d');
+    try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h); ctx.globalAlpha = 1; ctx.setTransform(m.a, 0, 0, m.d, X + m.e - Math.round(m.e), Y + m.f - Math.round(m.f)); paint(); } finally { ctx = keep; } q.key = key; q.X = X; q.Y = Y; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(q.c, Math.round(m.e) - q.X, Math.round(m.f) - q.Y); ctx.restore(); }
 function drawDivider(k) {
   const w = 9 + k * 24, g = ctx.createLinearGradient(W / 2 - w, 0, W / 2 + w, 0);
   g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${.28 + k * .5})`); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -10444,8 +10449,7 @@ function draw() { quake(); hudGlass();
 
   // column guides
   const off = (t * speed * .5) % 64;
-  ctx.fillStyle = `rgba(43,45,66,${.045 * (dawn ? bgA : 1 - skyE) * (1 - dimK)})`; /* the guides melt into an event sky with the divider */
-  if (skyE < .98 && dimK < .98) LX.forEach(x => { for (let y = -64 + off; y < H; y += 64) { ctx.beginPath(); ctx.roundRect(x - 1.5, y, 3, 22, 1.5); ctx.fill(); } });
+  if (skyE < .98 && dimK < .98) { const gd = guideC(), ga = ctx.globalAlpha; ctx.globalAlpha = ga * .045 * (dawn ? bgA : 1 - skyE) * (1 - dimK); for (const x of LX) ctx.drawImage(gd, x - 2, off - 64, gd.width / scale, gd.height / scale); ctx.globalAlpha = ga; } // one strip of dashes, painted once
   if (wx.kind === 'aqua') { if (dawn && bgA) V3FX.aqua.wipe(); else V3FX.aqua.dry(); } else if (dawn && bgA) nightfall(NT[0]);
 
   drawBackWeather();
@@ -10605,7 +10609,7 @@ function draw() { quake(); hudGlass();
     if (score !== shownScore) { if (score > shownScore) fx.score = 1; shownScore = score; }
     const k = 1 + .14 * ease(fx.score);
     ctx.save(); ctx.translate(W / 2, 94); ctx.scale(k, k);
-    if (mode === 'practice') txt('PRACTICE', 0, 0, 40, hudInk(.85), 'center', 900); /* no score in Practice */ else if (goldK < .99) { ctx.globalAlpha = 1 - goldK; txt(score + '', 0, 3, 70, 'rgba(43,45,66,.08)', 'center', 900); txt(score + '', 0, 0, 70, hudInk(1), 'center', 900); ctx.globalAlpha = 1; } if (mode !== 'practice') goldTxt(score + '', 0, 0, 70, 'center', 900, goldK); ctx.restore(); // on a Golden Run the score turns to liquid gold
+    if (mode === 'practice') txt('PRACTICE', 0, 0, 40, hudInk(.85), 'center', 900); /* no score in Practice */ else if (goldK < .99) { const ink = hudInk(1), num = () => { txt(score + '', 0, 3, 70, 'rgba(43,45,66,.08)', 'center', 900); txt(score + '', 0, 0, 70, ink, 'center', 900); }; ctx.globalAlpha = 1 - goldK; if (k > 1.001) num(); else still('score', score + ink + (uiNight() > .5), 24 * (score + '').length + 12, 62, 18, num); ctx.globalAlpha = 1; } if (mode !== 'practice') { if (goldK > .995 && k < 1.001) { still('gold', score + '', 24 * (score + '').length + 40, 90, 44, () => goldTxt(score + '', 0, 0, 70, 'center', 900, 1, 1)); goldTxt(score + '', 0, 0, 70, 'center', 900, 1, 2); } else goldTxt(score + '', 0, 0, 70, 'center', 900, goldK); } ctx.restore(); // on a Golden Run the score turns to liquid gold
     txt((vsLive() ? '' : 'LEVEL ' + (level + 1) + '  ·  ') + (mode === 'daily' ? 'DAILY CHALLENGE' : mode === 'zen' ? 'ZEN' : mode === 'practice' ? 'HARD  ·  PRACTICE' : (mode === 'duel' ? (VS.kind === 'live' ? (VS.fz ? 'FRENZY  ·  ' : 'SURVIVAL  ·  ') : 'DUEL  ·  ') : '') + NAMES[bucket()].toUpperCase()), W / 2, 124, 14, hudInk(.45), 'center', 800);
     // the best score and the combo are pieces of glass over the picture: hudGlass
     // countdown to the next speed-up
@@ -10690,7 +10694,7 @@ const DUO = (() => {
   function crashed(p, bi, y) { const P = PL[p]; P.out = 1; P.gone = 0; P.hit = 1; cls(p, 'out', true); const s0 = crash.shards, w0 = crash.waves; crash.tmpl = null; crash.hole = -1; crash.shards = []; crash.waves = []; for (const i of [0, 1]) shatter(i, P.bx[i], BY); P.C = { shards: crash.shards, waves: crash.waves }; crash.shards = s0; crash.waves = w0;
     hush(700, .9, .45, .05, 160, 0, .25); [2349, 1975.5, 1568, 1318.5].forEach((f, i) => bell(f, .009, .9, 'fx', .5, .04 + i * .05)); beep(190, .45, 'sawtooth', .1, -140); haptic('error'); if (ph === 'play') go('fall'); }
   function award() { const live = PL.findIndex(p => !p.out); if (live < 0) { [0, 1].forEach(i => { msg(i, '.dres b', 'DRAW'); msg(i, '.dres small', 'Same row. Go again.'); }); go('point'); return; } // both met the same row: nobody's round
-    PL[live].won++; pips(live); const n = PL[live].won; if (n >= WIN) { cls(live, 'win', true); cls(1 - live, 'lose', true); msg(live, '.dres b', 'YOU WIN'); msg(live, '.dres small', `${n} to ${PL[1 - live].won}`); msg(1 - live, '.dres b', PL[1 - live].won === WIN - 1 ? 'SO CLOSE' : 'GOOD GAME'); msg(1 - live, '.dres small', `${PL[1 - live].won} to ${n}`); [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(f, .024, 1.8, 'fx', .6, i * .09)); hush(900, 1, 1.2, .02, 4200); haptic('success'); if (!RM) spark(PL[live], 34); go('over'); return; }
+    PL[live].won++; pips(live); const n = PL[live].won; if (n >= WIN) { prof.st.duoN = (prof.st.duoN | 0) + 1; saveBests(); setTimeout(achCheck, 1600); cls(live, 'win', true); cls(1 - live, 'lose', true); msg(live, '.dres b', 'YOU WIN'); msg(live, '.dres small', `${n} to ${PL[1 - live].won}`); msg(1 - live, '.dres b', PL[1 - live].won === WIN - 1 ? 'SO CLOSE' : 'GOOD GAME'); msg(1 - live, '.dres small', `${PL[1 - live].won} to ${n}`); [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(f, .024, 1.8, 'fx', .6, i * .09)); hush(900, 1, 1.2, .02, 4200); haptic('success'); if (!RM) spark(PL[live], 34); go('over'); return; }
     msg(live, '.dres b', 'YOUR ROUND'); msg(live, '.dres small', `${n} to ${PL[1 - live].won}`); msg(1 - live, '.dres b', 'CRASH'); msg(1 - live, '.dres small', `${PL[1 - live].won} to ${n}`); [783.99, 1174.66].forEach((f, i) => bell(f, .022, 1.1, 'fx', .5, i * .09)); haptic('success'); go('point'); }
   function spark(P, n) { for (let k = 0; k < n; k++) { const i = k & 1, a = -Math.PI / 2 + (Math.random() - .5) * 1.9, v = 260 + Math.random() * 520, l = 1 + Math.random() * 1.1; P.C.shards.push({ kind: 'g', x: P.bx[i], y: BY - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: l, max: l, ph: Math.random() * 7, i, m: i ? -1 : 1, gold: true }); } } // gold glitter thrown up by the winner's balls
   // --- fingers
@@ -10853,7 +10857,7 @@ function statsHTML() { // Statistics: lifetime numbers, kept on this device (and
     <div class="gbody"><div><div class="gpad">${stChart()}<div class="stcard stnum">${num(best.toLocaleString(), 'Best score')}${num(prof.combo > 1 ? '×' + prof.combo : '–', 'Best combo')}${num(un(st.longest), 'Longest run')}${num(un(st.time), 'Time played')}</div>
     ${vsStatsHTML()}${diffs ? `<h4 class="sth4">RUNS BY DIFFICULTY</h4><div class="stcard stdiff">${diffs}</div>` : ''}<h4 class="sth4">ALL TIME</h4><div class="stcard stlist">${line('Average score', avg.toLocaleString())}${line('Total points', st.score.toLocaleString())}${line('Gems caught', st.gems.toLocaleString())}${line('Dailies finished', (st.daily | 0).toLocaleString())}${line('Continues used', (st.conts | 0).toLocaleString())}</div></div></div></div></div></div>`; }
 const evTotal = s => Object.values(s.ev || {}).reduce((a, b) => a + (b | 0), 0); // events ridden out, all told
-// ---------- 1.6 achievements: 250 across nine rarity tiers. Every one you unlock is a title you can wear. ----------
+// ---------- 1.6 achievements: 350 across nine rarity tiers. Every one you unlock is a title you can wear. ----------
 // [id, title, how, test(stats, best), tier, extra]. Tiers: 0 Common, 1 Uncommon, 2 Rare, 3 Epic, 4 Legendary, 5 Mythic, 6 Godly, 7 Divine, 8 Secret.
 // extra: icon (the app icon it unlocks), col (its own colour), gold (King's gold), prog(stats) → [now, goal] for a progress bar, fmt 't' (time),
 // secret (the line shown once found; hidden until then), pre (the name shown until it is earned), stages(stats) (its hint so far),
@@ -10861,7 +10865,7 @@ const evTotal = s => Object.values(s.ev || {}).reduce((a, b) => a + (b | 0), 0);
 // Ids from 1.2 to 1.4 are kept, so nothing earned is lost; their tiers moved onto the new ladder.
 const MYTHEV = () => { const k = Object.keys(RARITY).filter(k => RARITY[k] >= 5); return k.length ? k : ['light']; }; // the Mythic event(s): Proton (key light), by its rarity, or by its key until that is set
 const LEGEV = () => EVINFO.filter(e => RARITY[e[0]] === 4).map(e => e[0]); // the legendary events (the rarest); a new one joins by its rarity
-const evN = (s, k) => s.ev[k] | 0, evH = (s, k) => s.evh[k] | 0;
+const evN = (s, k) => s.ev[k] | 0, evH = (s, k) => s.evh[k] | 0, evD = (s, k) => s.died[k] | 0;
 const bestCols = p => Math.max(0, ...Object.entries(bests).filter(([k]) => new RegExp('^' + p + '_\\d(_inf)?$').test(k)).map(([, v]) => +v || 0)); // the best on 4 (p 2) or 6 (p 3) columns
 const cleanBest = (s, d) => Math.max(cleanOn(d), s.clean[d] | 0), cleanAny = s => Math.max(...NAMES.map((_, d) => cleanBest(s, d))); // the best with no continue
 const firstK = (s, ds) => ds.some(d => (s.first[d] | 0) >= 1000); // the very first run on one of these difficulties reached 1,000, with no continue
@@ -10907,6 +10911,17 @@ const ACH = [
   C('ev3', 'Under the Weather', 'Ride out 3 events.', evTotal, 3, 0), C('ev5', 'Fair-Weather Friend', 'Ride out 5 events.', evTotal, 5, 0), C('evk2', 'Change of Scenery', 'Ride out 2 different events.', s => evKinds(s), 2, 0),
   C('zen3', 'Deep Breath', 'Play 3 Zen runs.', s => s.zen, 3, 0), C('prac3', 'Practice Makes Perfect', 'Play 3 Practice runs.', s => s.prac, 3, 0), C('inf3', 'And On It Goes', 'Play 3 Infinite runs.', s => s.modes.infinite, 3, 0),
   C('cont3', 'Not Done Yet', 'Use 3 continues.', s => s.conts, 3, 0), ['bothc', 'Both Sides Now', 'Play a run on 4 columns and one on 6.', s => (s.cols[2] | 0) > 0 && (s.cols[3] | 0) > 0],
+  C('g1', 'Ooh, Shiny', 'Catch your first gem.', s => s.gems, 1, 0), C('g150', 'Pocketful', 'Catch 150 gems.', s => s.gems, 150, 0), C('gr10', 'Handful', 'Catch 10 gems in one run.', s => s.gemRun, 10, 0), C('gr25', 'Gem Rush', 'Catch 25 gems in one run.', s => s.gemRun, 25, 0),
+  ['s75', 'Warmer', 'Score 75 in a run.', (s, b) => b >= 75], ['s250', 'Quarter Master', 'Score 250 in a run.', (s, b) => b >= 250], ['s850', 'Home Stretch', 'Score 850 in a run.', (s, b) => b >= 850],
+  C('r15', 'One More Go', 'Play 15 runs.', s => s.runs, 15, 0), C('r75', 'Old Hand', 'Play 75 runs.', s => s.runs, 75, 0), C('lvl7', 'Pedal Down', 'Reach speed level 7 in a run.', s => s.lvl, 7, 0),
+  C('plv2', 'Level Up', 'Reach profile level 2.', () => lvOf(), 2, 0), C('plv5', 'High Five', 'Reach profile level 5.', () => lvOf(), 5, 0), C('plv10', 'Double Digits', 'Reach profile level 10.', () => lvOf(), 10, 0),
+  C('sh250', 'Coin Purse', 'Hold 250 Mirror Shards at once.', s => s.shHi, 250, 0), C('earn5k', 'Side Hustle', 'Earn 5,000 Mirror Shards in total.', s => s.shEarn, 5000, 0),
+  C('d5', 'Working Week', 'Finish 5 Daily Challenges.', s => s.daily, 5, 0), C('day5', 'Part of the Routine', 'Play on 5 different days.', s => s.days, 5, 0), C('t2h', 'Movie Night', 'Play for 2 hours in total.', s => s.time, 7200, 0, { fmt: 't' }),
+  ['owl', 'Night Owl', 'Finish a run between midnight and 4 in the morning.', s => !!(s.hrs & 1)], ['lark', 'Early Bird', 'Finish a run between 4 and 7 in the morning.', s => !!(s.hrs & 2)], ['wkend', 'Weekender', 'Finish a run on a Saturday or a Sunday.', s => !!(s.hrs & 4)],
+  ['duo1', 'Side by Side', 'Finish a Same screen match with a friend.', s => (s.duoN | 0) >= 1], C('share3', 'Proud of It', 'Share 3 cards.', s => s.shares, 3, 0),
+  C('fog3', 'Lost in Thought', 'Ride out the fog 3 times.', s => evN(s, 'fog'), 3, 0), C('wind3', 'Hold On to Your Hat', 'Ride out the wind 3 times.', s => evN(s, 'wind'), 3, 0), C('rain3', 'Umbrella Weather', 'Ride out the rain 3 times.', s => evN(s, 'rain'), 3, 0),
+  C('hail3', 'Ice Breaker', 'Ride out 3 hailstorms.', s => evN(s, 'hail'), 3, 0), C('sun3', 'Shades On', 'Ride out 3 sun flashes.', s => evN(s, 'sun'), 3, 0), C('met3', 'Make a Wish', 'Ride out 3 meteor showers.', s => evN(s, 'meteor'), 3, 0),
+  C('storm3', 'Count the Seconds', 'Ride out 3 storms.', s => evN(s, 'storm'), 3, 0), C('evk3', 'Variety Pack', 'Ride out 3 different events.', s => evKinds(s), 3, 0), C('evr2', 'Double Feature', 'Ride out 2 events in one run.', s => s.evRun, 2, 0),
   // Uncommon: steady progress across modes, columns and repeat events
   ['s1k', 'Mirror Master', 'Score 1,000 in a run.', (s, b) => b >= 1000, 1], C('r100', 'Committed', 'Play 100 runs.', s => s.runs, 100, 1), C('r250', 'Grinder', 'Play 250 runs.', s => s.runs, 250, 1),
   C('d7', 'Weekly Ritual', 'Finish 7 Daily Challenges.', s => s.daily, 7, 1), C('dstr3', 'On a Roll', 'Keep a 3-day Daily Challenge streak.', s => s.dstr, 3, 1),
@@ -10927,6 +10942,12 @@ const ACH = [
   C('sh5k', 'Rainy Day Fund', 'Hold 5,000 Mirror Shards at once.', s => s.shHi, 5000, 1), C('sp10k', 'Retail Therapy', 'Spend 10,000 Mirror Shards in total.', s => s.shSpent, 10000, 1),
   C('evk6', 'Cloud Spotter', 'Ride out 6 different events.', s => evKinds(s), 6, 1), C('wind10', 'Kite Flyer', 'Ride out the wind 10 times.', s => evN(s, 'wind'), 10, 1), C('heat5', 'Sun Worshipper', 'Ride out 5 heat waves.', s => evN(s, 'heat'), 5, 1),
   C('gift10', 'Unwrapped', 'Catch 10 gift gems in the Winter Night event.', s => s.xg, 10, 1), C('d14', 'Fortnight', 'Finish 14 Daily Challenges.', s => s.daily, 14, 1),
+  C('plv20', 'Rising Star', 'Reach profile level 20.', () => lvOf(), 20, 1), C('gr50', 'Finders Keepers', 'Catch 50 gems in one run.', s => s.gemRun, 50, 1), C('evr4', 'Four-Course Meal', 'Ride out 4 events in one run.', s => s.evRun, 4, 1),
+  C('hail10', 'Hard-Headed', 'Ride out 10 hailstorms.', s => evN(s, 'hail'), 10, 1), C('sun10', 'Solar Powered', 'Ride out 10 sun flashes.', s => evN(s, 'sun'), 10, 1),
+  ['dfog', 'Didn\'t See That Coming', 'Crash in the fog.', s => evD(s, 'fog') >= 1, 1], ['dstorm', 'Shocking', 'Crash during a storm.', s => evD(s, 'storm') >= 1, 1], ['dsnow', 'Cold Shoulder', 'Crash in the snow.', s => evD(s, 'snow') >= 1, 1],
+  C('near250', 'Nerves of Steel', 'Have 250 near misses.', s => s.near, 250, 1), C('pts50k', 'Point Taken', 'Score 50,000 points in total.', s => s.score, 50000, 1), C('d21', 'Three-Week Habit', 'Finish 21 Daily Challenges.', s => s.daily, 21, 1),
+  C('tw5', 'Costume Change', 'Wear 5 different titles.', s => Object.keys(s.tw).length, 5, 1), ['rep1', 'Action Replay', 'Watch a replay to the end.', s => (s.rep | 0) >= 1, 1], C('duo5', 'Best of Friends', 'Finish 5 Same screen matches.', s => s.duoN, 5, 1),
+  ['duel1', 'Challenger', 'Finish a Duel.', s => (s.duelN | 0) >= 1, 1], ['sv1', 'Party of Five', 'Finish a Survival match against real players.', s => (s.svN | 0) >= 1, 1],
   // Rare: tougher survival goals
   ['c10', 'Untouchable', 'Reach a ×10 combo.', () => prof.combo >= 10, 2], C('g1k', 'Treasure Hunter', 'Catch 1,000 gems.', s => s.gems, 1000, 2, { sig: 'treasure' }),
   C('d30', 'Dedicated', 'Finish 30 Daily Challenges.', s => s.daily, 30, 2), ['i1', 'Fearless', 'Play a run on Impossible.', s => (s.diff[5] | 0) > 0, 2],
@@ -10947,6 +10968,11 @@ const ACH = [
   C('met10', 'Wish Upon', 'Ride out 10 meteor showers.', s => evN(s, 'meteor'), 10, 2), C('t25', 'Part-Time Job', 'Play for 25 hours in total.', s => s.time, 90000, 2, { fmt: 't' }), ['s2k', 'Overdrive', 'Score 2,000 in a run.', (s, b) => b >= 2000, 2],
   C('earn100k', 'Breadwinner', 'Earn 100,000 Mirror Shards in total.', s => s.shEarn, 100000, 2, { sig: 'mint' }), C('pts100k', 'Six Figures', 'Score 100,000 points in total.', s => s.score, 100000, 2),
   C('ach60', 'Collector', 'Unlock 60 achievements.', achN, 60, 2), C('hard50', 'Hard-Wired', 'Play 50 runs on Hard or harder.', s => (s.diff[3] | 0) + (s.diff[4] | 0) + (s.diff[5] | 0), 50, 2),
+  C('plv30', 'Level-Headed', 'Reach profile level 30.', () => lvOf(), 30, 2), C('aqua5', 'Deep Diver', 'Ride out Aqua 5 times.', s => evN(s, 'aqua'), 5, 2, { sig: 'aqua' }), C('bub50', 'Bubble Wrap', 'Pop 50 gem bubbles in Aqua.', s => s.bub, 50, 2, { sig: 'aqua' }),
+  ['daqua', 'Overboard', 'Crash during Aqua.', s => evD(s, 'aqua') >= 1, 2, { sig: 'aqua' }], ['aur1', 'Night Lights', 'See the aurora.', s => evN(s, 'aurora') >= 1, 2, { sig: 'aurora' }], C('ff5', 'Moth to a Flame', 'Ride out the fireflies 5 times.', s => evN(s, 'firefly'), 5, 2, { sig: 'firefly' }),
+  C('aut5', 'Raking It In', 'Ride out Autumn 5 times.', s => evN(s, 'autumn'), 5, 2, { sig: 'autumn' }), C('win3', 'Sleigh Bells', 'Ride out Winter Night 3 times.', s => evN(s, 'christmas'), 3, 2, { sig: 'ice' }), ['xn1', 'Return to Sender', 'Crash into a wrapped present.', s => (s.xn | 0) >= 1, 2, { sig: 'crimson' }],
+  C('tiny5', 'Travel Size', 'Play through Pocket Size 5 times.', s => evN(s, 'shrink'), 5, 2, { sig: 'leaf', col: '#5aa83c' }), C('evk12', 'Field Guide', 'Ride out 12 different events.', s => evKinds(s), 12, 2), C('day60', 'Part of the Furniture', 'Play on 60 different days.', s => s.days, 60, 2),
+  C('dstr14', 'Unbroken', 'Keep a 14-day Daily Challenge streak.', s => s.dstr, 14, 2), ['duelw1', 'Victory Lap', 'Win a Duel.', s => (s.duelW | 0) >= 1, 2],
   // Epic: high-skill challenges
   ['h500', 'Hardened', 'Score 500 on Hard.', () => bestOn(3) >= 500, 3], ['top100', 'Contender', 'Reach the world top 100 on a leaderboard.', s => !!s.place[100], 3],
   ['inf1', 'Stardust', 'Play through a Supernova.', s => evN(s, 'supernova') >= 1, 3, { sig: 'lava' }], ['sky1', 'Cloud Nine', 'Play through Skybound.', s => evN(s, 'skybound') >= 1, 3, { sig: 'sky' }],
@@ -10962,6 +10988,10 @@ const ACH = [
   ['light1', 'Light Speed', 'Ride Proton all the way to the end.', s => evN(s, 'light') >= 1, 3, { sig: 'proton', proton: 1 }],
   ['crewmk', 'Founder', 'Create a Crew.', s => s.crewMade >= 1, 3], C('gift100', 'Secret Santa', 'Catch 100 gift gems in the Winter Night event.', s => s.xg, 100, 3, { sig: 'ice' }), C('ach100', 'Centurion', 'Unlock 100 achievements.', achN, 100, 3),
   C('bl10', 'Spring Fever', 'Ride out 10 cherry blossoms.', s => evN(s, 'blossom'), 10, 3, { sig: 'blossom' }), ['s3k', 'Relentless', 'Score 3,000 in a run.', (s, b) => b >= 3000, 3],
+  C('plv40', 'Upper Echelon', 'Reach profile level 40.', () => lvOf(), 40, 3), C('aqua15', 'Atlantean', 'Ride out Aqua 15 times.', s => evN(s, 'aqua'), 15, 3, { sig: 'aqua' }), C('sky5', 'Frequent Flyer', 'Play through Skybound 5 times.', s => evN(s, 'skybound'), 5, 3, { sig: 'sky' }),
+  C('nova5', 'Astronomer', 'Play through 5 Supernovas.', s => evN(s, 'supernova'), 5, 3, { sig: 'lava' }), C('halo5', 'Thin Ice', 'Ride out 5 ice halos.', s => evN(s, 'halo'), 5, 3, { sig: 'ice' }), C('prism5', 'True Colours', 'Play through the Prism 5 times.', s => evN(s, 'prism'), 5, 3, { sig: 'prism' }),
+  C('near1k', 'Hair\'s Breadth', 'Have 1,000 near misses.', s => s.near, 1000, 3), C('gr100', 'Motherlode', 'Catch 100 gems in one run.', s => s.gemRun, 100, 3, { sig: 'treasure' }), C('evr6', 'Perfect Storm', 'Ride out 6 events in one run.', s => s.evRun, 6, 3, { sig: 'thunder' }),
+  ['svw1', 'Last One Standing', 'Win a Survival match against real players.', s => (s.svW | 0) >= 1, 3],
   // Legendary: the legendary events conquered, and wealth
   ['crown1', 'Titanium', 'Fly through the Crown.', s => evN(s, 'crown') >= 1, 4, { sig: 'titanium' }], ['doom1', 'Still Standing', 'Ride out Doomsday.', s => evN(s, 'doomsday') >= 1, 4, { sig: 'doom' }], ['bh1', 'Event Horizon', 'Escape a black hole.', s => evN(s, 'bhole') >= 1, 4, { sig: 'void' }],
   ['eclH', 'Blackout', 'Ride out a solar eclipse on Hard or harder.', s => evH(s, 'eclipse') >= 1, 4, { sig: 'corona' }], ['alien1', 'Close Encounter', 'Ride out an alien invasion.', s => evN(s, 'alien') >= 1, 4, { sig: 'alien' }],
@@ -10975,6 +11005,9 @@ const ACH = [
   C('t100', 'No Life', 'Play for 100 hours in total.', s => s.time, 360000, 4, { fmt: 't' }), C('r5k', 'Addicted', 'Play 5,000 runs.', s => s.runs, 5000, 4),
   ['crewt10', 'Elite Crew', 'Be in a Crew ranked in the world top 10.', s => s.crewTop10 >= 1, 4, { sig: 'thunder' }], ['h2500', 'Hardcore', 'Score 2,500 on Hard.', () => bestOn(3) >= 2500, 4],
   C('ev500', 'Force of Nature', 'Ride out 500 events.', evTotal, 500, 4, { sig: 'thunder' }), C('d100', 'Devotion', 'Finish 100 Daily Challenges.', s => s.daily, 100, 4),
+  C('plv50', 'Half Century', 'Reach profile level 50.', () => lvOf(), 50, 4), C('doom5', 'Survivor', 'Ride out Doomsday 5 times.', s => evN(s, 'doomsday'), 5, 4, { sig: 'doom' }), C('crown5', 'Ring Leader', 'Fly through the Crown 5 times.', s => evN(s, 'crown'), 5, 4, { sig: 'titanium' }),
+  C('ecl5', 'Shadow Chaser', 'Play through 5 solar eclipses.', s => evN(s, 'eclipse'), 5, 4, { sig: 'corona' }), C('duelw10', 'Duellist', 'Win 10 Duels.', s => s.duelW, 10, 4), ['cleanh1k', 'Flawless', 'Score 1,000 on Hard without a continue.', s => cleanBest(s, 3) >= 1000, 4],
+  C('day180', 'Old Faithful', 'Play on 180 different days.', s => s.days, 180, 4), C('ach150', 'Archivist', 'Unlock 150 achievements.', achN, 150, 4),
   // Mythic: elite skill and the leaderboard crowns
   ['zero', 'Absolute Zero', 'Score 500 on Impossible without a single continue.', s => cleanBest(s, 5) >= 500, 5, { sig: 'frost' }], ['top3', 'Podium', 'Reach the world top 3 on a leaderboard.', s => !!s.place[3], 5],
   ['unr', 'Unrivaled', 'Hold number one on a world leaderboard for 24 hours.', s => s.wP1Held >= 24 * 36e5, 5], ['myth', 'The Myth', 'Score 2,500 on Impossible.', () => bestOn(5) >= 2500, 5],
@@ -10988,7 +11021,10 @@ const ACH = [
   ['crewtop', 'Crew Royalty', 'Be in a Crew ranked in the world top five.', s => s.crewBest >= 1 && s.crewBest <= 5, 5, { sig: 'royal' }],
   ['omni', 'Omnipotent', 'Unlock every other achievement that can be earned today.', () => ACH.every(a => a[0] === 'omni' || (a[5] && (a[5].soon || a[5].gift)) || prof.ach[a[0]]), 5],
   ['crew72', 'Dynasty', 'Be in the number one Crew in the world for 72 hours.', s => s.crewTop1_72 >= 1, 5, { sig: 'royal' }], ['ins5k', 'Merciless', 'Score 5,000 on Insane.', () => bestOn(4) >= 5000, 5, { sig: 'crimson' }],
-  C('d365', 'Every Single Day', 'Finish 365 Daily Challenges.', s => s.daily, 365, 5), C('t250', 'Second Life', 'Play for 250 hours in total.', s => s.time, 900000, 5, { fmt: 't' }), C('ach200', 'Curator', 'Unlock 200 achievements.', achN, 200, 5, { sig: 'diamond' }),
+  C('d365', 'Every Single Day', 'Finish 365 Daily Challenges.', s => s.daily, 365, 5), C('t250', 'Second Life', 'Play for 250 hours in total.', s => s.time, 900000, 5, { fmt: 't' }), C('ach200', 'Curator', 'Unlock 250 achievements.', achN, 250, 5, { sig: 'diamond' }),
+  C('plv60', 'Stratospheric', 'Reach profile level 60.', () => lvOf(), 60, 5), C('leg25', 'Living Legend', 'Ride out 25 legendary events.', s => LEGEV().reduce((n, k) => n + evN(s, k), 0), 25, 5, { sig: 'royal' }), ['cleani1k', 'Ice in the Veins', 'Score 1,000 on Insane without a continue.', s => cleanBest(s, 4) >= 1000, 5, { sig: 'frost' }],
+  C('g50k', 'Dragon\'s Hoard', 'Catch 50,000 gems.', s => s.gems, 50000, 5, { sig: 'treasure' }), C('pts1m', 'Seven Figures', 'Score 1,000,000 points in total.', s => s.score, 1000000, 5, { sig: 'money' }), C('r10k', 'Ten Thousand Drops', 'Play 10,000 runs.', s => s.runs, 10000, 5),
+  C('svw10', 'Apex', 'Win 10 Survival matches against real players.', s => s.svW, 10, 5, { sig: 'crimson' }), C('dstr100', 'Iron Will', 'Keep a 100-day Daily Challenge streak.', s => s.dstr, 100, 5, { sig: 'titanium' }),
   // Godly: extreme luck and mystery encounters
   ['evo', 'Evolved', 'Three stages, each rarer than the last.', s => s.evo >= 3, 6, { pre: 'Evolving ???', prog: s => [s.evo, 3], stages: s => ['Something is out there. Ride out the rarest event of all.', 'Stage 1/3 lit. Now meet the light that plays tricks, straight after the visitors.', 'Stage 2/3 lit. One last pull, straight after the light that plays tricks, in that same run.'][Math.min(2, s.evo)] }],
   ['secret', 'Duck Whisperer', 'A secret. Keep playing and you may stumble on it.', s => evN(s, 'duck') >= 3, 6, { sig: 'duck', secret: 'Quack. You met the rubber ducks three times.' }],
@@ -11000,6 +11036,9 @@ const ACH = [
   ['leg4', 'Stars Aligned', 'Ride out four legendary events in one run.', s => s.legRun >= 4, 6, { sig: 'jackpot' }], C('alien10', 'They Know Your Name', 'Ride out 10 alien invasions.', s => evN(s, 'alien'), 10, 6, { sig: 'alien' }),
   C('bh10', 'Spaghettified', 'Escape 10 black holes.', s => evN(s, 'bhole'), 10, 6, { sig: 'void' }), ['s25k', 'Beyond Mortal', 'Score 25,000 in one run.', (s, b) => b >= 25000, 6, { sig: 'radiant' }],
   ['elem', 'Master of the Elements', 'Ride out every event but the rarest on Hard or harder.', s => ELEM().every(k => evH(s, k) > 0), 6, { sig: 'prism', prog: s => { const L = ELEM(); return [L.filter(k => evH(s, k) > 0).length, L.length]; } }],
+  ['midsum', 'Midsummer Dream', 'Ride out the cherry blossom and the fireflies back to back in one run.', s => !!s.pair.midsum, 6, { sig: 'blossom' }], ['fireice', 'Fire and Ice', 'Ride out a heat wave and the snow back to back in one run.', s => !!s.pair.fireice, 6, { sig: 'lava' }],
+  ['duckdive', 'Duck Dive', 'Ride out the rubber ducks and Aqua back to back in one run.', s => !!s.pair.duckdive, 6, { sig: 'duck' }], ['endtimes', 'End Times', 'Ride out Doomsday and a Supernova in one run.', s => !!s.pair.endtimes, 6, { sig: 'doom' }],
+  ['dejavu', 'Déjà Vu', 'Ride out the same event three times in one run.', s => !!s.pair.dejavu, 6, { sig: 'prism' }], ['coldopen', 'Cold Open', 'Ride out a legendary event as the first event of a run.', s => !!s.pair.coldopen, 6, { sig: 'void' }],
   // Divine: the crowns of competition
   ['god', 'God', 'Reach number one in the world on a leaderboard.', s => !!s.place[1] || s.wBest === 1, 7, { sig: 'radiant' }],
   ['slayer', 'Slayer of God', 'Challenge a friend who is number one in the world, then beat their score with a new best.', s => s.chal.some(c => c.god && (bests[c.k] | 0) > c.s && (bests[c.k] | 0) > (c.b0 | 0)), 7, { sig: 'obsidian' }],
@@ -11008,10 +11047,13 @@ const ACH = [
   ['heavens', 'Equal to the Heavens', 'Draw exactly with your rival in a Duel.', s => s.duelDraw > 0, 7, { sig: 'heaven' }],
   ['luna', 'Luna', 'Beat Luna herself in a Duel.', s => s.duelMomWin > 0, 7, { sig: 'luna' }], ['awaken', 'Awakening', 'Beat the creator of Mirror Drop in a Duel.', s => s.duelOwnerWin > 0, 7, { sig: 'heaven' }],
   ['fractal', 'Mirror Fractal', 'A gift. Only the creator of Mirror Drop can give it.', () => false, 7, { sig: 'fractal', gift: 1 }],
-  ['w72', 'Eternal', 'Hold number one on a world leaderboard for 72 hours.', s => s.wP1Held >= 72 * 36e5, 7, { sig: 'gold', prog: s => [Math.min(72, Math.floor((+s.wP1Held || 0) / 36e5)), 72] }], C('ach225', 'Apotheosis', 'Unlock 225 achievements.', achN, 225, 7, { sig: 'radiant' }),
+  ['w72', 'Eternal', 'Hold number one on a world leaderboard for 72 hours.', s => s.wP1Held >= 72 * 36e5, 7, { sig: 'gold', prog: s => [Math.min(72, Math.floor((+s.wP1Held || 0) / 36e5)), 72] }], C('ach225', 'Apotheosis', 'Unlock 300 achievements.', achN, 300, 7, { sig: 'radiant' }),
+  C('plv75', 'Zenith', 'Reach profile level 75, the highest there is.', () => lvOf(), 75, 7, { sig: 'diamond' }), C('duelw100', 'Undisputed', 'Win 100 Duels.', s => s.duelW, 100, 7, { sig: 'crimson' }),
+  C('svw50', 'Immortal', 'Win 50 Survival matches against real players.', s => s.svW, 50, 7, { sig: 'radiant' }), ['cleanx1k', 'Beyond Perfect', 'Score 1,000 on Impossible without a single continue.', s => cleanBest(s, 5) >= 1000, 7, { sig: 'frost' }],
   // Secret: fully hidden until found
   ['mdrop', 'Mirror Drop', 'Score 5,000 on Impossible without a single continue.', s => cleanBest(s, 5) >= 5000, 8, { sig: 'mirror' }],
   ['lastl', 'Last Light', 'Survive Proton, the Mythic event, on Hard or harder.', s => MYTHEV().some(k => evH(s, k) > 0), 8, { sig: 'proton', proton: 1 }],
+  ['lucky7', 'Triple Seven', 'End a run on exactly 777 points.', s => (s.s777 | 0) >= 1, 8, { sig: 'jackpot' }], ['echo', 'Mirror Image', 'End two runs in a row on exactly the same score, 25 or more.', s => (s.echo | 0) >= 1, 8, { sig: 'mirror' }],
   soon('boss1', 'Boss Slayer', 'A friend of the developer challenged you, and lost.', 8, 'friend challenges'),
   soon('boss2', 'Party Crasher', 'A second friend of the developer challenged you, and lost.', 8, 'friend challenges'),
   soon('boss3', 'Inner Circle', 'A third friend of the developer challenged you, and lost.', 8, 'friend challenges')];
@@ -11030,11 +11072,13 @@ function achCheck() { // anything newly earned is kept for good (a placing can s
   const b = achBest(); let any = false;
   for (let pass = 0; pass < 2; pass++) for (const a of ACH) if (!prof.ach[a[0]] && !(a[5] && a[5].soon)) { let ok = false; try { ok = !!a[3](prof.st, b); } catch (e) {} if (ok) { prof.ach[a[0]] = Date.now(); achQ.push(a); any = true; } } // twice, so Omnipotent follows the last one
   if (any) { saveBests(); achNext(); } }
-setTimeout(() => { if (prof.achSeed >= 2) return; const b = achBest(); // updating to 1.2, and to 1.5's 175: what you had already earned is counted quietly, no flood of notes
-  for (const a of ACH) { if (prof.ach[a[0]] || (a[5] && a[5].soon)) continue; let ok = false; try { ok = !!a[3](prof.st, b); } catch (e) {} if (ok) prof.ach[a[0]] = Date.now(); } prof.achSeed = 2; saveBests(); }, 0);
+setTimeout(() => { if (prof.achSeed >= 3) return; const b = achBest(); // updating to 1.2, to 1.5's 175 and to 1.6's 350: what you had already earned is counted quietly, no flood of notes
+  for (const a of ACH) { if (prof.ach[a[0]] || (a[5] && a[5].soon)) continue; let ok = false; try { ok = !!a[3](prof.st, b); } catch (e) {} if (ok) prof.ach[a[0]] = Date.now(); } prof.achSeed = 3; saveBests(); }, 0);
 function evRidden(k) { // 1.5: an event ridden out in a real run: its count, Hard-or-harder count, and this run's order (for the back-to-back achievements)
   const st = prof.st, L = runEvL, prev = L[L.length - 1], leg = LEGEV(); st.ev[k] = (st.ev[k] | 0) + 1; if (bucket() >= 3) st.evh[k] = (st.evh[k] | 0) + 1; L.push(k); if (runRanked === null) evScored(k, score - (wx.s0 | 0));
   if (L.length === 1 && k === 'alien') st.abduct = 1;
+  { const P = st.pair, bb = (a, b) => (prev === a && k === b) || (prev === b && k === a); st.evRun = Math.max(st.evRun | 0, L.length); // the lucky pairs, and how many one run has seen
+    if (bb('blossom', 'firefly')) P.midsum = 1; if (bb('heat', 'snow')) P.fireice = 1; if (bb('duck', 'aqua')) P.duckdive = 1; if (L.includes('doomsday') && L.includes('supernova')) P.endtimes = 1; if (L.filter(x => x === k).length >= 3) P.dejavu = 1; if (L.length === 1 && leg.includes(k)) P.coldopen = 1; }
   st.legRun = Math.max(st.legRun, L.filter(x => leg.includes(x)).length); if (leg.includes(k) && L.indexOf(k) < L.length - 1) st.twice = 1;
   if ((prev === 'golden' && k === 'firefly') || (prev === 'firefly' && k === 'golden')) st.jack = 1;
   if (k === 'alien') st.evo = Math.max(st.evo, 1); if (k === 'prism' && prev === 'alien') st.evo = Math.max(st.evo, 2); if (k === 'bhole' && prev === 'prism' && L[L.length - 3] === 'alien' && st.evo >= 2) st.evo = 3; // Evolving: lit one stage at a time
@@ -11060,15 +11104,18 @@ function loadRanks(force) { if (!IS_NATIVE || !gc.ok || rkBusy || (!force && ran
         if (!top) st.p1All = 0; else if (!st.p1All) st.p1All = Date.now(); else if (Date.now() - st.p1All >= 72 * 36e5) st.king = 1; }
       saveBests(); achCheck(); })
     .catch(() => {}).finally(() => { rkBusy = false; }); }
-function achNext() { if (!achQ.length || achNext.busy) return; if (cardv._want || RP.on) { clearTimeout(achNext.w); achNext.w = setTimeout(achNext, 700); return; } /* never over the share screen's own title: it waits until that is closed */ const n = $('#wxnote'), wait = (wxNote.until || 0) - performance.now(); if (wait > 0) { clearTimeout(achNext.w); achNext.w = setTimeout(achNext, wait + 60); return; } // an event's own note is up: straight after it
-  achQ.sort((x, y) => (y[4] | 0) - (x[4] | 0)); const a = achQ.shift(), t = a[4] | 0, [tn] = TIER[t], tc = achCol(a), more = t <= 1 && achQ.length >= 2 ? achQ.length + 1 : 0; if (more) achQ.length = 0; // the rarest first; three or more everyday ones share a single note
-  achNext.busy = true; achNext.cur = more ? null : a; achNext.at = performance.now();
-  wxNote.dk = false; // off the crash screen's title when a run has just ended; in the achievement's colour, glowing from Mythic up
-  gDrop(n, 'ach at' + t + (state !== 'play' ? ' top' : ''), `<span class="ic ai t${t}${more ? '' : sigCls(a)}">${more ? `<svg viewBox="0 0 24 24">${ACH_GL.star}</svg>` : achGlyph(a)}</span><span class="tx"><b class="tn t${t}${more ? '' : sigCls(a)}">${more ? more + ' achievements' : esc(a[1])}</b><small>${more ? 'New titles in your profile' : `${tn} achievement · new title${a[5] && a[5].icon ? ' · new app icon' : ''}`}</small></span>`, sigVars(a) + ';--tc:' + tc);
-  haptic('success'); bell(1046.5, .02, 1.4, 'fx', .6); bell(1568, .016, 1.8, 'fx', .6, .12); bell(2093, .012, 2.2, 'fx', .6, .24); if (t >= 5) bell(2637, .01, 2.6, 'fx', .6, .36);
-  clearTimeout(wxNote.h); clearTimeout(achNext.h); achNext.h = setTimeout(() => { achNext.cur = null; if (achQ.length && !((wxNote.until || 0) > performance.now())) { achNext.busy = false; achNext(); return; } /* the next one takes over the same piece of glass */ gShut(n); achNext.h = setTimeout(() => { achNext.busy = false; achNext(); }, 760); }, t >= 5 ? 4400 : 3400); }
+const achBig = a => (a[4] | 0) >= 3; // Epic and rarer get a note of their own, with their name; there are far too many of the others for that, so they share one small line
+function achNext() { if (!achQ.length || achNext.busy) return; const big = achQ.some(achBig);
+  if (cardv._want || RP.on || DUO.on || (!big && state === 'play')) { clearTimeout(achNext.w); achNext.w = setTimeout(achNext, 700); return; } // never over the share screen's own title, a replay or a match for two; and the small line keeps until the run is over
+  const n = $('#wxnote'), wait = (wxNote.until || 0) - performance.now(); if (wait > 0) { clearTimeout(achNext.w); achNext.w = setTimeout(achNext, wait + 60); return; } // an event's own note is up: straight after it
+  achQ.sort((x, y) => (y[4] | 0) - (x[4] | 0)); const L = big ? [achQ.shift()] : achQ.splice(0), a = L[0], t = a[4] | 0, top = state !== 'play' ? ' top' : ''; // the rarest first, and the everyday ones together at the end
+  achNext.busy = true; achNext.cur = L; achNext.at = performance.now(); wxNote.dk = false; // off the crash screen's title when a run has just ended; in the achievement's colour, glowing from Mythic up
+  if (big) gDrop(n, 'ach at' + t + top, `<span class="ic ai t${t}${sigCls(a)}">${achGlyph(a)}</span><span class="tx"><b class="tn t${t}${sigCls(a)}">${esc(a[1])}</b><small>${TIER[t][0]} achievement · new title${a[5] && a[5].icon ? ' · new app icon' : ''}</small></span>`, sigVars(a) + ';--tc:' + achCol(a));
+  else gDrop(n, 'ach few' + top, `<span class="ic ai t4"><svg viewBox="0 0 24 24">${ACH_GL.star}</svg></span><span class="tx"><b>${L.length > 1 ? L.length + ' achievements unlocked' : 'Achievement unlocked'}</b></span>`, '--tc:#e9a23b');
+  if (big) { haptic('success'); bell(1046.5, .02, 1.4, 'fx', .6); bell(1568, .016, 1.8, 'fx', .6, .12); bell(2093, .012, 2.2, 'fx', .6, .24); if (t >= 5) bell(2637, .01, 2.6, 'fx', .6, .36); } else { haptic('light'); bell(1318.5, .013, 1, 'fx', .6); bell(1760, .009, 1.2, 'fx', .6, .09); }
+  clearTimeout(wxNote.h); clearTimeout(achNext.h); achNext.h = setTimeout(() => { achNext.cur = null; if (achQ.length && !((wxNote.until || 0) > performance.now()) && !(state === 'play' && !achQ.some(achBig))) { achNext.busy = false; achNext(); return; } /* the next one takes over the same piece of glass */ gShut(n); achNext.h = setTimeout(() => { achNext.busy = false; achNext(); }, 760); }, t >= 5 ? 4400 : big ? 3400 : 2300); }
 function achCut() { // something else needs the note (an event, a new run, the pause screen): one that was barely seen goes back in line, and the queue always carries on
-  if (!achNext.busy) return; clearTimeout(achNext.h); if (achNext.cur && performance.now() - achNext.at < 1800) achQ.unshift(achNext.cur); achNext.cur = null; achNext.h = setTimeout(() => { achNext.busy = false; achNext(); }, 900); }
+  if (!achNext.busy) return; clearTimeout(achNext.h); if (achNext.cur && performance.now() - achNext.at < 1800) achQ.unshift(...achNext.cur); achNext.cur = null; achNext.h = setTimeout(() => { achNext.busy = false; achNext(); }, 900); }
 const achCol = a => (a[5] && a[5].sig && SIG[a[5].sig] ? SIG[a[5].sig][0] : a[5] && a[5].col) || TIER[a[4] | 0][1]; // an achievement's colour: its own if it has one, else its tier's
 function titleOf(id) { const a = ACH.find(x => x[0] === (id === undefined ? prof.title : id)); return a && achGot(a) ? a : null; } // 1.5: every achievement you hold is a title
 function titleHTML(a, cls = 'ptitle') { return a ? `<span class="${cls} tn t${a[4] | 0}${sigCls(a)}" style="--tc:${achCol(a)};${sigVars(a)}">${esc(a[1])}</span>` : ''; }
@@ -11105,7 +11152,7 @@ const sigVars = a => { const g = sigOf(a); return g ? `--sgG:linear-gradient(90d
 // and a Use title button on every achievement you hold ----------
 let achTOpen = new Set(), achTSeen = new Set(), achFind = '', achF = 'all';
 const ACH_GL = { // white line symbols, drawn like the badges'. An event's achievement wears that event's own symbol
-  star: '<path d="M12 4.200l2.400 4.900 5.400.8-3.900 3.800.9 5.300-4.800-2.500-4.800 2.500.9-5.300-3.900-3.800 5.400-.8z"/>', run: '<path d="M8.500 6.300v11.400c0 .8.9 1.300 1.600.8l8.300-5.700c.6-.4.6-1.200 0-1.600L10.100 5.500c-.7-.5-1.600 0-1.600.8z"/>',
+  seven: '<path d="M7 5.500h10L10.800 19"/>', star: '<path d="M12 4.200l2.400 4.900 5.400.8-3.900 3.800.9 5.300-4.800-2.500-4.800 2.500.9-5.300-3.900-3.800 5.400-.8z"/>', run: '<path d="M8.500 6.300v11.400c0 .8.9 1.300 1.600.8l8.300-5.700c.6-.4.6-1.200 0-1.600L10.100 5.500c-.7-.5-1.600 0-1.600.8z"/>',
   score: '<path d="M8 4.500h8v4.700a4 4 0 0 1-8 0zM8 6.200H4.800c0 2.700 1.200 4.200 3.400 4.400M16 6.200h3.200c0 2.700-1.200 4.200-3.400 4.400M12 13.200v3.300M8.700 19.500h6.600c0-1.800-1.400-3-3.300-3s-3.300 1.200-3.300 3z"/>', combo: '<path d="M13.300 3.500L6 13.300h5.200l-.6 7.200L18 10.700h-5.300z"/>',
   gem: '<path d="M7.700 5h8.600L20 9.800 12 19.500 4 9.800zM4 9.800h16M9.300 9.800l2.700 9.700 2.700-9.700"/>', shard: '<path d="M13.800 3.500l3.900 6.200-4.200 10.800L7 13zM7 13l5.300-1.300 5.400-2M13.800 3.500l-1.500 8.200 1.200 8.800"/>',
   day: '<rect x="4.500" y="5.500" width="15" height="14" rx="3.500"/><path d="M8.500 3.700v3.500M15.500 3.700v3.500M9 13l2.200 2.200L15.200 11"/>', cal: '<rect x="4.500" y="5.500" width="15" height="14" rx="3.500"/><path d="M8.500 3.700v3.500M15.500 3.700v3.500M4.500 10.300h15M8.800 14.800h.01M12 14.800h.01M15.200 14.800h.01"/>',
@@ -11113,14 +11160,16 @@ const ACH_GL = { // white line symbols, drawn like the badges'. An event's achie
   zen: '<path d="M17.400 6.100a8 8 0 1 0 2.300 3.400"/>', flag: '<path d="M6.500 20.500v-16M6.500 5.500c3.500-2 6 1.800 11 0v8c-5 1.800-7.500-2-11 0"/>', rank: '<path d="M4 19.500v-5.300h5.300v5.300M9.300 19.500V6.500h5.400v13M14.700 19.500v-8h5.300v8zM4 19.500h11"/>', globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c5 4.600 5 11.400 0 16-5-4.600-5-11.400 0-16z"/>',
   crew: '<circle cx="9" cy="8.700" r="3.200"/><path d="M3.300 19c.2-3.600 2.400-5.500 5.700-5.500s5.500 1.900 5.700 5.500M15.300 5.800a3.200 3.200 0 0 1 0 5.800M17.300 14c2 .7 3.200 2.400 3.400 5"/>', king: '<path d="M5.300 17.500L3.900 8.200l4.700 3.600L12 5.500l3.400 6.300 4.700-3.600-1.400 9.300zM7 20.500h10"/>', flame: '<path d="M12.300 3.500c.4 3.900 5.200 5.600 5.200 10.600a5.500 5.500 0 0 1-11 .2c0-2.300 1.100-3.700 2.300-4.800.2 1.500.8 2.400 1.700 2.700-.4-3.200.2-6.500 1.800-8.700z"/>',
   speed: '<path d="M5.600 17.500a8.200 8.200 0 1 1 12.800 0M12 13.300l3.400-4.300"/>', spark: '<path d="M12 3.800c.9 4.900 3.300 7.300 8.200 8.200-4.900.9-7.300 3.300-8.200 8.200-.9-4.900-3.300-7.300-8.200-8.200 4.900-.9 7.300-3.300 8.200-8.200z"/>', medal: '<circle cx="12" cy="14.500" r="5.200"/><path d="M8.900 10.300L6.300 4h4.200L12 7.500 13.500 4h4.200l-2.600 6.300"/>', cont: '<path d="M18.800 12a6.800 6.800 0 1 1-2-4.800l2 1.900M18.800 4.800v4.300h-4.300"/>',
+  level: '<path d="M6 11.500l6-6 6 6M6 18.500l6-6 6 6"/>', bubble: '<circle cx="12" cy="12" r="8"/><path d="M7.600 11.200a4.600 4.600 0 0 1 3.400-3.700"/>', two: '<rect x="6.500" y="3.500" width="11" height="17" rx="2.800"/><path d="M6.500 12h11"/>', card: '<rect x="6.500" y="8.500" width="11" height="12" rx="2.800"/><path d="M12 14.500v-11M8.800 6.500L12 3.300l3.200 3.200"/>',
+  shirt: '<path d="M8.700 4.500L4 7.300l1.700 4 2.100-.8v9h8.400v-9l2.100.8 1.700-4-4.700-2.800c-.6 1.400-1.800 2.100-3.300 2.100S9.300 5.900 8.700 4.500z"/>', play: '<circle cx="12" cy="12" r="8.500"/><path d="M10.200 8.800v6.400l5-3.200z"/>', dawn: '<path d="M3.500 18.500h17M6.700 15a5.300 5.300 0 0 1 10.600 0M12 6.500V3.700M5.200 9.300L3.400 7.500M18.800 9.300l1.800-1.800"/>',
   gift: '<rect x="4.500" y="9" width="15" height="4" rx="1.500"/><path d="M6 13v6.500h12V13M12 9v10.500M12 9C9 9 7.300 7.600 7.800 5.800 8.400 4 11.400 4.700 12 9c.6-4.300 3.600-5 4.200-3.200C16.700 7.600 15 9 12 9z"/>', shield: '<path d="M12 4l6.500 2.400v4.900c0 4.100-2.700 7-6.500 8.700-3.800-1.700-6.500-4.600-6.500-8.700V6.400zM9.200 11.800l2 2 3.700-3.900"/>', rocket: '<path d="M12 3.500c3.200 2.200 4.700 5.200 4.700 9.200l-1.800 3.200H9.100l-1.800-3.200c0-4 1.500-7 4.700-9.200zM7.500 12.500L5 15v3.300l4-2M16.500 12.500L19 15v3.300l-4-2M12 18.800v2"/><circle cx="12" cy="9.800" r="1.400"/>',
   down: '<path d="M4 7l5.500 5.500 3.200-3.200L20 16.700M20 11.500v5.200h-5.200"/>', ghost: '<path d="M6 19.500V11a6 6 0 0 1 12 0v8.500l-2-1.700-2 1.700-2-1.700-2 1.700-2-1.700zM9.800 11h.01M14.200 11h.01"/>', duel: '<path d="M8.300 5v13.500M4.800 15l3.500 3.500 3.500-3.500M15.700 19V5.500M12.200 9l3.500-3.500L19.200 9"/>', layers: '<path d="M12 4l8 4.200-8 4.200-8-4.200zM4 12.200l8 4.200 8-4.200M4 16l8 4.200 8-4.200"/>', moon: '<path d="M19.500 14.300A8 8 0 1 1 9.700 4.500a6.300 6.300 0 0 0 9.800 9.800z"/>',
   eye: '<path d="M3 12c2.300-4 5.300-6 9-6s6.700 2 9 6c-2.300 4-5.300 6-9 6s-6.700-2-9-6z"/><circle cx="12" cy="12" r="2.800"/>', fry: '<path d="M18.800 5.200c2.200 2.300 1.700 6-.7 8.100-2 1.700-4.600 1.800-6.500.7l-3.100 3.100M11 13.500c-1.300-1.900-1.100-4.700.6-6.700 2-2.400 5.100-3.500 7.200-1.600"/><path d="M8.500 17.100c1 1.500 0 3.100-1.400 3.100-1 0-1.600-.7-1.600-1.700-1 0-1.700-.6-1.700-1.600 0-1.400 1.600-2.400 3.100-1.400l1.500-1.500"/>' };
 const ACH_GK = {}; for (const [g, ids] of Object.entries({ // which one each achievement wears; the everyday ones that are not listed keep the star
-  run: 'r100 r150 r250 r500 r1k r5k', score: 's1k s1500 s2k s3k s5k s10k s25k n500 n1k pts100k', combo: 'c7 c8 c10 c12', gem: 'g500 g750 g1k g10k', shard: 'sh5k sh10k sh25k sh50k sp10k earn100k bags richest fractal', day: 'd7 d14 d30 d100 d365 dstr3 dstr7', cal: 'day7 day30 timeless', time: 't3h t5h t10 t25 t100 t250 long180', near: 'near100', cols: 'col4x col6x cols1k',
-  inf: 'infr inf3 inf1k inf2k inf25', zen: 'zen1 zen3 zen10 zen25', flag: 'ext1 ext15', rank: 'top10 top3', globe: 'top100 omnip', crew: 'crew1 crew30 crewmk crewt10 crewtop crew72', king: 'crowned unr emperor empress god king w72', flame: 'i1 hard50 h500 h2500 ins500 ins5k div legend myth imp1k zero mdrop hells demon', speed: 'diff6 lvl10', spark: 'ev10 ev4k evk6 ev8 ev25 ev50 ev200 ev500 allev legall leg2 leg3 leg4 elem secret', medal: 'ach60 ach100 ach200 ach225 omni', cont: 'cont10',
-  gift: 'gift10 gift100', shield: 'clean1k', rocket: 'prodigy chosen mainc', down: 'failure', ghost: 'phantom cursed', duel: 'slayer heavens boss1 boss2 boss3', layers: 'modes3 evo', moon: 'luna', eye: 'awaken', fry: 'fried',
-  '@fog': 'fog1 fog10', '@wind': 'wind1 wind10', '@rain': 'rain1 rain10', '@hail': 'hail1', '@snow': 'snow1 snow5', '@heat': 'heat1 heat5', '@sun': 'sun1', '@meteor': 'met1 met10', '@storm': 'storm1 storm', '@eclipse': 'ecl eclH', '@duck': 'duck', '@blossom': 'bl1 bl10', '@firefly': 'ff1', '@halo': 'halo1', '@autumn': 'aut1', '@shrink': 'tiny1 tiny150', '@christmas': 'win1', '@aqua': 'aqua1', '@doomsday': 'doom1', '@supernova': 'inf1', '@skybound': 'sky1', '@prism': 'prism1', '@aurora': 'aur3', '@golden': 'gold3 jackpot', '@light': 'light1 lastl fallen lightd', '@crown': 'crown1', '@bhole': 'bh1 bh10', '@alien': 'alien1 alien10 abduct' })) for (const k of ids.split(' ')) ACH_GK[k] = g;
+  run: 'r100 r150 r250 r500 r1k r5k r10k r75', score: 's1k s1500 s2k s3k s5k s10k s25k n500 n1k pts100k pts50k pts1m s850', combo: 'c7 c8 c10 c12', gem: 'g500 g750 g1k g10k g50k gr10 gr25 gr50 gr100', shard: 'sh5k sh10k sh25k sh50k sp10k earn5k earn100k bags richest fractal', day: 'd5 d7 d14 d21 d30 d100 d365 dstr3 dstr7 dstr14 dstr100', cal: 'day5 day7 day30 day60 day180 timeless wkend', time: 't2h t3h t5h t10 t25 t100 t250 long180', near: 'near100 near250 near1k', cols: 'col4x col6x cols1k',
+  inf: 'infr inf3 inf1k inf2k inf25', zen: 'zen1 zen3 zen10 zen25', flag: 'ext1 ext15', rank: 'top10 top3', globe: 'top100 omnip', crew: 'crew1 crew30 crewmk crewt10 crewtop crew72', king: 'crowned unr emperor empress god king w72', flame: 'i1 hard50 h500 h2500 ins500 ins5k div legend myth imp1k zero mdrop hells demon cleani1k cleanx1k', speed: 'diff6 lvl7 lvl10', level: 'plv2 plv5 plv10 plv20 plv30 plv40 plv50 plv60 plv75', bubble: 'bub50 daqua', two: 'duo1 duo5 echo', card: 'share3', shirt: 'tw5', play: 'rep1', dawn: 'lark', seven: 'lucky7', spark: 'ev10 ev4k evk6 ev8 ev25 ev50 ev200 ev500 allev legall leg2 leg3 leg4 leg25 elem secret evr2 evr4 evr6 evk3 evk12 coldopen dejavu midsum fireice', medal: 'ach60 ach100 ach150 ach200 ach225 omni', cont: 'cont10',
+  gift: 'gift10 gift100 xn1', shield: 'clean1k cleanh1k', rocket: 'prodigy chosen mainc', down: 'failure', ghost: 'phantom cursed', duel: 'slayer heavens boss1 boss2 boss3 duel1 duelw1 duelw10 duelw100 sv1 svw1 svw10 svw50', layers: 'modes3 evo', moon: 'luna owl', eye: 'awaken', fry: 'fried',
+  '@fog': 'fog1 fog3 fog10 dfog', '@wind': 'wind1 wind3 wind10', '@rain': 'rain1 rain3 rain10', '@hail': 'hail1 hail3 hail10', '@snow': 'snow1 snow5 dsnow', '@heat': 'heat1 heat5', '@sun': 'sun1 sun3 sun10', '@meteor': 'met1 met3 met10', '@storm': 'storm1 storm3 storm dstorm', '@eclipse': 'ecl eclH ecl5', '@duck': 'duck duckdive', '@blossom': 'bl1 bl10', '@firefly': 'ff1 ff5', '@halo': 'halo1 halo5', '@autumn': 'aut1 aut5', '@shrink': 'tiny1 tiny5 tiny150', '@christmas': 'win1 win3', '@aqua': 'aqua1 aqua5 aqua15', '@doomsday': 'doom1 doom5 endtimes', '@supernova': 'inf1 nova5', '@skybound': 'sky1 sky5', '@prism': 'prism1 prism5', '@aurora': 'aur1 aur3', '@golden': 'gold3 jackpot', '@light': 'light1 lastl fallen lightd', '@crown': 'crown1 crown5', '@bhole': 'bh1 bh10', '@alien': 'alien1 alien10 abduct' })) for (const k of ids.split(' ')) ACH_GK[k] = g;
 const achGlyph = a => { let g = ACH_GK[a[0]] || 'star'; if (g === '@light' && !protonOK() && !achGot(a)) g = 'star'; /* (Proton keeps its secret) */ return `<svg viewBox="0 0 24 24" aria-hidden="true">${g[0] === '@' ? WXICON[g.slice(1)] : ACH_GL[g]}</svg>`; };
 const achHidden = a => !achGot(a) && ((a[4] | 0) === 8 || !!(a[5] && a[5].secret)); // Secrets (and the old duck secret) keep their name and how until found
 const achName = a => achGot(a) ? a[1] : (a[4] | 0) === 8 ? 'Secret' : a[5] && a[5].secret ? '???' : a[5] && a[5].pre || a[1];
@@ -11131,7 +11180,7 @@ function achRow(a, tag) { const t = a[4] | 0, on = achGot(a), x = a[5] || {}, us
   return `<div class="achr${on ? ' on' : ''} t${t}${on ? sigCls(a) : ''}${hid ? ' hid' : ''}" data-k="${a[0]}" style="--tc:${achCol(a)};${on ? sigVars(a) : ''}"><span class="ai">${hid ? '?' : achGlyph(a)}</span><span class="tx"><b class="tn t${t}${on ? sigCls(a) : ''}">${esc(achName(a))}</b>`
     + `<small>${tag ? `<span class="atag t${t}">${TIER[t][0]}</span>` : ''}${esc(achDesc(a))}${x.icon && !hid ? ` <em>Unlocks the ${{ storm: 'Storm', eclipse: 'Eclipse', duck: 'Ducks' }[x.icon]} app icon.</em>` : ''}${x.gift && !on ? ' <span class="soon">Gift only</span>' : ''}${wait && !hid ? ` <span class="soon">Coming soon with ${esc(x.soon)}</span>` : ''}</small>${pg}</span>`
     + (on ? `<button type="button" class="tuse btx btx-2 btx-s${use ? ' on' : ''} btx-blue" data-act="title" data-v="${a[0]}" aria-pressed="${use}" aria-label="${use ? 'Using' : 'Use title'}: ${esc(a[1])}">${use ? 'Using' : 'Use title'}</button>` : '') + `</div>`; }
-function achSec(t) { const A = ACH.filter(a => (a[4] | 0) === t), L = A.filter(achVis), open = achTOpen.has(t); // the count is out of the tier's full number (250 in all, always); Proton's rows stay hidden until it is survived
+function achSec(t) { const A = ACH.filter(a => (a[4] | 0) === t), L = A.filter(achVis), open = achTOpen.has(t); // the count is out of the tier's full number (350 in all, always); Proton's rows stay hidden until it is survived
   const got = A.filter(achGot).length; return `<div class="achg t${t}${open ? ' open' : ''}" data-sec="at${t}" style="--tc:${TIER[t][1]}"><button type="button" class="achgt t${t}" data-act="achtier" data-v="${t}" aria-expanded="${open}"><span class="ai" aria-hidden="true">${t === 8 ? '?' : `<svg viewBox="0 0 24 24">${ACH_GL.star}</svg>`}</span><span class="tx"><span class="tn t${t}">${TIER[t][0]}</span><i class="agp">${got ? `<u style="--w:${(got / A.length).toFixed(3)}"></u>` : ''}</i></span><small>${got}/${A.length}</small><span class="chev" aria-hidden="true">›</span></button>`
     + `<div class="achb"><div>${open || achTSeen.has(t) ? L.map(a => achRow(a)).join('') : ''}</div></div></div>`; }
 function achListHTML() { // the tiers, or (while searching or filtering) one list of what matches
@@ -11140,7 +11189,7 @@ function achListHTML() { // the tiers, or (while searching or filtering) one lis
   const hits = achShownL().filter(a => (achF === 'all' || (achF === 'got') === achGot(a)) && (!q || (!achHidden(a) && (a[1] + ' ' + a[2] + ' ' + TIER[a[4] | 0][0]).toLowerCase().includes(q))));
   return hits.length ? `<div class="achres">${hits.slice(0, 80).map(a => achRow(a, true)).join('')}</div>${hits.length > 80 ? `<div class="foot">${hits.length - 80} more: search to narrow it down</div>` : ''}` : `<div class="empty">${q ? `Nothing matches “${esc(achFind.trim())}”.` : 'None yet.'}</div>`; }
 function achHTML() { // Achievement Center: your title first, then a search, then every tier, rarest last; secrets stay hidden until found
-  const VIS = ACH, got = VIS.filter(achGot), cur = titleOf(); // the totals are always out of all 250 (the owner's call); Proton's rows stay hidden until it is survived
+  const VIS = ACH, got = VIS.filter(achGot), cur = titleOf(); // the totals are always out of all 350 (the owner's call); Proton's rows stay hidden until it is survived
   const top = `<div class="tsel"><div class="tselh">Your title<small>${cur ? 'Shown under your name and on your share cards' : got.length ? 'Tap Use title on any achievement you hold' : 'Unlock an achievement to wear its title'}</small></div>`
     + `<div class="tcur">${cur ? `${titleHTML(cur, 'tbig')}<button type="button" class="tuse off btx btx-2 btx-s btx-ink" data-act="title" data-v="" aria-label="Remove title">Remove</button>` : `<span class="tnone">No title</span>`}</div></div>`;
   const tools = `<div class="achtools"><label class="achsrch">${SRCH_ICON}<input id="achq" type="search" value="${esc(achFind)}" placeholder="Search ${VIS.length} achievements" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search achievements"></label>`
@@ -11952,7 +12001,7 @@ srows.addEventListener('click', e => {
   else if (a === 'share') shareScore(null, b);
   else if (a === 'unlock') { closeSheet(); setTimeout(() => openUnlock(), 300); }
   else if (a === 'icon') setIcon(b.dataset.v);
-  else if (a === 'title') { const v = b.dataset.v || ''; prof.title = v && prof.title !== v && titleOf(v) ? v : ''; if (prof.title) prof.st.titled = 1; saveBests(); haptic(prof.title ? 'success' : 'selection'); renderSheet(); if (prof.title) achCheck(); } // 1.5: Use title on a row wears it; tapping Using (or Remove) takes it off
+  else if (a === 'title') { const v = b.dataset.v || ''; prof.title = v && prof.title !== v && titleOf(v) ? v : ''; if (prof.title) { prof.st.titled = 1; prof.st.tw[prof.title] = 1; } saveBests(); haptic(prof.title ? 'success' : 'selection'); renderSheet(); if (prof.title) achCheck(); } // 1.5: Use title on a row wears it; tapping Using (or Remove) takes it off
   else if (a === 'achf') { if (achF === b.dataset.v) return; achF = b.dataset.v; haptic('selection'); const sg = b.closest('.sseg'); if (sg) { sg.dataset.sel = achF; sg.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); } achRefresh(); }
   else if (a === 'practice') { if (practiceLeft()) { haptic('selection'); startPractice(); } }
   else if (a === 'ctl') { ctl = b.dataset.v === 'slide' ? 'slide' : 'tap'; saveKey('mirrorCtl', ctl); haptic('selection'); renderSheet(); }
@@ -13601,7 +13650,7 @@ function rpPlay(on) { if (!RP.on) return; rpWake(); if (RP.ended) { if (on) { rp
 function rpSeek(T) { if (!RP.on) return; const D = RP.r.end.T; T = clamp(T, 0, D - .05); if (T < RP.T || state !== 'play') { rpReset(); RP.mute = true; wxHide(); RP.mute = false; } RP.seek = T; rpWake(); }
 function rpTouch() { if (RP.ended) return; if (rpEl.classList.contains('idle')) { rpWake(); return; } if (RP.pl) RP.wake = -1e9; else rpWake(); } // a tap on the game brings the controls, or puts them away
 function rpKey(e) { const k = e.code; if (['Space', 'Enter'].includes(k)) { if (!e.repeat) rpPlay(!RP.pl || RP.ended); } else if (k === 'Escape') rpClose(); else if (k === 'ArrowLeft' || k === 'ArrowRight') rpSeek((RP.seek !== null ? RP.seek : RP.T) + (k === 'ArrowLeft' ? -5 : 5)); else return; e.preventDefault(); }
-function rpEnded() { if (!RP.on || RP.ended) return; RP.ended = true; RP.pl = false; rpE.classList.add('on'); rpWake(); [659.26, 987.77].forEach((f, i) => bell(f, .012, 1.6, 'fx', .7, i * .09)); rpUI(); }
+function rpEnded() { if (!RP.on || RP.ended) return; RP.ended = true; prof.st.rep = (prof.st.rep | 0) + 1; saveBests(); achCheck(); RP.pl = false; rpE.classList.add('on'); rpWake(); [659.26, 987.77].forEach((f, i) => bell(f, .012, 1.6, 'fx', .7, i * .09)); rpUI(); }
 function rpOff() { // the player's own game, as it was
   if (!RP.on) return; const K = RP.keep; RP.on = RP.mute = RP.sim = RP.drag = false; RP.seek = null; RP.r = null; RP.o = []; RP.pool = []; RP.keep = null; runPending = false; wxHide(); ({ mode, sliderV, diff } = K); t = Math.max(t, K.t); if (per !== K.per) { per = K.per; } layout(); things = []; gate = null; BH.tq = 0; document.body.classList.remove('rpl'); rpEl.classList.remove('on'); rpE.classList.remove('on'); rpEl.setAttribute('aria-hidden', 'true'); }
 function rpClose() { if (!RP.on || RP.going) return; RP.going = true; haptic('selection'); RP.pl = false; const { back, keep } = { back: RP.back, keep: RP.keep };
