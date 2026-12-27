@@ -674,7 +674,7 @@ final class Social {
     static let runMax = 900_000   // characters of a saved run (a CloudKit record holds 1 MB)
     static let boards: [String] = [2, 3].flatMap { p in (0..<6).map { "b\(p)_\($0)" } }
     static let texts: [String: Int] = ["alias": 40, "aliasKey": 40, "name": 24, "title": 24, "show": 80, "achShow": 120, "av": 12, "crew": 200, "crewName": 24, "rankK": 8, "gifts": 80]
-    static let numbers: Set<String> = Set(["tier", "vip", "status", "shards", "runs", "achN", "achT", "combo", "crewAt", "rank", "total", "at"] + Social.boards)
+    static let numbers: Set<String> = Set(["tier", "vip", "status", "shards", "runs", "achN", "achT", "lv", "combo", "crewAt", "rank", "total", "at"] + Social.boards)
 
     private var container: CKContainer?
     private var user: String?   // this iCloud user's record name, to tell records you wrote from other players'

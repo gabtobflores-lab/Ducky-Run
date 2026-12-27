@@ -19,7 +19,7 @@ function seed(extra = {}) {
     me: { pid: 'T:me', alias: 'tester', user: '_me' },
     friends: [{ alias: 'ava_drops', score: 900, rank: 1, pid: 'T:ava' }, { alias: 'tester', score: 300, rank: 2, pid: 'T:me', me: true }],
     profiles: [
-      Object.assign({ pid: 'T:ava', alias: 'ava_drops', name: 'Ava', tier: 3, vip: 1, status: 2, title: 'h500', show: 'hi,rank,combo,ach,sh,crew', shards: 1234, achN: 26, achT: 175, combo: 7, av: '3,1', crew: OWLS, crewName: 'Night Owls', crewAt: now - 5e6, rank: 1, rankK: '2_2', at: now - 1e6 }, B({ b2_2: 900, b2_3: 1000, b2_4: 1000 })),
+      Object.assign({ pid: 'T:ava', alias: 'ava_drops', name: 'Ava', tier: 3, vip: 1, status: 2, title: 'h500', show: 'hi,rank,combo,ach,sh,crew', shards: 1234, lv: 31, achN: 26, achT: 175, combo: 7, av: '3,1', crew: OWLS, crewName: 'Night Owls', crewAt: now - 5e6, rank: 1, rankK: '2_2', at: now - 1e6 }, B({ b2_2: 900, b2_3: 1000, b2_4: 1000 })),
       Object.assign({ pid: 'T:bo', alias: 'bo.plays', name: 'Bo', tier: 4, vip: 0, status: 5, show: 'hi,ach', achN: 3, achT: 175, crew: OWLS, crewName: 'Night Owls', crewAt: now - 4e6, at: now - 2e6 }, B({ b2_2: 400 })),
       Object.assign({ pid: 'T:cheat', alias: 'cheater', name: 'Cheat', tier: 0, crew: OWLS, crewName: 'Night Owls', crewAt: now - 3e6, at: now }, B({ b2_2: 99999999 })),
       ...Array.from({ length: 30 }, (_, i) => Object.assign({ pid: 'T:f' + i, alias: 'filler' + i, name: 'Filler ' + i, crew: FULL, crewName: 'Packed', crewAt: now - 9e6 + i }, B({ b2_0: 10 })))],

@@ -40,7 +40,8 @@ can be tested in the simulator with the StoreKit configuration selected in the s
 - 5 Mirror Shards per gem caught (x3 in golden hour, x2 among fireflies), none in Zen.
 - Best combo bonus: (best combo - 1) x 10 shards when it reaches x3.
 - Daily Challenge: +50 the first time you finish each day's run; every 7-day streak gives a free continue.
-- Continues (1.2): 1 for 7,500 · 2 for 15,000 · 5 for 30,000 · 10 for 50,000 · 20 for 90,000.
+- Continues: 1 for 15,000 · 2 for 22,500 · 5 for 45,000 · 10 for 75,000 · 20 for 135,000.
+- Levels: 1 to 75, from all shards ever earned (200,000 = level 75; each level needs more than the one before). Shown on the profile and share cards only.
 - Up to 2 continues per round (3 with VIP). VIP adds 2 free continues every week (topped up, never stacked).
 - No continues in the Daily; continued runs aren't sent to Game Center.
 

@@ -25,12 +25,12 @@ vec4 reef(vec2 p,vec3 d,out float far){far=14.;vec2 v=vec2(p.x+.5,(p.y+.5)/.38);
   float n0=texture2D(art,vec2(DA.x+v.x*DA.z,DA.y+(1.-v.y)*DA.w)).r;v.x+=cam.x*.010*(n0-.25);v+=vec2(.0011,.0014)*sin(t*vec2(1.1,.9)+v.x*vec2(38.,61.)+v.y*vec2(21.,9.))*smoothstep(.05,.5,n0);v=clamp(v,vec2(.002,.003),vec2(.998,.997));
   vec4 o=texture2D(art,vec2(RF.x+v.x*RF.z,RF.y+(1.-v.y)*RF.w));if(o.a<.004)return vec4(0.);
   float s=1./(.04+.21*texture2D(art,vec2(DA.x+v.x*DA.z,DA.y+(1.-v.y)*DA.w)).r);far=s;vec3 P=d*s;vec3 w=net(P.xz+LI.xz/LI.y*(HS-P.y))*exp(-s*.050);
-  float lu=dot(o.rgb,vec3(.3,.6,.1));o.rgb*=mix(vec3(.74,.82,.88),(vec3(.62,.67,.70)+vec3(.86,.82,.68)*w)*mix(vec3(1.),vec3(.80,.74,.70)*(.80+.55*w),smoothstep(.55,.80,lu)),smoothstep(.05,.50,lu));return o;}
+  float lu=dot(o.rgb,vec3(.3,.6,.1));o.rgb*=mix(vec3(.74,.82,.88),(vec3(.64,.69,.72)+vec3(.70,.66,.54)*w)*mix(vec3(1.),vec3(.80,.75,.71)*(.82+.40*w),smoothstep(.55,.80,lu)),smoothstep(.05,.50,lu));return o;}
 float blade(vec2 q,float a){vec2 u=vec2(cos(a),sin(a));float x=dot(q,u),y=q.x*u.y-q.y*u.x;const float L=.255;float k=clamp(x/L,0.,1.),w=mix(.0165,.0040,k)*smoothstep(-.02,.045,x);return smoothstep(PXB,-PXB,abs(y-.004*k)-w)*step(0.,x)*step(x,L);}
 vec3 orb(vec3 c,vec2 q,float r2){float r=sqrt(r2),z=sqrt(max(1.-r2,0.));c=c*(1.-.10*r2)+vec3(.020,.050,.060);
   vec2 k=q*(.985+.03*r2);float ca=cos(bub.w),sa=sin(bub.w);k=vec2(ca*k.x+sa*k.y,-sa*k.x+ca*k.y);vec2 u=vec2(k.x*.5+.5,.5-k.y*.5);
   vec4 o=texture2D(art,vec2(IS.x+u.x*IS.z,IS.y+u.y*IS.w));vec3 dn=texture2D(til,q*.16+vec2(t*.010,-t*.012)).bbb;o.rgb*=.90+.55*dn*dn;c=c*(1.-o.a)+o.rgb;
-  vec2 h=k-vec2(.234,.602);float a=trb.x,bl=max(max(blade(h,a),blade(h,a+2.0944)),blade(h,a+4.18879));c=mix(c,vec3(.95,.98,1.)*(.86+.14*h.y/.25),bl);c=mix(c,vec3(.92,.94,.98),smoothstep(.0205+PXB,.0205-PXB,length(h)));
+  vec2 h=k-vec2(.2348,.5605);float a=trb.x,bl=max(max(blade(h,a),blade(h,a+2.0944)),blade(h,a+4.18879));c=mix(c,vec3(.95,.98,1.)*(.86+.14*h.y/.25),bl);c=mix(c,vec3(.92,.94,.98),smoothstep(.0205+PXB,.0205-PXB,length(h)));
   float f=pow(1.-z,2.6),up=smoothstep(-.35,1.,dot(q,vec2(-.447,.894))),dw=smoothstep(.35,1.,dot(q,vec2(.447,-.894)));   /* the glass: its rim, a breath of colour, the bright window of the surface mirrored in it */
   c+=vec3(.62,.90,1.)*f*(.22+.95*up+.55*dw)*.85;vec3 ir=.5+.5*cos(6.2832*(vec3(0.,.33,.67)+r2*1.7+.35*atan(q.y,q.x)+t*.03));c+=(ir-.35)*smoothstep(.62,.98,r)*.20*(.4+.6*up);
   vec2 w=q-vec2(-.40,.55);w=mat2(.80,.60,-.60,.80)*w;w.y+=.012*sin(w.x*9.+t*1.3);c+=vec3(1.)*smoothstep(1.,.55,length(w*vec2(2.35,4.6)))*(.55+.45*smoothstep(-.12,.16,w.y))*.62;

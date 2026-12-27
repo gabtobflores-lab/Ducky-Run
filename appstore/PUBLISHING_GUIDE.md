@@ -80,7 +80,7 @@ Created automatically once step 2 is done. For reference, all are **Non-Consumab
 | Product ID | Price | Shown as |
 |---|---|---|
 | mirrordrop.plus | $0.99 | Plus: Chill and Zen |
-| mirrordrop.pro | $1.79 | Pro: Skybound and the Black Hole |
+| mirrordrop.pro | $1.79 | Pro: Zen and the Black Hole |
 | mirrordrop.max | $1.99 | Max: every mode, every event, your own card |
 | mirrordrop.supporter | $4.99 | Supporter: everything + the Golden Run, gold icon, cards, ring and badge |
 | mirrordrop.upgrade.pro.from.plus | $0.79 | Plus → Pro |
