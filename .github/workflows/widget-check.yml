@@ -27,8 +27,8 @@ jobs:
           cd build/proj && xcodebuild -list -project MirrorDrop.xcodeproj
       - name: Draw the widgets
         run: |
-          swiftc -swift-version 5 -target arm64-apple-macos14.0 widget-app/WidgetViews.swift tests/widget/main.swift -o draw && ./draw widgets.jpg
-          echo "SHOT-widgets-BEGIN"; base64 -i widgets.jpg; echo "SHOT-widgets-END"
+          swiftc -swift-version 5 -target arm64-apple-macos14.0 widget-app/WidgetViews.swift tests/widget/main.swift -o draw
+          R=0; ./draw widgets.jpg || R=$?; echo "SHOT-widgets-BEGIN"; base64 -i widgets.jpg; echo "SHOT-widgets-END"; exit $R   # (the picture is shown either way)
       - name: Build the widgets and the app for the simulator
         run: |
           set -o pipefail

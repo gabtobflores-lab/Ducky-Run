@@ -11,7 +11,7 @@ private extension Color {
 struct Logo: View {
     let width: CGFloat, tinted: Bool
     var body: some View {
-        let size = width / 4.12
+        let size = width / 4.26   // (measured on a Mac: tests/widget)
         VStack(spacing: size * 0.24) {
             word("MIRROR", 0xff8c9d, 0xff6b81, 0xec4f6a, size)
             word("DROP", 0x5fd6e3, 0x2ec4d6, 0x1aa9bc, size)
