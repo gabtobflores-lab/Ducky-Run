@@ -3,7 +3,7 @@
 import Cocoa
 import WebKit
 
-let args = CommandLine.arguments, page = URL(fileURLWithPath: args[1]), only = args.count > 3 ? args[3] : ""
+let args = CommandLine.arguments, page = URL(fileURLWithPath: args[1]).standardizedFileURL.absoluteURL, only = args.count > 3 ? args[3] : ""
 let bench = "const ONLY = '\(only)';\n" + (try! String(contentsOfFile: args[2], encoding: .utf8))
 // an iPhone's sharpness; the game's own clock stands still so only the measured frames are drawn; "old" puts back the noise as it was worked out before the table
 let pre = """
@@ -26,7 +26,7 @@ final class Runner: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
     guard !left.isEmpty else { exit(0) }
     let how = left.removeFirst(), c = WKWebViewConfiguration(); say("== noise: \(how)"); c.userContentController.add(self, name: "say"); c.userContentController.addUserScript(WKUserScript(source: pre, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     view = WKWebView(frame: NSRect(x: 0, y: 0, width: 390, height: 844), configuration: c); view.navigationDelegate = self; window.contentView = view; say("view up")
-    var u = URLComponents(url: page, resolvingAgainstBaseURL: false)!; u.fragment = how; view.loadFileURL(u.url!, allowingReadAccessTo: page.deletingLastPathComponent())
+    let u = URL(string: page.absoluteString + "#" + how)!; say(u.isFileURL ? "loading" : "not a file address: \(u)"); view.loadFileURL(u, allowingReadAccessTo: page.deletingLastPathComponent())
   }
   func webView(_ v: WKWebView, didFinish n: WKNavigation!) {
     say("page loaded")
