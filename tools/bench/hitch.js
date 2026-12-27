@@ -1,0 +1,20 @@
+// the longest frames a player meets in each event, on the chip this runs on: a quiet spell while the event gets itself ready, its arrival, its first seconds and its leaving, played as in the game; every frame is waited for
+const MC = new MessageChannel(), w = ms => new Promise(r => { const z = performance.now(); MC.port1.onmessage = () => performance.now() - z >= ms ? r() : MC.port2.postMessage(0); MC.port2.postMessage(0); });
+const out = [], say = x => { try { webkit.messageHandlers.say.postMessage(x); } catch (e) { out.push(x); } };
+for (let i = 0; i < 100 && typeof WX === 'undefined'; i++) await w(100);
+await w(1500); mode = 'infinite'; show('#menu', false); state = 'play'; reset(); await w(500); window.__stop = true; await w(80); window.die = () => {}; wx.cool = 1e9;
+const gl = sky.getContext('webgl'), px = new Uint8Array(4), only = (ONLY || '').split(',').filter(Boolean), PACE = typeof N_PACE === 'number' ? N_PACE : 11, QUIET = typeof N_QUIET === 'number' ? N_QUIET : 200;
+const fin = () => { ctx.getImageData(0, 0, 1, 1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+let L = [], last = 0; const frame = async tag => { const z = performance.now(); state = 'play'; try { update(1 / 60); } catch (e) { say('update: ' + e.message); } draw(); const js = performance.now() - z; fin(); const d = performance.now() - z; L.push([d, js, tag(), performance.now() - last]); last = performance.now(); await w(Math.max(0, PACE - d)); };
+for (let i = 0; i < 60; i++) await frame(() => '');
+for (const k of Object.keys(WX)) { if (only.length && !only.includes(k)) continue;
+  try { state = 'play'; reset(); wx.kind = wx.phase = ''; wx.cool = 1e9; wx.nx = k; runT0 = performance.now() - 6000; L = []; last = performance.now();
+    for (let i = 0; i < QUIET; i++) { wx.cool = 1e9; await frame(() => 'before ' + (i / 60).toFixed(1)); }
+    const Q = L; L = []; wx.kind = k; wx.phase = 'warn'; wx.t = 0; wx.nx = ''; if (k === 'wind') windDir = 1; if (k === 'rain') wx.rv = 'dense';
+    const tag = () => wx.phase + ' ' + (+wx.t || 0).toFixed(1); for (let i = 0; i < 60 * (WX[k].warn + 5) && wx.kind; i++) await frame(tag);
+    if (wx.phase === 'on') wx.t = Math.max(wx.t, WX[k].dur - .6); if (k === 'bhole') { BH.hold = false; BH.st = 'away'; } if (k === 'shrink') SH.st = 'out';
+    for (let i = 0; i < 60 * 7 && wx.kind; i++) await frame(tag);
+    const top = A => A.slice(1).sort((a, b) => b[0] - a[0]).slice(0, 4).map(f => f[0].toFixed(0) + ' (' + f[2] + (f[1] > f[0] * .6 ? ', our code ' + f[1].toFixed(0) : '') + ')').join('  '), s = L.slice().sort((a, b) => a[0] - b[0]);
+    say(k.padEnd(10) + ' usual ' + s[s.length >> 1][0].toFixed(1).padStart(5) + '  over 16.7: ' + String(L.filter(f => f[0] > 16.7).length).padStart(3) + ' of ' + L.length + '  longest ' + top(L) + '   | quiet: over 16.7: ' + Q.filter(f => f[0] > 16.7).length + ' of ' + Q.length + '  longest ' + top(Q));
+  } catch (e) { say(k + ' failed: ' + e.message); wx.kind = wx.phase = ''; } }
+return out.join('\n');
