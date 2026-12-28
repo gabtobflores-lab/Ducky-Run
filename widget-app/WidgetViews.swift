@@ -84,7 +84,7 @@ struct PlayWidgetView: View {
         let u = min(size.width, size.height) / 208
         VStack(spacing: 0) {
             Logo(width: 152 * u, tinted: tinted).shadow(color: Color(hex: 0x2b2d42).opacity(tinted ? 0 : 0.12), radius: 3 * u, y: 1.5 * u)
-            HStack(spacing: 34 * u) { ball("BallPink", u); ball("BallTeal", u) }.frame(height: 57 * u)
+            HStack(spacing: -10 * u) { ball("BallPink", u); ball("BallTeal", u) }.frame(height: 57 * u)   // as close as they come on the watch: 52 from middle to middle
             PlayButton(u: u, tinted: tinted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

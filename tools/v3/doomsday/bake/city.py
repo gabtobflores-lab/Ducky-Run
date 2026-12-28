@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """The ruined avenue of the Doomsday event, modelled from nothing and rendered with Blender's Cycles (pip install bpy, in its own environment).
-Usage: python3 city.py <out folder> <what: view|tower|mirror> [width height samples]
+Usage: python3 city.py <out folder> <what: view|tower|roof|wreck|mirror|beams> [width height samples]
 Everything is built bay by bay and floor by floor, then broken: a damage field decides which slab, column and window frame still stands.
-view_day, view_fire.exr      what the eye sees above the water, by the day's light (with its distance) and by the fires' light alone. Without the leaning tower:
-tower_day.exr                that one is a picture of its own, because it comes down
+view_day, view_fire.exr      what the eye sees above the water, by the day's light (with its distance) and by the fires' light alone. Without the tower at the end of the street:
+tower_day, roof_day.exr      that one is a picture of its own (and its broken top, seen from above), because it falls: straight down the street, towards the eye
+wreck_day, wreck_fire.exr    what is left of it, lying in the water
+beams_day.exr                the sun's light in the dust between the houses, and nothing else
 mirror_day, mirror_fire.exr  the same from as far under the water: its reflection (what lies under the water is pressed flat first, or it would stand in the way)"""
 import sys, math
 import numpy as np
@@ -56,12 +58,12 @@ class Boxes:
         f = (F[None] + np.arange(n)[:, None, None] * 8).reshape(-1); m = bpy.data.meshes.new(name); m.vertices.add(n * 8); m.vertices.foreach_set('co', v.reshape(-1).astype('float32')); m.loops.add(n * 24); m.loops.foreach_set('vertex_index', f.astype('int32')); m.polygons.add(n * 6); m.polygons.foreach_set('loop_start', np.arange(0, n * 24, 4, dtype='int32'))
         a = m.attributes.new('tone', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.repeat(c, 8).astype('float32')); m.update(calc_edges=True); o = bpy.data.objects.new(name, m); bpy.context.collection.objects.link(o); m.materials.append(mat); print(name, n); return o
 
-con, brick, steel, glass, rub, dark = Boxes(), Boxes(), Boxes(), Boxes(), Boxes(), Boxes(); STREET = con, steel, glass, dark; TOWER = Boxes(), Boxes(), Boxes(), Boxes()
+con, brick, steel, glass, rub, dark, wrub = [Boxes() for _ in range(7)]; STREET = con, steel, glass, dark; TOWER = Boxes(), Boxes(), Boxes(), Boxes(); WRECK = Boxes(), Boxes(), Boxes(), Boxes()
 def build(g): global con, steel, glass, dark; con, steel, glass, dark = g
 FIRES = []
 
 # ---------- one building ----------
-def building(x, y, nx, ny, nf, seed, cut=(.45, (.6, .3), 6.), bites=(), style='punched', mat=None, bay=3.7, fh=3.7, lean=0., sink=0., fire=0, detail=1):
+def building(x, y, nx, ny, nf, seed, cut=(.45, (.6, .3), 6.), bites=(), style='punched', mat=None, bay=3.7, fh=3.7, lean=0., sink=0., fire=0, detail=1, lay=None):
     """x, y: the middle of its foot. nx, ny: bays; nf: floors"""
     global R
     keep = R; R = np.random.RandomState(seed); w, d, h = nx * bay, ny * bay, nf * fh; D = Dmg(w, d, h, seed, cut, bites); B = mat or con; tone = R.rand()
@@ -69,6 +71,7 @@ def building(x, y, nx, ny, nf, seed, cut=(.45, (.6, .3), 6.), bites=(), style='p
     def xf(v):
         o = v.copy()
         if lean: a = v[..., 0] - px * -1; o[..., 0] = a * cl + v[..., 2] * sl + px * -1; o[..., 2] = -a * sl + v[..., 2] * cl
+        if lay is not None: return lay(o)                                                                                                             # (a piece that lies somewhere)
         o[..., 0] += x; o[..., 1] += y; o[..., 2] -= sink; return o
     T = lambda n, s=.10: np.clip(tone + (R.rand(n) - .5) * s, 0, 1)
     k = 3 if detail else 1; t = bay / k; gx, gy = (np.arange(nx * k) + .5) * t - w / 2, (np.arange(ny * k) + .5) * t - d / 2; gz = np.arange(1, nf + 1) * fh
@@ -152,18 +155,20 @@ def mat(name, cols, rough=.9, metal=0., soot=.75, bump=.25, scale=1.):
     return m
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 mc, ms = mat('con', [(.26, .25, .24), (.36, .33, .30), (.44, .40, .35)]), mat('stl', [(.10, .075, .06), (.20, .13, .09)], rough=.6, metal=.55, soot=.3, bump=0); mg, md = mat('gls', [(.02, .025, .03), (.05, .06, .065)], rough=.08, soot=.35, bump=0), mat('drk', [(.12, .11, .10), (.22, .19, .17)], soot=.8)
-for g, n in ((STREET, ''), (TOWER, ' (tower)')): g[0].mesh('concrete' + n, mc); g[1].mesh('steel' + n, ms); g[2].mesh('glass' + n, mg); g[3].mesh('rooms' + n, md)
-brick.mesh('brick', mat('brk', [(.25, .13, .09), (.34, .20, .14), (.30, .24, .20)], soot=.7)); rub.mesh('rubble', mat('rub', [(.20, .18, .17), (.34, .30, .27), (.42, .38, .33)], soot=.5))
+for g, n in ((STREET, ''), (TOWER, ' (tower)'), (WRECK, ' (wreck)')): g[0].mesh('concrete' + n, mc); g[1].mesh('steel' + n, ms); g[2].mesh('glass' + n, mg); g[3].mesh('rooms' + n, md)
+brick.mesh('brick', mat('brk', [(.25, .13, .09), (.34, .20, .14), (.30, .24, .20)], soot=.7)); mr_ = mat('rub', [(.20, .18, .17), (.34, .30, .27), (.42, .38, .33)], soot=.5); rub.mesh('rubble', mr_); wrub.mesh('rubble (wreck)', mr_)
 paint.mesh('paint', mat('pnt', [(.42, .10, .05), (.50, .33, .08), (.30, .34, .33), (.10, .24, .27)], rough=.5, soot=.55, bump=.1)); tyre.mesh('tyres', mat('tyr', [(.02, .02, .02), (.03, .03, .03)], bump=0))
 
 # ---------- light: a low sun down the street, a burning horizon, a dark lid of smoke; and the fires, kept apart so that they can flicker ----------
 S = bpy.context.scene; w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; bg = N['Background']; tc = N.new('ShaderNodeTexCoord'); sx = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Generated'], sx.inputs['Vector'])
-SUN = np.array([math.sin(math.radians(4.5)) * math.cos(math.radians(5.5)), math.cos(math.radians(4.5)) * math.cos(math.radians(5.5)), math.sin(math.radians(5.5))])
+SAZ, SEL = math.radians(-52), math.radians(31)      # it stands far to the left, over the roofs and out of sight: its light falls across the street
+SUN = np.array([math.sin(SAZ) * math.cos(SEL), math.cos(SAZ) * math.cos(SEL), math.sin(SEL)])
 rp = N.new('ShaderNodeValToRGB'); e = rp.color_ramp.elements; e[0].position = 0.; e[0].color = (.95, .36, .12, 1); e[1].position = 1.; e[1].color = (.085, .135, .190, 1); q = e.new(.10); q.color = (.80, .33, .15, 1); q = e.new(.32); q.color = (.20, .165, .175, 1); mz = N.new('ShaderNodeMath'); mz.operation = 'ABSOLUTE'; L.new(sx.outputs['Z'], mz.inputs[0]); L.new(mz.outputs[0], rp.inputs['Fac'])
-dt = N.new('ShaderNodeVectorMath'); dt.operation = 'DOT_PRODUCT'; L.new(tc.outputs['Generated'], dt.inputs[0]); dt.inputs[1].default_value = tuple(SUN); mr = N.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = -.4; mr.inputs['From Max'].default_value = 1.; mr.inputs['To Min'].default_value = .55; mr.inputs['To Max'].default_value = 2.4; L.new(dt.outputs['Value'], mr.inputs['Value']); L.new(rp.outputs['Color'], bg.inputs['Color']); L.new(mr.outputs['Result'], bg.inputs['Strength'])
+dt = N.new('ShaderNodeVectorMath'); dt.operation = 'DOT_PRODUCT'; L.new(tc.outputs['Generated'], dt.inputs[0]); dt.inputs[1].default_value = tuple(SUN); mr = N.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = -.4; mr.inputs['From Max'].default_value = 1.; mr.inputs['To Min'].default_value = .50; mr.inputs['To Max'].default_value = 1.7; L.new(dt.outputs['Value'], mr.inputs['Value']); L.new(rp.outputs['Color'], bg.inputs['Color']); L.new(mr.outputs['Result'], bg.inputs['Strength'])
 from mathutils import Vector
-su = bpy.data.lights.new('sun', 'SUN'); su.energy = 5.5; su.angle = math.radians(2.2); su.color = (1., .52, .22); so = bpy.data.objects.new('sun', su); so.rotation_euler = Vector(SUN).to_track_quat('Z', 'Y').to_euler(); bpy.context.collection.objects.link(so)
+su = bpy.data.lights.new('sun', 'SUN'); su.energy = 9.; su.angle = math.radians(1.6); su.color = (1., .58, .28); so = bpy.data.objects.new('sun', su); so.rotation_euler = Vector(SUN).to_track_quat('Z', 'Y').to_euler(); bpy.context.collection.objects.link(so)
 VL = S.view_layers[0]
+FIRES += {'wreck': WFIRES, 'tower': TFIRES}.get(WHAT, [])
 for i, p in enumerate(FIRES):
     l = bpy.data.lights.new('f%d' % i, 'POINT'); dist = max(20, p[1]); l.energy = 2600 * (dist / 60) ** .6; l.color = (1., .36, .08); l.shadow_soft_size = .7; o = bpy.data.objects.new('f%d' % i, l); o.location = p; bpy.context.collection.objects.link(o)
 
@@ -184,18 +189,27 @@ def fires(on):
     if on: bg.inputs['Strength'].default_value = 0; [w.node_tree.links.remove(l) for l in list(bg.inputs['Strength'].links)]
 water = bpy.data.meshes.new('water'); water.from_pydata([(-4000, -50, 0), (4000, -50, 0), (4000, 6000, 0), (-4000, 6000, 0)], [], [(0, 1, 2, 3)]); wo = bpy.data.objects.new('water', water); bpy.context.collection.objects.link(wo)
 wm = bpy.data.materials.new('wm'); wm.use_nodes = True; b = wm.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.02, .02, .022, 1); b.inputs['Roughness'].default_value = .05; water.materials.append(wm)
-LOC = {'view': (EYE, HOR - .5, 100), 'tower': (EYE, HOR - .5, 100), 'mirror': (-EYE, .5 - HOR, 50)}   # the reflection is what an eye as far under the water as ours is above it would see, upside down
+LOC = {'view': (EYE, HOR - .5, 100), 'tower': (EYE, HOR - .5, 200), 'wreck': (EYE, HOR - .5, 200), 'beams': (EYE, HOR - .5, 25), 'mirror': (-EYE, .5 - HOR, 50)}   # the reflection is what an eye as far under the water as ours is above it would see, upside down
 fires(False)
 if WHAT == 'mirror':
     for o in bpy.data.objects:
         if o.type == 'MESH' and o is not wo: v = np.empty(len(o.data.vertices) * 3, 'float32'); o.data.vertices.foreach_get('co', v); v[2::3] = np.maximum(v[2::3], 0.); o.data.vertices.foreach_set('co', v); o.data.update()
 for o in bpy.data.objects:
     if o.type == 'MESH' and o is not wo:
-        if '(tower)' in o.name: o.hide_render = WHAT != 'tower'
-        elif WHAT == 'tower': o.visible_camera = False
-for part in ('day', 'fire')[:1 if WHAT == 'tower' else 2]:
+        if '(tower)' in o.name: o.hide_render = WHAT not in ('tower', 'roof', 'beams')
+        elif '(wreck)' in o.name: o.hide_render = WHAT != 'wreck'
+        elif WHAT in ('tower', 'roof', 'wreck'): o.visible_camera = False
+if WHAT in ('tower', 'roof', 'wreck'): S.render.use_border = S.render.use_crop_to_border = True; q = {'tower': TBOX, 'roof': (0, 0, 1, 1), 'wreck': WBOX}[WHAT]; S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = q[0], q[2], 1 - q[3], 1 - q[1]   # (only where it is, twice as fine)
+if WHAT == 'roof': c.location = (TWX, TWY, 400); c.rotation_euler = (0, 0, 0); cd.type = 'ORTHO'; cd.sensor_fit = 'AUTO'; cd.ortho_scale = TWW * 1.12; cd.shift_y = 0; S.render.resolution_x = S.render.resolution_y = 192; wo.hide_render = True; shoot('roof_day'); sys.exit()
+if WHAT == 'beams':
+    k = bpy.data.materials.new('soot'); k.use_nodes = True; k.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1); k.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0; VL.material_override = k; bg.mute = True; [w.node_tree.links.remove(l) for l in list(bg.inputs['Strength'].links)]; bg.inputs['Strength'].default_value = 0; wo.visible_camera = True
+    d = bpy.data.meshes.new('air'); a, b, e, f, h = -140, 140, 2, 330, 170; d.from_pydata([(x, y, z) for z in (.05, h) for y in (e, f) for x in (a, b)], [], [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]); ao = bpy.data.objects.new('air', d); bpy.context.collection.objects.link(ao); m = bpy.data.materials.new('air'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.remove(N['Principled BSDF']); v = N.new('ShaderNodeVolumeScatter'); v.inputs['Density'].default_value = .004; v.inputs['Anisotropy'].default_value = .35; L.new(v.outputs[0], N['Material Output'].inputs['Volume']); d.materials.append(m); VL.material_override = None
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o is not ao: o.data.materials.clear(); o.data.materials.append(k)
+    C.volume_bounces = 0; S.render.film_transparent = False; c.location = (0, 1, EYE); cd.clip_start = .01; C.denoising_input_passes = 'RGB'
+for part in ('day', 'fire')[:1 if WHAT == 'beams' else 2]:
     if part == 'fire': fires(True); C.samples = max(16, SPP)
     for k, (z, sh, pc) in LOC.items():
         if WHAT != k: continue
-        c.location = (0, 0, z); c.rotation_euler = (math.pi / 2, 0, 0); cd.shift_y = sh; wo.is_holdout = k == 'view'; wo.visible_camera = k == 'view'; # (the tower's foot goes on under the water: it needs it as it sinks)
+        c.location = (0, 0, z); c.rotation_euler = (math.pi / 2, 0, 0); cd.shift_y = sh; wo.is_holdout = k in ('view', 'wreck'); wo.visible_camera = k in ('view', 'wreck', 'beams')
         S.render.resolution_percentage = pc; shoot(k + '_' + part, part == 'day')
