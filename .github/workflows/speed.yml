@@ -6,24 +6,31 @@ on:
     paths: ['tools/bench/**', '.github/workflows/speed.yml']
   workflow_dispatch:
 jobs:
-  speed:
+  longest: # what the longest frames of each event are busy with, every event twice; in parts, so that the answer comes sooner
+    runs-on: macos-15
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        events:
+          - fog,storm,hail,wind,heat,sun,aurora,meteor,rain,snow
+          - eclipse,halo,firefly,blossom,golden,alien,autumn,duck,prism,skybound
+          - supernova,bhole,light,crown,christmas,shrink,aqua,doomsday,dream
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/why.js "${{ matrix.events }}" new
+  cost:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Measure
+      - name: What a frame costs
         run: |
           sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | head -12
-          swiftc -O tools/bench/speed.swift -o speed
-      - name: What the longest frames are busy with
-        run: ./speed mirror.html tools/bench/why.js "" new
-      - name: What a frame costs
-        run: ./speed mirror.html tools/bench/speed.js "" new
+          swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/speed.js "" new
+      - name: What a frame is made of
+        run: ./speed mirror.html tools/bench/parts.js "" new
       - name: The Versus ring, frame by frame
         run: |
           swiftc -swift-version 5 tools/bench/shots.swift -o shots && ./shots mirror.html tools/bench/ring.js ring.jpg 3
           echo "SHOT-ring-BEGIN"; base64 -i ring.jpg; echo "SHOT-ring-END"
-      - name: The longest frames in each event
-        run: ./speed mirror.html tools/bench/hitch.js "" new
-      - name: What a frame is made of
-        run: ./speed mirror.html tools/bench/parts.js "" new

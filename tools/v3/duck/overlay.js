@@ -1,7 +1,7 @@
 Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother leading three ducklings across, a pair far off going the other way, one close by. The duck
    is drawn once, in detail, and never animated frame by frame: all its life is in how it moves (buoyant on the swell, paddling, turning, looking about)
    and in what the water does round it (its reflection, a Kelvin wake, rings, foam, the bow wave) */
-  if (a <= .004 && a !== -1 && a !== -2) return; // (-1: only build the duck, -2: and its reflection and the wakes' crests, while the menu is up)
+  if (a <= .004 && !(a < 0)) return; // (-1: only build the duck, -2: and its reflection and the wakes' crests, -3: and how they all swim, and the lilies; while the menu is up)
   const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .6;
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
@@ -79,7 +79,7 @@ Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother
         const ax = x + 1.5 + th / 2, ay = y + 1.5 + th / 2; g.lineWidth = th; for (const [k, col] of [[0, 'rgb(248,253,255)'], [1, 'rgb(24,74,124)']]) { const yy = ay + k * (h + 1); g.strokeStyle = col; g.beginPath(); g.moveTo(ax, yy); g.quadraticCurveTo(ax + L * (.5 + .1026), yy + L * .1476, ax + L, yy); g.stroke(); }
         F[i][j] = [x, y, w, h, ax - x + L / 2, ay - y, th, L]; x += w + 1; hr = Math.max(hr, h * 2 + 1); if (r > rm) break; } } });
   if (a === -2) return;
-  const A = a * clamp01(skyE * 1.15); if (A <= .004) return;
+  const A = a * clamp01(skyE * 1.15); if (A <= .004 && a >= 0) return;
   const EW = WX.duck, T = wx.kind === 'duck' ? (wx.phase === 'warn' ? wx.t : wx.phase === 'on' ? EW.warn + wx.t : EW.warn + EW.dur + wx.t) : t % 30;
   const S = Math.sin, C = Math.cos, PI = Math.PI, fq = y => (y - HZ) / (1 - HZ), pf = y => .3 + .24 * fq(y), cl = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v; // pf: how much a distance across the water shrinks into the screen at that depth
   const hs1 = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -124,6 +124,23 @@ Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother
         o.X[n] = p[0]; o.Y[n] = p[1]; o.YW[n] = yw; o.YR[n] = q.yr; o.SP[n] = q.sp; o.AC[n] = q.ac; o.TH[n] = q.th; o.ID[n] = idl; o.ARC[n] = q.arc; }); }
     return { O, TA, DT, N };
   })());
+  const LP = window.__duckLily2 || (window.__duckLily2 = (() => { // a lily pad, drawn once in the ducks' cel style: seen low across the water, a clean two-tone green (lit near side, shaded far side), a bright rim, its notch and a few veins
+    const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), cx = 160, cy = 72;
+    const pad = (k) => { g.beginPath(); g.moveTo(cx, cy); g.ellipse(cx, cy, 150 * k, 60 * k, 0, -1.3, 4.6); g.closePath(); };
+    g.save(); g.translate(0, 6); g.fillStyle = 'rgba(10,50,60,.22)'; pad(1); g.fill(); g.restore(); // its shadow on the water, just below
+    pad(1); g.fillStyle = '#5ea85a'; g.fill();
+    g.save(); pad(1); g.clip(); g.fillStyle = '#3f8650'; g.beginPath(); g.ellipse(cx + 30, cy - 34, 170, 46, 0, 0, 6.3); g.fill(); g.restore(); // the far side in shade: a clean cel edge
+    g.save(); pad(1); g.clip(); g.fillStyle = '#86c873'; g.beginPath(); g.ellipse(cx - 40, cy + 40, 120, 30, 0, 0, 6.3); g.fill(); g.restore(); // a lit patch on the near side
+    g.lineWidth = 4; g.strokeStyle = '#a9e08f'; g.beginPath(); g.ellipse(cx, cy, 148, 58, 0, .15, 2.9); g.stroke(); // the near rim catching the light
+    g.strokeStyle = 'rgba(35,85,50,.45)'; g.lineWidth = 2.2; for (let k = 0; k < 7; k++) { const an = -1.0 + k * .62; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(an) * 125, cy + Math.sin(an) * 50); g.stroke(); } // veins
+    g.fillStyle = 'rgba(255,255,255,.55)'; for (const [x, y, r] of [[118, 88, 5], [205, 92, 3.5], [150, 98, 2.5]]) { g.beginPath(); g.ellipse(x, y, r, r * .6, 0, 0, 6.3); g.fill(); } // drops of water shining on it
+    return c; })());
+  const LF = window.__duckLotus || (window.__duckLotus = (() => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'), cx = 80, cy = 82;
+    const petal = (an, len, wd, c0, c1) => { g.save(); g.translate(cx, cy); g.rotate(an); const gr = g.createLinearGradient(0, 0, 0, -len); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr;
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wd, -len * .55, 0, -len); g.quadraticCurveTo(-wd, -len * .55, 0, 0); g.fill(); g.restore(); };
+    for (const an of [-1.25, 1.25, -.85, .85]) petal(an, 56, 20, '#f6c3d4', '#fff3f7'); for (const an of [-.5, .5, -.2, .2, 0]) petal(an, 62, 18, '#f3a8c2', '#fff6f9');
+    g.fillStyle = '#ffd45a'; g.beginPath(); g.ellipse(cx, cy - 10, 11, 6, 0, 0, 6.3); g.fill(); return c; })());
+  if (a === -3) return;
   const G = (o, T) => { const f = cl((T - SIM.TA) / SIM.DT, 0, SIM.N - 1.001), i = f | 0, u = f - i, L = r => r[i] + (r[i + 1] - r[i]) * u;
     return { x: L(o.X), y: L(o.Y), yw: L(o.YW), yr: L(o.YR), sp: L(o.SP), ac: L(o.AC), th: L(o.TH), id: L(o.ID), arc: L(o.ARC) }; };
   const scr = e => { const f = fq(e.y); return [e.x * Wc - scPar * Wc * .03 * (.4 + .8 * f), e.y * Hc]; };
@@ -147,22 +164,6 @@ Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother
     const x0 = (Wc - Lw) / 2 - scPar * .3 * Wc * .03, sh = Math.max(2, Math.round(Hc * .0032)), fin = Math.min(1, (performance.now() - SL.t0) / 450);
     for (let j = 0, y = 0; y < hb; j++, y += sh) { const k = y / hb, dx = Wc * (.0007 + .0065 * k) * (.6 * S(t * 1.7 + j * .9) + .4 * S(t * 3.1 - j * 1.7)), cut = 1 - .2 * Math.max(0, S(t * .6 + j * 2.3 + 1.3 * S(j * .7))) ** 8 * Math.min(1, k * 3);
       ctx.globalAlpha = A * fin * cut; ctx.drawImage(SL.refl, 0, y, Lw, Math.min(sh, hb - y), x0 + dx, Hc * HZ + y, Lw, Math.min(sh, hb - y)); } } }
-  const LP = window.__duckLily2 || (window.__duckLily2 = (() => { // a lily pad, drawn once in the ducks' cel style: seen low across the water, a clean two-tone green (lit near side, shaded far side), a bright rim, its notch and a few veins
-    const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), cx = 160, cy = 72;
-    const pad = (k) => { g.beginPath(); g.moveTo(cx, cy); g.ellipse(cx, cy, 150 * k, 60 * k, 0, -1.3, 4.6); g.closePath(); };
-    g.save(); g.translate(0, 6); g.fillStyle = 'rgba(10,50,60,.22)'; pad(1); g.fill(); g.restore(); // its shadow on the water, just below
-    pad(1); g.fillStyle = '#5ea85a'; g.fill();
-    g.save(); pad(1); g.clip(); g.fillStyle = '#3f8650'; g.beginPath(); g.ellipse(cx + 30, cy - 34, 170, 46, 0, 0, 6.3); g.fill(); g.restore(); // the far side in shade: a clean cel edge
-    g.save(); pad(1); g.clip(); g.fillStyle = '#86c873'; g.beginPath(); g.ellipse(cx - 40, cy + 40, 120, 30, 0, 0, 6.3); g.fill(); g.restore(); // a lit patch on the near side
-    g.lineWidth = 4; g.strokeStyle = '#a9e08f'; g.beginPath(); g.ellipse(cx, cy, 148, 58, 0, .15, 2.9); g.stroke(); // the near rim catching the light
-    g.strokeStyle = 'rgba(35,85,50,.45)'; g.lineWidth = 2.2; for (let k = 0; k < 7; k++) { const an = -1.0 + k * .62; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(an) * 125, cy + Math.sin(an) * 50); g.stroke(); } // veins
-    g.fillStyle = 'rgba(255,255,255,.55)'; for (const [x, y, r] of [[118, 88, 5], [205, 92, 3.5], [150, 98, 2.5]]) { g.beginPath(); g.ellipse(x, y, r, r * .6, 0, 0, 6.3); g.fill(); } // drops of water shining on it
-    return c; })());
-  const LF = window.__duckLotus || (window.__duckLotus = (() => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'), cx = 80, cy = 82;
-    const petal = (an, len, wd, c0, c1) => { g.save(); g.translate(cx, cy); g.rotate(an); const gr = g.createLinearGradient(0, 0, 0, -len); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr;
-      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wd, -len * .55, 0, -len); g.quadraticCurveTo(-wd, -len * .55, 0, 0); g.fill(); g.restore(); };
-    for (const an of [-1.25, 1.25, -.85, .85]) petal(an, 56, 20, '#f6c3d4', '#fff3f7'); for (const an of [-.5, .5, -.2, .2, 0]) petal(an, 62, 18, '#f3a8c2', '#fff6f9');
-    g.fillStyle = '#ffd45a'; g.beginPath(); g.ellipse(cx, cy - 10, 11, 6, 0, 0, 6.3); g.fill(); return c; })());
   const CM = ctx.getTransform(), crest = (k, x, y, dx, dy, sg, L, th) => { const T0 = th * scale, i = Math.max(0, Math.ceil(Math.log(T0 / (.64 * scale)) / Math.log(CT) - .01)), R = CR.cells[i]; if (!R) return false; const j = Math.max(0, Math.ceil(Math.log(L * scale / R[0][6] / .25) / Math.log(CL) - .01)), q = R[j]; if (!q) return false;
     const u = (L + th) / (q[7] + q[6]), v = th / q[6], e = v * sg, a = dx * u, b = dy * u, c = -dy * e, d = dx * e; ctx.setTransform(CM.a * a + CM.c * b, CM.b * a + CM.d * b, CM.a * c + CM.c * d, CM.b * c + CM.d * d, CM.a * x + CM.c * y + CM.e, CM.b * x + CM.d * y + CM.f); ctx.drawImage(CR, q[0], q[1] + k * (q[3] + 1), q[2], q[3], -q[4], -q[5], q[2], q[3]); return true; };
   /* the water round each duck, all of it first: its reflection (cut into strips the ripples slide apart), a soft contact shadow, rings spreading where it
