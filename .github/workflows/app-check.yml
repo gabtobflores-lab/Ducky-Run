@@ -13,7 +13,7 @@ jobs:
       matrix:
         os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - name: Assemble the project as the updater leaves it
@@ -35,13 +35,13 @@ jobs:
           xcodebuild -project MirrorDrop.xcodeproj -target MirrorDrop -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning: .*MirrorDropApp|BUILD" | tail -60
           ls build/Debug-iphonesimulator/
       - name: Run in the simulator
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: |
           DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']]; c.sort(key=lambda t:t[0]); print(c[-1][1]['udid']); print(c[-1][0], c[-1][1]['name'], file=sys.stderr)")
           APP=build/proj/build/Debug-iphonesimulator/MirrorDrop.app; BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
           lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }                    # a simulator that has died can leave its own commands waiting for ever
           alive() { lim 60 xcrun simctl list devices | grep "$DEV" | grep -q Booted; }
-          for try in 1 2; do                                                     # a second go only if the simulator itself went down: an app that stops still fails, below
+          for try in 1 2; do                                                     # a second go only if the simulator itself went down or never answered the launch (no process number came back): an app that starts and then stops still fails, below
             echo "booting $DEV (try $try)"; lim 120 xcrun simctl boot "$DEV" || true
             for i in $(seq 1 60); do alive && break; sleep 5; done
             sleep 20; echo "booted"
@@ -52,7 +52,7 @@ jobs:
               sleep $([ $t = 3 ] && echo 3 || echo 6)
               lim 90 xcrun simctl io "$DEV" screenshot "shot$t.png" >/dev/null 2>&1 && sips -Z 360 "shot$t.png" --out "s$t.png" >/dev/null && { echo "SHOT-$t-BEGIN"; base64 -i "s$t.png"; echo "SHOT-$t-END"; }
             done
-            alive && break; echo "THE SIMULATOR WENT DOWN"; [ $try = 2 ] || { lim 120 xcrun simctl shutdown "$DEV" || true; lim 120 xcrun simctl erase "$DEV" || true; }
+            alive && [ -n "$PID" ] && break; alive && echo "THE SIMULATOR NEVER ANSWERED THE LAUNCH" || echo "THE SIMULATOR WENT DOWN"; [ $try = 2 ] || { lim 120 xcrun simctl shutdown "$DEV" || true; lim 120 xcrun simctl erase "$DEV" || true; }
           done
           UP=1; [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null || UP=0; echo "== running? $UP"   # a simulator's app is a process of this Mac: asking the simulator itself has taken minutes here
           lim 60 xcrun simctl terminate "$DEV" "$BID" < /dev/null || true   # so that the log is not read while the game still draws on a software GPU

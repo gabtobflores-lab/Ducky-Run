@@ -420,10 +420,13 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
             // looking at, and written a second time if the first write didn't take (a slow phone or simulator can drop it)
             // the write counts as landed when the clipboard's change count moves (on the iOS 26.5 simulator hasImages can lag or stay
             // false although the picture is there), or when it reads back as an image
-            for _ in 0..<2 {
+            // The second go takes another way in: the picture's own bytes, which need no encoding by the clipboard service (on a slow
+            // iOS 26.5 simulator writing the UIImage has been dropped twice in a row)
+            for go in 0..<2 {
                 let before = UIPasteboard.general.changeCount
-                UIPasteboard.general.image = image
-                for _ in 0..<15 where UIPasteboard.general.changeCount == before && !UIPasteboard.general.hasImages { try? await Task.sleep(nanoseconds: 100_000_000) }
+                if go == 0 { UIPasteboard.general.image = image }
+                else { UIPasteboard.general.setData(data, forPasteboardType: data.first == 0x89 ? "public.png" : "public.jpeg") }
+                for _ in 0..<30 where UIPasteboard.general.changeCount == before && !UIPasteboard.general.hasImages { try? await Task.sleep(nanoseconds: 100_000_000) }
                 if UIPasteboard.general.changeCount != before || UIPasteboard.general.hasImages { return (["copied": true], nil) }
             }
             return (["copied": false], nil)
