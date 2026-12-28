@@ -145,7 +145,7 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       await p.evaluate(() => { openSheet('p'); }); await p.waitForTimeout(700);
       await p.evaluate(() => { document.querySelector('[data-act=ach]').click(); ['0', '2', '8'].forEach(t => document.querySelector(`[data-act=achtier][data-v="${t}"]`).click()); }); await p.waitForTimeout(600);
       const u = await p.evaluate(() => ({ rows: document.querySelectorAll('.achr').length, use: [...document.querySelectorAll('.achr.on .tuse')].map(b => b.textContent), locked: document.querySelectorAll('.achr:not(.on) .tuse').length, secret: [...document.querySelectorAll('.achg.t8 .achr b')].map(b => b.textContent), head: document.querySelector('[data-act=achtier][data-v="2"]').textContent }));
-      ok(u.rows === 167, `only the opened tiers are built (${u.rows} rows: Common 112 + Rare 49 + Secret 6, Proton's hidden)`);
+      ok(u.rows === 167, `only the opened tiers are built (${u.rows} rows: Common 112 + Rare 49 + Secret 6, Photon's hidden)`);
       ok(u.use.includes('Using') && u.locked === 0, `held rows have Use title / Using, locked rows none (${u.use.join(',')})`);
       ok(u.secret.every(t => t === 'Secret'), 'Secret achievements stay fully hidden');
       ok(/Rare\s*\d+\/49/.test(u.head), `tier header shows its count (${u.head.trim()})`);
@@ -193,41 +193,41 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       await p.evaluate(() => { score = 7; window.__open('play'); }); await p.waitForTimeout(700); ok(await p.evaluate(() => state === 'play' && score >= 7), 'during a run, it only comes back to it');
       ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : '')); await ctx.close(); }
 
-    // ---- 5. Proton, the Mythic event: its achievements stay out of sight until it is survived; crashing during or just before it earns real titles ----
-    console.log('Proton (the Mythic event) and signature title colours');
+    // ---- 5. Photon, the Mythic event: its achievements stay out of sight until it is survived; crashing during or just before it earns real titles ----
+    console.log('Photon (the Mythic event) and signature title colours');
     { const { p, errs, ctx } = await page(browser);
       const PX = ['light1', 'lightd', 'fallen', 'hells', 'lastl'];
       const look = () => p.evaluate(PX => { achOpen = true; [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(t => { achTOpen.add(t); achTSeen.add(t); }); openSheet('p'); renderSheet(true);
         const rows = [...document.querySelectorAll('.achr')].map(r => r.dataset.k), txt = document.querySelector('[data-sec=ach]').textContent;
-        return { shown: PX.filter(k => rows.includes(k)), rows: rows.length, proton: /proton/i.test(txt), head: document.querySelector('[data-sec=ach] .ghead small').textContent,
+        return { shown: PX.filter(k => rows.includes(k)), rows: rows.length, photon: /photon|proton/i.test(txt), head: document.querySelector('[data-sec=ach] .ghead small').textContent,
           godly: document.querySelector('[data-act=achtier][data-v="6"] small').textContent, secret: document.querySelector('[data-act=achtier][data-v="8"] small').textContent, epic: document.querySelector('[data-act=achtier][data-v="3"] small').textContent }; }, PX);
       let v = await look();
-      ok(v.shown.length === 0 && !v.proton, `before Proton is survived none of its achievements is shown, nor its name (${v.shown.join(',') || 'none'})`);
-      ok(v.rows === 345 && /of 350/.test(v.head) && /\/35$/.test(v.epic) && /\/21$/.test(v.godly) && /\/7$/.test(v.secret), `Proton's rows stay hidden but the totals are out of all 350 (${v.rows} rows, "${v.head}", Epic ${v.epic}, Godly ${v.godly}, Secret ${v.secret})`);
+      ok(v.shown.length === 0 && !v.photon, `before Photon is survived none of its achievements is shown, nor its name (${v.shown.join(',') || 'none'})`);
+      ok(v.rows === 345 && /of 350/.test(v.head) && /\/35$/.test(v.epic) && /\/21$/.test(v.godly) && /\/7$/.test(v.secret), `Photon's rows stay hidden but the totals are out of all 350 (${v.rows} rows, "${v.head}", Epic ${v.epic}, Godly ${v.godly}, Secret ${v.secret})`);
       ok(await p.evaluate(() => { achFind = 'light speed'; const h = achListHTML(); achFind = ''; return !/Light Speed/.test(h); }), 'search does not find them either');
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
-      // crash while Proton is announced (its warning), then during it
+      // crash while Photon is announced (its warning), then during it
       for (const ph of ['warn', 'on']) { await p.evaluate(() => { mode = 'normal'; sliderV = 50; diff = SECT_DIFF[2]; startGame(); score = 40; }); await p.waitForTimeout(200);
         await p.evaluate(ph => { wx.kind = 'light'; wx.phase = ph; wx.t = ph === 'warn' ? 0 : 12; wx.a = ph === 'warn' ? 0 : 1; window.__crash(); wx.kind = ''; wx.phase = ''; wx.a = 0; }, ph);
         await until(p, () => state === 'dead' && document.querySelector('#over').classList.contains('on')); await p.waitForTimeout(300); }
       const e = await p.evaluate(() => ({ hells: !!prof.ach.hells, fallen: !!prof.ach.fallen, w: prof.st.myW, d: prof.st.myD }));
-      ok(e.hells && e.w === 1, 'crashing while Proton is announced earns Equal to the Hells');
-      ok(e.fallen && e.d === 1, 'crashing during Proton earns Fallen Angel');
+      ok(e.hells && e.w === 1, 'crashing while Photon is announced earns Equal to the Hells');
+      ok(e.fallen && e.d === 1, 'crashing during Photon earns Fallen Angel');
       // its light is still arriving in the first seconds: a crash then counts as just before it, not during it
       await p.evaluate(() => { mode = 'normal'; startGame(); score = 40; }); await p.waitForTimeout(200); await p.evaluate(() => { wx.kind = 'light'; wx.phase = 'on'; wx.t = 3; wx.a = 1; window.__crash(); wx.kind = ''; wx.phase = ''; wx.a = 0; });
       await until(p, () => state === 'dead' && document.querySelector('#over').classList.contains('on')); await p.waitForTimeout(300);
       ok(await p.evaluate(() => prof.st.myW === 2 && prof.st.myD === 1), 'crashing while its light is still arriving counts as just before it');
       await p.evaluate(() => goMenu()); await p.waitForTimeout(300);
       v = await look();
-      ok(v.shown.join() === 'fallen,hells' && !v.proton, `once earned they show, still without naming Proton (${v.shown.join()})`);
+      ok(v.shown.join() === 'fallen,hells' && !v.photon, `once earned they show, still without naming Photon (${v.shown.join()})`);
       ok(v.rows === 347 && /\/21$/.test(v.godly), `and their rows appear (the totals stay out of 350) (${v.rows}, Godly ${v.godly})`);
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
-      // survive Proton on Hard: everything about it appears, and the Secret survival title unlocks
+      // survive Photon on Hard: everything about it appears, and the Secret survival title unlocks
       await p.evaluate(() => { mode = 'normal'; sliderV = 70; diff = SECT_DIFF[3]; startGame(); evRidden('light'); });
-      const k = await p.evaluate(() => ({ lastl: !!prof.ach.lastl, light1: !!prof.ach.light1 })); ok(k.lastl && k.light1, 'surviving Proton on Hard unlocks Last Light (Secret) and Light Speed');
+      const k = await p.evaluate(() => ({ lastl: !!prof.ach.lastl, light1: !!prof.ach.light1 })); ok(k.lastl && k.light1, 'surviving Photon on Hard unlocks Last Light (Secret) and Light Speed');
       await p.evaluate(() => { state = 'menu'; goMenu(); }); await p.waitForTimeout(300);
       v = await look();
-      ok(v.rows === 350 && v.shown.length === 5 && /of 350/.test(v.head), `after surviving Proton all 350 are listed (${v.rows}, ${v.head})`);
+      ok(v.rows === 350 && v.shown.length === 5 && /of 350/.test(v.head), `after surviving Photon all 350 are listed (${v.rows}, ${v.head})`);
       // signature colours: themed titles wear their own, generic ones their tier's
       const c = await p.evaluate(() => { ['slayer', 'bags', 'richest', 'god', 'failure', 'r1', 'myth'].forEach(k => prof.ach[k] = Date.now()); renderSheet(true);
         const cls = k => (document.querySelector(`.achr[data-k="${k}"] .tn`) || {}).className || '';
@@ -272,7 +272,7 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
     console.log('Achievements: each kind has its own symbol');
     { const { ctx, p, errs } = await page(browser);
       const r = await p.evaluate(() => { const g = a => ACH_GK[a[0]] || 'star', ids = new Set(ACH.map(a => a[0])), up = ACH.filter(a => (a[4] | 0) >= 1); return { lost: Object.keys(ACH_GK).filter(k => !ids.has(k)), stars: up.filter(a => g(a) === 'star').map(a => a[0]), none: ACH.filter(a => { const k = g(a), d = k[0] === '@' ? WXICON[k.slice(1)] : ACH_GL[k]; return !d; }).map(a => a[0]), kinds: new Set(up.map(g)).size, common: ACH.filter(a => !(a[4] | 0) && g(a) === 'star').length, proton: achGlyph(ACH.find(a => a[0] === 'light1')) === `<svg viewBox="0 0 24 24" aria-hidden="true">${ACH_GL.star}</svg>` }; });
-      ok(!r.lost.length && !r.none.length && !r.stars.length, 'every achievement above Common has one that exists, and none of them is a plain star ' + JSON.stringify([r.lost, r.none, r.stars])); ok(r.kinds >= 40 && r.common >= 50, `${r.kinds} different ones; most Commons keep the star (${r.common})`); ok(r.proton, 'Proton is not given away by its symbol'); ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : '')); await ctx.close(); }
+      ok(!r.lost.length && !r.none.length && !r.stars.length, 'every achievement above Common has one that exists, and none of them is a plain star ' + JSON.stringify([r.lost, r.none, r.stars])); ok(r.kinds >= 40 && r.common >= 50, `${r.kinds} different ones; most Commons keep the star (${r.common})`); ok(r.proton, 'Photon is not given away by its symbol'); ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : '')); await ctx.close(); }
     console.log('Statistics: the Versus ring');
     { const { ctx, p, errs } = await page(browser);
       const r = await p.evaluate(async () => { const st = prof.st, K = ['duelN', 'duelW', 'duelD', 'svN', 'svW'], was = K.map(k => st[k]), nap = ms => new Promise(r => setTimeout(r, ms)), draw0 = vsDraw, log = []; vsDraw = (c, w, a) => { log.push(w); draw0(c, w, a); };

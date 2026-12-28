@@ -15,14 +15,14 @@ const ok = (cond, msg) => { if (cond) { passed++; console.log('  ok  ' + msg); }
     await p.waitForTimeout(2600); await p.evaluate(() => srows.querySelector('.evsh').scrollIntoView({ block: 'center' }));
     await p.waitForFunction(() => [...srows.querySelectorAll('.evt canvas')].every(c => c._k) && Object.keys(prof.evRev || {}).length >= 3, null, { timeout: 40000 }).catch(() => {}); await p.waitForTimeout(1200); // the pictures are made one at a time: wait for them, not for a clock
     const s = await p.evaluate(() => ({ n: srows.querySelectorAll('.evt').length, all: evScenes().length, un: srows.querySelectorAll('.evt.un').length, head: srows.querySelector('.evsh h3 small').textContent, first: [...srows.querySelectorAll('.evt')].slice(0, 3).map(b => b.dataset.k),
-      drawn: [...srows.querySelectorAll('.evt canvas')].filter(c => c._k).length, rev: Object.keys(prof.evRev).sort().join(), mys: srows.querySelector('.evt[data-k=light]').textContent + '|' + srows.querySelector('.evt[data-k=light]').getAttribute('aria-label'), html: srows.querySelector('.evsh').innerHTML.includes('Proton') }));
+      drawn: [...srows.querySelectorAll('.evt canvas')].filter(c => c._k).length, rev: Object.keys(prof.evRev).sort().join(), mys: srows.querySelector('.evt[data-k=light]').textContent + '|' + srows.querySelector('.evt[data-k=light]').getAttribute('aria-label'), html: srows.querySelector('.evsh').innerHTML.match(/Photon|Proton/) !== null }));
     console.log('The shelf');
     ok(s.n === s.all && s.n > 10, `a tile for every event with a scene (${s.n})`);
     ok(s.un === s.n - 3 && s.head === `3 of ${s.n}`, `three seen, the rest locked (${s.head})`);
     ok(s.first.join() === 'crown,aurora,storm', `yours come first, the rarest in front (${s.first})`);
     ok(s.drawn === s.n, `every tile has its picture (${s.drawn})`);
     ok(s.rev === 'aurora,crown,storm', `the ones just earned have been unveiled, once (${s.rev})`);
-    ok(/^\?\?\?\|A mystery event/.test(s.mys) && !s.html, `Proton stays a mystery (${s.mys})`);
+    ok(/^\?\?\?\|A mystery event/.test(s.mys) && !s.html, `Photon stays a mystery (${s.mys})`);
     console.log('The page');
     const open = async k => { await p.evaluate(k => srows.querySelector(`.evt[data-k=${k}]`).scrollIntoView({ inline: 'center', block: 'nearest' }), k); await p.waitForTimeout(250); await p.tap(`.evt[data-k=${k}]`); await p.waitForFunction(() => evpg.classList.contains('live'), null, { timeout: 15000 }).catch(() => {}); };
     const shut = () => p.waitForFunction(() => !evpg.classList.contains('on'), null, { timeout: 15000 }).catch(() => {});
@@ -36,7 +36,7 @@ const ok = (cond, msg) => { if (cond) { passed++; console.log('  ok  ' + msg); }
     await open('storm'); await p.mouse.move(195, 250); await p.mouse.down(); await p.mouse.move(200, 330, { steps: 4 }); await p.mouse.move(200, 430, { steps: 4 }); await p.mouse.up(); await shut(); a = await st();
     ok(!a.on && a.hidden === 0, 'pulling it down lets it go');
     await open('light'); a = await st();
-    ok(a.on && /\?\?\?/.test(a.text) && !/Proton|bands of light/i.test(a.text) && !a.share, 'the mystery event gives nothing away and has no card to share');
+    ok(a.on && /\?\?\?/.test(a.text) && !/Photon|Proton|bands of light/i.test(a.text) && !a.share, 'the mystery event gives nothing away and has no card to share');
     await p.tap('.evx'); await shut(); a = await st(); ok(!a.on, 'the cross closes it');
     await open('aurora'); await p.tap('.evb'); await p.waitForFunction(() => document.querySelector('#cardv').classList.contains('open'), null, { timeout: 20000 }).catch(() => {});
     ok(await p.evaluate(() => cvEv === 'aurora' && document.querySelector('#cardv').classList.contains('open') && !evpg.classList.contains('on')), 'Share card opens that event’s own card');
