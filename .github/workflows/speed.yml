@@ -14,7 +14,11 @@ jobs:
       - name: Measure
         run: |
           sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | head -12
-          swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/speed.js "" new
+          swiftc -O tools/bench/speed.swift -o speed
+      - name: What the longest frames are busy with
+        run: ./speed mirror.html tools/bench/why.js "" new
+      - name: What a frame costs
+        run: ./speed mirror.html tools/bench/speed.js "" new
       - name: The Versus ring, frame by frame
         run: |
           swiftc -swift-version 5 tools/bench/shots.swift -o shots && ./shots mirror.html tools/bench/ring.js ring.jpg 3
