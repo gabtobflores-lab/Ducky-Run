@@ -122,26 +122,33 @@ final class AppUITests: XCTestCase {
         let (app, web) = launch()
         let profile = web.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'profile and leaderboard'")).firstMatch
         XCTAssertTrue(profile.waitForExistence(timeout: 40), "no profile button")
-        // start-up: Game Center's sign-in prompt can still be arriving and take the first tap, so wait until the button is
-        // really hittable, and if the profile didn't open, close that prompt and tap once more (with a screenshot for the log)
-        // while the web view is still laying out, the button can exist with no position yet ({inf, inf}); asking whether it is hittable then
-        // fails the test outright, so first wait until it has a real frame on screen, then until it is hittable
-        func placed(_ e: XCUIElement, _ secs: Double) -> Bool {
-            let end = Date().addingTimeInterval(secs)
-            while Date() < end { if e.exists { let f = e.frame; if f.minX.isFinite && f.minY.isFinite && f.width > 0 && f.height > 0 { return true } }; usleep(250_000) }
+        // while the web view is still laying out, the button can exist with no position yet ({inf, inf}), and it can lose its position again
+        // for a moment later on; asking XCTest whether it is hittable at such a moment fails the test outright. So never ask that: wait until
+        // the button has a real frame on screen that stays the same, then tap that spot as a finger would. Anything lying over the button
+        // takes the tap instead, the profile doesn't open, and the test fails below as it should
+        func tapWhenStill(_ find: () -> XCUIElement, _ secs: Double) -> Bool {
+            let screen = app.frame, end = Date().addingTimeInterval(secs); var was = CGRect.null
+            while Date() < end {
+                let e = find(); if e.exists { let f = e.frame
+                    if f.minX.isFinite && f.minY.isFinite && f.width > 0 && f.height > 0 && f == was && screen.contains(CGPoint(x: f.midX, y: f.midY)) {
+                        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX - screen.minX, dy: f.midY - screen.minY)).tap(); return true
+                    }
+                    was = f
+                }
+                usleep(400_000)
+            }
             return false
         }
-        _ = placed(profile, 30)
-        let ready = NSPredicate(format: "hittable == true"); _ = XCTWaiter.wait(for: [expectation(for: ready, evaluatedWith: profile)], timeout: 15); sleep(2)
-        if placed(profile, 5) { profile.tap() }
+        let again = { web.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'profile and leaderboard'")).firstMatch }
+        let ready = NSPredicate(format: "hittable == true")
+        // start-up: Game Center's sign-in prompt can still be arriving and take the first tap: if the profile didn't open, close that prompt
+        // and tap again (with a screenshot for the log), up to three more times
+        sleep(2); _ = tapWhenStill(again, 40)
         let row = button(web, "Purchase Continues")
-        // a first tap can land while the app is still settling (or under Game Center's arriving prompt): find the button again, wait until it
-        // can really be tapped, and try up to three more times
         var tries = 0
         while !row.waitForExistence(timeout: 8) && tries < 3 {
             tries += 1; keep(app, "profile tap missed \(tries)"); closeGameCenter(app)
-            let again = web.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'profile and leaderboard'")).firstMatch
-            if placed(again, 15) { _ = XCTWaiter.wait(for: [expectation(for: ready, evaluatedWith: again)], timeout: 10); sleep(1); if again.isHittable { again.tap() } }
+            sleep(1); _ = tapWhenStill(again, 20)
         }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no Purchase Continues row")
         // the row is listed the moment the profile starts to slide up; a player taps once it has arrived. Wait until it stops moving
