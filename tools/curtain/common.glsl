@@ -1,5 +1,5 @@
 precision highp float;
-uniform vec2 R;uniform vec4 G;uniform vec4 L;uniform float H,BY,q,d,T,sd,og,pu;uniform vec4 A,B,C0,C1,C2,C3;uniform sampler2D nz,ta,tb;
+uniform vec2 R;uniform vec4 G;uniform vec4 L;uniform float H,BY,q,d,T,sd,og,pu;uniform vec4 A,B,E,F,C0,C1,C2,C3;uniform sampler2D nz,ta,tb;
 /* R: the picture's size; G: from pixels to the game's own measure (x, y, scale); L: the columns (first, step, how many) and the middle of the room; og: how far their dashes have run; q: how far the change has come, 0 to 1; d: 0 the event arrives, 1 it leaves */
 #define S(a,b,x) smoothstep(a,b,x)
 float sat(float x){return clamp(x,0.,1.);}
