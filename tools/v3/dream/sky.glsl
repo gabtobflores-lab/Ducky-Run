@@ -38,16 +38,19 @@ void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 p=vec2((uv.x-.5)*asp,
     vec2 g=(texture2D(til,w*vec2(.075,.060)+vec2(t*.0060,-t*.0090)).rg-.498)*.55+(texture2D(til,w*vec2(.15,.21)+vec2(-t*.010,t*.016)).rg-.498)*.52+(texture2D(til,w*vec2(.34,.55)+vec2(t*.016,t*.030)).rg-.498)*.34; /* long, low ripples that lie across the view */
     for(int i=0;i<2;i++){vec4 L=i==0?lo1:lo2;vec2 e=w-L.xy;float r=length(e);g+=e/max(r,.2)*sin(r*10.-t*1.7+float(i)*2.)*.050*exp(-r*1.05)*S(.2,.7,r)*L.z;}
     g*=.130*(.40+.60*far);float ry=abs(h+2.2*g.y),rx=p.x+(h+.02)*g.x*2.6;
-    c=air(vec2(rx,HZ-ry*.80),1.);c=mix(c,vec3(.690,.680,.865),.40+.34*S(.10,.34,h)); /* the water: the haze again, paler and pinker toward us */
+    c=air(vec2(rx,HZ-ry*.80),1.);c=mix(c,vec3(.612,.612,.835),.34+.46*S(.03,.24,h)); /* the water: the haze again, paler and pinker toward us */
     c+=vec3(.155,.125,.115)*clamp(g.y*21.,-.62,.85)*(.40+.45*S(.0,.10,h));
-    vec3 d=door(vec2(p.x-fl.x+(h+.02)*g.x*1.1,abs(h+1.1*g.y)),px*3.+.0016+h*.016,-2.);float cx=(p.x-fl.x-.1225)/(.046+h*.10),co=exp(-cx*cx*1.1)*S(.030,.075,h),sm=co*exp(-max(h-.05,0.)*6.5); /* the door's light on the ripples, all the way to us */
+    vec3 d=door(vec2(p.x-fl.x+(h+.02)*g.x*1.1,abs(h+1.1*g.y)),px*3.+.0016+h*.016,-2.);float cx=(p.x-fl.x-.1225)/(.046+h*.10),co=exp(-cx*cx*1.1)*S(.030,.075,h),sm=co*exp(-max(h-.05,0.)*5.2); /* the door's light on the ripples, all the way to us */
     c+=(1.-c)*vec3(1.,.945,.985)*clamp(d.x*.70+d.y*.50,0.,.9)*dw.y*S(.0,.052,h)*(1.-2.2*max(h-.05,0.))*(.55+.45*S(-.004,.010,g.y));
-    c+=(1.-c)*vec3(1.,.90,.965)*dw.y*sm*(.34+.80*S(-.0010,.0115,g.y));
+    c+=(1.-c)*vec3(1.,.90,.965)*dw.y*sm*(.16+1.05*S(-.0010,.0085,g.y+.0042*(vn(vec2(w.x*1.4,w.y*3.1-t*.35))-.5)));
     float cr=S(.0062,.0215,g.y+.0030*sin(w.x*2.3+t));c+=(1.-c)*vec3(1.,.93,.985)*cr*(.26+.10*S(.1,.3,h)); /* the crests catch the light */
     float ba=exp(-pow((h-.0530)*(250.-900.*abs(p.x-fl.x-.1225)),2.))*exp(-pow((p.x-fl.x-.1225)/.092,2.));c+=(1.-c)*vec3(1.,.96,.99)*(ba*.95+exp(-length(vec2((p.x-fl.x-.1225)*.55,h-.053))*34.)*.78)*dw.y; /* where it stands on the water */
-    for(int i=0;i<2;i++){vec4 L=i==0?lo1:lo2;vec2 e=vec2(p.x-L.x/L.y,(h-1./L.y)*1.7);float r=length(e)*L.y;c+=(1.-c)*vec3(1.,.86,.95)*(exp(-r*2.1)*.42+exp(-r*.8)*.13)*L.z*clamp(.80+9.*g.y,.3,1.6);} /* the flowers' light on it */
+    for(int i=0;i<2;i++){vec4 L=i==0?lo1:lo2;vec2 e=vec2(p.x-L.x/L.y,(h-1./L.y)*1.7);float r=length(e)*L.y;c+=(1.-c)*vec3(1.,.86,.95)*(exp(-r*2.6)*.62+exp(-r*.9)*.17)*L.z*clamp(.80+9.*g.y,.3,1.6);} /* the flowers' light on it */
     for(int i=0;i<2;i++){float bx=i==0?bp.x:bp.y,e=(rx-bx)/.020,f=h-bp.z;c+=(i==0?vec3(.42,.02,.10):vec3(-.06,.24,.36))*exp(-e*e*.5)*exp(-max(f,0.)*17.)*S(-.012,.020,f)*bp.w*(.50+20.*max(g.y,-.02));}
-    c=mix(c,vec3(.800,.750,.905),exp(-h*38.)*.55);c=haze(c,p);if(h<.075)c=lit(vec2(p.x,-h),c,px);}
+    c=mix(c,vec3(.800,.750,.905),exp(-h*38.)*.55);c=mix(c,haze(c,p),.42+.58*exp(-h*13.));float fy=h*(300.-260.*h),fa=S(.0,.014,h),s1=vn(vec2(p.x*(30.-34.*h)+t*.10,fy+t*.55)),s2=vn(vec2(p.x*(17.-18.*h)-t*.13+7.,fy*.61-t*.35)),fr=s1*.55+s2*.45; /* fine ripples, long and thin, that catch the light */
+    float cw=exp(-pow(abs((p.x-fl.x-.1225)/(.052+.06*h)),3.))*exp(-pow(h*4.1,1.7));c*=mix(vec3(1.),vec3(.895,.910,.970),S(.03,.13,h)*(1.-.55*cw)); /* deeper and bluer toward us: what glows stands out against it */
+    c+=(1.-c)*vec3(1.,.935,.975)*(S(.50,.74,fr)*fa*(.98*cw+.10)+cw*fa*.20)*dw.y;c=mix(c,c*vec3(.905,.900,.955),S(.46,.24,fr)*fa*(.55*cw+.42)*S(.42,.10,h));
+    if(h<.075)c=lit(vec2(p.x,-h),c,px);}
   c+=(1.-c)*dw.y*dw.z*dw.z*exp(-length((p-vec2(fl.x+.1225,.625))*vec2(1.,.8))*2.6)*vec3(.80,.74,.79);
   vec2 q=(uv-vec2(.5,.56))*vec2(.95,1.);c*=mix(vec3(.90,.915,.965),vec3(1.),S(.86,.30,length(q)));c=mix(c*vec3(.86,.89,.98),c,.35+.65*dw.x);
   gl_FragColor=vec4(clamp(c+dith(),0.,1.),1.);}
