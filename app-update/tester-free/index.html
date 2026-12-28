@@ -211,7 +211,7 @@ if (typeof document !== 'undefined') window.__mdWatch = (o = {}) => { // the wat
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="e4f6bdd">
+<meta name="build" content="6a1098b">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8836,11 +8836,11 @@ const V3FX = {}; /*V3FX*/V3FX.skybound = (a) => { /* Skybound's live details ove
   ctx.restore(); ctx.globalAlpha = 1;
   const SP = AUL(); ctx.save(); // photographic leaves tumbling down, lit from the low sun at the upper left
   AULV.forEach((L, n) => { if (L.near || n % 3 !== 0) return; /* sparse: one leaf in three; the big out-of-focus leaves stay out */ const y = (((L.y + t * L.v) % 1.25) - .12) * H, sway = Math.sin(t * L.sf + L.ph), x = -ex + (((L.x + t * .01 * (1 + L.v * 12)) % 1.1 + 1.1) % 1.1 - .05) * span + sway * L.sw;
-    const flip = Math.cos(t * L.ff + L.ph * 2), face = flip >= 0, fx = Math.max(.1, Math.abs(flip)), rot = L.rot + t * L.sp + sway * .55 + GX * 2.6, k = L.s / 80, sy = .82 + .18 * Math.abs(Math.sin(t * L.ff * .5 + L.ph));
+    const flip = Math.cos(t * L.ff + L.ph * 2), face = flip >= 0, fx = Math.max(.1, Math.abs(flip)), rot = L.rot + t * L.sp + sway * .55, k = L.s / 80, sy = .82 + .18 * Math.abs(Math.sin(t * L.ff * .5 + L.ph));
     const img = (L.near ? (face ? SP.D : SP.DB) : (face ? SP.F : SP.B))[L.kind], toward = Math.max(0, 1 - Math.hypot(x - Sx, y - Sy) / (W * 1.15));
     for (let gh = 0; gh < 2; gh++) { ctx.save(); ctx.translate(x, y - (gh ? 0 : (L.near ? 6 : 2.5))); ctx.rotate(rot); ctx.scale(k * fx, k * sy); // a faint trail behind it: a hint of motion blur
-      ctx.globalAlpha = g * ga * (gh ? (L.near ? .8 : .95) : (L.near ? .28 : .2)); ctx.drawImage(img, -56, -54, 112, 112);
-      if (gh && face) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g * ga * (.08 + .3 * toward) * fx; ctx.drawImage(img, -56, -54, 112, 112); ctx.globalCompositeOperation = 'source-over'; } // the sun shining through the leaf
+      ctx.globalAlpha = g * (gh ? (L.near ? .8 : .95) : (L.near ? .28 : .2)); ctx.drawImage(img, -56, -54, 112, 112);
+      if (gh && face) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g * (.08 + .3 * toward) * fx; ctx.drawImage(img, -56, -54, 112, 112); ctx.globalCompositeOperation = 'source-over'; } // the sun shining through the leaf
       ctx.restore(); } });
   const bfC = V3FX.bfC || (V3FX.bfC = Object.assign(document.createElement('canvas'), { width: 96, height: 96 })), bx = bfC.getContext('2d'); // each butterfly is painted small, then folded into the valley air before it reaches the screen
   [['monarch', .28, .34, 0], ['lady', .72, .58, 2.7]].forEach(([sp, fx0, fy, ph]) => { const tt = t + ph * 9, glide = Math.pow(Math.max(0, Math.sin(tt * .41 + ph)), 8), // an erratic, bobbing flight, now and then a glide on open wings
