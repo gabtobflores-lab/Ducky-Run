@@ -1,0 +1,7 @@
+// the still for phones without WebGL, taken from the live scene: before the fall, and after it
+const { chromium } = require('playwright'), fs = require('fs'), S = (process.argv[2] || '.') + '/';
+(async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 772, height: 1000 }, deviceScaleFactor: 1 });
+  await p.addInitScript(() => { const raf = window.requestAnimationFrame; window.requestAnimationFrame = f => window.__stop ? 0 : raf.call(window, f); }); await p.goto('file://' + require('path').resolve(__dirname, '../../../../mirror.html')); await p.waitForTimeout(600);
+  await p.evaluate(async () => { const z = performance.now(); while ((!V3FX.doomsday.ready() || !SKYGL.ddTex()) && performance.now() - z < 40000) await new Promise(r => setTimeout(r, 4)); SKYGL.ddReady(); await new Promise(r => setTimeout(r, 1200)); window.__stop = 1; });
+  for (const [T, n] of [[1, 'sA'], [15.4, 'sB']]) { const u = await p.evaluate(T => { t = 42; wx.k = wx.kind = 'doomsday'; wx.phase = 'on'; wx.t = T; skyQs = 1; const U = V3FX.doomsday.u(.772); if (T > 9) { U.du = [0, 0, 0, 0]; U.sf = [1, 1, 1, 0]; U.qk = [0, 0, 0, 0]; } U.ma = U.mb = U.sa = U.sb = U.sc = U.bl = [0, 0, 0, 0]; const ok = SKYGL.doom(U); return ok ? document.getElementById('sky').toDataURL('image/png') : 'no'; }, T); if (u === 'no') console.log('not drawn'); else fs.writeFileSync(S + n + '.png', Buffer.from(u.split(',')[1], 'base64')); }
+  await b.close(); })();

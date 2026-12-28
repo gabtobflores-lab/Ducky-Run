@@ -9,6 +9,7 @@ Each event lives in tools/v3/<event>/:
                (straight colour + alpha; prelude: hs, vn, fbm, fbm3, ridge, canopy, conifer, over, px, asp; uniforms variant, sunp).
   layers.json  {"sun": [x, y], "layers": [{"v": 0, "top": .44, "ov": 1.08, "par": .4, "drift": [speed, phase] or 0}, ...]}
   life.glsl    optional: a second fragment shader, for animals and the like (program v3<event>life).
+  pass.glsl    optional: a third one, for a small picture the sky is made with (program v3<event>pass).
   overlay.js   optional: a JS function expression (a) => { ... } drawing live details over the scenery each frame. Its .art() may give
                a picture for the sky shader's `art` sampler ('@asset:name.webp' becomes that file).
   paint.js     optional: an expression for an object with tick(key) that paints the scenery on a 2D canvas a little each frame and
@@ -52,6 +53,8 @@ with open(HTML + '.lock', 'w') as lk:
         sky.append('\n    v3%s: `%s`,' % (k, body(need[0])))
         if os.path.exists(os.path.join(d, 'life.glsl')):  # optional: a second program, for what lives in the sky (its vertex shader is in SKYGL's VSX)
             sky.append('\n    v3%slife: `%s`,' % (k, body(os.path.join(d, 'life.glsl'))))
+        if os.path.exists(os.path.join(d, 'pass.glsl')):  # optional: a third, for a small picture the sky is made with (SKYGL.doom)
+            sky.append('\n    v3%spass: `%s`,' % (k, body(os.path.join(d, 'pass.glsl'))))
         sfs.append('\n  v3%s: `%s`,' % (k, body(need[1])))
         cfg[k] = json.load(open(need[2]))
         o = os.path.join(d, 'overlay.js')

@@ -1,44 +1,29 @@
-# the plan of the street: the eye stands at (0, 0) and looks along y; the street is about 30 m wide. (read by city.py)
-# left row
-building(-27, 40, 6, 7, 9, 101, cut=(.55, (-.9, .3), 5.), bites=[((9, -10, 24), 8.5)], style='punched', mat=brick, fire=1)
-building(-29, 72, 7, 6, 14, 102, cut=(.42, (.9, -.5), 7.), bites=[((12, -8, 30), 8.), ((13, 6, 14), 6.)], style='ribbon', fire=2)
-building(-28, 104, 6, 6, 15, 103, cut=(.6, (.4, .8), 7.), bites=[((10, 0, 30), 9.)], style='fins', fire=1)
-building(-31, 140, 7, 7, 21, 104, cut=(.42, (.9, .4), 9.), bites=[((13, -6, 46), 10.), ((12, 4, 26), 7.)], style='glass', fire=1)
-building(-29, 186, 7, 8, 17, 105, cut=(.5, (-.3, .7), 9.), bites=[((12, 0, 50), 12.)], style='punched')
-building(-32, 240, 8, 8, 33, 106, cut=(.4, (.9, 0), 10.), style='ribbon')
-# right row
-building(28, 46, 7, 7, 13, 201, cut=(.6, (-.8, -.6), 6.), bites=[((-12, -9, 26), 9.5), ((-12, 6, 40), 8.)], style='ribbon', fire=2)
-building(27, 80, 6, 6, 11, 202, cut=(.5, (.7, .5), 6.), bites=[((-10, 0, 26), 8.)], style='punched', mat=brick, fire=1)
-building(31, 116, 7, 7, 24, 203, cut=(.45, (-.9, .2), 9.), bites=[((-12, -8, 52), 11.), ((-13, 6, 24), 8.)], style='fins', fire=1)
-building(30, 160, 7, 7, 17, 204, cut=(.55, (.2, -.8), 8.), bites=[((-12, 0, 40), 11.)], style='punched')
-building(33, 205, 8, 7, 30, 205, cut=(.4, (-.8, .4), 10.), bites=[((-14, 0, 70), 13.)], style='glass')
-building(32, 262, 8, 8, 24, 206, cut=(.5, (-.5, .5), 10.), style='fins')
-# the tower at the end of the street, still standing: it is going to fall towards the eye
-TWX, TWY, TWW = -2.0, 186., 5 * 3.9; TBOX = (.42, .12, .56, .66); WBOX = (.30, .52, .70, .72)
-build(TOWER); building(TWX, TWY, 5, 5, 31, 301, cut=(.16, (.7, -.5), 9.), bites=[((9, -9, 88), 8.5), ((-9, -9, 62), 6.5), ((5, -10, 39), 5.), ((-10, -6, 24), 4.5)], style='punched', bay=3.9)
-from mathutils import Euler
-def lies(cx, cy, cz, len_, pitch, yaw, roll):   # a piece of it, tipped over towards the eye: its foot is the end that is farther away
-    M = np.array(Euler((math.radians(pitch), math.radians(roll), math.radians(yaw)), 'YXZ').to_matrix()); return lambda v: (v - np.array([0, 0, len_ / 2])) @ M.T + np.array([cx, cy, cz])
-build(WRECK); building(TWX, TWY, 5, 5, 6, 311, cut=(.75, (.9, .6), 8.), style='punched', bay=3.9)
-building(0, 0, 5, 4, 10, 312, cut=(.35, (.5, -.7), 7.), bites=[((8, -8, 24), 12.), ((-9, 7, 30), 9.), ((9, 7, 8), 8.)], style='punched', bay=3.9, lay=lies(-4.5, 152, -1.2, 37, 80, 9, 17))
-building(0, 0, 5, 3, 7, 313, cut=(.4, (-.7, .6), 7.), bites=[((-8, -6, 14), 9.), ((6, 5, 22), 8.)], style='punched', bay=3.9, lay=lies(3.2, 112, -.6, 26, 104, -21, -24))
-building(0, 0, 3, 3, 5, 314, cut=(.5, (.7, .7), 6.), bites=[((3, -5, 14), 5.)], style='punched', bay=3.9, lay=lies(-5.6, 86, -.8, 18, 58, 31, 14))
-building(0, 0, 3, 2, 4, 315, cut=(.5, (-.7, .3), 6.), style='punched', bay=3.9, lay=lies(6.5, 92, -1.5, 15, 38, -38, -20))
-WFIRES = [(-3.5, 120, 5.5), (3.5, 133, 7.), (1.5, 98, 3.2), (-6.5, 98, 3.)]; TFIRES = [(3.5, 179, 87), (-7.5, 179, 61), (3., 179, 38)]
-keep, rub = rub, wrub
-for i, (x, y, s, h, n) in enumerate([(-2, 168, 11, 10, 1500), (-3, 144, 10, 8, 1500), (1, 124, 10, 7.5, 1700), (2, 101, 9, 5.6, 1900), (-5, 88, 6, 3.4, 1000), (3.5, 81, 5.5, 2.8, 900), (-1, 72, 4.5, 1.7, 700)]): pile(x, y, s, s * 1.4, h, n, seed=70 + i, big=4.2)
-rub = keep
-build(STREET)
-# the skyline behind
-r = np.random.RandomState(5)
-for i in range(34):
-    a = r.rand() * 2 - 1; y = 340 + 560 * r.rand(); X = a * y * .62
-    if abs(X) < 34 + y * .02: continue
-    building(X, y, r.randint(5, 10), r.randint(4, 8), int(18 + 40 * r.rand() * (1 - .4 * abs(a))), 400 + i, cut=(.25 + .4 * r.rand(), (r.rand() * 2 - 1, r.rand() - .5), 12.), bites=[((r.rand() * 30 - 15, -8, 40 + 60 * r.rand()), 10 + 8 * r.rand())], style='ribbon', detail=0)
-for i, (x, y, s, h, n) in enumerate([(-17, 46, 8, 4.2, 2600), (-16, 34, 6, 2.6, 1500), (-17, 74, 8, 5.5, 2200), (-15, 104, 9, 5, 1700), (-16, 140, 10, 6, 1500), (17, 50, 9, 5.2, 2800), (15.5, 35, 6, 2.4, 1500), (16, 82, 8, 4.6, 2000), (18, 118, 9, 6.5, 1700), (15, 160, 12, 7, 1500), (-4, 178, 13, 5, 1800), (-15, 200, 12, 7, 900), (17, 210, 12, 7, 900), (-5.5, 62, 2.6, 1.1, 300)]):
-    pile(x, y, s, s * 1.25, h, n, seed=40 + i)
-# what was left standing in the street
-bus(4.4, 60, -.25, .97, yaw=math.radians(38), roll=math.radians(-11), pitch=math.radians(-5))
-car(-4.6, 47, -.38, .30, yaw=math.radians(150), roll=math.radians(9), pitch=math.radians(6)); car(8.2, 45, .35, .72, yaw=math.radians(22), roll=math.radians(-14), pitch=math.radians(-8)); car(-10.8, 84, -.2, .05, yaw=math.radians(35), roll=math.radians(12))
-lamp(-11.5, 50, 1, .10); lamp(11.8, 62, -1, .42); lamp(-12, 88, 1, .30); lamp(12, 104, -1, .06); lamp(-12, 128, 1, .05); lamp(12.5, 150, -1, .25)
-cable((-15.5, 60, 15), (-9, 57, .2), 1.2, n=12); cable((16, 90, 30), (13, 84, 6), .5, n=12); cable((14.5, 44, 21), (12.5, 45, 7), .4, n=10)
+# the plan of the avenue: the eye at (0,0) looks along y; about 40 m from wall to wall, open beyond 200 m, where the last tower stands alone
+LAYER = WHAT; r_ = math.radians
+if LAYER in ('street', 'mirror', 'air0', 'air1'):
+    # left, near to far
+    building(-34, 50, 6, 7, 13, 101, 'punched', mat='brick', glass=.55, cuts=[(.75, -.35, .62, 30)], bites=[((11, -6, 15), 5.)]); FIRES += [((-24, 42, 21.5), 900), ((-25, 58, 14), 700)]
+    building(-35, 88, 7, 7, 17, 102, 'ribbon', glass=.8, cuts=[(.62, .30, .72, 41)], bites=[((13, 11, 20), 5.)]); FIRES += [((-24, 84, 30), 2200)]
+    building(-37, 126, 7, 7, 24, 103, 'curtain', glass=.88, bare=62, cuts=[(.80, -.25, .55, 58)], bites=[((14, 9, 34), 6.)]); FIRES += [((-25, 122, 50), 4200)]
+    building(-34, 166, 6, 7, 20, 104, 'punched', glass=.55, cuts=[(.3, -.7, .65, 47)]); FIRES += [((-24, 158, 34), 2600)]
+    # right, near to far
+    building(35, 60, 7, 8, 13, 201, 'ribbon', glass=.75, cuts=[(-.85, -.3, .50, 33)], bites=[((-13, 6, 20), 6.)]); FIRES += [((23, 54, 26), 1500), ((22, 66, 18), 1200)]
+    building(36, 98, 7, 7, 20, 202, 'fins', glass=.8, cuts=[(-.7, -.3, .65, 56)], bites=[((-14, -8, 44), 9.), ((-14, 10, 22), 5.)]); FIRES += [((23, 94, 41), 3600)]
+    building(33, 134, 5, 6, 14, 203, 'punched', mat='brick', glass=.55, cuts=[(-.5, -.4, .75, 38)]); FIRES += [((23, 128, 24), 2200)]
+    building(41, 176, 7, 7, 30, 204, 'curtain', glass=.82, lean=(-.13, -.03), bare=92, bites=[((-13, -6, 66), 10.)], cuts=[(.55, -.4, .74, 88)]); FIRES += [((22, 170, 63), 5200)]
+    tank(-37, 54, 49.4); tank(33, 137, 53.)
+    for i, (x, y, sx, sy, h, n, b) in enumerate([(-22, 40, 6, 10, 3.8, 5200, 2.4), (-21, 66, 6.5, 13, 4.2, 4800, 2.6), (-20.5, 100, 7, 15, 4.2, 3800, 2.8), (-20, 140, 8.5, 18, 5., 3200, 3.), (-19, 184, 11, 18, 5.4, 2600, 3.2), (23, 44, 6, 11, 4.2, 5600, 2.6), (21.5, 78, 6.5, 14, 4., 4400, 2.6), (21, 114, 7.5, 16, 4.4, 3600, 2.8), (20, 152, 9, 18, 5., 3000, 3.), (18, 192, 11, 16, 5.6, 2400, 3.4), (4, 262, 44, 16, 5.0, 4200, 3.8)]): pile(x, y, sx, sy, h, n, 40 + i, b)
+    bus(8.8, 70, -.75, .95, yaw=r_(31), roll=r_(-9), pitch=r_(-4)); car(-9.4, 50, -.62, .30, yaw=r_(160), roll=r_(8), pitch=r_(5)); car(13, 47, -.35, .70, yaw=r_(20), roll=r_(-12), pitch=r_(-7)); car(-11, 92, -.55, .05, yaw=r_(30), roll=r_(10)); car(4.6, 108, -.75, .6, yaw=r_(100)); car(-5, 140, -.6, .3, yaw=r_(12)); car(-1.5, 176, -.6, .9, yaw=r_(70))
+    lamp(-15.5, 58, 1, .05); lamp(16, 80, -1, .30); lamp(-15.6, 104, 1, .20); lamp(16, 126, -1, .04); lamp(-15.6, 152, 1, .06); lamp(15.8, 178, -1, .16)
+    signal(-15.6, 118, 1, 10.5, .03); signal(16, 92, -1, 9., .09)
+    cable((-21, 78, 27), (21, 88, 22), 5.); cable((-21, 116, 36), (22, 112, 30), 6.); cable((-20, 84, 24), (-14, 77, .4), .8); cable((21, 60, 24), (16, 54, 2), .6)
+if LAYER in ('far', 'air0', 'air1'):
+    r = np.random.RandomState(12)
+    for i in range(60):
+        y = 340 + 1000 * r.rand() ** 1.3; X = (r.rand() * 2 - 1) * y * .60
+        if abs(X) < 34 + y * .045: continue
+        nf = int(16 + 40 * r.rand() ** 1.5); c = []
+        if r.rand() < .6: c = [((r.rand() - .5) * 1.6, (r.rand() - .5), .7, nf * 3.8 * (.45 + .3 * r.rand()))]
+        building(X, y, r.randint(5, 10), r.randint(5, 9), nf, 400 + i, ['curtain', 'ribbon', 'fins'][i % 3], cuts=c, bites=[((r.rand() * 30 - 15, -12, nf * 3.8 * r.rand()), 8 + 12 * r.rand())], lod=1, glass=.7, lean=((r.rand() - .5) * .3 * (r.rand() < .25), 0))
+if LAYER in ('tower', 'air1'):
+    building(TW[0], TW[1], 7, 7, TW[2], 301, 'curtain', glass=.86, yaw=TW[3], bites=TWB, cuts=TWC, bay=3.6, bare=TW[4])

@@ -1,80 +1,71 @@
-/* Doomsday: a drowned avenue at the end of the world, and the last tower at its end comes down towards you. The street, the tower and the wreck were modelled and lit once
-   (tools/v3/doomsday/bake); what makes it happen is worked out live: the tower falls as three stiff pieces that break on the way, a wall of dust rolls up the street and hides
-   everything, night comes behind it, fires burn in what is left; smoke climbs, haze drifts, the water mirrors all of it. The sun is never seen, it stands far out to the left.
-   art: the street above the water, the tower, its fires. prt: sky, dust, wreck, reflections, distance and the rest. til: Aqua's tile (slopes in red and green, soft noise in alpha). All light is kept as its square root */
-uniform vec2 sp,ev;uniform float bk;uniform sampler2D art,prt,til;
-uniform vec4 qk,dsk,ma,mb,ag,sa,sb,sc,bl; /* dsk: how far the day has gone, 0, how much the fires have grown, 0. qk: how the ground shakes, the haze, the fires' draught, how much the fall stirs the water.
+/* Doomsday: a drowned avenue at the end of the world. The horizon burns, and the last tower stands in the way of its light; then it comes down across it, and the light it hid floods the street, until its own dust
+   rolls up between the houses and night follows. The street was modelled and lit once (bake/city.py), the storm above it marched as a volume (bake/sky.py), the fall and its dust worked out as physics (bake/sim);
+   here all of it is lit, veiled and mirrored anew for every frame. art: the street and the tower in the light of the fire. tnt: the storm, the mirror, the glow. lit: every other light, in grey. dst: the dust. twt: the tower as it is now (life.glsl).
+   sht: the light in the air (pass.glsl). til: Aqua's tile (slopes in red and green, soft noise in alpha). All light is kept as its square root */
+uniform vec2 sp,ev;uniform float bk;uniform sampler2D art,tnt,lit,til,dst,twt,sht;
+uniform vec4 ky,am,sf,vw,du,dv,qk,ma,mb,ag,sa,sb,sc,bl; /* ky: the light at the end of the street, w: the fires. am: the light of the sky, w: how much of the last light is left up there. sf: whether the shadow in the air is the falling tower's, how much air light, how far the glow has opened, night.
+   vw: the window the tower is drawn in. du: the two pictures of the dust, how far between them, how much of it. dv: how far it has blown. qk: how the ground shakes, the haze, the fires' draught, how the fall stirs the water.
    ma, mb: the two latest stones (where, how big, how bright); ag: how long ago each has struck; sa, sb, sc: small ones that burn up on the way; bl: a strike (where, its flash, the glow it leaves) */
-uniform vec4 g1,g2,g3,gr,df,dg,dh; /* g1, g2, g3: the pieces of the tower from the bottom up: how far away and how high its lower front edge is, sine and cosine of how far it has tipped. gr: where the roof's edge is, how broken the joints are, 0 the tower stands or falls, 1 the wreck lies there.
-   df: the wall of dust: how far away its face is, how tall, how solid, how far it has rolled. dg: the dust in the air: how thick, how high it reaches, how far it has streamed past, how much fire lights it. dh: the dust round the tower's foot: how tall, how solid, how far it has rolled, how much of the wreck's fires burns */
-/*ATLAS*/const vec4 TW=vec4(0.77757,0.00423,0.14171,0.86549),TB=vec4(0.43240,0.16000,0.11520,0.48000),TF=vec4(0.92668,0.00423,0.07086,0.43239),FB=vec4(0.27040,0.38000,0.45920,0.38000),WB=vec4(0.35120,0.53406,0.30400,0.18594),WN=vec4(0.30000,0.60000,0.40000,0.32000),FI=vec4(0.00300,0.00216,0.37560,0.30643),SK=vec4(0.38462,0.00216,0.49279,0.27622),DU=vec4(0.00541,0.31290,0.61538,0.24860),WR=vec4(0.00300,0.56582,0.38462,0.21623),FM=vec4(0.62921,0.31290,0.25962,0.19767),DP=vec4(0.39363,0.56582,0.24038,0.19637),SH=vec4(0.64002,0.56582,0.18750,0.17264),MI=vec4(0.00300,0.78636,0.37019,0.13811),WM=vec4(0.37921,0.78636,0.19231,0.11049),WF=vec4(0.57752,0.78636,0.19231,0.10790),MM=vec4(0.77584,0.78636,0.18750,0.06905),MF=vec4(0.00300,0.92879,0.18750,0.06905),RF=vec4(0.88341,0.00216,0.09615,0.06905);const float KC=0.36,KF=1.6,KW=0.30,CW=0.77018;/*ATLAS*/
-const float HZ=-.10,FO=.75,PW=.78125,DF=176.25;const vec2 RD=vec2(-.42,1.50);   /* RD: every stone comes from there */
-const float H1=14.,H2=47.,H3=80.;   /* where the tower breaks, in metres above the water (as in overlay.js) */
-vec3 glow(vec2 p){float d=length((p-bl.xy)*vec2(1.,1.1));return vec3(1.,.50,.19)*(bl.z*(exp(-d*8.)*.95+exp(-d*2.6)*.20)+bl.w*exp(-d*11.)*.42)+vec3(1.,.84,.58)*bl.z*exp(-d*d*420.)*1.6;}   /* the light of a strike beyond the houses */
-vec3 pt(vec4 r,vec2 v){vec3 c=texture2D(prt,r.xy+clamp(v,vec2(.002),vec2(.998))*r.zw).rgb;return c*c;}
-vec4 cut(sampler2D s,vec4 r,vec2 v,float K){if(v.x<0.||v.y<0.||v.x>1.||v.y>1.)return vec4(0.);vec4 o=texture2D(s,r.xy+v*r.zw);o.rgb*=o.rgb*K*o.a;return o;}   /* a picture with cover: its light comes out multiplied by it */
+/*ATLAS*/const vec4 TW=vec4(0.86800,0.00282,0.12785,0.66056),TB=vec4(0.41440,0.03750,0.14800,0.58625),AM=vec4(0.00195,0.00162,0.61035,0.57443),TA=vec4(0.61621,0.00162,0.09033,0.37945),TF=vec4(0.71045,0.00162,0.09033,0.37945),DP=vec4(0.61621,0.38430,0.25439,0.23948),FI=vec4(0.00195,0.57929,0.30518,0.28722),FA=vec4(0.31104,0.62540,0.48828,0.16586),SK=vec4(0.00382,0.00275,0.97710,0.54608),SA=vec4(0.80322,0.62540,0.12500,0.08010),MI=vec4(0.00382,0.55296,0.59637,0.22008),MA=vec4(0.00195,0.86893,0.30518,0.12945),A0=vec4(0.31104,0.86893,0.12207,0.12945),A1=vec4(0.43701,0.86893,0.12207,0.12945),B0=vec4(0.60782,0.55296,0.23855,0.22008),B1=vec4(0.00382,0.77717,0.23855,0.22008);const float KC=2.20,KA=0.30,KF=2.50,KS=2.00,AK=7.00,BK=1.00,CW=0.86386,DH=2472.;const vec3 AC=vec3(1.5062,0.8827,0.6713);const vec2 DS=vec2(2424.,2684.);/*ATLAS*/
+const float HZ=-.10,FO=.75;const vec2 RD=vec2(-.42,1.50);   /* RD: every stone comes from there */
+const vec3 WARM=vec3(1.,.335,.075),KEY=vec3(.02589,.98868,.14781);
+vec3 pt(vec4 r,vec2 v){vec3 c=texture2D(tnt,r.xy+clamp(v,vec2(.002),vec2(.998))*r.zw).rgb;return c*c;}
+float p1(vec4 r,vec2 v){return texture2D(lit,r.xy+clamp(v,vec2(.002),vec2(.998))*r.zw).r;}
 float nz(vec2 p){return texture2D(til,p).a;}
-vec3 dusk(float y){return mix(mix(vec3(1.),vec3(.66,.80,1.02),smoothstep(.02,.40,y)),mix(vec3(.33,.125,.115),vec3(.15,.125,.21),smoothstep(-.04,.34,y)),dsk.x);}   /* the last light goes from gold to crimson, and night comes down from above */
-vec3 smoke(vec2 p){vec2 v=vec2(p.x/PW+.5,(.509375-p.y)/.609375);   /* the sky: two copies drift the way the smoke blows and take turns, so it climbs and boils without end */
-  float up=smoothstep(.98,.30,v.y);vec2 f=vec2(.022+.016*up,-.042*(.25+.75*up))+(texture2D(til,v*vec2(1.6,1.2)+vec2(-t*.004,t*.006)).rg-.498)*.060*up;
-  float a=fract(t*.060),b=fract(t*.060+.5);vec3 A=pt(SK,v-f*(a-.5)),B=pt(SK,v-f*(b-.5));return mix(A,B,abs(2.*a-1.))*1.6*dusk(p.y);}
-vec3 haze(vec2 p){vec3 d=normalize(vec3(p.x,FO,p.y-HZ));float c=clamp(dot(d,vec3(-.4853,.8405,.2419)),0.,1.),c4=c*c*c*c;return glow(p)*.55+(vec3(.105,.086,.088)+vec3(.50,.215,.090)*c4*(.55+.45*c4)+vec3(.30,.120,.045)*exp(-abs(p.y-HZ)*5.)*(1.-abs(p.x)*1.2))*mix(vec3(1.),vec3(.27,.120,.115),dsk.x);}
-float flick(vec2 v){vec2 k=v*vec2(23.,17.);return (.74+.16*sin(t*7.3+k.x*2.1+sin(t*2.7+k.y))+.12*sin(t*12.7+k.y*2.7+k.x)+.07*sin(t*23.+k.x*5.))*(1.+qk.z)*(1.+dsk.z);}
+vec3 glow(vec2 p){float d=length((p-bl.xy)*vec2(1.,1.1));return vec3(1.,.42,.12)*(bl.z*(exp(-d*8.)*2.2+exp(-d*2.6)*.45)+bl.w*exp(-d*11.)*.8)+vec3(1.,.80,.50)*bl.z*exp(-d*d*420.)*5.;}   /* the light of a strike beyond the houses */
+/* the storm: two copies drift the way the smoke blows and take turns, so it climbs and boils without end; behind it the burning sky */
+vec3 storm(vec2 p,float e,float c){vec2 v=vec2(p.x/.80+.5,(.5-p.y)/.62);float up=smoothstep(1.,.35,v.y);
+  vec2 f=vec2(.018+.014*up,-.030*(.3+.7*up))+(texture2D(til,v*vec2(1.3,1.)+vec2(-t*.0035,t*.005)).rg-.498)*.075*(.3+.7*up);
+  float a=fract(t*.050),b=fract(t*.050+.5),m=abs(2.*a-1.);vec2 g=v-f*(a-.5),h=v-f*(b-.5);vec3 s=mix(pt(SK,g),pt(SK,h),m)*KS*1.15;float k=mix(p1(SA,g),p1(SA,h),m);
+  float low=smoothstep(.55,1.05,v.y);s*=mix(am.w,1.,.35*low)*mix(vec3(1.),vec3(1.12,.62,.50),sf.w*(.4+.6*low));
+  float c2=c*c,c10=c2*c2*c2*c2*c2,c30=c10*c10*c10;vec3 q=(vec3(1.,.33,.07)*(4.6*exp(-e*13.)*(.25+.75*c10)+1.1*exp(-e*4.)*c10*c2)+vec3(1.,.56,.22)*3.*exp(-e*26.)*c30)*ky.rgb+vec3(.020,.040,.052)*am.rgb;
+  return q*(1.-k)+s+s*glow(p)*2.2;}
+float fg(float z,float h){return exp(-z/520.*(.12+.88*exp(-h/55.))*(1.+qk.y));}   /* how much light comes through the haze */
+float flick(vec2 v){vec2 k=v*vec2(23.,17.);return (.74+.16*sin(t*7.3+k.x*2.1+sin(t*2.7+k.y))+.12*sin(t*12.7+k.y*2.7+k.x)+.07*sin(t*23.+k.x*5.))*(1.+qk.z);}
 float lick(vec2 v){float l=nz(vec2(v.x*3.6+.25*sin(v.y*60.+t*3.),v.y*1.5+t*.30))*.62+nz(vec2(v.x*7.9+3.,v.y*3.4+t*.62))*.38;return smoothstep(.40,.64,l+.03*sin(v.x*90.+t*7.));}   /* flames climb through the burning rooms */
-vec3 burn(float f){return mix(vec3(1.,.25,.045),vec3(1.,.46,.13),smoothstep(.2,1.1,f))*f;}
-float fogA(float z,float h,float m){return 1.-exp(-z/640.*(.35+.65*exp(-h/38.))*m-qk.y*.7*exp(-h/26.)*smoothstep(15.,120.,z));}
-/* the tower: which of its pieces a line of sight meets, and where on it. a: distance, height on the tower, how much its storeys are drawn apart, sine */
-void piece(vec4 g,float H,float k,float ex,float rag,float len,inout vec4 a){float e=g.w+k*g.z,s=(ex+k*g.x-g.y)/max(e,.02),z=g.x-g.z*s;if(e>.02&&s>rag&&s<len&&z>12.)a=vec4(z,H+s,e,g.z);}
-vec4 tower(vec2 p,float ex,float px,out float dist){float k=(p.y-HZ)/FO,r=(nz(vec2(p.x*2.3+.13,.37))-.5)*9.+(nz(vec2(p.x*9.1,.71))-.5)*4.;vec4 a=vec4(DF,ex+k*DF,1.,0.);r*=gr.z;   /* ex: the height of the eye, 9 or, for the mirror in the water, -9 */
-  if(a.y>H1+r)a.y=-99.;piece(g1,H1,k,ex,r,60.,a);piece(g2,H2,k,ex,r*.8,60.,a);piece(g3,H3,k,ex,-r*.7,33.,a);dist=a.x;if(a.y<-50.)return vec4(0.);
-  vec2 u=(vec2(a.x*p.x/DF/PW+.5,.5-(HZ+FO*(a.y-9.)/DF))-TB.xy)/TB.zw;
-  vec2 w=px*a.x/DF/vec2(TB.z*PW,TB.w*max(a.z,.04));vec4 o=vec4(0.);for(int i=0;i<4;i++){float n=float(i);o+=cut(art,TW,u+w*vec2((n==1.||n==2.?.25:-.25)*(n<1.5?1.:-1.),(n-1.5)*.25),KC);}o*=.25;   /* seen at a slant its storeys crowd together: four samples along it keep them still */
-  if(o.a>.01){vec2 f=TF.xy+clamp(u,.004,.996)*TF.zw;float e=texture2D(art,f).r;e*=e*KF;o.rgb*=mix(1.,.40,smoothstep(.05,1.,a.w))*mix(vec3(1.),vec3(.66,.42,.42),dsk.x)*(1.+1.1*bl.z);if(e>.004)o.rgb+=burn(e*mix(1.,.42+1.25*lick(u*.4),smoothstep(.1,.55,e)))*1.9*flick(u)*o.a;
-    float q=min(min(abs(a.y-H1-r),abs(a.y-H2-r*.8)),abs(a.y-H3+r*.7));o.rgb*=1.-.75*gr.z*exp(-q*.75);}   /* the breaks are dark */
-  return o;}
-vec4 roof(vec2 p,out float dist){dist=DF;float k=(p.y-HZ)/FO,e=g3.z-k*g3.w;if(e<.02||g3.z<.02)return vec4(0.);float q=(9.+k*gr.x-gr.y)/e,z=gr.x+g3.w*q;if(q<-1.||q>21.||z<12.)return vec4(0.);dist=z;vec2 u=vec2((z*p.x/FO+2.)/21.84+.5,.5-(q-9.75)/21.84);vec4 o=cut(prt,RF,u,1.);float n=nz(u*1.7)*.6+nz(u*4.3)*.4;o*=smoothstep(.0,.05,(n-.40)*.75+min(min(u.x,1.-u.x),min(u.y,1.-u.y)));o.rgb=mix(o.rgb*.5,vec3(.034,.025,.021)*o.a,.72)*mix(1.,.55,dsk.x)*(.35+1.3*n);return o;}   /* what is left of its uppermost floor, gnawed at the rim */
-/* a wall of dust z metres away: how much it hides and its light. H: how tall, a: how solid, m: how far it has rolled */
-vec4 wall(vec2 p,float z,float H,float a,float m,float o){float S=50./H,X=z*p.x/FO*S,Z=(9.+z*(p.y-HZ)/FO)*S;vec2 w=vec2(texture2D(til,vec2(X,Z)*.0072+vec2(m*.05,-m*.13)+o,2.5).a,texture2D(til,vec2(X,Z)*.0072+vec2(-m*.04,-m*.12)+o+.37,2.5).a)-.5;X+=w.x*15.+m*3.;Z+=w.y*13.;float v=1.-Z/54.;if(v<.0)return vec4(0.);v=min(v,.985);
-  vec4 d=texture2D(prt,DU.xy+vec2(fract(X/96.+o),v)*DU.zw),e=texture2D(prt,DU.xy+vec2(fract(X/96.*2.7+o*3.+.2),.56+.42*abs(2.*fract(v*1.1-m*.07)-1.))*DU.zw);d.rg*=d.rg;d.rg*=mix(vec2(1.),.30+1.5*e.rg*e.rg,.62);   /* small heads on the great ones */
-  vec3 c=(vec3(1.,.47,.20)*mix(.40,.07,dsk.x)*d.r+mix(vec3(.140,.100,.076),vec3(.052,.040,.044),dsk.x)*d.g)*(.55+.45*smoothstep(-2.,30.,Z));float k=d.a*a*smoothstep(-7.,1.,Z);return vec4(c*k,k);}
-vec3 murk(vec2 p){vec2 q=p-vec2(0.,HZ);float f=fract(dg.z),g=fract(dg.z+.5);vec2 o=vec2(floor(dg.z)*.37,.21),o2=vec2(floor(dg.z+.5)*.29+.43,.64);   /* inside the dust: it streams past from the end of the street */
-  float A=nz(q*(1.55-.95*f)+o)*.6+nz(q*(4.2-2.6*f)-o)*.4,B=nz(q*(1.55-.95*g)+o2)*.6+nz(q*(4.2-2.6*g)-o2)*.4,n=smoothstep(.30,.72,mix(A,B,abs(2.*f-1.)));
-  return mix(vec3(.070,.044,.032),vec3(.230,.128,.074),n)*mix(vec3(1.),vec3(.36,.27,.31),dsk.x)*(1.+.45*smoothstep(-.2,.3,p.y)-.6*p.x)+vec3(1.,.33,.08)*dg.w*(.35+.75*n)*(exp(-length(q*vec2(1.,1.5)-vec2(.005,.055))*15.)*.62+exp(-length(q*vec2(1.,1.3))*5.)*.10);}
-float thick(float z,float k){return 1.-exp(-dg.x*min(max(z-df.x*df.z,0.),(dg.y-9.)/max(k,.004)));}   /* k: how steeply the line of sight climbs out of it */
-vec3 stone(vec3 c,vec2 p,vec4 m,float g){if(m.z<=0.)return c;vec2 d=normalize(m.xy-RD),q=p-m.xy;float s=-dot(q,d),w=q.x*d.y-q.y*d.x;if(abs(w)>.26)return c;   /* a burning stone: s, how far behind its head; w, how far beside its path; g, seconds since it struck */
+vec4 tower(vec2 p,float px){vec2 v=(p-vw.xy)*vw.zw;if(vw.z<=0.||v.x<.004||v.y<.004||v.x>.996||v.y>.996)return vec4(0.);vec2 d=vec2(px*.27)*vw.zw;vec4 o=(texture2D(twt,v+d)+texture2D(twt,v-d)+texture2D(twt,v+vec2(d.x,-d.y))+texture2D(twt,v+vec2(-d.x,d.y)))*.25;if(o.a<.004)return vec4(0.);vec3 c=o.rgb/o.a;return vec4(c*c*KC*o.a,o.a);}
+/* the dust: every picture is carried on to the next along the way it moves */
+float dg(float i,vec2 v){return texture2D(dst,(vec2(mod(i,12.)*202.,floor(i/12.)*206.)+.5+clamp(v,0.,1.)*vec2(199.,203.))/DS).r;}
+vec2 dw(float i,vec2 v){vec2 k=.5+clamp(v,0.,1.)*vec2(49.,50.),o=vec2(mod(i,46.)*52.,DH+floor(i/46.)*53.),o2=vec2(mod(i+1.,46.)*52.,DH+floor((i+1.)/46.)*53.);return (vec2(texture2D(dst,(o+k)/DS).r,texture2D(dst,(o2+k)/DS).r)-.50196)*.20;}
+float heads(vec2 g,float S){vec2 a=g*S*.42+vec2(t*.010,-dv.x*.05),b=g*S*1.03+vec2(-t*.013,-dv.x*.09)+.37,L=vec2(-.018,.034);float n=nz(a)*.55+nz(b)*.45;return (n-.5)*2.2+(n-nz(a+L*.6)*.55-nz(b+L)*.45)*3.2;}   /* the small heads the pictures are too coarse for, lit from above */
+vec4 dust(vec2 p,float near,float q){float s=p.x<0.?-1.:1.;vec2 v=vec2(s*pow(min(abs(p.x)/.392,1.),.74074)*.5+.5,(.5-p.y)/.70);float lo=near*smoothstep(1.,1.14,v.y);if(near>.5)v.y=1.-abs(1.-v.y);float A=near>.5?90.+2.*(du.x-20.):2.*du.x,B=near>.5?90.+2.*(du.y-20.):2.*du.y;vec2 w=dw(4.*du.x+2.*near,v),a=v-w*du.z,b=v+w*(1.-du.z);
+  float k=mix(dg(A+1.,a),dg(B+1.,b),du.z)*mix(1.,dv.y,lo);if(k<.004)return vec4(0.);float l=mix(dg(A,a),dg(B,b),du.z);l=l*l*2.;l*=mix(1.,dv.y,lo);
+  if(q>.5){float S=mix(9.,5.,near);vec2 g=p*vec2(1.,1.15)+vec2(.02,-dv.x*.030),y=w*vec2(.6,-.8);float m=near>.5?mix(heads(g-y*du.z,S),heads(g+y*(1.-du.z),S),du.z):heads(g,S);k=clamp(k+m*k*(1.-k)*1.7,0.,1.);l*=clamp(1.+m*(.55+.35*near),.25,2.2);}
+  l*=1.55/(1.+l*.45);vec3 c=l*vec3(1.,.37,.10)*ky.rgb+k*(vec3(.013,.016,.021)*am.rgb+glow(p)*.10+vec3(1.,.28,.05)*.020*ky.w*sf.w);k*=du.w;return vec4(c*du.w,k);}
+/* a burning stone: s, how far behind its head; w, how far beside its path; g, seconds since it struck */
+vec3 stone(vec3 c,vec2 p,vec4 m,float g){if(m.z<=0.)return c;vec2 d=normalize(m.xy-RD),q=p-m.xy;float s=-dot(q,d),w=q.x*d.y-q.y*d.x;if(abs(w)>.26)return c;
   if(s>0.){float a=s*1.95+g,W=m.z*(.80+3.1*sqrt(a)),k=w+(nz(vec2(s*1.1+m.z*90.,t*.010))-.5)*.13*smoothstep(0.,2.2,a)+(nz(vec2(s*4.7-t*.02,m.z*70.+t*.015))-.5)*.030*smoothstep(0.,.7,a),n=nz(vec2(s*2.7-t*.010,w*4.6+t*.014))*.6+nz(vec2(s*7.3+t*.02,w*10.3-t*.03))*.4;   /* the smoke it leaves: it widens, breaks up and drifts off */
-    float e=k/W,o=exp(-e*e)*smoothstep(.22,.66,n+.34*exp(-a*2.4)-.10*e*e)*exp(-a*.55)*smoothstep(0.,.012,s);c=mix(c,c*.30+mix(vec3(.060,.046,.046),vec3(.026,.018,.024),dsk.x)+mix(vec3(.34,.185,.105),vec3(.21,.070,.042),dsk.x)*smoothstep(-.2,1.3,-e)*n+vec3(1.,.34,.09)*exp(-a*6.)*(.5+n)*m.w,min(o*1.05,.92));}
+    float e=k/W,o=exp(-e*e)*smoothstep(.22,.66,n+.34*exp(-a*2.4)-.10*e*e)*exp(-a*.55)*smoothstep(0.,.012,s);c=mix(c,c*.25+vec3(.020,.017,.018)*am.rgb+vec3(.34,.12,.035)*ky.rgb*smoothstep(-.2,1.3,-e)*n+vec3(1.,.30,.06)*exp(-a*6.)*(.5+n)*m.w*1.6,min(o*1.05,.92));}
   if(m.w>0.){float u=max(s,0.),f=.62+.76*nz(vec2(s*5.-t*1.7,w*11.)),L=m.z*17.*f,W=m.z*(1.-.62*min(u/(L*1.6),1.)),e=w*w+min(s,0.)*min(s,0.),h=exp(-e/(W*W)),r=length(q);
-    c+=(mix(vec3(1.,.30,.07),vec3(1.,.74,.38),exp(-u/(m.z*5.)))*h*exp(-u/L)*1.9+vec3(1.,.93,.78)*exp(-(e+u*u*.12)/(m.z*m.z*.42))*2.4+vec3(1.,.48,.18)*(exp(-r/(m.z*3.6))*.55+exp(-r/(m.z*11.))*.15*smoothstep(.25,.10,r)))*m.w;}return c;}
-vec3 dart(vec2 p,vec4 m){if(m.w<=0.)return vec3(0.);vec2 d=normalize(m.xy-RD),q=p-m.xy;float s=-dot(q,d),w=q.x*d.y-q.y*d.x,u=max(s,0.),W=m.z*(1.-.6*min(u/.09,1.));return mix(vec3(1.,.40,.14),vec3(1.,.82,.55),exp(-u*60.))*exp(-(w*w+min(s,0.)*min(s,0.))/(W*W))*exp(-u*26.)*m.w;}
+    c+=(mix(vec3(1.,.24,.04),vec3(1.,.62,.24),exp(-u/(m.z*5.)))*h*exp(-u/L)*5.+vec3(1.,.90,.70)*exp(-(e+u*u*.12)/(m.z*m.z*.42))*9.+vec3(1.,.40,.11)*(exp(-r/(m.z*3.6))*1.1+exp(-r/(m.z*11.))*.26*smoothstep(.25,.10,r)))*m.w;}return c;}
+vec3 dart(vec2 p,vec4 m){if(m.w<=0.)return vec3(0.);vec2 d=normalize(m.xy-RD),q=p-m.xy;float s=-dot(q,d),w=q.x*d.y-q.y*d.x,u=max(s,0.),W=m.z*(1.-.6*min(u/.09,1.));return mix(vec3(1.,.34,.09),vec3(1.,.78,.45),exp(-u*60.))*exp(-(w*w+min(s,0.)*min(s,0.))/(W*W))*exp(-u*26.)*m.w*3.;}
 vec3 falls(vec3 c,vec2 p){c=stone(stone(c,p,ma,ag.x),p,mb,ag.y);return c+dart(p,sa)+dart(p,sb)+dart(p,sc);}
-vec3 film(vec3 c){c=max(c,0.);float k=exp(-7.*dot(c,vec3(.2126,.7152,.0722)));c=c*(1.-k)+c*vec3(.69,.81,1.)*k;c*=1.12;return pow(clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.),vec3(.4545));}
-void main(){vec2 uv=camUV(UV());float asp=res.x/res.y,zm=min(1.,.772/asp),px=zm/res.y;vec2 p=vec2((uv.x-.5)*asp,.5-uv.y)*zm;p.x+=cam.x*.003;float ky=(p.y-HZ)/FO;
-  vec2 v=vec2(p.x/PW+.5,.5-p.y);float dp=texture2D(prt,DP.xy+clamp(vec2(v.x,v.y/.8875),.002,.998)*DP.zw).r;v.x=clamp(v.x+cam.x*.012*(dp-.2),.001,.999);   /* near walls slide past far ones */
-  vec3 dl=mix(vec3(1.),vec3(.36,.24,.31),dsk.x)*(1.+1.1*bl.z)*(1.-.30*g1.z*(1.-gr.w)*smoothstep(.10,-.10,p.y)),hc=haze(p),c=vec3(0.);vec4 o=vec4(0.);if(v.y<.8875){o=texture2D(art,vec2(v.x*CW,v.y/.8875));o.rgb*=o.rgb*KC;o.rgb*=mix(vec3(1.),vec3(.95,.62,.40),smoothstep(.05,.22,dot(o.rgb,vec3(.33))))*dl*o.a;}
-  float mist=.45+.80*nz(vec2(p.x*.9-t*.010,p.y*1.5+t*.004)),z=60.*(1./max(dp,.02)-1.),di=1e4,h=max(9.+ky*z,0.),fg=fogA(z,h,mist);bool wet=p.y<=HZ;if(wet)di=9.*FO/max(HZ-p.y,.0006);
-  float zz=mix(wet?di:9e3,z,smoothstep(.3,.7,o.a)),th=dg.x>0.?thick(zz,max(ky,0.)):0.;   /* how far away what is seen here really is; how much dust hangs before it */
-  vec4 W=vec4(0.);if(df.z>.003){for(int i=0;i<2;i++){float k=float(i),Z=df.x+k*(16.+df.x*.35);if(Z>16.&&W.a<.985){vec4 w=wall(p,Z,df.y*(1.+.25*k),df.z*smoothstep(16.,44.,Z),df.w+k*1.7,.68+.46*k);w*=smoothstep(Z*.45,Z+8.,zz);float f=fogA(Z,max(9.+ky*Z,0.),mist);w.rgb=w.rgb*(1.-f)+hc*f*w.a;W+=w*(1.-W.a);}}}   /* the wall of dust, nearest first: what it hides need not be worked out */
-  if(W.a<.985&&(dg.x<.06||th<.99)){
-  if(o.a<.996){if(!wet){c=smoke(p);c=falls(c*(1.+2.4*bl.z*exp(-length(p-bl.xy)*3.2)),p)+glow(p);}
-    else{float y=max(HZ-p.y,.0006);vec2 q=vec2(p.x/FO*di,di);float nr=1./(1.+di/38.);
-      vec2 g=(texture2D(til,q*.030+vec2(t*.010,t*.014)).rg-.498)*.8+(texture2D(til,mat2(.8,.6,-.6,.8)*q*.083+vec2(-t*.016,t*.024)).rg-.498)*.55+(texture2D(til,q*.31+vec2(t*.05,-t*.04)).rg-.498)*(qk.x*2.4+qk.w*1.6);   /* slow water; a tremor makes it shiver */
-      g*=vec2(.020,.050)*nr*(1.+qk.w);vec2 m=vec2(v.x+g.x,(v.y-.6)/.4+g.y*2.5),pm=vec2(p.x+g.x*.8,2.*HZ-p.y+g.y);
-      vec4 r=texture2D(prt,MI.xy+clamp(m,.004,.996)*MI.zw);r.rgb*=r.rgb*KC*r.a*dl;float fr=pt(MF,m).r*KF;vec3 hm=haze(pm);float f2=1.-exp(-di*2.2/900.*mist);vec2 ps=vec2(pm.x,max(pm.y,HZ+.002));
-      vec3 re=r.rgb*(1.-f2)+hm*f2*r.a;if(r.a<.98){re+=(falls(smoke(ps),ps)+glow(ps))*(1.-r.a);if(gr.w<.5&&abs(pm.x)<.30){float d2;vec4 tw=tower(vec2(pm.x,max(pm.y,HZ+.001)),-9.,px*2.,d2);if(tw.a>0.){tw*=1.-pt(MM,m).r*step(120.,d2);float tf=fogA(d2,20.,mist);re=re*(1.-tw.a)+tw.rgb*(1.-tf)+hm*tf*tw.a;}}}
-      if(gr.w>.5){vec4 w=cut(prt,WM,(vec2(v.x+g.x,v.y+g.y)-WN.xy)/WN.zw,KW);w.rgb*=dl;re=re*(1.-w.a)+w.rgb*.8+hm*.2*w.a;re+=vec3(1.,.36,.09)*dh.w*.34*exp(-abs(p.x+g.x-.012)*22.)*exp(-(HZ-p.y)*7.)*flick(vec2(.5,.5));}
-      if(fr>.004)re+=vec3(1.,.40,.10)*fr*2.4*flick(vec2(v.x,1.2-v.y));
-      float co=y/sqrt(y*y+FO*FO+p.x*p.x),F=min(1.,(.10+.90*pow(1.-co,5.))*1.25);c=re*F+vec3(.008,.011,.015);c=mix(c,hc,1.-exp(-di/700.*mist-qk.y*.6*smoothstep(15.,120.,di)));}}
-  if(gr.w<.5&&p.y>-.160&&abs(p.x)<.26){   /* the tower, behind whatever stands nearer; the street's own cover is laid over it */
-    float d1,d2;vec4 rf=roof(p,d2),tw=tower(p,9.,px,d1);if(tw.a<.01)d1=d2;vec2 fv=(v-FB.xy)/FB.zw;float in_=step(0.,fv.x)*step(0.,fv.y)*step(fv.x,1.)*step(fv.y,1.);vec3 n3=texture2D(prt,FM.xy+clamp(fv,.002,.998)*FM.zw).rgb;
-    float nr=smoothstep(d1+6.,d1-6.,z),cv=d1>170.?n3.r:d1>115.?mix(n3.g,n3.r,nr):d1>70.?mix(n3.b,n3.g,nr):n3.b*nr;cv=mix(o.a*step(z,d1),cv,in_);
-    c=c*(1.-o.a)+o.rgb*(1.-fg)+hc*fg*o.a;rf*=1.-cv;float tf=fogA(d2,max(9.+ky*d2,0.),mist);c=c*(1.-rf.a)+rf.rgb*(1.-tf)+hc*tf*rf.a;tf=fogA(d1,max(9.+ky*d1,0.),mist);tw*=1.-cv;c=c*(1.-tw.a)+tw.rgb*(1.-tf)+hc*tf*tw.a;float k=max(tw.a,rf.a);if(k>0.)th=mix(th,dg.x>0.?thick(d1,max(ky,0.)):0.,k);zz=mix(zz,d1,k);}
-  else c=c*(1.-o.a)+o.rgb*(1.-fg)+hc*fg*o.a;
-  if(gr.w>.5){vec2 w=(v-WB.xy)/WB.zw;vec4 k=cut(prt,WR,w,KW);if(k.a>0.){k.rgb*=dl*1.6;float f=pt(WF,w).r*KF*dh.w;if(f>.003)k.rgb+=burn(f*mix(1.,.5+1.1*lick(v*1.7),smoothstep(.1,.55,f)))*1.7*flick(v)*k.a;float d1=clamp(150.+(p.y+.10)*500.,85.,176.),wf=fogA(d1,6.,mist);c=c*(1.-k.a)+k.rgb*(1.-wf)+hc*wf*k.a;th=mix(th,thick(d1,max(ky,0.)),k.a);zz=mix(zz,d1,k.a);}
-    c+=vec3(1.,.34,.085)*dh.w*(exp(-length((p-vec2(.012,-.062))*vec2(1.,1.4))*17.)*.30+exp(-length(p-vec2(.012,-.04))*6.)*.07)*(.86+.14*flick(vec2(.3,.4)))*(1.-smoothstep(.0,.6,o.a)*step(z,80.));}
-  float fi=v.y<.8875?pt(FI,vec2(v.x,v.y/.8875)).r*KF:0.;if(fi>.004)c+=burn(fi*mix(1.,.42+1.25*lick(v),smoothstep(.10,.55,fi)))*1.75*flick(v)*(1.-fg*.6)*smoothstep(0.,.02,.8875-v.y);
-  float b=pt(SH,v).r;if(b>.01)c+=vec3(1.,.50,.20)*b*(.30+.95*nz(vec2(p.x*1.3+p.y*.7+t*.007,p.y*.9-p.x*.5+.3))*nz(vec2(p.x*2.7+p.y-t*.010,p.y*2.1+.7)))*.34*(1.-.94*dsk.x);
-  if(dh.y>.003&&zz>104.){float s=smoothstep(.135,.01,abs(p.x+.008));if(s>0.){for(int i=0;i<2;i++){float k=float(i);vec4 w=wall(p,172.-k*8.,dh.x*(1.-.45*k),dh.y*s*(1.-.25*k),dh.z*(1.+.5*k),.31+.37*k);w*=smoothstep(104.,172.,zz);float f=fogA(150.,max(9.+ky*168.,0.),mist);c=c*(1.-w.a)+w.rgb*(1.-f)+hc*f*w.a;}}}   /* round the foot of the tower */
-  }else th=1.;if(th>.002&&W.a<.985)c=mix(c,murk(p),th);c=c*(1.-W.a)+W.rgb;
-  c*=mix(vec3(.60,.77,1.03),vec3(1.),1.-.75*smoothstep(.10,.46,p.y)-.55*smoothstep(-.20,-.44,p.y));   /* cool overhead and at our feet, warm at the end of the street */
-  gl_FragColor=vec4(clamp(film(c)+dith(),0.,1.),1.);}
+vec3 film(vec3 c){c=max(c,0.);float l=dot(c,vec3(.2126,.7152,.0722)),w=exp(-l*7.);c=c*(1.-w)+w*(l+(c-l)*.75)*vec3(.80,1.02,1.16);return pow(clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.),vec3(.4545));}
+/* what stands above the water, along one line of sight. o: the street there (its light, and how much it covers), z: how far away; it comes back veiled by the haze */
+vec3 air(vec2 p,float T,float e,float c6,vec2 uv){float a=texture2D(sht,uv).r;a*=a*AK*sf.y;return WARM*ky.rgb*a*(1.-T)+vec3(.030,.058,.074)*am.rgb*(1.-T)*(.6+.4*(1.-e))+WARM*ky.rgb*.10*(1.-T)*c6+glow(p)*.16*(1.-T);}
+void main(){vec2 uv=camUV(UV());float asp=res.x/res.y,zm=min(1.,.772/asp),px=zm/res.y;vec2 p=vec2((uv.x-.5)*asp,.5-uv.y)*zm;p.x+=cam.x*.003;
+  vec2 v=vec2(p.x/.78125+.5,.5-p.y);float dp=p1(DP,vec2(v.x,v.y/.8875));v.x=clamp(v.x+cam.x*.012*(dp-.2),.001,.999);   /* near walls slide past far ones */
+  bool wet=p.y<=HZ;vec4 o=vec4(0.);if(v.y<.8875){vec2 u=vec2(v.x,v.y/.8875);o=texture2D(art,vec2(v.x*CW,u.y));if(o.a>.004){float m=p1(AM,u),f=p1(FI,u);float ff=f*f*KF;
+      o.rgb=o.rgb*o.rgb*KC*ky.rgb+m*m*KA*AC*am.rgb+vec3(1.,.36,.075)*ff*ky.w*(ff>.02?mix(1.,.35+1.35*lick(v),smoothstep(.06,.5,ff)):1.)*flick(v)+glow(p)*(.02+.12*m);}}
+  float z=60.*(1./max(dp,.015)-1.),k=(p.y-HZ)/FO,rl=inversesqrt(p.x*p.x+FO*FO+(p.y-HZ)*(p.y-HZ));vec3 d=vec3(p.x,FO,p.y-HZ)*rl;float e=max(d.z,0.),c=clamp(dot(d,KEY),0.,1.),c6=c*c*c;c6*=c6;
+  float T=fg(z,max(6.+k*z,0.)),di=1e4,cv=1.;vec3 g;vec2 su=vec2((p.x-cam.x*.003)/zm/asp+.5,.5+p.y/zm);
+  if(!wet){vec4 w=tower(p,px);float sky=1.;vec3 b=vec3(0.);float Tb=fg(1500.,6.+k*1500.);
+    if(o.a<.996){float fa=p.y<.20?p1(FA,vec2(v.x,(v.y-.30)/.32)):0.;
+      if(w.a<.996){b=storm(p,e,c);b=falls(b,p)+glow(p);b*=1.-.55*exp(-e*14.);float Tf=fg(620.,max(6.+k*620.,0.));b=mix(b,vec3(.05,.022,.012)*ky.rgb*Tf,fa);Tb=mix(Tb,Tf,fa);sky=1.-fa;}
+      float Tw=fg(246.,max(6.+k*246.,0.));b=b*(1.-w.a)+w.rgb*Tw;Tb=mix(Tb,Tw,w.a);sky*=1.-w.a;}
+    sky*=1.-o.a;T=mix(Tb,T,o.a);g=b*(1.-o.a)+o.rgb*o.a*fg(z,max(6.+k*z,0.));float hs=1.-sky+sky*(.10+.90*exp(-e*9.));g+=air(p,T,e,c6,su)*hs*(1.-.55*w.a*(1.-o.a));
+    if(du.w>.002){vec4 m=dust(p,0.,1.);m*=mix(1.,smoothstep(95.,215.,z),o.a);float D=fg(180.,max(6.+k*180.,0.));vec3 a=air(p,D,e,c6,su);g=g*(1.-m.a)+m.rgb*D+a*m.a*.5;cv*=1.-m.a;}cv*=1.-.5*w.a*(1.-o.a);}
+  else{float y=max(HZ-p.y,.0006);di=6.*FO/y;vec2 q=vec2(p.x/FO*di,di),l=(texture2D(til,q*.034+vec2(t*.010,t*.014)).rg-.498)*.8+(texture2D(til,mat2(.8,.6,-.6,.8)*q*.093+vec2(-t*.016,t*.024)).rg-.498)*.8+(texture2D(til,q*.31+vec2(t*.05,-t*.04)).rg-.498)*(.34+qk.x*2.4+qk.w*1.6);   /* slow water; a tremor makes it shiver */
+    float am2=min(y*22.,2.4);l*=vec2(.028,.080)*am2*(1.+.5*qk.w);vec2 pm=vec2(p.x+l.x,max(2.*HZ-p.y+l.y,HZ+.001)),vm=vec2(v.x+l.x,(.5-HZ*2.+pm.y-.6));vec4 r=vec4(0.);float zz=60.*(1./max(p1(DP,vec2(vm.x,(.5-pm.y)/.8875)),.015)-1.);
+    vec2 m0=vec2(vm.x,vm.y/.4),mw=l*vec2(.55,1.1)+vec2(.0034,.0085)*am2;r.a=(p1(MA,m0)*2.+p1(MA,m0+mw)+p1(MA,m0-mw))*.25;r.rgb=(pt(MI,m0)*2.+pt(MI,m0+mw)+pt(MI,m0-mw))*.25*KC*mix(vec3(.3),vec3(1.),ky.rgb);   /* (three looks into the mirror: the water is never quite smooth, small lights run into each other) */
+    float km=(pm.y-HZ)/FO,rm=inversesqrt(pm.x*pm.x+FO*FO+(pm.y-HZ)*(pm.y-HZ)),em=(pm.y-HZ)*rm,cm=clamp(dot(vec3(pm.x,FO,pm.y-HZ)*rm,KEY),0.,1.),cm6=cm*cm*cm;cm6*=cm6;vec3 b=vec3(0.);float Tb=fg(1500.,6.+km*1500.),s=1.;
+    vec4 w=r.a<.98?tower(vec2(pm.x,pm.y-.0366),px*2.):vec4(0.);if(r.a<.98){b=storm(pm,em,cm);b=falls(b,pm)+glow(pm);b*=1.-.55*exp(-em*14.);float Tw=fg(246.,6.+km*246.);b=b*(1.-w.a)+w.rgb*Tw;Tb=mix(Tb,Tw,w.a);s=1.-w.a;}s*=1.-r.a;
+    float Tr=fg(zz,6.+km*zz);Tb=mix(Tb,Tr,r.a);b=b*(1.-r.a)+r.rgb*r.a*Tr;vec2 sm=vec2((pm.x-cam.x*.003)/zm/asp+.5,.5+pm.y/zm);b+=air(pm,Tb,em,cm6,sm)*(1.-s+s*(.10+.90*exp(-em*9.)));
+    if(du.w>.002){vec4 m=dust(pm,0.,0.);b=b*(1.-m.a)+m.rgb*.9;}
+    float co=y*rl,F=(.06+.94*pow(1.-co,5.))*.95,Tw=fg(min(di,3000.),0.);g=b*F+vec3(.004,.008,.011)*am.rgb+air(p,Tw,0.,c6,su)*.55;T=fg(z,0.);
+    if(p.y>-.135&&o.a<.996){float fa=p1(FA,vec2(v.x,(v.y-.30)/.32)),Tf=fg(620.,2.),Tq=fg(246.,2.);g=mix(g,vec3(.05,.022,.012)*ky.rgb*Tf+air(p,Tf,0.,c6,su)*.9,fa);vec4 w=tower(p,px);g=g*(1.-w.a)+w.rgb*Tq+air(p,Tq,0.,c6,su)*w.a*.45;}   /* what stands far off reaches down to the water a little below the horizon */
+    if(o.a>.004)g=g*(1.-o.a)+(o.rgb*T+air(p,T,0.,c6,su))*o.a;
+    if(du.w>.002){vec4 m=dust(p,0.,1.);m*=mix(1.,smoothstep(95.,215.,z),o.a);g=g*(1.-m.a)+m.rgb;cv*=1.-m.a;}}
+  if(du.w>.002&&du.y>19.5){vec4 m=dust(p,1.,1.);m*=mix(1.,smoothstep(6.,75.,z),o.a)*mix(1.,.62,smoothstep(-.16,-.42,p.y));g=g*(1.-m.a)+m.rgb;cv*=1.-m.a;}
+  g=g*.86+mix(pt(B1,v),pt(B0,v),sf.z)*BK*ky.rgb*mix(1.,1.15,sf.z)*(.10+.90*cv);
+  gl_FragColor=vec4(clamp(film(g)+dith(),0.,1.),1.);}
