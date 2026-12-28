@@ -211,7 +211,7 @@ if (typeof document !== 'undefined') window.__mdWatch = (o = {}) => { // the wat
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (free tester)</title>
-<meta name="build" content="bebe857">
+<meta name="build" content="5af2c10">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1827,8 +1827,8 @@ const LEVEL_TIME = 10;
 const topK = p => 1 - Math.min(.55, 2.4 * (2 + .8 * diff) * p.step / (p.max - p.start)), pastTop = n => { const p = params(); return Math.max(0, n - Math.ceil(Math.log(8 / (p.max - p.start)) / Math.log(topK(p)))); };
 const targetSpeed = n => { const p = params(), x = pastTop(n); return (p.start + (p.max - p.start) * (1 - Math.pow(topK(p), n))) * (1 + .012 * x + .0005 * x * x); };
 let rowK = 1; // how short the time between rows may get in a match between people: it only ever gets shorter there, so nobody can hold out for ever (1 when playing alone)
-const rowGap = () => { const p = params(), x = pastTop(level), k = wx.kind === 'rain' && wx.rv === 'dense' && wx.phase !== 'warn' && mode !== 'zen' ? wx.a : 0; return Math.max((p.gap - level * p.shrink) * (1 - .32 * k), speed * Math.max(1, wxSK()) * p.minTime * rowK / (1 + .008 * x + .0002 * x * x) * (1 - .1 * k)); }; // rain can bring the rows closer together, never closer than the fair minimum; and whatever makes the blocks faster (the heat, a hard rain, the black hole), the minimum follows, so there is always as much time between two rows
-const wxSK = () => mode === 'zen' ? 1 : wx.kind === 'snow' ? 1 - .24 * wx.a : wx.kind === 'supernova' ? 1 - .18 * wx.a : wx.kind === 'skybound' ? 1 + .15 * wx.a : wx.kind === 'light' ? 1 + .08 * ltFin() * wx.a : wx.kind === 'bhole' ? 1 + .5 * BH.v : wx.kind === 'rain' && wx.rv === 'fast' ? 1 + .22 * wx.a : 1; // snow slows the blocks in the cold; a fast rain speeds them up a little; the dying star's pull slows them (0.82x); in Skybound everything moves faster (1.15x); nearing the black hole, up to 1.5x (BH.v)
+const rowGap = () => { const p = params(), x = pastTop(level), s = snRow(), k = wx.kind === 'rain' && wx.rv === 'dense' && wx.phase !== 'warn' && mode !== 'zen' ? wx.a : Math.max(0, -s) * 1.6; return Math.max((p.gap - level * p.shrink) * (1 - .32 * k), speed * (s < 0 ? wxSK() : Math.max(1, wxSK())) * p.minTime * rowK / (1 + .008 * x + .0002 * x * x) * (1 - .1 * k)) * (1 + .75 * Math.max(0, s)); }; // rain can bring the rows closer together, and so can a dying star, never closer than the fair minimum (and once the star has gone, few are left: snRow); and whatever makes the blocks faster (the heat, a hard rain, the black hole), the minimum follows, so there is always as much time between two rows
+const snPull = () => wx.phase === 'on' ? wx.a * (1 - smooth(clamp01((wx.t - 9.4) / .5))) : 0, wxSK = () => mode === 'zen' ? 1 : wx.kind === 'snow' ? 1 - .24 * wx.a : wx.kind === 'supernova' ? 1 - .36 * snPull() : wx.kind === 'skybound' ? 1 + .15 * wx.a : wx.kind === 'light' ? 1 + .08 * ltFin() * wx.a : wx.kind === 'bhole' ? 1 + .5 * BH.v : wx.kind === 'rain' && wx.rv === 'fast' ? 1 + .22 * wx.a : 1; // snow slows the blocks in the cold; a fast rain speeds them up a little; the dying star's pull slows them (0.64x) until it goes, and then they are free of it; in Skybound everything moves faster (1.15x); nearing the black hole, up to 1.5x (BH.v)
 // ---------- unlocks: what each pack opens (0 free, 1 Plus, 2 Pro, 3 Max, 4 Supporter) ----------
 const TIERS = ['free', 'plus', 'pro', 'max', 'supporter'], TIER_NAMES = ['Free', 'Plus', 'Pro', 'Max', 'Supporter'];
 let ent = 0; try { ent = Math.min(4, Math.max(0, +localStorage.mirrorEnt | 0)); } catch (e) {} if (MD_TEST) ent = MD_TEST === 'all' ? 4 : 0;
@@ -2405,6 +2405,9 @@ addEventListener('pointerdown', audioWake, { capture: true, passive: true }); //
 let state = 'menu', t = 0, shake = 0, demoT = 0;
 const GO_E = .55; let goE = 0; // the first half second after a countdown gathers speed
 let fog = 0, resumeT = 0, fogT = 0; const bv = [0, 0], trail = [[], []], SPRING = 36;
+const FEEL = { on: false, k: 1, o: 0, l: 0, r: 0, y: 0, hit: -1, A: [0, 0], T: [0, 0] }, bd = [0, 0], bdv = [0, 0], CAR = { t: -9 }; // (feel, further down: where an event has carried the balls, in the picture; when a gust last took them)
+const SNT = 9.4, BURN = []; // when the star goes (seconds of the event); the blocks burning just now
+const snRow = () => wx.kind !== 'supernova' || mode === 'zen' ? 0 : wx.phase === 'warn' ? -smooth(clamp01(wx.t / WX.supernova.warn)) : wx.phase === 'on' && wx.t < SNT ? -1 : wx.phase === 'on' ? 1 : wx.a; // how the rows come: -1 crowded, 1 sparse
 let goldOn = false, goldK = 0, goldAt = -9; // Golden Run (Supporter)
 let bestBanked = false; // this run's score was already saved when the app went to the background
 const BH = { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, win: .5, sid: null, sx: 0, sy: 0, s0: 0, tq: 0, m: 0, ms: 0, tp: -9, tn: 0, need: 11, dr: .12, lim: 3.6 }, BH_APP = 11, BH_IN = .45, BH_RING = 1.2; // 1.2 Black Hole: st '' | app (drawing closer) | esc (the prompt) | sling | away | fail; z how close (0..1, the look); v the speed it lends (1 + .5v); sl the slingshot streaks; hold: no new rows; BH_IN the prompt popping in, BH_RING the ring closing
@@ -2463,7 +2466,7 @@ const bxOf = o => o.ex !== undefined ? o.ex : LX[Math.min(o.l, N - 1)]; // elect
 function reset() {
   const p = params();
   Object.assign(SH, { st: '', T: 0, hp: 0, gen: false, genH: 0, breathe: 0, rows: 0, sp: [], hold: 0 });
-  ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = []; rowLog = []; CHUNK.length = SHARD.length = 0; PU = []; PUQ.r = PUQ.c = -1e9; PUQ.n = 0; PUQ.any = false; ICY.on = false; ICY.q = -9; Object.assign(BH, { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, sid: null });
+  ABD.k = ABD.lift = 0; pos = per - 1; dirv = -1; bx = [LX[pos], LX[N - 1 - pos]]; bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; scored = new Set(); things = []; parts = []; floaters = []; rowLog = []; CHUNK.length = SHARD.length = 0; PU = []; PUQ.r = PUQ.c = -1e9; PUQ.any = false; CAR.t = -9; FEEL.on = false; BURN.length = 0; ICY.on = false; ICY.q = -9; Object.assign(BH, { st: '', T: 0, z: 0, v: 0, sl: 0, hold: false, sid: null });
   fog = 0; resumeT = 0; goE = 0; fogT = 0; dailyT = 0; dailyFeat = false; Object.assign(CMB, { s: 1, v: 0, a: 0, n: 1, last: 1, w: 0 }); /* each run starts with a clean combo pill */ runEv = ''; runEvL = []; runEarned = 0; runPrevBest = bestNow(); runCont = 0; runRanked = null; runRankC = 0; runPending = false; runShards = 0; runGems = 0; runGot = 0; runSec = 0; runT0 = performance.now(); runNote = ''; contBusy = false; contResume = false; lastEntry = null;
   bestBanked = false; lastRank = 0; score = 0; combo = 1; speed = state === 'menu' ? 230 : p.start; nextY = -160; pulse = 0; lastSafe = per - 1; genDir = -1; level = 0; levelT = 0; fxA = 0; banner = ''; newBest = false; won = false; gate = null; runExt = false;
   crash.ball = [null, null]; crash.shards = []; crash.waves = []; crash.wx = null;
@@ -2490,17 +2493,16 @@ const SHARD_T = [.14, .13]; function shardSpot(row, sp, was, dir, sm, r1, r2) { 
   return safe; }
 function rowDice(n) { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }
 // ---------- 2.1 what the weather really does to you ----------
-// PU: what comes down between the rows and moves the player, not only the picture. k 0: a gust (or the supernova's blast) across the whole field; both balls go one column with it (d 1 in, -1 out). k 2: a sheet of ice, h high, with a row in it; on the ice nobody steers. st: whose it is (PUS), so what it looks like
+// PU: what comes down between the rows and moves the player, not only the picture. k 0: a gust across the whole field; both balls go one column with it (d 1 in, -1 out). k 2: a sheet of ice, h high, with a row in it; on the ice nobody steers. st: whose it is (PUS; the empty place was once the supernova's: saved runs name them by number), so what it looks like
 // Each is laid between two rows with the room to be seen, to do its work and to be answered in time, whatever the speed; and its dice are the events' own (X), so in a duel both players meet the same
-let PU = []; const PUS = ['wind', 'supernova', 'halo'], PUE = { wind: 3, halo: 3 }, PUQ = { r: -1e9, c: -1e9, n: 0, any: false }, ICY = { on: false, q: -9, np: 0, s: -9 }; // PUE: every how many rows; PUQ: the row that had the last one, the last row Skybound's fast clouds came with (the two never mix), whether the star's blast has come, and whether a push has left it open which way the next tap goes (until a row at either edge settles that, each row gets the room for both); ICY: a move asked for on the ice
+let PU = []; const PUS = ['wind', null, 'halo'], PUE = { wind: 3, halo: 3 }, PUQ = { r: -1e9, c: -1e9, any: false }, ICY = { on: false, q: -9, np: 0, s: -9 }; // PUE: every how many rows; PUQ: the row that had the last one, the last row Skybound's fast clouds came with (the two never mix), and whether a push has left it open which way the next tap goes (until a row at either edge settles that, each row gets the room for both); ICY: a move asked for on the ice
 function puWhat(row, X) { // what this row brings with it (the times lie between two beats of a duel's clock, so that both sides always agree)
-  const k = wx.kind, st = PUS.indexOf(k); if (st < 0 || DUO.on || state !== 'play' || wx.phase !== 'on' || !wxOn(k) || row - PUQ.c < 6) return null; const gap = row - PUQ.r, T = wx.t, got = o => { PUQ.r = row; return { st, ...o }; }, way = () => lastSafe === 0 ? 1 : lastSafe === per - 1 ? -1 : X() < .5 ? 1 : -1; // (it always moves whoever stood where the last row was safe)
-  if (k === 'supernova') { if (T < 9.4) PUQ.n = 0; return T > 9.417 && PUQ.n < 1 && gap > 1 && lastSafe > 0 ? (PUQ.n++, got({ k: 0, d: -1 })) : null; } // the blast throws them out, once
+  const k = wx.kind, st = PUS.indexOf(k); if (st < 0 || DUO.on || state !== 'play' || wx.phase !== 'on' || !wxOn(k) || row - PUQ.c < 6) return null; const gap = row - PUQ.r, got = o => { PUQ.r = row; return { st, ...o }; }, way = () => lastSafe === 0 ? 1 : lastSafe === per - 1 ? -1 : X() < .5 ? 1 : -1; // (it always moves whoever stood where the last row was safe)
   if (gap < PUE[k]) return null; return k === 'halo' ? got({ k: 2 }) : got({ k: 0, d: way() }); }
 function puLay(w, sp, cost) { // makes the room and puts it there; nextY moves up to where the row may come
   const L = rowLog[rowLog.length - 1], up = L && things.find(o => o.k === 'b' && o.row === L.row && !o.cl); if (!up) return false; const v = speed * wxSK() * 1.12, y0 = up.y - 44, o = { k: w.k, st: w.st, d: w.d || 0, l: 0, h: 0, y: 0 };
   if (w.k === 2) { const lead = Math.max(118, v * .34); nextY = Math.min(nextY, y0 - v * (.3 + .1 * cost) - lead); o.y = nextY + lead; o.h = lead + 50; }
-  else { o.y = y0 - Math.max(50, v * .1); let m = 0; for (let p = 0; p < per; p++) for (const d of [-1, 1]) m = Math.max(m, tapsTo(p, d, sp)[0]); nextY = Math.min(nextY, o.y - 44 - Math.max(60, v * (.28 + .1 * m))); } // (wherever it leaves you, there is time for a look and every tap from there)
+  else { o.y = y0 - Math.max(50, v * .1); let m = 0; for (let p = 0; p < per; p++) for (const d of [-1, 1]) m = Math.max(m, tapsTo(p, d, sp)[0]); nextY = Math.min(nextY, o.y - 44 - Math.max(76, v * (.38 + .1 * m))); } // (wherever it leaves you, there is time for a look and every tap from there)
   PU.push(o); if (RC.on) rcEv(16, o.k | o.st << 2, o.d, RC.X + BY - o.y, o.h); return true; }
 function puMove(dy) { // they come down with the rows; then what they do
   let ice = false; for (const o of PU) { o.y = RP.on ? BY - (o.rA - RP.X) : o.y + dy; if (o.k === 2) { if (o.y > BY && o.y - o.h < BY) { ice = true; if (!o.in) { o.in = 1; sweep(.016, 0, .5, 5200, 2600, { q: 2.2, att: .05, wet: .4 }); haptic('soft'); } } continue; }
@@ -2508,11 +2510,10 @@ function puMove(dy) { // they come down with the rows; then what they do
   if (PU.length) PU = PU.filter(o => o.y - o.h < H + 90); const was = ICY.on; ICY.on = ice && !RP.on && state === 'play'; if (was && !ICY.on && state === 'play') { FNG.again(); if (ctl !== 'slide' && t - ICY.q < .2) setPos(ICY.np); ICY.q = -9; } } // off the ice: a finger leads again, and a tap from its very last moment still counts
 const puNear = () => { let m = 0; for (const o of PU) if (!o.k) m = Math.max(m, 1 - Math.min(1, Math.abs(o.y - BY) / 330)); return m; }; // how close the next gust is: what is heard of it
 function puPush(o, np, i = 0) { // the push itself: a move the player did not ask for. At the edge there is nowhere to go, and they hold
-  np = Math.max(0, Math.min(per - 1, np)); const d = np - pos; o.hit = t; o.by = i; FNG.hold(); if (RC.on) rcEv(15, np); pos = np; if (d) { pulse = 1; fx.edgePending = np === 0 || np === per - 1; } puSound(o, d); }
+  np = Math.max(0, Math.min(per - 1, np)); const d = np - pos; o.hit = t; o.by = i; FNG.hold(); if (RC.on) rcEv(15, np); pos = np; if (d) { CAR.t = t; pulse = 1; fx.edgePending = np === 0 || np === per - 1; } puSound(o, d); }
 function iceNo(np) { ICY.q = t; ICY.np = np; if (t - ICY.s > .24) { ICY.s = t; sweep(.020, 0, .10, 4600, 3300, { q: 3, att: .01, wet: .2 }); haptic('rigid'); } } // asked to steer on the ice: they only shiver
-function puSound(o, d) { const v = d ? 1 : .5; haptic(d ? o.st ? 'heavy' : 'medium' : 'soft');
-  if (o.st) { sweep(.05 * v, 0, .5, 1500, 240, { q: .9, att: .03, wet: .5 }); boom(.06 * v, 0, 64, 34, .7, { wet: .4 }); return; }
-  sweep(.045 * v, 0, .55, 420, 1500, { q: .8, att: .12, wet: .4, pan: 0 }); sweep(.03 * v, .08, .6, 1700, 500, { q: 1, att: .1, wet: .5 }); }
+function puSound(o, d) { const v = d ? 1 : .5; haptic(d ? 'medium' : 'soft');
+  sweep(.040 * v, 0, .75, 380, 1300, { q: .8, att: .20, wet: .4, pan: 0 }); sweep(.026 * v, .16, .9, 1500, 420, { q: 1, att: .2, wet: .5 }); } // (a long soft breath: it swells and dies away with the picture)
 function addRow() {
   // The generator follows the tap path a player would take, prefers rows that need one tap,
   // and gives extra room when a row needs two or three taps.
@@ -2536,6 +2537,7 @@ function addRow() {
     // 1.2 event blocks: a dice of their own, so the Daily's seeded rows stay the same for everyone
     if (wxOn('crown') && crT() > CR_BELT - .5) { const pr = crP(); const go = X() < wa * (.34 + .16 * pr), o = rb[X() * rb.length | 0]; if (o && go && (row - astRow > 2 || row < astRow)) { astRow = row; o.ti = X() < .36 ? 2 + (X() * 3 | 0) : 1; } } // Crown: now and then one block of a row is red-hot from its way through the air, and about one of those in three burns red, green or blue: never two in a row, never one that was not a block already
     if (wxOn('christmas')) { for (const o of rb) { const r = X(); if (r < wa * .14) o.xp = 1 + (X() * 4 | 0); else if (r < wa * .22) o.xc = 1; } if (rb.length > 1 && rb.every(o => o.xp || o.xc)) { const o = rb[X() * rb.length | 0]; o.xp = o.xc = 0; } } // 1.6 Christmas: about 1 block in 7 is a wrapped present and 1 in 12 a candy cane (never a whole row)
+    if (snRow() < 0) for (let l = 0; l < N; l++) if (l !== sp && l !== N - 1 - sp && !rb.some(o => o.l === l)) { const x = X(); if (x < .8) { const o = { k: 'b', l, y: nextY, row }; if (sm) o.sm = 1; things.push(o); rb.push(o); } } // Supernova: before the star goes, blocks fill most of the columns that were never safe as well (the safe pair always stays clear), so there is a great deal for the blast to burn
     if (wxOn('supernova')) { for (const o of rb) if (X() < wa * .19) o.lv = 1; if (rb.length && rb.every(o => o.lv)) rb[X() * rb.length | 0].lv = 0; } // about 1 block in 6 is superheated rock (a touch over 1/6 per block, since a row is never all lava)
     if (wxOn('skybound') && row - PUQ.r > 5) { PUQ.c = row; // a cloud block falls 1.6x as fast and overtakes the rows ahead: it only takes a position the player can keep clear of while it passes the balls
       const dc = (BY - nextY) / CLV, ys = {}; for (const o of things) if (o.k === 'b' && !o.cl && o.row !== row && !(o.row in ys)) ys[o.row] = o.y; // distances below are in row travel, so they hold whatever the speed does later
@@ -2676,7 +2678,7 @@ function setPos(np, lane) {
   np = Math.max(0, Math.min(per - 1, np)); flashA = 1; flashLane = lane === undefined ? np : lane;
   if (np === pos) { beep(300, .04, 'triangle', .03); haptic('rigid'); }
   else {
-    const d = np - pos; pos = np; if (RC.on) rcEv(1, np); pulse = 1; ltTapT = t; beep(380 + pos * 90, .08, 'triangle', .05, d * 80); haptic('light');
+    const d = np - pos; pos = np; CAR.t = -9; if (RC.on) rcEv(1, np); pulse = 1; ltTapT = t; beep(380 + pos * 90, .08, 'triangle', .05, d * 80); haptic('light');
     fx.lastMove = t; fx.edgePending = np === 0 || np === per - 1; // visual feedback only
   }
 }
@@ -2685,7 +2687,7 @@ function cycle() { if (shSmall()) { if (SH.hp + dirv > per * 2 - 1 || SH.hp + di
 function setHalf(nh) { // 1.4 Pocket Size: the small balls step half a column; their column (pos) follows, so everything that reads pos keeps working
   if (state !== 'play' || resumeT > 0) return; tapT = t; nh = Math.max(0, Math.min(per * 2 - 1, nh)); flashA = 1; flashLane = nh >> 1;
   if (nh === SH.hp) { beep(420, .035, 'triangle', .025); haptic('rigid'); return; }
-  const d = nh - SH.hp, cross = (nh >> 1) !== (SH.hp >> 1); SH.hp = nh; pos = nh >> 1; if (RC.on) rcEv(2, nh); pulse = 1; ltTapT = t; beep(620 + nh * 55, .055, 'triangle', .042, d * 160); if (cross) bell(1567.98 + nh * 60, .004, .25, 'fx', .2); haptic(cross ? 'light' : 'soft'); // a lighter, higher tick than a full step; a tiny glint when it crosses into a new column
+  const d = nh - SH.hp, cross = (nh >> 1) !== (SH.hp >> 1); SH.hp = nh; pos = nh >> 1; CAR.t = -9; if (RC.on) rcEv(2, nh); pulse = 1; ltTapT = t; beep(620 + nh * 55, .055, 'triangle', .042, d * 160); if (cross) bell(1567.98 + nh * 60, .004, .25, 'fx', .2); haptic(cross ? 'light' : 'soft'); // a lighter, higher tick than a full step; a tiny glint when it crosses into a new column
   fx.lastMove = t; fx.edgePending = nh === 0 || nh === per * 2 - 1; }
 // 1.2 controls: Tap (tap anywhere: the balls step one column; at the edge they turn around) or Slide (a ball follows the finger to the column under it, its twin mirroring it)
 let ctl = 'tap'; try { ctl = localStorage.mirrorCtl === 'slide' ? 'slide' : 'tap'; } catch (e) {}
@@ -2738,6 +2740,7 @@ function die(x, y, bi = 0, blk = null) { if (RC.on) rcEnd(0, bi, blk); crash.wx 
   const j = 1 - bi;
   for (const o of things) if (o.k === 'b' && !o.fk && o !== blk && Math.abs(o.y - BY) < 52 && Math.abs(bx[j] - bxOf(o)) < 38) { crash.ball[j] = { at: 0, burst: false, elec: !!o.elec }; o.hitAt = 0; break; }
   if (!crash.ball[j]) crash.ball[j] = { at: (crash.ball[bi].elec ? .12 : 0) + .11, burst: false, elec: crash.ball[bi].elec, chain: true }; // linked twin: shatters a beat later
+  if (FEEL.on) { bx = [bd[0], bd[1]]; FEEL.on = false; } // (it breaks where it was seen)
   const sp = blk && blk.al ? 'alien' : blk && blk.lt ? 'light' : blk && blk.ti ? 'clang' : blk && blk.lv ? 'lava' : blk && blk.cl ? 'puff' : blk && (blk.xp || blk.xc) ? 'xmas' : wx.a > .3 && wx.phase !== 'warn' ? ({ halo: 'ice', snow: 'ice', golden: 'ember', firefly: 'fly', blossom: 'petal', eclipse: 'dark', christmas: 'xmas', aqua: 'bub', doomsday: 'rub' }[wx.kind] || '') : ''; crash.xp = !!(blk && blk.xp); /* 1.6: crashed into a present (Naughty or Nice) */ // special deaths: scattered by an alien ship, or taken by the weather
   crash.shown = false; crash.hole = wx.kind === 'bhole' && wx.a > .3 ? 0 : -1; // during the black hole, the debris of a normal shatter is drawn into it
   if (crash.hole >= 0) { beep(90, 1.6, 'sine', .07, -40); hush(900, 1.2, 1.6, .04, 120, .2, .4); [164.81, 155.56, 146.83].forEach((f, i) => bell(f, .012, 3, 'fx', 1, .6 + i * .25)); }
@@ -2865,6 +2868,40 @@ function ddHit(n) { const v = [.75, .9, 1.45, 1.3][n] * wx.a, R = Math.random; h
     for (let j = 0; j < 34; j++) { const at = .25 + 4.6 * Math.pow(R(), 1.6); sweep(.016 * (1.1 - at / 5.4), at, .05 + R() * .09, 500 + R() * 1500, 190, { q: 1.1, att: .003, wet: .4, pan: R() * 1.6 - .8 }); } }
   if (n === 3) { boom(.20, .05, 60, 24, 3.2, { wet: .55, drive: 1.3 }); sweep(.14, .2, 5.0, 200, 62, { type: 'lowpass', q: .5, att: .9, wet: .5 }); } } // the last and greatest: it rolls on
 const DDQ = [3.6, 7.6, 13.6, 19.6], ddq = T => { let i = -1; for (let j = 0; j < DDQ.length; j++) if (T >= DDQ[j] - .8) i = j; return i < 0 ? null : [i, T - DDQ[i], [.8, .9, 1.4, 1.15][i]]; }; // Doomsday: which of its four great blows (0, 1, 3: a burning stone strikes behind the houses; 2: the tower hits the street), how long since it fell (or until it does, from .8 s before), how hard
+// ---------- 2.1: an event is felt in the balls ----------
+// Only a picture: where a ball is painted (bd), never where it is (bx). Blocks and shards know nothing of it, so an event may rock, float, tug and knock the balls however little it has to do with play.
+// It all follows from the event's own clock, never carries a ball further than a sixth of a column from where it really is, and never makes it slower to answer
+const fh = n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+const wxAge = () => wx.phase === 'out' ? WX[wx.kind].dur + wx.t : wx.t, gustAt = T => { const n = Math.floor(T / 3.4), q = (T - n * 3.4) / 2.1; return q >= 1 ? 0 : (n % 2 ? -1 : 1) * Math.pow(Math.sin(Math.PI * Math.pow(q, .7)), 2); }; // autumn: a breath of wind from one side, a lull, one from the other
+const carK = () => { const q = (t - CAR.t) / .62; return q < 0 || q >= 1 ? 1 : .20 + .80 * q * q * q; }; // a ball carried by a gust gathers way like a leaf, instead of darting as it does under the finger (a move of the player's own ends that at once)
+function feel() { // k: how quickly the picture follows, o: how far it slides past a column (in columns), l, r, y: how far each ball is carried off it
+  const F = FEEL; F.k = 1; F.o = F.l = F.r = F.y = 0; const k = wx.kind; let hit = -1; if (!k || RM || wx.phase === 'warn' || wx.a <= 0) { F.hit = -1; return F; }
+  const a = wx.a, T = wxAge(), U = W / N, S = Math.sin, both = v => { F.l += v * U * a; F.r += v * U * a; }, apart = v => { F.l -= v * U * a; F.r += v * U * a; };
+  if (k === 'wind') { const q = clamp01(T / WX.wind.dur); both(windDir * (.10 * S(q * 3.14159) + .022 * S(T * 2.3) + .014 * S(T * 5.1 + 1))); F.y = a * 1.6 * S(T * 3.1); // leaning into the wind, a little unsteady; and when a gust is about to take them they already give way to it
+    for (const p of PU) if (!p.k && p.hit === undefined && p.y < BY + 4 && pos + p.d >= 0 && pos + p.d < per) { const g = 1 - gustT(p) / .8; if (g > 0) apart(-p.d * .10 * g * g); } }
+  else if (k === 'halo') { F.k = 1 - .10 * a; F.o = .10 * a; } // on the ice they slide a little past the column before settling
+  else if (k === 'rain') F.o = .05 * a; // wet: a touch past, and back
+  else if (k === 'snow') F.k = 1 - .13 * a; // stiff with cold
+  else if (k === 'heat') { F.k = 1 + .10 * a; F.o = .07 * a; } // hot rubber: quick, and it bounces as it arrives
+  else if (k === 'aqua') { F.k = 1 - .08 * a; F.o = .05 * a; both(.05 * S(T * 1.05)); F.y = a * 4 * S(T * 1.7); } // floating, in a slow swell
+  else if (k === 'duck') { both(.035 * S(T * 1.25)); F.y = a * 3.5 * S(T * 2.3 + .8); } // bobbing on the lake
+  else if (k === 'autumn') both(.13 * gustAt(T)); // blown a little aside with the leaves
+  else if (k === 'hail') { const n = Math.floor(T / 1.15), q = T - (n + .1 + .5 * fh(n)) * 1.15; if (q > 0) { const v = .13 * (fh(n + 40) < .5 ? -1 : 1) * q / .07 * Math.exp(1 - q / .07), w = fh(n + 80) < .5; if (w) F.l += v * U * a; else F.r += v * U * a; hit = n * 2 + (w ? 0 : 1); } } // a stone knocks one ball or the other
+  else if (k === 'skybound') { const n = Math.floor(T / 4.6), q = (T - n * 4.6 - .6 - 1.4 * fh(n)) / (.8 + .4 * fh(n + 20)); if (q > 0 && q < 1) { F.y = a * (fh(n + 60) < .5 ? -1 : 1) * (4 + 3 * fh(n + 9)) * S(3.14159 * smooth(q)); hit = n; } } // turbulence, as in an aeroplane
+  else if (k === 'supernova') { const q = T - SNT; apart(q < 0 ? -.09 * smooth(clamp01((T - 4.2) / 4.6)) : -.09 * Math.exp(-q * 14) + .14 * (q / .16) * Math.exp(1 - q / .16)); } // the dying star draws them in; the blast throws them out
+  else if (k === 'bhole') apart(-.12 * clamp01(BH.v)); // the closer, the stronger
+  else if (k === 'doomsday') for (const [at, v] of [[3.6, .85], [7.6, .8], [13.3, 1], [19.6, 1.15]]) { const q = T - at; if (q >= 0 && q < 1.6) { both((at < 5 || at > 15 ? 1 : -1) * .13 * v * S(q * 11) * Math.exp(-q * 3.4)); F.y = -a * 4.5 * v * Math.abs(S(q * 11)) * Math.exp(-q * 3.6); } } // each blow comes up through the ground
+  if (hit >= 0 && hit !== F.hit && state === 'play' && !RP.mute) { if (k === 'hail') { const i = hit & 1; hailHits.push({ x: bx[i], y: BY - 15, t: 0, s: 1.3, vx: (i ? 1 : -1) * 60, r: 2.6 }); burst(bx[i], BY - 12, 6, '#eaf6ff', 150, .4, 260, .9); hush(3200, 1.4, .06, .03 * a, 900, 0, .1); haptic('soft'); } else { hush(900, .7, .5, .022, 380, 0, .3); haptic('light'); } } F.hit = hit;
+  const L = .16 * U; F.l = clamp(F.l, -L, L); F.r = clamp(F.r, -L, L); return F; }
+function feelRun(dt, tx) { const F = feel(), go = F.k !== 1 || F.o > .004 || !!(F.l || F.r || F.y); if (!go && !F.on) return; const U = W / N, ck = carK();
+  if (!F.on) { F.on = true; for (let i = 0; i < 2; i++) { bd[i] = bx[i]; bdv[i] = bv[i]; F.T[i] = tx[i]; F.A[i] = 0; } } let still = !go;
+  for (let i = 0; i < 2; i++) { if (tx[i] !== F.T[i]) { F.T[i] = tx[i]; F.A[i] = Math.abs(tx[i] - bx[i]); } const g = tx[i] + (i ? F.r : F.l), lo = F.o > .004 ? Math.log(Math.max(1.02, F.A[i] / (F.o * U))) : 9, z = Math.min(1, lo / Math.hypot(3.14159, lo)), K = SPRING * F.k * ck, D = 2 * K * (F.o > .004 ? z : 1); // (z: just as springy as takes it F.o of a column too far, however long the way was)
+    for (let h = dt; h > 0; h -= .004) { const q = Math.min(.004, h); bdv[i] += (K * K * (g - bd[i]) - D * bdv[i]) * q; bd[i] += bdv[i] * q; } const m = U * .17, e = bd[i] - bx[i]; if (Math.abs(e) > m) { bd[i] = bx[i] + Math.sign(e) * m; bdv[i] = bv[i]; } if (Math.abs(e) > .25 || Math.abs(bdv[i] - bv[i]) > 5) still = false; }
+  if (still) F.on = false; }
+// ---------- 2.1: the Supernova's blocks: before the star goes they come thick and close; the blast burns away every one in sight, and after it few are left to come ----------
+function snBurn(was) { if (wx.kind === 'supernova' && wx.phase === 'on' && wx.t > 5 && BURNM.length < BURNF) burnMask(BURNM.length); if (wx.kind !== 'supernova' || wx.phase !== 'on' || was >= SNT || wx.t < SNT || state !== 'play' || mode === 'zen' || RP.on || vsOff()) return; if (RC.on) rcEv(17, RC.X + 60, RC.th.length); snGo(o => o.y < BY - 60); } // (what is already at the balls goes by)
+function snGo(far) { const [sx, sy] = V3FX.supernova.star(), out = o => o.k === 'b' && far(o);
+  for (const o of things) if (out(o) && o.y > -60) { const x = bxOf(o), dx = x - sx, dy = o.y - sy, r = Math.hypot(dx, dy) || 1; BURN.push({ o, x, y: o.y, ux: dx / r, uy: dy / r, at: t + .10 + r / 1500 }); } things = things.filter(o => !out(o)); if (!RP.mute) { sweep(.030, .12, 1.1, 2400, 500, { q: .7, att: .08, wet: .4 }); } }
 function updateShrink(dt) {
   if (!RP.on && SH.st === '' && SH.gen && wx.kind === 'shrink' && wx.phase === 'on' && state === 'play' && !things.some(o => o.k === 'b' && !o.sm && o.y < BY + 46)) shStart(); // once the last full-size row is past
   if (!RP.on && shSmall() && !SH.gen && state === 'play' && !things.some(o => o.k === 'b' && o.sm && o.y < BY + 46)) shEnd(); // once the last small row is past
@@ -2913,16 +2950,17 @@ function update(dt) {
     return;
   }
   if (state === 'play') { if (RC.on) RC.T += dt; else if (RP.on) rpTick(dt); }
-  const tx = ballTX(); // (1.4: half-lanes while Pocket Size has the balls small)
+  const tx = ballTX(), K = SPRING * carK(); // (1.4: half-lanes while Pocket Size has the balls small)
   for (let i = 0; i < 2; i++) {
     // critically damped spring, integrated in small steps so every frame shows real in-between motion
     const ox = bx[i];
-    for (let h = dt; h > 0; h -= .004) { const q = Math.min(.004, h); bv[i] += (SPRING * SPRING * (tx[i] - bx[i]) - 2 * SPRING * bv[i]) * q; bx[i] += bv[i] * q; }
+    for (let h = dt; h > 0; h -= .004) { const q = Math.min(.004, h); bv[i] += (K * K * (tx[i] - bx[i]) - 2 * K * bv[i]) * q; bx[i] += bv[i] * q; }
     if (Math.abs(tx[i] - bx[i]) < .3 && Math.abs(bv[i]) < 6) { bx[i] = tx[i]; bv[i] = 0; }
     // faint trail while sliding between columns
     if (VS.in && VS.part) continue; if (Math.abs(bv[i]) > 60) trail[i].push(ox); else if (trail[i].length) trail[i].shift();
     if (trail[i].length > 5) trail[i].shift();
   }
+  if (state === 'play') feelRun(dt, tx); else FEEL.on = false;
   if (fx.edgePending && Math.abs(tx[0] - bx[0]) < 4) { fx.edgePending = false; fx.squash = 1; } // tiny squash on arriving at the edge
 
   if (state === 'menu') { // decorative demo behind the menu: no collisions
@@ -3137,7 +3175,7 @@ function updateWeather(dt) {
   if (mode === 'practice') return; // Practice: no events
   if (previewEv && !pvEnding && (!wx.kind || wx.phase === 'out') && state === 'play') { endPreview(); } // the preview ends with its event
   if (mode === 'daily' && state === 'play' && !RP.on) { dailyT += dt; if (!dailyFeat && !wx.kind && dailyT > 16) { const k = dayInfo(dkey()).feat; dailyFeat = true; wx.kind = k; wx.phase = 'warn'; wx.t = 0; if (k === 'wind') windDir = Math.random() < .5 ? -1 : 1; if (k === 'rain') wx.rv = Math.random() < .5 ? 'fast' : 'dense'; wxNote(k); } } // the day's own event, once in every run
-  if (RP.on) { if (wx.kind) wx.t += dt; } // a replay's events come from the run itself
+  if (RP.on) { if (wx.kind) wx.t += dt; if (wx.kind === 'supernova' && wx.t > 5 && BURNM.length < BURNF) burnMask(BURNM.length); } // a replay's events come from the run itself
   else if (!wx.kind) { const cd = mode === 'duel' ? (VS.gp ? 1 / VS_HZ : 0) : dt; if (cd) { // (VS: only on the beat)
     wx.cool -= cd; if (mode === 'duel') wx.cool = vsR(wx.cool); if (!wx.nx && wx.cool < 1e6 && !fzOn()) wxPick();
     if (fzOn()) { if (wx.cool <= 0) { const k = fzKind(VS.e); wx.kind = k; wx.phase = 'warn'; wx.t = 0; wx.nx = fzKind(VS.e + 1); if (k === 'wind') windDir = wr() < .5 ? -1 : 1; if (k === 'rain') wx.rv = wr() < .5 ? 'fast' : 'dense'; wxNote(k); } }
@@ -3146,7 +3184,7 @@ function updateWeather(dt) {
       if (k) { wx.kind = k; wx.phase = 'warn'; wx.t = 0; if (k === 'wind') windDir = wr() < .5 ? -1 : 1; if (k === 'rain') wx.rv = wr() < .5 ? 'fast' : 'dense'; wxNote(k); }
     }
   } } else {
-    wx.t += dt; if (VS.gp) wx.t = vsR(wx.t);
+    wx.t += dt; if (VS.gp) wx.t = vsR(wx.t); snBurn(VS.gp ? wx.t - 1 / VS_HZ + 1e-6 : wx.t - dt);
     if (vsOff()) { /* a VS event changes only on the beat */ } else if (wx.phase === 'warn' && wx.t >= (fzOn() ? Math.min(1, WX[wx.kind].warn) : WX[wx.kind].warn)) wxBegin(); // warning always comes first
     else if (wx.phase === 'on' && wx.t >= WX[wx.kind].dur && !(wx.kind === 'bhole' && (BH.hold || BH.st === 'esc' || BH.st === 'sling')) && !(wx.kind === 'shrink' && SH.st && SH.st !== 'out' && state === 'play')) { wx.phase = 'out'; wx.t = 0; if (state === 'play' && mode !== 'zen' && mode !== 'practice' && mode !== 'duel') { evRidden(wx.kind); } } // 1.2: every event ridden out in a real run counts toward the achievements // the black hole never leaves mid-escape
     else if (wx.phase === 'out' && wx.p <= 0) { wx.kind = ''; wx.phase = ''; if (mode === 'duel') VS.wr = vsStream(-2 - ++VS.e); wx.cool = fzOn() ? .3 : mode === 'duel' ? 14 + wr() * 14 : 30 + Math.random() * 30; } // long quiet spell before the next one
@@ -9299,6 +9337,7 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
     if (a <= .004 || tb <= 0) return; const cw = cv.width, ch = cv.height, kz = Math.max(1, cw / ch * 1.55), e0 = 1 - Math.exp(-tb * .85), e1 = e0 * e0 * (3 - 2 * e0), Z = 1 + .34 * (e0 + 1.15 * smooth(clamp01((tb - 1.5) / 15.1)) - .9412 * Math.exp(-tb * 6.5)), SX = .5 + (-.1385 + .1265 * e1) / kz * ch / cw, SY = .5 - (.165 - .045 * e1) / kz /* where the sky puts the star, on any screen, as the camera is thrown back */, z = 1 + .04 * camZ(), A = a * (skyE > 0 ? clamp01(skyE * 1.15) : 1);
     ctx.save(); ctx.setTransform(z, 0, 0, z, cw * .5 * (1 - z), ch * .62 * (1 - z)); ctx.globalCompositeOperation = 'lighter'; dust(tb, A, cw, ch, SX);
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };
+  fx.star = () => { const kz = Math.max(1, cv.width / cv.height * 1.55); return [((.5 - .1385 / kz * cv.height / cv.width) * cv.width - offX) / scale, ((.5 - .165 / kz) * cv.height - offY) / scale]; }; // where on the playfield it stands when it goes
   fx.heat = () => { const T = now(); return wx.kind === 'supernova' ? .30 + .70 * smooth(clamp01((T - TB + .3) / 1.6)) : 1; }; // how hot the rock blocks are: dark and barely glowing until the star goes, then molten
   fx.quake = () => { const q = now() - TB; return q < -.8 ? 0 : q < 0 ? .5 * Math.pow(1 + q / .8, 1.6) : 4.2 * Math.exp(-q * 3.4) + (q < 3.6 ? 0 : 1.3 * smooth(clamp01((q - 3.6) / 1.2)) * Math.exp(-Math.max(0, q - 4.8) * 1.6)); }; // how hard the whole picture shakes, in points: a tremble as the star falls in, one short jolt, and a light one as the fire runs across the world below: felt, but never in the way of the play us
   fx.slow = () => { const tb = now() - TB; return tb < -4 ? 3 : tb < -1.1 ? 4 : tb < 0 ? 3 : tb < .5 ? 2 : tb < 3.6 ? 3 : 6; }; // the dust is painted over a few frames, each picture ahead of time and then carried with the camera (gas.js, layer); the blast itself is always live
@@ -9867,7 +9906,7 @@ function drawBackWeather() { // events that live behind the blocks and balls
         if (!c.free) { if (c.y >= -22) { c.y = -22; c.vy = -c.vy * .3; c.vx *= .92; if (Math.abs(c.vy) < 20) c.vy = 0; } if (Math.abs(c.x) > bw() / 2 - 2) c.free = true; }
         const X = (c.free ? 0 : bxOf(c.o)) + c.x + (c.free ? (c.fx ?? (c.fx = bxOf(c.o))) : 0), Y = c.o.y + c.y; if (c.t > 1.4 || Y > H + 10) { CHIPS.splice(i, 1); continue; }
         const al = a * Math.min(1, (1.4 - c.t) * 2); ctx.globalAlpha = al * .9; ctx.drawImage(ICE(), X - c.r * 1.3, Y - c.r * 1.4, c.r * 2.6, c.r * 2.85); ctx.globalAlpha = 1; } }
-    for (const h of hailHits) { const k = h.t / .4; h.y = h.o.y - 22; if (k < .25) { ctx.globalAlpha = (1 - k / .25) * a; ctx.drawImage(softBlob('255,255,255'), h.x - 7, h.y - 4, 14, 8); ctx.globalAlpha = 1; } /* crisp contact flash */ ctx.fillStyle = `rgba(255,255,255,${(1 - k) * .8 * a})`; ctx.beginPath(); ctx.arc(h.x + (h.vx || 0) * h.t, h.y - Math.sin(k * Math.PI) * 14 * (h.s || 1), (h.r || 1.5) * .8, 0, 7); ctx.fill(); ctx.strokeStyle = `rgba(200,225,245,${(1 - k) * .55 * a})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(h.x, h.y, (3 + k * 10) * (h.s || 1), (1 + k * 3) * (h.s || 1), 0, 0, 7); ctx.stroke(); }
+    for (const h of hailHits) { const k = h.t / .4; if (h.o) h.y = h.o.y - 22; /* (on a block it goes along with it; one that struck a ball stays where it struck) */ if (k < .25) { ctx.globalAlpha = (1 - k / .25) * a; ctx.drawImage(softBlob('255,255,255'), h.x - 7, h.y - 4, 14, 8); ctx.globalAlpha = 1; } /* crisp contact flash */ ctx.fillStyle = `rgba(255,255,255,${(1 - k) * .8 * a})`; ctx.beginPath(); ctx.arc(h.x + (h.vx || 0) * h.t, h.y - Math.sin(k * Math.PI) * 14 * (h.s || 1), (h.r || 1.5) * .8, 0, 7); ctx.fill(); ctx.strokeStyle = `rgba(200,225,245,${(1 - k) * .55 * a})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(h.x, h.y, (3 + k * 10) * (h.s || 1), (1 + k * 3) * (h.s || 1), 0, 0, 7); ctx.stroke(); }
   }
 }
 function drawSnow(a, near) { // snowfall in depth: far flakes small, sharp and slow; near ones large, soft and out of focus; each sways on its own gentle path
@@ -10504,18 +10543,44 @@ function drawCloudBlk(o, x, y, w, h) { // 1.2 Skybound: a cloud block, falling f
 // ---------- 2.1: what pushes, bounces or freezes the player (PU), drawn under the blocks ----------
 function drawPU() { for (const o of PU) { if (o.y < -110 || o.y - o.h > H + 110) continue; if (o.k === 2) drawIce(o); else drawGust(o); } ctx.globalAlpha = 1; if (state === 'play') drawLanding(20 * shScale()[0]); }
 const gustT = o => (BY - o.y) / Math.max(120, speed * wxSK() * 1.12); // seconds until it reaches the balls
-function drawGust(o) { // a gust across the field: long ribbons of air racing the way it pushes, mirrored like everything else here. Nothing to read: the air itself moves the way you will
-  const q = o.hit === undefined ? 0 : clamp01((t - o.hit) / .5), al = 1 - q * q; if (al <= .01) return; const hot = o.st === 1, run = RM ? .35 : t, y = o.y, A = hot ? '255,214,160' : '255,255,255', X = offX / scale; ctx.save();
-  if (hot) ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (hot ? .42 : .30); ctx.drawImage(softBlob(hot ? '255,150,70' : '255,255,255'), -X - W * .2, y - 62, W * 1.4 + 2 * X, 124); ctx.globalAlpha = 1; // the front of it, soft
-  for (let i = 0; i < 2; i++) { const dx = (i ? -1 : 1) * o.d, lo = i ? W / 2 : -X, wd = W / 2 + X; ctx.save(); ctx.beginPath(); ctx.rect(lo, y - 110, wd, 220); ctx.clip();
-    for (let k = 0; k < 13; k++) { const h1 = hash(k * 7.7 + 1), h2 = hash(k * 3.3 + 5), h3 = hash(k * 5.1 + 9), L = wd * (.45 + .55 * h3), ph = (run * (1.7 + .8 * h1) + h2) % 1, u = ph * (wd + L), hx = dx > 0 ? lo + u : lo + wd - u, yy = y + (k - 6) * 8.6 + (h2 - .5) * 9, am = 4 + 10 * h1, w0 = .7 + 2.6 * h3 * h3, al1 = al * (.40 + .60 * h2) * (hot ? .85 : 1); // one ribbon of air: thin at its tip, full just behind it, and a long tail that melts away
-      const g = ctx.createLinearGradient(hx, 0, hx - dx * L, 0); g.addColorStop(0, `rgba(${A},0)`); g.addColorStop(.10, `rgba(${A},${al1})`); g.addColorStop(.38, `rgba(${A},${al1 * .46})`); g.addColorStop(1, `rgba(${A},0)`); ctx.fillStyle = g; ctx.beginPath(); const up = []; for (let v = 0; v <= 12; v++) { const f = v / 12, px = hx - dx * L * f, py = yy + Math.sin(f * 4.2 + k * 1.9 + run * 4) * am * (.35 + .65 * f), hw = w0 * Math.sin(Math.PI * Math.pow(f, .42)); up.push([px, py + hw]); v ? ctx.lineTo(px, py - hw) : ctx.moveTo(px, py - hw); } for (let v = 12; v >= 0; v--) ctx.lineTo(up[v][0], up[v][1]); ctx.closePath(); ctx.fill(); }
-    ctx.restore(); }
+// A gust is one broad stream of air. It comes down over the field with the rows, bends, and runs off sideways along its front: in towards the middle or out from it, the way it will take the balls. Sheets of silk that turn as they go, light running along them; never a sign: the air itself shows where you will go
+const gustVeil = () => sprite('gustveil', 8, 256, g => { const q = g.createLinearGradient(0, 0, 0, 256); for (let i = 0; i <= 16; i++) { const u = i / 16, f = u < .78 ? Math.pow(u / .78, 2.4) : Math.pow(1 - (u - .78) / .22, 1.6); q.addColorStop(u, `rgba(255,255,255,${(.30 * f).toFixed(4)})`); } g.fillStyle = q; g.fillRect(0, 0, 8, 256); });
+const SILK = [[.04, 15, .62, 0, 1], [.34, 24, .46, 2.1, .8], [.74, 34, .38, 4.4, .55]]; // its three sheets: how far behind the front, how wide, how fast the light runs along it, where in its turning it begins, how bright
+function drawGust(o) {
+  const q = o.hit === undefined ? 0 : clamp01((t - o.hit) / .9), al = (1 - q * q * (3 - 2 * q)) * smooth(clamp01((o.y + 150) / 230)); if (al <= .01) return; const X = offX / scale, wd = W / 2 + X, run = RM ? .4 : t, y0 = o.y + 34 * q, inn = o.d > 0, near = 1 - clamp01((BY - o.y) / 420), M = 14;
+  ctx.save(); ctx.globalAlpha = al * (.60 + .40 * near); ctx.drawImage(gustVeil(), -X, y0 - 200, W + 2 * X, 256); ctx.globalAlpha = 1; ctx.lineCap = ctx.lineJoin = 'round';
+  for (let i = 0; i < 2; i++) for (const [v, wide, sp, ph, lum] of SILK) { const f0 = ph + i * 1.3, C = []; // the middle of the sheet, from where the air comes to where it goes; x is measured from its own outer edge
+    for (let j = 0; j <= M; j++) { const p = j / M, b = Math.pow(1 - p, 2.6), s0 = inn ? 0 : .10 + .26 * v, px = inn ? (-.06 + 1.10 * p) * wd : (1 - s0 * (1 - p) - 1.08 * p) * wd; C.push([i ? W + X - px : px - X, y0 - v * 104 - b * (inn ? 150 + 110 * v : 74 + 60 * v) + Math.sin(p * 4.4 + f0 - run * .9) * (5 + 7 * v), p]); }
+    const N1 = C.map((c, j) => { const a = C[Math.max(0, j - 1)], d = C[Math.min(M, j + 1)], l = Math.hypot(d[0] - a[0], d[1] - a[1]) || 1; return [-(d[1] - a[1]) / l, (d[0] - a[0]) / l]; }), tw = p => wide * (.30 + .70 * Math.sin(p * 3.6 + f0 + run * .55)) * (.35 + .65 * Math.sin(Math.PI * Math.min(1, p * .9 + .1))); // how wide it lies open here: it turns over, and its threads run together there and spread again
+    const A = C[0], B = C[M], end = p => smooth(clamp01(p / .30)) * smooth(clamp01((1 - p) / (inn ? .22 : .10))), grad = (al1, sh) => { const g = ctx.createLinearGradient(A[0], A[1], B[0], B[1]); for (let j = 0; j <= 10; j++) { const p = j / 10, w = .5 + .5 * Math.sin((p * 1.5 - run * sp + sh) * 6.2832); g.addColorStop(p, `rgba(255,255,255,${(al1 * end(p) * (.22 + .78 * w * w)).toFixed(4)})`); } return g; };
+    const line = k => { let lx = 0, ly = 0; for (let j = 0; j <= M; j++) { const e = tw(C[j][2]) * k, x = C[j][0] + N1[j][0] * e, y = C[j][1] + N1[j][1] * e; if (!j) ctx.moveTo(x, y); else ctx.quadraticCurveTo(lx, ly, (lx + x) / 2, (ly + y) / 2); lx = x; ly = y; } };
+    ctx.fillStyle = grad(.20 * al * lum, 0); ctx.beginPath(); for (let j = 0; j <= M; j++) { const e = tw(C[j][2]), x = C[j][0] + N1[j][0] * e, y = C[j][1] + N1[j][1] * e; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let j = M; j >= 0; j--) { const e = -tw(C[j][2]); ctx.lineTo(C[j][0] + N1[j][0] * e, C[j][1] + N1[j][1] * e); } ctx.closePath(); ctx.fill(); // the sheet itself, thin as breath
+    for (const [us, a1, w, sh] of [[[-1, 1], .85, 1.5, 0], [[-.75, -.2, .5], .40, .8, .04], [[-.5, .25, .78], .24, .8, -.04]]) { ctx.strokeStyle = grad(al * lum * a1, sh); ctx.lineWidth = w; ctx.beginPath(); for (const u of us) line(u); ctx.stroke(); } } // and its threads, brightest along its two edges
   ctx.restore(); }
-function drawLanding(r) { // just before a gust arrives, each ball's own light runs ahead of it into the column it is about to be blown to, and waits there
-  let o = null; for (const p of PU) if (!p.k && p.hit === undefined && p.y < BY + 4 && (!o || p.y > o.y)) o = p; if (!o) return; const np = clamp(pos + o.d, 0, per - 1); if (np === pos) return; const k = smooth(clamp01((.85 - gustT(o)) / .30)); if (k < .01) return;
-  const C = goldK > .5 ? GOLDP : null, br = RM ? 0 : .5 + .5 * Math.sin(t * 11); for (let i = 0; i < 2; i++) { const P = C || PAL[i], xa = bx[i], xb = LX[i ? N - 1 - np : np], y = BY - ABD.lift, g = ctx.createLinearGradient(xa, 0, xb, 0); ctx.save(); g.addColorStop(0, `rgba(${P.rgb},0)`); g.addColorStop(.35, `rgba(${P.rgb},.34)`); g.addColorStop(1, `rgba(${P.rgb},.10)`); ctx.globalAlpha = k; ctx.strokeStyle = g; ctx.lineCap = 'round'; ctx.lineWidth = r * 1.5; ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xa + (xb - xa) * k, y); ctx.stroke(); ctx.restore();
-    ctx.globalAlpha = 1; drawBall(xa + (xb - xa) * (.55 + .45 * k), y, r * (.90 + .05 * br), P, i ? 1 : -1, 1, 1, .5, .35, .50 * k); } ctx.globalAlpha = 1; }
+function drawLanding(r) { // just before a gust arrives a thread of each ball's own light runs out along the air to where it will be set down, and pools there
+  let o = null; for (const p of PU) if (!p.k && (p.hit === undefined ? p.y < BY + 4 : t - p.hit < .5) && (!o || p.y > o.y)) o = p; if (!o) return; const gone = o.hit === undefined ? 0 : clamp01((t - o.hit) / .5), np = o.hit === undefined ? clamp(pos + o.d, 0, per - 1) : o.np; if (np === undefined || o.hit === undefined && np === pos || o.hit !== undefined && np !== pos) return;
+  const k = smooth(clamp01((.95 - gustT(o)) / .45)) * (1 - smooth(gone)); if (k < .01) return; const y = BY - ABD.lift + (FEEL.on ? FEEL.y : 0); ctx.save(); if (uiNight() > .5) ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 2; i++) { const P = goldK > .5 ? GOLDP : PAL[i], xa = bx[i], xb = LX[i ? N - 1 - np : np], dx = xb - xa, x1 = xa + dx * k, n = 14;
+    ctx.globalAlpha = .55 * k; ctx.drawImage(softBlob(P.rgb), xb - r * 1.7, y - r * 1.25, r * 3.4, r * 2.5); if (Math.abs(dx) < 6) continue; // the pool of light
+    for (const [w, A, sg] of [[r * .62, .30, 1], [r * .16, .75, 1], [r * .10, .5, -1]]) { const g = ctx.createLinearGradient(xa, 0, x1, 0); g.addColorStop(0, `rgba(${P.rgb},0)`); g.addColorStop(.25, `rgba(${P.rgb},${A})`); g.addColorStop(.7, `rgba(${P.rgb},${A * .8})`); g.addColorStop(1, `rgba(${P.rgb},0)`); ctx.globalAlpha = k; ctx.fillStyle = g; ctx.beginPath(); const B = []; for (let j = 0; j <= n; j++) { const u = j / n, x = xa + (x1 - xa) * u, yy = y + sg * Math.sin(u * 3.14159 * 1.5 - t * 5.5) * r * .30 * Math.sin(Math.PI * u), h = w * Math.sin(Math.PI * Math.pow(u, .7)); B.push([x, yy + h]); j ? ctx.lineTo(x, yy - h) : ctx.moveTo(x, yy - h); } for (let j = n; j >= 0; j--) ctx.lineTo(B[j][0], B[j][1]); ctx.closePath(); ctx.fill(); } }
+  ctx.restore(); }
+// The Supernova's light goes through a block: for a moment it stands dark against the flash, lit hard along the side that faces the star; then the fire eats across it from that side, and it leaves as sparks
+const BURNM = [], BURNF = 22; // the fire's edge as it crosses, drawn once: what is left of the block, and the glowing line itself (from the left; turned to face the star as they are used)
+function burnMask(k) { if (BURNM[k]) return BURNM[k]; const n = 112, mk = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; }, A = mk(), B = mk(), a = A.getContext('2d'), b = B.getContext('2d'), p = a.createImageData(n, n), q = b.createImageData(n, n), th = -.10 + 1.22 * k / (BURNF - 1);
+  const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), w = smooth(y - j), h = (m, l) => hash(m * 17.3 + l * 41.9 + 3); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - w) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * w; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x / n, Y = y / n, f = .60 * clamp01((X - .14) / .72) + .40 * (.50 * v(X * 6, Y * 6) + .30 * v(X * 13 + 9, Y * 13) + .20 * v(X * 29, Y * 29 + 5)), d = f - th, i = (y * n + x) * 4; p.data[i + 3] = 255 * smooth(clamp01(d / .025 + .5));
+    const g = d < 0 ? Math.exp(-Math.pow(d / .016, 2)) : Math.exp(-d / .05), hot = Math.exp(-Math.abs(d) / .016); q.data[i] = 255; q.data[i + 1] = 90 + 150 * hot; q.data[i + 2] = 20 + 180 * hot * hot; q.data[i + 3] = 255 * Math.min(1, g); } a.putImageData(p, 0, 0); b.putImageData(q, 0, 0); return BURNM[k] = [A, B]; }
+let burnC = null; function drawBurn() { const D = 2, w0 = bw(), cw = 128, chh = 96; if (!burnC) { burnC = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = cw * D; c.height = chh * D; return c.getContext('2d'); }); }
+  for (const b of BURN) { const e = t - b.at; if (e < -.06) { b.o.lv ? drawLava(b.o, b.x, b.y, w0, 44) : drawBlock(b.x, b.y, w0, 44, 0, 0, b.o); continue; } if (e > 1.5) continue; const an = Math.atan2(b.uy, b.ux), f = clamp01((e - .05) / .46), push = 26 * f * f, X = b.x + b.ux * push, Y = b.y + b.uy * push;
+    if (f < 1) { const k = Math.min(BURNF - 1, Math.floor(f * BURNF)), M = burnMask(k), [g, h] = burnC, R = Math.max(w0, 60) * 1.22, own = ctx, dark = smooth(clamp01((e + .06) / .09));
+      for (const c of burnC) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, cw * D, chh * D); c.setTransform(D, 0, 0, D, cw, chh); }
+      ctx = g; try { b.o.lv ? drawLava(b.o, 0, 0, w0, 44) : drawBlock(0, 0, w0, 44, 0, 0, b.o); } finally { ctx = own; } h.drawImage(g.canvas, -cw / 2, -chh / 2, cw, chh);
+      g.setTransform(D, 0, 0, D, cw, chh); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 1; g.fillStyle = `rgba(14,9,10,${(.88 * dark).toFixed(3)})`; g.fillRect(-cw / 2, -chh / 2, cw, chh); const L = w0 * .56, q = g.createLinearGradient(-b.ux * L, -b.uy * 26, b.ux * L * .3, b.uy * 10); q.addColorStop(0, `rgba(255,236,200,${(.95 * dark).toFixed(3)})`); q.addColorStop(.12, `rgba(255,170,84,${(.70 * dark).toFixed(3)})`); q.addColorStop(.45, `rgba(190,60,20,${(.28 * dark).toFixed(3)})`); q.addColorStop(1, 'rgba(60,14,8,0)'); g.fillStyle = q; g.fillRect(-cw / 2, -chh / 2, cw, chh); // dark, and lit from the star's side
+      if (f > 0) { g.globalCompositeOperation = 'destination-in'; g.rotate(an); g.drawImage(M[0], -R / 2, -R / 2, R, R); h.globalCompositeOperation = 'source-in'; h.rotate(an); h.drawImage(M[1], -R / 2, -R / 2, R, R); }
+      ctx.drawImage(g.canvas, X - cw / 2, Y - chh / 2, cw, chh); if (f > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(h.canvas, X - cw / 2, Y - chh / 2, cw, chh); ctx.globalAlpha = .55 * Math.sin(Math.PI * f); const x1 = X + b.ux * (f - .5) * w0, y1 = Y + b.uy * (f - .5) * 40; ctx.drawImage(softBlob('255,130,50'), x1 - 46, y1 - 46, 92, 92); ctx.restore(); } }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; for (let i = 0; i < 46; i++) { const a = hash(i * 7.1 + b.x), c = hash(i * 3.7 + b.y), d = hash(i * 11.3 + b.x + b.y), x0 = (a - .5) * w0, y0 = (c - .5) * 42, far = clamp01(.5 + (x0 * b.ux + y0 * b.uy) / 78), s = e - .06 - .44 * far - .05 * d, life = .35 + .65 * d * c + .25 * a; if (s <= 0 || s > life) continue; // each spark leaves when the fire reaches it: flung away from the star, slowing, curling, cooling from white to red
+      const v = 330 + 520 * d, dr = 3.2, m = v * (1 - Math.exp(-s * dr)) / dr, sp = (a - .5) * 1.1 + .25 * Math.sin(s * 9 + i), ux = Math.cos(an + sp), uy = Math.sin(an + sp), x = X + x0 + ux * m, y = Y + y0 + uy * m, k = 1 - s / life, len = Math.min(m, 3 + v * .035 * Math.exp(-s * dr)); ctx.globalAlpha = Math.min(1, k * 1.5); ctx.strokeStyle = `rgb(255,${70 + 170 * k * k | 0},${18 + 190 * k * k * k * k | 0})`; ctx.lineWidth = (.5 + 1.5 * c * c) * (.4 + .6 * k); ctx.beginPath(); ctx.moveTo(x - ux * len, y - uy * len); ctx.lineTo(x, y); ctx.stroke(); if (c > .72) { ctx.globalAlpha = .40 * k; const r = 9 * k + 2; ctx.drawImage(softBlob('255,120,46'), x - r, y - r, r * 2, r * 2); } } ctx.restore(); }
+  while (BURN.length && t - BURN[0].at > 1.6) BURN.shift(); }
 const ICEH = 560, iceSheet = () => { const X = offX / scale + 12, WW = W + 2 * X; return sprite('icesheet2' + Math.round(WW), Math.round(WW * 2), ICEH * 2, g => { g.scale(2, 2); const R = mulberry(77), M = 16, edge = (y0, amp, sd) => { const r = mulberry(sd), P = []; for (let x = 0; x <= WW + 9; x += 9 + r() * 15) P.push([x, y0 + (r() - .5) * amp]); return P; }; // the sheet, painted once: a clear lake's ice, thick at its edges, scratched and cracked
   const T = edge(M, 11, 5), B = edge(ICEH - M - 8, 13, 9), path = dy => { g.beginPath(); T.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); for (let i = B.length - 1; i >= 0; i--) g.lineTo(B[i][0], B[i][1] + dy); g.closePath(); };
   const band = (P, a, b) => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y + a) : g.moveTo(x, y + a)); for (let i = P.length - 1; i >= 0; i--) g.lineTo(P[i][0], P[i][1] + b); g.closePath(); }; // clear ice: the scene shows through it, and only its edges, its cracks and the light on it are bright
@@ -11276,7 +11341,8 @@ function ctSound(k, d) { // what crosses is heard as well as seen: quiet, made o
     case 'burn': sweep(.07 * v, 0, T * .95, 300, 900, { type: 'lowpass', q: .7, att: T * .4, wet: .35 }); for (let i = 0; i < 16; i++) hush(1200 + 3600 * Math.random(), 2.4, .018 + .03 * Math.random(), (.03 + .035 * Math.random()) * v, 0, T * (.06 + .74 * Math.random()), .2); break;
     case 'hole': glide(.035 * v, 0, T * .8, d ? 40 : 150, d ? 150 : 38, { att: T * .3, wet: .6 }); airy(d ? 200 : 1100, d ? 1100 : 160, .034); break;
     case 'photon': glide(.012, 0, T * .7, 330, 1320, { att: T * .4, wet: .7 }); airy(700, 4200, .02); break; } }
-function draw() { quake(); hudGlass();
+function draw() { if (!FEEL.on || state === 'dead') return paintAll(); const b = bx; bx = bd; try { paintAll(); } finally { bx = b; } } // the balls are painted where the event has carried them (FEEL), and are where they are
+function paintAll() { quake(); hudGlass();
   { const n = state !== 'menu' && uiNight() > (nightOn ? .4 : .6); if (n !== nightOn) { nightOn = n; document.body.classList.toggle('night', n); themeMeta && themeMeta.setAttribute('content', n ? '#0b1020' : '#f6f1ea'); } } // glass and Safari's bars tint to the sky
   ctx = mainCtx; sceneTick(); const wa = wx.a, ca = ctTick(); if (ca >= 0) wx.a = ca; /* (while it comes and goes an event's world stands there whole; only play knows how strong it is yet) */
   let skyOn = drawSky(); if (CT.on && !skyOn) { ctOff('old'); CT.r = 0; wx.a = 0; }
@@ -11317,7 +11383,7 @@ function draw() { quake(); hudGlass();
   if (CT.on) ctFront(off); wx.a = wa;
   const motion = clamp01((speed - 450) / 500), wetA = (wx.kind === 'storm' || wx.kind === 'rain') && wx.phase !== 'warn' ? wx.a * wx.a * (3 - 2 * wx.a) : 0, snowA = (wx.kind === 'snow' || wx.kind === 'christmas') && wx.phase !== 'warn' ? wx.a * (wx.kind === 'christmas' ? .7 : 1) : 0;
   const camA = camPush(); // 1.4: in a death the camera answers: the playfield punches in and shakes (the sky stays put behind it)
-  if (PU.length) drawPU();
+  if (PU.length) drawPU(); if (BURN.length) drawBurn();
   for (const o of things) {
     const x = bxOf(o); ctx.globalAlpha = o.zt === undefined ? 1 : 1 - .72 * smooth(clamp01((t - o.zt) / .22)) * (1 - .35 * smooth(clamp01((t - o.zt - .5) / .6))); // (Zen: a block being passed through turns to clear glass)
     if (o.k !== 'b') { if (o.ls) ltStreak(o, x, o.y); if (o.ff) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5 + .3 * Math.sin(t * 5 + o.ph); ctx.drawImage(softBlob('255,214,110'), x - 30, o.y - 30, 60, 60); ctx.restore(); } if (o.xg) drawGiftGem(x, o.y, o.ph); else if (o.bu) drawBubGem(x, o.y, o.ph); else drawGem(x, o.y, o.ph); continue; }
@@ -11334,7 +11400,7 @@ function draw() { quake(); hudGlass();
   drawGate();
   // mirror link between the pair
   ctx.strokeStyle = uiNight() > .5 ? `rgba(235,240,255,${.3 + pulse * .1})` : `rgba(43,45,66,${.16 + pulse * .1})`; ctx.lineWidth = 3; ctx.setLineDash([1, 9]); ctx.lineCap = 'round';
-  if (state !== 'dead') { ctx.beginPath(); ctx.moveTo(bx[0], BY); ctx.lineTo(bx[1], BY); ctx.stroke(); }
+  if (state !== 'dead') { ctx.beginPath(); const fy = FEEL.on ? FEEL.y : 0; ctx.moveTo(bx[0], BY + fy); ctx.lineTo(bx[1], BY + fy); ctx.stroke(); }
   ctx.setLineDash([]);
   if (state === 'dead') { const tw = crash.ball[1 - (crash.first || 0)];
     if (tw && tw.chain && !tw.burst) { // a bright pulse races along the link to the twin
@@ -11357,7 +11423,7 @@ function draw() { quake(); hudGlass();
       ctx.globalAlpha = .2; ctx.lineWidth = 36 * shs; ctx.beginPath(); ctx.moveTo(trail[i][trail[i].length >> 1], BY); ctx.lineTo(x, BY); ctx.stroke(); ctx.globalAlpha = 1;
     }
     const c = state === 'dead' ? crash.ball[i] : null;
-    const ly = BY - ABD.lift - shh + (ABD.lift > 1 ? Math.sin(t * 3.1 + i * 1.7) * 2.5 * ABD.k : 0); // the beam lifts them, swaying
+    const ly = BY - ABD.lift - shh + (FEEL.on ? FEEL.y : 0) + (ABD.lift > 1 ? Math.sin(t * 3.1 + i * 1.7) * 2.5 * ABD.k : 0); // the beam lifts them, swaying
     if (c && c.abd) drawAbducted(i, c, r, goldK > .5 ? GOLDP : P);
     else if (c && c.sp === 'alien') drawAlienDeath(i, c, r, goldK > .5 ? GOLDP : P);
     else if (c && c.sp) drawSpDeath(i, c, r, goldK > .5 ? GOLDP : P); // on a Golden Run every special death is gold too
@@ -12091,7 +12157,7 @@ const EVINFO = [ // the events, from the most common to the rarest; p = changes 
   ['autumn', 'e-gold', 'Autumn', 'Golden light through the trees, and leaves drifting down on the wind.', 0],
   ['duck', 'e-duck', 'Rubber ducks', 'Rubber ducks paddle across a calm lake under a clear spring sky. Just for fun: nothing changes in play.', 0],
   ['skybound', 'e-sky', 'Skybound', 'A floating city above the clouds. Everything moves a little faster, and some blocks are clouds that drop much faster still.', 1],
-  ['supernova', 'e-nova', 'Supernova', 'A young solar system. Its star swells, falls in on itself and explodes, and the blast reaches the planets one by one. Its pull slows the blocks, and the blast throws both balls outward.', 1],
+  ['supernova', 'e-nova', 'Supernova', 'A young solar system. Its star swells, falls in on itself and explodes, and the blast reaches the planets one by one. Its pull slows the blocks and crowds them close together. The blast burns away every block in sight, and few are left to come.', 1],
   ['light', 'e-light', 'Proton', 'The one mythic event. Bands of light sweep across a black stage, and at the end they become a road. Every block on it is light, until you come out the other side.', 1],
   ['doomsday', 'e-doom', 'Doomsday', 'Fire falls from the sky over a drowned city, and its last tower comes down into the street. When the dust clears, it is night.', 0],
   ['crown', 'e-crown', 'Crown', 'The Earth has a ring of titanium. The blocks turn to titanium too, and some of them fall glowing hot: orange, and now and then red, green or blue.', 0],
@@ -13982,7 +14048,7 @@ const EV_TO = { transform: 'translate(0px,0px) scale(1)', clipPath: 'inset(0% 0%
 const EV_KIT = { fog: ['blocks', 'Blocks', 'Hard to see', 'Look far up the screen and move early.'], wind: ['balls', 'Balls', 'Carried one column', 'Let it take you, then move. There is always time before the next row.'], rain: ['blocks', 'Blocks', 'Faster, or more of them', 'Short, early moves. There is less time between rows.'], hail: ['blocks', 'Blocks', 'No change', 'The ice can’t hurt you. Keep your eyes on the columns.'], storm: ['blocks', 'Blocks', 'Can switch sides', 'A charged block is about to slide across. Let it move, then go.'], snow: ['blocks', 'Blocks', 'Slower', 'You have more time than usual, so go for every gem.'],
   heat: ['blocks', 'Blocks', 'No change', 'The shimmer is only for show. Play as you always do.'], sun: ['blocks', 'Blocks', 'No change', 'Watch the balls until the glare has passed.'], meteor: ['blocks', 'Blocks', 'No change', 'Nothing to dodge up there. Enjoy the sky.'], shrink: ['balls', 'Balls', 'Half size', 'Count two taps for every full column.'], aurora: ['blocks', 'Blocks', 'No change', 'Nothing to dodge up there. Enjoy the sky.'], blossom: ['gem', 'Combo', 'Up to ×12', 'A missed gem can’t break your combo now, so build it.'],
   firefly: ['gem', 'Gems', 'Worth double', 'The gems roam. Wait until one is close, then go for it.'], aqua: ['gem', 'Gems', 'Worth double', 'Every bubble holds a gem. Keep your combo alive and pop them all.'], doomsday: ['blocks', 'Blocks', 'No change', 'The tower never reaches you. Keep your eyes on the columns.'], christmas: ['gem', 'Gift gems', 'Worth double', 'Follow the presents: there is a gift gem in their row.'], halo: ['balls', 'Balls', 'No steering on the ice', 'Pick your column before you reach the ice.'], golden: ['gem', 'Gems', 'Worth triple', 'There is one in every row. Take the safe ones first.'], eclipse: ['blocks', 'Blocks', 'Vanish in the dark', 'At the darkest moment, watch just above the balls.'], prism: ['blocks', 'Blocks', 'Some are illusions', 'Look for a faint glow or a flicker: you can pass through that pair.'],
-  autumn: ['blocks', 'Blocks', 'No change', 'Nothing to dodge up there. Enjoy the leaves.'], duck: ['blocks', 'Blocks', 'No change', 'Just for fun. Say hello to the ducks.'], skybound: ['blocks', 'Blocks', 'Clouds drop fast', 'Get clear of the clouds first. The rest can wait.'], supernova: ['blocks', 'Blocks', 'Slower, some red-hot', 'When the star goes, keep your eyes on the columns.'], light: ['blocks', 'Blocks', 'Shift without warning', 'Stay ready to move back the way you came.'], crown: ['blocks', 'Blocks', 'Titanium, some red-hot', 'A glowing block is still a block. Dodge it like any other.'],
+  autumn: ['blocks', 'Blocks', 'No change', 'Nothing to dodge up there. Enjoy the leaves.'], duck: ['blocks', 'Blocks', 'No change', 'Just for fun. Say hello to the ducks.'], skybound: ['blocks', 'Blocks', 'Clouds drop fast', 'Get clear of the clouds first. The rest can wait.'], supernova: ['blocks', 'Blocks', 'Crowded, then few', 'Find the gap early. When the star goes, every block in sight burns away.'], light: ['blocks', 'Blocks', 'Shift without warning', 'Stay ready to move back the way you came.'], crown: ['blocks', 'Blocks', 'Titanium, some red-hot', 'A glowing block is still a block. Dodge it like any other.'],
   bhole: ['balls', 'Balls', 'Pulled in', 'Tap as fast as you can until it lets go.'], alien: ['balls', 'Balls', 'Hunted by a beam', 'Keep out of the light and you are safe.'] };
 const EV_IC = { blocks: '<rect x="3.5" y="5" width="7" height="6" rx="2"/><rect x="13.500" y="13" width="7" height="6" rx="2"/>', balls: '<circle cx="7.5" cy="12" r="3.700"/><circle cx="16.500" cy="12" r="3.700"/>', gem: '<path d="M12 4l7 8-7 8-7-8z"/>', time: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', odds: '<rect x="4.500" y="4.500" width="15" height="15" rx="4"/><path d="M9 9v.01M15 15v.01M12 12v.01"/>', best: '<path d="M12 4l2.400 5 5.400.7-4 3.800 1 5.500-4.800-2.700L7.200 19l1-5.500-4-3.800 5.400-.7z"/>', tip: '<path d="M9.500 17.500h5M10.500 20.500h3M8.800 14.500a5.800 5.800 0 1 1 6.400 0c-.5.400-.7.900-.7 1.500v1.500h-5V16c0-.600-.200-1.100-.700-1.500z"/>' };
 function evOdds(k) { const L = Object.entries(WX).filter(([n, e]) => e.p > 0 && (n === k || wxMay(n))); return Math.max(2, Math.round(L.reduce((s, [, e]) => s + e.p, 0) / WX[k].p)); } // one in how many of the events you meet
@@ -14317,7 +14383,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
 // A run is written down as it is played: where each block and gem meets the balls (in distance travelled, so it plays back on any screen), every move, every event and how it ended.
 // Nothing in it leans on the game's own dice, so a saved run still plays the same after the game itself has changed. A long run is a few kilobytes.
 const RKINDS = 'fog storm hail wind heat sun aurora meteor rain snow eclipse halo firefly blossom golden alien autumn duck prism skybound supernova bhole light crown christmas shrink aqua doomsday'.split(' '); // saved runs refer to events by their place here: only ever add to the end
-const RC_MODES = ['normal', 'infinite', 'daily'], RC_PH = ['', 'warn', 'on', 'out'], RC_BH = ['', 'app', 'esc', 'sling', 'away'], RC_ARGS = { 1: 1, 2: 1, 3: 3, 4: 1, 5: 0, 6: 3, 7: 2, 8: 2, 9: 2, 10: 3, 11: 0, 12: 1, 13: 3, 14: 1, 15: 1, 16: 4 }, RC_MAX = 60000, RC_TMAX = 4 * 3600;
+const RC_MODES = ['normal', 'infinite', 'daily'], RC_PH = ['', 'warn', 'on', 'out'], RC_BH = ['', 'app', 'esc', 'sling', 'away'], RC_ARGS = { 1: 1, 2: 1, 3: 3, 4: 1, 5: 0, 6: 3, 7: 2, 8: 2, 9: 2, 10: 3, 11: 0, 12: 1, 13: 3, 14: 1, 15: 1, 16: 4, 17: 2 }, RC_MAX = 60000, RC_TMAX = 4 * 3600;
 // 1 move to a column · 2 to a half-lane · 3 an event changes phase · 4 the black hole's stages · 5 a tap to break free of it · 6 the balls shrink or grow · 7 Proton moves a block · 8 a block is taken over by the aliens
 // 9 a lightning strike · 10 it charges a block · 11 Golden Run · 12 the finish line · 13 the run is picked up again (a continue, or past 1,000) · 14 a new level
 function rcStart() { const on = !RP.on && !DUO.on && !previewEv && RC_MODES.includes(mode); Object.assign(RC, { on, T: 0, X: 0, kT: 0, kX: 0, lT: 0, lX: 0, lo: -1e9, hi: 1e9, K: [], th: [], ev: [], wk: '', wp: '', bh: '', sh: '', t0: t, r0: rowId, end: null, snap: '', last: '' }); }
@@ -14422,7 +14488,8 @@ function rpDo([T, c, a, b, d, e], dt) { const o = RP.o[a], live = o && things.in
   else if (c === 13) { things = []; PU = []; RP.s0 = clamp(a, 0, RP.r.th.length); rpPool(); while (RP.pi < RP.pool.length && RP.pool[RP.pi][0] <= RP.X) rpPut(RP.pool[RP.pi++][1]); t = b / 1000 + RP.T; gate = null; ABD.k = ABD.lift = 0; bx = ballTX(); bv[0] = bv[1] = 0; trail[0] = []; trail[1] = []; if (d) runExt = true; banner = d ? 'BEYOND 1,000' : 'CONTINUED'; fxA = 1; [523, 784, 1047].forEach((f, i) => bell(f, .012, 1.2, 'fx', .9, i * .07)); }
   else if (c === 14 && level < a) levelT = LEVEL_TIME;
   else if (c === 15) { const o = PU.filter(o => o.k < 2 && o.hit === undefined).sort((p, q) => Math.abs(p.y - BY) - Math.abs(q.y - BY))[0] || { k: 0, st: 0, d: 1 }; puPush(o, a, o.k && o.l >= per ? 1 : 0); }
-  else if (c === 16) { const k = a & 3, st = a >> 2; if ((k === 0 || k === 2) && PUS[st] && PU.length < 40) PU.push({ k, st, d: b < 0 ? -1 : 1, l: 0, rA: d, y: BY - (d - RP.X), h: clamp(e, 0, 4000) }); } }
+  else if (c === 16) { const k = a & 3, st = a >> 2; if ((k === 0 || k === 2) && PUS[st] && PU.length < 40) PU.push({ k, st, d: b < 0 ? -1 : 1, l: 0, rA: d, y: BY - (d - RP.X), h: clamp(e, 0, 4000) }); }
+  else if (c === 17) snGo(o => o.rA > a && o.ri < b); /* (a replay lays its rows out earlier than the run did: the ones made after the blast are not burnt) */ }
 function rpCrash() { const e = RP.r.end, o = RP.o[e.ri]; score = RP.r.score; if (e.type === 3) { if (!gate) gate = { y: BY, t: 1 }; finish(); } else if (e.type === 1) abduct(); else if (e.type === 2) bhFail(); else die(o ? bxOf(o) : bx[e.bi], o ? o.y : BY, e.bi, o || null); rpUI(true); }
 function rpFrame(dt) { // one frame of the screen: as much of the run as the speed asks for
   if (RP.seek !== null) { const t0 = performance.now(); RP.mute = RP.sim = true; try { while (state === 'play' && RP.T < RP.seek - 1e-3 && performance.now() - t0 < 14) update(Math.min(1 / 30, RP.seek - RP.T)); } finally { RP.mute = RP.sim = false; } if (state !== 'play' || RP.T >= RP.seek - 1e-3) { RP.seek = null; parts = []; floaters = []; hailHits.length = 0; shake = 0; if (state === 'play') fxA = Math.min(fxA, .4); } rpUI(); return; }
