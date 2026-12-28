@@ -12,7 +12,7 @@ for (const k of Object.keys(WX)) { if (only.length && !only.includes(k)) continu
   try { state = 'play'; reset(); wx.kind = wx.phase = ''; wx.cool = 1e9; wx.nx = k; runT0 = performance.now() - 6000; L = []; last = performance.now();
     for (let i = 0; i < QUIET; i++) { wx.cool = 1e9; await frame(() => 'before ' + (i / 60).toFixed(1)); }
     const Q = L; L = []; wx.kind = k; wx.phase = 'warn'; wx.t = 0; wx.nx = ''; if (k === 'wind') windDir = 1; if (k === 'rain') wx.rv = 'dense';
-    const tag = () => wx.phase + ' ' + (+wx.t || 0).toFixed(1); for (let i = 0; i < 60 * (WX[k].warn + 5) && wx.kind; i++) await frame(tag);
+    const tag = () => wx.phase + ' ' + (+wx.t || 0).toFixed(1) + (typeof CT !== 'undefined' && CT.on ? ' crossing' : ''); for (let i = 0; i < 60 * (WX[k].warn + 5) && wx.kind; i++) await frame(tag);
     if (wx.phase === 'on') wx.t = Math.max(wx.t, WX[k].dur - .6); if (k === 'bhole') { BH.hold = false; BH.st = 'away'; } if (k === 'shrink') SH.st = 'out';
     for (let i = 0; i < 60 * 7 && wx.kind; i++) await frame(tag);
     const top = A => A.slice(1).sort((a, b) => b[0] - a[0]).slice(0, 4).map(f => f[0].toFixed(0) + ' (' + f[2] + (f[1] > f[0] * .6 ? ', our code ' + f[1].toFixed(0) : ', ' + f[3]) + ')').join('  '), s = L.slice().sort((a, b) => a[0] - b[0]);
