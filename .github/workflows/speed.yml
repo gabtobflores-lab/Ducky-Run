@@ -29,6 +29,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/passes.js "${{ matrix.at }}" new
+  parts: # what a whole frame is made of
+    runs-on: macos-15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        events: ['none,fog,storm,wind,snow,firefly,hail', 'blossom,golden,alien,duck,autumn,aurora,christmas', 'supernova,aqua,crown,bhole,light,dream']
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/parts.js "${{ matrix.events }}" new
   cost:
     runs-on: macos-15
     timeout-minutes: 30
@@ -38,8 +48,6 @@ jobs:
         run: |
           sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | head -12
           swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/speed.js "" new
-      - name: What a frame is made of
-        run: ./speed mirror.html tools/bench/parts.js "" new
       - name: The Versus ring, frame by frame
         run: |
           swiftc -swift-version 5 tools/bench/shots.swift -o shots && ./shots mirror.html tools/bench/ring.js ring.jpg 3
