@@ -1,0 +1,18 @@
+# What a player meets the first time the app is opened: the game at its own pace on a real Apple graphics chip that has never seen it, and every moment it is held up (tools/feel). Only runs when the test itself changes, or by hand.
+name: First minutes on an Apple chip
+on:
+  push:
+    branches: [claude/ducky-run-game]
+    paths: ['tools/feel/**', '.github/workflows/feel.yml']
+  workflow_dispatch:
+jobs:
+  feel:
+    runs-on: macos-15
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        events: ['supernova,aqua,aurora,snow,golden', 'crown,dream,alien,duck,storm', 'light,bhole,skybound,christmas,blossom']
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/feel/feel.js "${{ matrix.events }}" new
