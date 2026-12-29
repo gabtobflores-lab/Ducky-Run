@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop</title>
-<meta name="build" content="f3ca9f7">
+<meta name="build" content="75aabb6">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3961,7 +3961,7 @@ float rainL(vec2 uv,float asp,float dens,float spd,float sd){vec2 p=vec2((uv.x*a
   float seg=smoothstep(0.,len*.25,y)*(1.-smoothstep(len*.7,len,y));float fx=fract(p.x)-.5-(r-.5)*.5;return seg*(1.-smoothstep(0.,.1,abs(fx)))*step(.4,hs(vec2(id,sd+3.)));}
 vec4 layer(vec2 P,vec2 uv,float s,float sp,float sd){if(cloudA<=0.)return vec4(cd,0.);float ca=cos(cvar.y),sa=sin(cvar.y);vec2 Q=vec2(P.x*(cvar.x<0.?-1.:1.),P.y);Q=vec2(ca*Q.x-sa*Q.y,sa*Q.x+ca*Q.y);vec2 p=Q*s+drift*t*sp+sd+cvar.z;vec2 w=vec2(fbm3(p*.55+vec2(t*.06,t*.02)),fbm3(p*.55+vec2(5.2,1.3)-vec2(t*.045,-t*.03)));vec2 m=vec2(t*.035,-t*.05)*sp; /* the clouds billow and change shape as they drift */
   float c=clamp((uv.y-cov.y)/(cov.x-cov.y),0.,1.);c=c*c*(3.-2.*c)*cov.z+band.z*exp(-(((uv.y-band.x)/band.y)*((uv.y-band.x)/band.y)));float lo=1.-c-cov.w,f=fbmT(p+w*1.5+m,lo);if(f<=lo)return vec4(cd,0.);float f2=fbm(p+w*1.5+m+vec2(.03,-.16));
-  float d=smoothstep(lo,1.-c+cov.w,f);float lit=clamp((f-f2)*4.5+.55,0.,1.);vec3 col=mix(cd,cl,lit);return vec4(col,d);}
+  float d=smoothstep(lo,1.-c+cov.w,f),x=(f-f2)*4.5+.05,y=x*x,lit=.5+x/sqrt(sqrt(1.+16.*y*y));vec3 col=mix(cd,cl,lit);return vec4(col,d);} /* the light rolls off softly into the brightest and darkest parts: no flat patches */
 void main(){vec2 uv=UV();float asp=res.x/res.y;if(shim>0.)uv.x+=sin(uv.y*90.+t*3.)*.0016*shim*smoothstep(.45,1.,uv.y);
   vec3 sky=uv.y<.55?mix(cTop,cMid,uv.y/.55):mix(cMid,cBot,(uv.y-.55)/.45);sky+=hazeC*hazeK*smoothstep(.55,1.,uv.y);
   vec2 P=vec2(uv.x*asp,uv.y);vec2 G=vec2(glow.x*asp,glow.y);float gd=length(P-G);sky+=glowC*glow.z*exp(-gd*gd*5.);
