@@ -46,11 +46,9 @@
       ctx.globalAlpha = A * .75; ctx.beginPath(); ctx.moveTo(x - s, y - wy); ctx.quadraticCurveTo(x - s * .45, y - wy * .2 - s * .18, x, y); ctx.quadraticCurveTo(x + s * .45, y - wy * .2 - s * .18, x + s, y - wy); ctx.stroke(); } }
   ctx.globalCompositeOperation = 'lighter';
   const sx = X(SX, .5), sy = Y(GY - .008 - .252), br = .75 + .25 * Math.sin(t * 1.3); // the spire's lantern breathing
-  const beamTex = () => sprite('skybeam', 192, 512, (g, w, h) => { const id = g.createImageData(w, h); for (let y = 0; y < h; y++) { const d = 1 - (y + .5) / h, hw = .035 + .47 * d, f = Math.pow(1 - d, 1.7) * (1 - Math.exp(-d * 60)); // widening with distance, thinning out as it goes
-    for (let x = 0; x < w; x++) { const u = ((x + .5) / w * 2 - 1) / hw / 1.33, v = Math.exp(-u * u * 2.6) * .20 * f + Math.exp(-u * u * 14) * .10 * f, o = (y * w + x) * 4; { const q = Math.min(1, d * 2.2); id.data[o] = 255 - 27 * q; id.data[o + 1] = 226 + 6 * q; id.data[o + 2] = 178 + 77 * q; } id.data[o + 3] = Math.min(255, v * 255 + ((x * 7 + y * 13) % 17) / 17); } } g.putImageData(id, 0, 0); });
   { const an = -Math.PI / 2 + .95 * Math.sin(t * .21), L = Hc * .62, w0 = Hc * .004, w1 = Hc * .07; // the spire's beacon: a soft beam sweeping slowly back and forth across the sky
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(an + Math.PI / 2); ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = A; ctx.drawImage(beamTex(), -w1 * 1.5, -L, w1 * 3, L); // one smooth cone of light, soft right across
+    ctx.globalAlpha = A; ctx.drawImage(skyBeam(), -w1 * 1.5, -L, w1 * 3, L); // one smooth cone of light, soft right across
     ctx.restore(); }
   ctx.globalAlpha = A * .30 * br; ctx.drawImage(warm, sx - Hc * .02, sy - Hc * .02, Hc * .04, Hc * .04);
   ctx.globalAlpha = A * .9 * br; ctx.drawImage(pale, sx - Hc * .003, sy - Hc * .003, Hc * .006, Hc * .006);

@@ -2,9 +2,9 @@
 // Aqua, live, over the water the sky shader draws: the water line that rises through the room as you go under (and sinks again as you come up), schools of
 // tropical fish, a pod of dolphins, bubbles on their way to the surface, and the fine specks that give clear water its depth
 const TILE = /*@js:tile.js*/;
-const im = new Image(), lf = new Image(); let asked = 0, ok = 0, lok = 0, line = 1e9, done = false, flat = 0; // (the sea bed; the animals, each held straight: the GPU bends them as they swim, life.glsl)
+const SEA = '@asset:atlas.webp', SWIM = '@asset:life.webp', im = pxPic(SEA, 4), lf = pxPic(SWIM, 4), P2 = []; let line = 1e9, done = false, flat = 0; // (the sea bed; the animals, each held straight: the GPU bends them as they swim, life.glsl)
 const tiled = () => { if (!done) done = TILE.step(); return done; }; // (Dreamlit's water uses the same tile)
-const ready = () => { if (!asked) { asked = 1; im.src = '@asset:atlas.webp'; im.decode().then(() => { ok = 1; }, () => {}); lf.src = '@asset:life.webp'; lf.decode().then(() => { lok = 1; }, () => {}); return false; } return tiled() && ok; }; // the water tile is worked out a small piece at a time
+const ready = () => { const a = im.ask(); lf.ask(); return tiled() && a; }, pic2 = i => { let m = P2[i]; if (!m) { m = P2[i] = new Image(); m.src = i ? SWIM : SEA; } return m.complete && m.naturalWidth ? m : null; }; /* (as ordinary pictures: only without the GPU) */ // the water tile is worked out a small piece at a time
 const hs = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 // schools: which fish (1 blue tang, 2 yellow tang), how many, when they set out, how long they take to cross, at what height, how big, near or far, which way
 const SCH = [{ f: 2, n: 7, t0: 1.6, d: 15, y: .455, w: .050, far: 1, dir: 1, s: 3 }, { f: 1, n: 4, t0: 7.2, d: 11.5, y: .655, w: .098, far: 0, dir: -1, s: 40 }, { f: 2, n: 5, t0: 13.5, d: 12, y: .365, w: .058, far: 1, dir: -1, s: 71 }];
@@ -25,12 +25,12 @@ const life = () => { const w = cv.width, h = cv.height, T = clock(), asp = w / h
   for (let i = 0; i < 2; i++) { const bw = h * (.062 + .012 * i), c = tt * (.42 + .1 * i) + i * 2.2, v = Math.cos(c) * .034 + Math.cos(c * 2.3) * .016, tn = Math.max(-1, Math.min(1, v / .012)); // two clownfish that never leave their coral
     put(w * .5 + h * (i ? -.085 : -.150) + Math.sin(c) * h * .034 + Math.sin(c * 2.3) * h * .007 + P(i, 1.4), h * (.862 - i * .030) + Math.sin(c * 1.4 + i) * h * .010, bw, .7, tn < 0 ? -Math.max(.30, -tn) : Math.max(.30, tn), .06 * Math.sin(c * 1.4), 1, tt * 1.08 + i * .4, 1, 0); }
   return ln; };
-const still = a => { life(); for (let i = 0; i < ln * 12; i += 12) { const [x, y, hw, hh, dir, tilt, f, ph] = LV.subarray(i, i + 8), sx = f < .5 ? 0 : 776, sy = f < .5 ? 0 : (f - 1) * 170, sw = f < .5 ? 768 : 240, sh = f < .5 ? 384 : 168; ctx.save(); ctx.globalAlpha = a * LV[i + 8]; ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(tilt + (f < .5 ? .05 * Math.sin(ph) : 0)); ctx.drawImage(lf, sx, sy, sw, sh, -hw, -hh, hw * 2, hh * 2); ctx.restore(); } }; // without the GPU
+const still = a => { life(); for (let i = 0; i < ln * 12; i += 12) { const [x, y, hw, hh, dir, tilt, f, ph] = LV.subarray(i, i + 8), sx = f < .5 ? 0 : 776, sy = f < .5 ? 0 : (f - 1) * 170, sw = f < .5 ? 768 : 240, sh = f < .5 ? 384 : 168; ctx.save(); ctx.globalAlpha = a * LV[i + 8]; ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(tilt + (f < .5 ? .05 * Math.sin(ph) : 0)); ctx.drawImage(P2[1], sx, sy, sw, sh, -hw, -hh, hw * 2, hh * 2); ctx.restore(); } }; // without the GPU
 const fx = a => { if (a < .001) return; if (!RM && skyE) a = 1; /* (the water line uncovers it; it never fades) */ const w = cv.width, h = cv.height, T = clock(), asp = w / h, tt = RM ? 0 : t; if (line >= h) return; // (the water has not come yet, or is gone: and so is all that lives in it)
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); if (line > 0) { ctx.beginPath(); ctx.rect(0, Math.max(0, line), w, h); ctx.clip(); }
   const P = (i, z) => scPar * w * .012 * z;
   for (let i = 0; i < 30; i++) { const z = .35 + .65 * hs(i + 2.3), x = ((hs(i) + Math.sin(tt * .13 + i) * .02 + tt * .003 * z) % 1 + 1) % 1, y = ((hs(i + 9.1) - tt * .004 * z + Math.sin(tt * .21 + i * 2) * .008) % 1 + 1) % 1, r = h * .0011 * (.6 + 1.2 * z); ctx.globalAlpha = a * .34 * z * (.6 + .4 * Math.sin(tt * .8 + i * 3)); ctx.fillStyle = '#e9fbff'; ctx.beginPath(); ctx.arc(x * w + P(i, z), y * h, r, 0, 7); ctx.fill(); }
-  if (flat && lok) still(a);
+  if (flat && pic2(1)) still(a);
   if (!RM) for (const S of POD) { if (S.al < 1 || T < S.t0 || T > S.t0 + S.d + 1.6) continue; for (let i = S.m.length; i--;) { const m = S.m[i], bw = S.w * m[2] * h, px = P(i, S.w * 6);
       for (let j = 0; j < 9; j++) { const k = Math.floor(T * 7) - j, te = k / 7, ag = T - te, id = k * 3 + i, [bx, by, bq] = podAt(S, m, te, w, h); if (bq < .02 || ag > 1.25) continue; const r = h * (.0016 + .0034 * hs(id) ** 2) * (.7 + .5 * ag); ctx.globalAlpha = a * .85 * Math.min(1, ag * 9) * (1 - ag / 1.25); ctx.drawImage(BUBL(), bx + px + S.dir * bw * .20 + Math.sin(ag * 7 + id) * r - r, by - bw * .085 - h * (.020 * ag + .018 * ag * ag) - r, r * 2, r * 2); } // the breath it lets go, on its way up
   } }
@@ -47,9 +47,9 @@ fx.wipe = () => { // the room, flooded: everything under the water line is taken
 fx.dry = () => { line = -1e9; }; // (all under water: nothing to cut off)
 fx.wet = y => RM || !skyE ? wx.a : clamp01((y * scale + offY - line) / (30 * scale)); // how far something at this height is under
 fx.still = a => { ready(); line = -1e9; const w = cv.width, h = cv.height; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d86f0'); g.addColorStop(.22, '#5cc6f8'); g.addColorStop(.42, '#1591c4'); g.addColorStop(.72, '#0a5cb4'); g.addColorStop(1, '#0d7a5c'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); // without the GPU: the same water and the same painted sea bed, still
-  if (ok) { const H1 = h * .38, W1 = H1 * 1700 / 646; ctx.drawImage(im, 0, 0, 1700, 646, (w - W1) / 2, h - H1, W1, H1); } ctx.restore(); flat = 1; fx(a); flat = 0; };
+  if (pic2(0)) { const H1 = h * .38, W1 = H1 * 1700 / 646; ctx.drawImage(P2[0], 0, 0, 1700, 646, (w - W1) / 2, h - H1, W1, H1); } ctx.restore(); flat = 1; fx(a); flat = 0; };
 fx.pod = () => { const T = clock(); return !RM && POD.some(S => S.al === 1 && T > S.t0 + .5 && T < S.t0 + S.d); }; // (they can be heard)
-fx.life = life; fx.lives = LV; fx.lifeArt = () => lok ? lf : null; fx.ready = ready; fx.art = () => ok ? im : null; fx.tile = () => TILE; fx.tiled = tiled;
+fx.life = life; fx.lives = LV; fx.lifeArt = () => lf.get(); fx.ready = ready; fx.art = () => im.get(); fx.sent = l => (l ? lf : im).done(); fx.reset = () => { im.again(); lf.again(); }; fx.tile = () => TILE; fx.tiled = tiled;
   // the sunbeams depend on nothing but the direction from the sun, so each frame they are worked out once, along a strip of 512 directions, and the sky looks them up
   const RN = 512, RY = new Uint8Array(RN), RQ = new Float32Array(RN); for (let i = 0; i < RN; i++) { const q = ((i + .5) / RN - .5) * 4, m = Math.abs(q); RQ[i] = m <= 1 ? Math.atan2(q, 1 - m) : Math.atan2(Math.sign(q) * (2 - m), 1 - m); }
   let soft = null; const sm = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); };

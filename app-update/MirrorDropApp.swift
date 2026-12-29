@@ -210,7 +210,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "cd0f550"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "f5655d0"   // replaced with the release's version by tools/build-app-update.sh
     private(set) var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -802,8 +802,9 @@ final class Social {
             case "findPlayers":   // Add a friend: players whose username starts with what was typed (aliasKey is the username in lower case)
                 let q = String((opts["q"] as? String ?? "").lowercased().prefix(40))
                 guard q.count >= 2 else { return (["profiles": [[String: Any]]()], nil) }
+                let exact = try await query("Profile", NSPredicate(format: "aliasKey == %@", q), limit: 5)   // the very name first: a short one can be the start of hundreds of others
                 let recs = try await query("Profile", NSPredicate(format: "aliasKey BEGINSWITH %@", q), limit: 20)
-                return (["profiles": recs.map { dict($0) }], nil)
+                return (["profiles": (exact + recs.filter { r in !exact.contains { $0.recordID == r.recordID } }).map { dict($0) }], nil)
             case "crewLeaderboard":
                 let limit = max(1, min(200, (opts["limit"] as? NSNumber)?.intValue ?? 100))
                 let recs = try await query("Crew", NSPredicate(format: "score >= 0"), sort: [NSSortDescriptor(key: "score", ascending: false)], limit: limit)

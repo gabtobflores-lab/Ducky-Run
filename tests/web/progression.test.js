@@ -134,8 +134,8 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       const { p, errs, ctx } = await page(browser, `(() => { if (sessionStorage.seeded) return; sessionStorage.seeded = 1;
         localStorage.mirrorProfile = JSON.stringify({ name: 'Old', bests: { '3_2': 400 }, runs: 30, st: { runs: 30, score: 5000, time: 4000, gems: 120, longest: 70, daily: 0, conts: 0, diff: [0,0,30,0,0,0], first: 1, ev: { fog: 2 }, place: {} }, ach: { r1: 5, s100: 6, storm: 7 }, achSeed: 1, title: 'storm' }); })()`);
       const r = await p.evaluate(() => { const c = {}; ACH.forEach(a => c[a[4] | 0] = (c[a[4] | 0] || 0) + 1); return { n: ACH.length, c, ids: ACH.map(a => a[0]), soon: ACH.filter(a => a[5] && a[5].soon).length, first: prof.st.first, title: prof.title, kept: ['r1', 's100', 'storm'].every(k => prof.ach[k]), seeded: !!prof.ach.r25 && !!prof.ach.fog1 }; });
-      ok(r.n === 350, `350 achievements (${r.n})`);
-      ok(JSON.stringify(r.c) === JSON.stringify({ 0: 112, 1: 56, 2: 49, 3: 35, 4: 28, 5: 28, 6: 21, 7: 14, 8: 7 }), `tiers 112/56/49/35/28/28/21/14/7 (${JSON.stringify(r.c)})`);
+      ok(r.n === 351, `350 achievements, and Game Over on top of them (${r.n})`);
+      ok(JSON.stringify(r.c) === JSON.stringify({ 0: 112, 1: 56, 2: 49, 3: 35, 4: 28, 5: 28, 6: 21, 7: 15, 8: 7 }), `tiers 112/56/49/35/28/28/21/14/7, and Game Over in Divine (${JSON.stringify(r.c)})`);
       ok(OLD_IDS.every(i => r.ids.includes(i)), 'every earlier achievement id is kept' + (OLD_IDS.filter(i => !r.ids.includes(i)).join(',') ? ': missing ' + OLD_IDS.filter(i => !r.ids.includes(i)).join(',') : ''));
       ok(r.kept && r.title === 'storm', 'earned achievements and the worn title survive the update');
       ok(r.seeded, 'what an existing player already did unlocks quietly (Creature of Habit, Into the Mist)');
@@ -143,9 +143,9 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       const h = await p.evaluate(() => { const A = prof.ach, W = prof.st.bossW, G = prof.soc.gifts, pq = [achQ, prof.title], o = {}; const has = k => !!prof.ach[k];
         prof.st.bossW = {}; achCheck(); o.b0 = has('boss1'); prof.st.bossW = { u1: 1 }; achCheck(); o.b1 = [has('boss1'), has('boss2')].join(); prof.st.bossW = { u1: 1, u2: 1, u3: 1 }; achCheck(); o.b3 = has('boss3');
         prof.soc.gifts = {}; o.f0 = has('fractal'); prof.soc.gifts = { fractal: 5 }; achCheck(); o.f1 = has('fractal');
-        prof.ach = {}; ACH.forEach(a => { if (a[0] !== 'omni' && a[0] !== 'zero') prof.ach[a[0]] = 1; }); prof.ach.gone_id = 1; o.n = ACH.find(a => a[0] === 'omni')[5].prog(prof.st).join('/'); o.o0 = ACH.find(a => a[0] === 'omni')[3](prof.st, 0); prof.ach.zero = 1; achCheck(); o.o1 = has('omni'); o.all = achN();
+        const A1 = ACH.find(a => a[0] === 'omni'), A2 = ACH.find(a => a[0] === 'over'), G1 = ACH.find(a => a[4] === 6)[0]; o.name = A2[1] + '|' + A2[4]; prof.ach = {}; ACH.forEach(a => { if (!['omni', 'over', G1].includes(a[0])) prof.ach[a[0]] = 1; }); prof.ach.gone_id = 1; o.n = A1[5].prog(prof.st).join('/') + ' ' + A2[5].prog(prof.st).join('/'); o.o0 = A1[3](prof.st, 0) || A2[3](prof.st, 0); prof.ach[G1] = 1; achCheck(); o.o1 = has('omni') && has('over'); o.all = achN();
         prof.ach = A; prof.st.bossW = W; prof.soc.gifts = G; [achQ, prof.title] = pq; for (const k of ['boss1', 'boss2', 'boss3', 'fractal']) delete prof.ach[k]; return o; });
-      ok(!h.b0 && h.b1 === 'true,false' && h.b3, 'Boss Slayer, Party Crasher and Inner Circle: one, two and three friends of the developer beaten'); ok(!h.f0 && h.f1, 'Mirror Fractal unlocks when it is given'); ok(h.n === '348/349' && !h.o0 && h.o1 && h.all === 350, `Omnipotent needs all 349 others (${h.n}), and makes 350`);
+      ok(!h.b0 && h.b1 === 'true,false' && h.b3, 'Boss Slayer, Party Crasher and Inner Circle: one, two and three friends of the developer beaten'); ok(!h.f0 && h.f1, 'Mirror Fractal unlocks when it is given'); ok(h.name === 'Game Over|7' && h.n === '20/21 348/350' && !h.o0 && h.o1 && h.all === 350, `Omnipotent needs every Godly one, Game Over (Divine) all 350 others (${h.n}), and the count stays out of 350`);
       ok(r.first[2] === -1, 'a difficulty played before 1.5 has had its first run (no Prodigy by accident)');
       // the list: tiers folded, Use title on held rows, secrets hidden
       await p.evaluate(() => { openSheet('p'); }); await p.waitForTimeout(700);
@@ -209,7 +209,7 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
           godly: document.querySelector('[data-act=achtier][data-v="6"] small').textContent, secret: document.querySelector('[data-act=achtier][data-v="8"] small').textContent, epic: document.querySelector('[data-act=achtier][data-v="3"] small').textContent }; }, PX);
       let v = await look();
       ok(v.shown.length === 0 && !v.photon, `before Photon is survived none of its achievements is shown, nor its name (${v.shown.join(',') || 'none'})`);
-      ok(v.rows === 345 && /of 350/.test(v.head) && /\/35$/.test(v.epic) && /\/21$/.test(v.godly) && /\/7$/.test(v.secret), `Photon's rows stay hidden but the totals are out of all 350 (${v.rows} rows, "${v.head}", Epic ${v.epic}, Godly ${v.godly}, Secret ${v.secret})`);
+      ok(v.rows === 346 && /of 350/.test(v.head) && /\/35$/.test(v.epic) && /\/21$/.test(v.godly) && /\/7$/.test(v.secret), `Photon's rows stay hidden but the totals are out of all 350 (${v.rows} rows, "${v.head}", Epic ${v.epic}, Godly ${v.godly}, Secret ${v.secret})`);
       ok(await p.evaluate(() => { achFind = 'light speed'; const h = achListHTML(); achFind = ''; return !/Light Speed/.test(h); }), 'search does not find them either');
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
       // crash while Photon is announced (its warning), then during it
@@ -226,14 +226,14 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       await p.evaluate(() => goMenu()); await p.waitForTimeout(300);
       v = await look();
       ok(v.shown.join() === 'fallen,hells' && !v.photon, `once earned they show, still without naming Photon (${v.shown.join()})`);
-      ok(v.rows === 347 && /\/21$/.test(v.godly), `and their rows appear (the totals stay out of 350) (${v.rows}, Godly ${v.godly})`);
+      ok(v.rows === 348 && /\/21$/.test(v.godly), `and their rows appear (the totals stay out of 350) (${v.rows}, Godly ${v.godly})`);
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
       // survive Photon on Hard: everything about it appears, and the Secret survival title unlocks
       await p.evaluate(() => { mode = 'normal'; sliderV = 70; diff = SECT_DIFF[3]; startGame(); evRidden('light'); });
       const k = await p.evaluate(() => ({ lastl: !!prof.ach.lastl, light1: !!prof.ach.light1 })); ok(k.lastl && k.light1, 'surviving Photon on Hard unlocks Last Light (Secret) and Light Speed');
       await p.evaluate(() => { state = 'menu'; goMenu(); }); await p.waitForTimeout(300);
       v = await look();
-      ok(v.rows === 350 && v.shown.length === 5 && /of 350/.test(v.head), `after surviving Photon all 350 are listed (${v.rows}, ${v.head})`);
+      ok(v.rows === 351 && v.shown.length === 5 && /of 350/.test(v.head), `after surviving Photon all 350 and Game Over are listed (${v.rows}, ${v.head})`);
       // signature colours: themed titles wear their own, generic ones their tier's
       const c = await p.evaluate(() => { ['slayer', 'bags', 'richest', 'god', 'failure', 'r1', 'myth'].forEach(k => prof.ach[k] = Date.now()); renderSheet(true);
         const cls = k => (document.querySelector(`.achr[data-k="${k}"] .tn`) || {}).className || '';

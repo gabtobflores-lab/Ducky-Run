@@ -54,7 +54,7 @@ function SOCIAL_MOCK(seed) {
       case 'updateCrew': { const c = DB.Crew[o.id]; if (!c) return fail('notFound'); if (c.creator !== me.user) return fail('permission'); Object.assign(c, { score: o.score, members: o.members, at: c.at }); return Promise.resolve({ crew: clone(c) }); }
       case 'admin': return Promise.resolve(clone(DB.AdminConfig.admins) || { admins: [], owner: '', mom: '', momTitle: '', friends: [] });
       case 'gifts': return Promise.resolve({ gifts: Object.values(DB.Gift).filter(g => g.to === o.pid).map(clone) });
-      case 'giveTitle': { const g = put('Gift', 'g_' + Date.now(), { to: o.pid, title: o.title, at: Date.now() }, me.user); return Promise.resolve({ gift: clone(g) }); }
+      case 'giveTitle': { const g = put('Gift', 'g_' + Date.now(), { to: o.pid, title: o.title, at: Date.now() }, me.user), q = DB.Profile['p_' + hex(o.pid)]; if (seed.demo && q && o.pid !== me.pid) { q.gifts = (q.gifts ? q.gifts + ',' : '') + o.title; q.title = o.title; q.achShow = [o.title].concat(String(q.achShow || '').split(',').filter(x => x && x !== o.title)).slice(0, 3).join(','); } /* (on the tester page: what their own phone does with it) */ return Promise.resolve({ gift: clone(g) }); }
       case 'createDuel': { if (!o.a || !o.b) return fail('bad'); const id = 'd_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)); return Promise.resolve({ duel: clone(put('Duel', id, { a: o.a, b: o.b, an: o.an, bn: o.bn, seed: o.seed, cfg: o.cfg, at: Date.now() }, me.user)) }); }
       case 'postDuelScore': { const id = 'ds_' + String(o.duel).slice(2) + '_' + hex(o.pid), was = DB.DuelScore[id]; if (o.pid !== me.pid || (was && was.creator !== me.user)) return fail('permission'); return Promise.resolve({ score: clone(put('DuelScore', id, { duel: o.duel, pid: o.pid, score: o.score, at: Date.now() }, me.user)) }); }
       case 'fetchDuel': return Promise.resolve({ duel: clone(DB.Duel[o.id] || null), scores: Object.values(DB.DuelScore).filter(x => x.duel === o.id).map(clone) });
@@ -66,6 +66,7 @@ function SOCIAL_MOCK(seed) {
     }
   };
   if (seed.demo) { // the tester page: only the Social calls (mirror.html uses them when it isn't in the app), remembered between visits
+    window.__mdAddPlayer = a => clone(put('Profile', 'p_' + hex('T:x_' + a.toLowerCase()), { pid: 'T:x_' + a.toLowerCase(), alias: a, aliasKey: a.toLowerCase(), name: a, title: '', tier: 0, vip: 0, status: 3, show: 'hi,rank,combo,ach,sh,crew,achs', shards: 1250, runs: 64, achN: 41, achT: 350, lv: 8, lvp: 40, combo: 12, av: '', achShow: '', b2_2: 86, total: 86, at: Date.now() }, me.user)); // a username typed on the tester page that isn't one of the samples
     const KEY = 'mdSocDemo' + seed.demo; try { const o = JSON.parse(localStorage[KEY] || 'null'); if (o) for (const k in DB) for (const id in o[k] || {}) if (!DB[k][id] || o[k][id].creator === me.user) DB[k][id] = o[k][id]; } catch (e) {} // what you did; the samples themselves always come fresh
     window.__mdSocial = (m, o) => social(m, JSON.parse(JSON.stringify(o || {}))).then(r => { try { localStorage[KEY] = JSON.stringify(Object.assign({}, DB, { Run: Object.fromEntries(Object.entries(DB.Run).filter(([, r]) => r.creator === me.user)) })); } catch (e) {} return r; }); return; }
   const friends = seed.friends || [];

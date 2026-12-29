@@ -1,8 +1,8 @@
 (() => {
 // Santa's team, only ever seen as a silhouette against the moonlit clouds: sixteen frames of the gallop, drawn once, a piece at a time while the
 // event is announced, into one small sheet the sky shader reads (red = the shape, green = the upper edge the moon catches)
-const FW = 512, FH = 168, U = FW / 505, cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const NOSE = [304 + 74, -33]; let sheet = null, n = 0; const deer = [];
+const FW = 512, FH = 168, U = FW / 505, cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }); return c; }; // (kept as plain numbers: the sheet is read back, a row at a time, and handed on)
+const NOSE = [304 + 74, -33]; let sheet = null, raw = null, n = 0; const deer = [];
 const limb = (g, x, y, a, l, w0, w1) => { const x2 = x + Math.sin(a) * l, y2 = y + Math.cos(a) * l, nx = Math.cos(a), ny = -Math.sin(a); g.beginPath(); g.moveTo(x - nx * w0, y - ny * w0); g.lineTo(x2 - nx * w1, y2 - ny * w1); g.arc(x2, y2, w1, Math.PI - a, -a, true); g.lineTo(x + nx * w0, y + ny * w0); g.closePath(); g.fill(); return [x2, y2]; };
 function leg(g, x, y, p, hind) { const s = Math.sin(p), c = Math.cos(p); // a gallop: the thigh swings, the knee folds back as it comes forward, the hock the other way
   if (hind) { const a = -.12 + .80 * s, b = .5 + .6 * Math.max(0, c); let q = limb(g, x, y, a, 17, 7.6, 2.8); q = limb(g, q[0], q[1], a - b, 10, 2.7, 1.7); q = limb(g, q[0], q[1], a - b * .1, 13, 1.6, 1.15); limb(g, q[0], q[1], a - b * .1 + .5 * c, 3.8, 1.3, 1.9); }
@@ -27,7 +27,7 @@ function drawSleigh(g) { g.fillStyle = g.strokeStyle = '#f00'; g.lineCap = g.lin
   g.lineWidth = 2.6; g.beginPath(); g.moveTo(6, 124); g.lineTo(126, 124); g.bezierCurveTo(152, 124, 163, 108, 154, 97); g.bezierCurveTo(149, 92, 143, 97, 147, 102); g.stroke(); g.lineWidth = 1.9; for (const [a, b] of [[36, 30], [64, 64], [92, 92], [116, 120]]) { g.beginPath(); g.moveTo(a, 109); g.lineTo(b, 124); g.stroke(); } g.restore(); }
 const bobY = (i, f) => Math.sin(f / 16 * 6.2832 - i * 1.1) * 2.6, PX = [124, 214, 304], PY = [6, -1, -9];
 function step() { // one small piece of the sheet at a time; true once it is whole
-  if (n >= 32) return true; if (n < 16) { deer.push(drawDeer(n / 16 * 6.2832)); n++; return false; }
+  if (n >= 36) return true; if (n >= 32) { const k = n - 32; raw.d.set(sheet.getContext('2d').getImageData(0, k * FH, FW * 4, FH).data, k * FH * FW * 16); n++; if (n >= 36) sheet = null; return n >= 36; } if (n < 16) { deer.push(drawDeer(n / 16 * 6.2832)); n++; return false; }
   if (!sheet) { sheet = cvs(FW * 4, FH * 4); const g = sheet.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, FW * 4, FH * 4); }
   const f = n - 16, c = cvs(FW, FH), g = c.getContext('2d'), e = cvs(FW, FH), h = e.getContext('2d'), s = sheet.getContext('2d'), fr = (i, k) => deer[(f + i * 5 + k * 3) % 16]; g.imageSmoothingQuality = 'high';
   g.translate(FW * .5 - 153 * U, 116); g.scale(U, U); // (the sheet's middle is the team's middle)
@@ -37,10 +37,10 @@ function step() { // one small piece of the sheet at a time; true once it is who
   g.lineWidth = .8; g.beginPath(); g.moveTo(34, -24); g.quadraticCurveTo(150, -48, PX[2] + 60, PY[2] + bobY(2, f) - 36); g.stroke();
   for (let i = 0; i < 3; i++) g.drawImage(fr(i, 0), PX[i] - 62, PY[i] + bobY(i, f) - 110, 150, 158);
   h.drawImage(c, 0, 0); h.globalCompositeOperation = 'destination-out'; h.drawImage(c, -.5, 1.5); h.globalCompositeOperation = 'source-in'; h.fillStyle = '#0f0'; h.fillRect(0, 0, FW, FH);
-  s.globalCompositeOperation = 'lighter'; const x = f % 4 * FW, y = (f >> 2) * FH; s.drawImage(c, x, y); s.drawImage(e, x, y); n++; if (n >= 32) deer.length = 0; return n >= 32; }
+  s.globalCompositeOperation = 'lighter'; const x = f % 4 * FW, y = (f >> 2) * FH; s.drawImage(c, x, y); s.drawImage(e, x, y); n++; if (n >= 32) { deer.length = 0; raw = { w: FW * 4, h: FH * 4, c: 4, d: new Uint8Array(FW * FH * 64) }; } return false; }
 const D = 10.4; let jing = 0, lastT = 0, dust = [], F = null;
 function flight() { // where the team is now, in fractions of the screen: once a night, slowly across the sky through the clouds and past the moon
-  const tt = wx.phase === 'on' ? wx.t - 1.6 : -1; if (!step() || RM || tt < 0 || tt >= D) return null;
+  const tt = wx.phase === 'on' ? wx.t - 1.6 : -1; if (!step() || raw || RM || tt < 0 || tt >= D) return null;
   const q = tt / D, asp = cv.width / cv.height, w = .56 * Math.min(asp, .62), sp = w / asp, at = u => [-sp * .55 + u * (1 + sp * 1.1), .395 - .150 * Math.sin(Math.min(1, u * 1.12) * 2.6) + .01 * Math.sin(u * 9)];
   const [x, y] = at(q), [x2, y2] = at(q + .02); return { q, x, y, w, an: Math.atan2(y2 - y, (x2 - x) * asp) * .8 - .02, f: Math.floor(t * 21) % 16 }; }
 const fx = a => { /* Winter Night, live, over the moonlit peaks and the sea of cloud: the Snow event's own flakes falling in depth, and the fine silver light Santa's team leaves behind it */
@@ -52,4 +52,4 @@ const fx = a => { /* Winter Night, live, over the moonlit peaks and the sea of c
   drawSnow(a, false); };
 fx.u = () => { F = flight(); if (!F) return { sn: [0, 0, 1, 0], sf: [0, 0, 0, 0] }; const f = F.f; // for the sky shader: where, how big, how tilted; which frame, how solid, and where the nose is on it
   return { sn: [F.x, F.y, F.w, F.an], sf: [f, 1, .5 + (NOSE[0] - 153) * U / FW, (116 + (PY[2] + bobY(2, f) + NOSE[1]) * U) / FH] }; };
-fx.art = () => n >= 32 ? sheet : null; return fx; })()
+fx.art = () => n >= 36 ? raw : null; fx.sent = () => { raw = null; }; fx.reset = () => { if (!raw) { n = 0; sheet = null; deer.length = 0; } else raw.y = 0; }; fx.step = step; return fx; })()

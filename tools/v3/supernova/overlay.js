@@ -1,7 +1,7 @@
 (() => { // Supernova, live: the dust and the night are sky.glsl; the star, its planets, the blast and the living world below are gas.js. This hands them the atlas of surfaces and the moment, gives the blast its kick, and sets
   // glowing dust adrift below it
-  const IMG = new Image(), TB = 9.4, GAS = /*@js:gas.js*/; let okAt = 0, asked = false, BMP = null, was = 0, HERO = null, stage = 0, stAt = 0, seen = null;
-  const ready = () => { if (asked) return; asked = true; IMG.src = '@asset:atlas.webp'; GAS.ready(); const go = () => { okAt = performance.now(); }; (IMG.decode ? IMG.decode() : Promise.resolve()).catch(() => {}).then(() => createImageBitmap(IMG)).then(b => { BMP = b; go(); }).catch(() => { if (IMG.complete && IMG.naturalWidth) go(); else IMG.onload = go; }); };
+  const IMG = pxPic('@asset:atlas.webp', 4), TB = 9.4, GAS = /*@js:gas.js*/; let was = 0, HERO = null, stage = 0, stAt = 0, seen = null;
+  const ready = () => { IMG.ask(); GAS.ready(); };
   // glowing dust: soft specks adrift below the blast, rose, violet and gold, flaring as the burning front goes by
   const MO = Array.from({ length: 72 }, (_, i) => ({ x: Math.random(), y: Math.pow(Math.random(), .8), z: Math.random(), p: Math.random(), r: .045 + Math.random() * .05, c: i % 5 === 0 ? 2 : i % 2, b: i % 9 === 0 })); let GL = null;
   const glows = () => GL || (GL = [[255, 150, 214], [150, 140, 255], [255, 196, 110], [255, 122, 48]].map(([r, g, b]) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,250,246,1)'); q.addColorStop(.09, `rgba(${r},${g},${b},.95)`); q.addColorStop(.26, `rgba(${r},${g},${b},.26)`); q.addColorStop(.6, `rgba(${r},${g},${b},.055)`); q.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return c; }));
@@ -23,7 +23,7 @@
   fx.still = a => { ready(); const cw = cv.width, ch = cv.height; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, cw, ch); // without the GPU: the share card's picture of it
     if (!HERO && window.EVHERO && EVHERO.supernova) { HERO = new Image(); HERO.src = EVHERO.supernova; } if (HERO && HERO.complete && HERO.naturalWidth) { const k = Math.max(cw / HERO.naturalWidth, ch / HERO.naturalHeight), w = HERO.naturalWidth * k, h = HERO.naturalHeight * k; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(HERO, (cw - w) * .28, (ch - h) / 2, w, h); }
     ctx.restore(); ctx.globalAlpha = 1; };
-  fx.ready = ready; fx.art = () => { ready(); return okAt ? BMP || IMG : null; };
+  fx.ready = ready; fx.art = () => { ready(); return IMG.get(); }; fx.sent = () => IMG.done();
   // the live picture (SKYGL.nova): what the blast needs to know at this moment, the same numbers sky.glsl works out for itself
   fx.view = (U, w, h) => { const t1 = U.ev[1] * WX.supernova.dur - TB, tb = Math.abs(t1) < .001 ? .001 : t1, q = Math.max(0, tb), e = tb > 0 ? 1 - Math.exp(-q * .85) : 0, asp = w / h, d = 1 - .20 * smooth(clamp01((q - 3) / 13)), e2 = e + 1.15 * smooth(clamp01((q - 1.5) / 15.1)) - (tb > 0 ? .9412 * Math.exp(-q * 6.5) : 0) /* (the camera had come close: from there it is thrown back, without a cut) */, Rs = .205 * Math.pow(1 - Math.exp(-1.75 * q), .62) + .0045 * q /* how large the cloud is on the screen; */, RN = Rs * 18 * d / 1.37 * (1 + .34 * e2); /* and in the system's own measure; how much nearer we are: we stay outside, and drift in */
     return { tb, RN, Rs, d, t: t - skyT0, asp, Z: Math.max(1, asp * 1.55), sh: tb < 0 ? GAS.shot(tb + TB, RM) : null, par: U.cam[0] * .006, push: U.cam[1], e: e2, ee: e * e * (3 - 2 * e), kick: tb > 0 && !RM ? 1 - .05 * Math.exp(-q * 3.2) * Math.sin(q * 15) : 1, rm: RM, q: skyQs }; };
@@ -34,5 +34,5 @@
   // one frame of it. paint: the sky's own shader, asked for a strip of the dust as it will be at another moment (mirror.html, SKYGL.nova)
   fx.film = (gl, U, art, w, h, bw, bh, paint, out) => { const v = fx.view(U, w, h), T0 = v.tb + TB, dur = WX.supernova.dur, on = v.tb > 0, ahead = d => { const T = on ? Math.min(dur, T0 + d) : Math.min(TB - .0005, T0 + d), x = fx.view({ ...U, ev: [U.ev[0], T / dur] }, w, h); x.art = art; x.t += T - T0; x.T = T; return x; }; v.art = art; GAS.clock(gl, v); const pics = fx.blast(gl, v, art, w, h, ahead);
     const du = GAS.dust(gl, v, fx.slow(), bw, bh, ahead, (D, x, a, b) => { GAS.strip(D, a, b); paint(D, { ...U, ev: [U.ev[0], x.T / dur], sh: x.sh || [1, 0, 0, 1], mg: [x.mg || 1, 0] }, x.T - T0); GAS.open(); }); return fx.mix(gl, v, pics, du, fx.light(), w, h, out); };
-  fx.mix = GAS.mix; fx.step = GAS.step; fx.set = GAS.set; fx.warm = GAS.warm; fx.prime = GAS.prime; fx.prep = GAS.prep; fx.laid = GAS.ok; fx.reset = () => { GAS.reset(); seen = null; stage = 0; }; return fx;
+  fx.mix = GAS.mix; fx.step = GAS.step; fx.set = GAS.set; fx.warm = GAS.warm; fx.prime = GAS.prime; fx.prep = GAS.prep; fx.laid = GAS.ok; fx.reset = () => { IMG.again(); GAS.reset(); seen = null; stage = 0; }; return fx;
 })()
