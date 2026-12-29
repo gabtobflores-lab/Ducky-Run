@@ -1,0 +1,1 @@
+Object.assign(() => {}, { /* its trees: grown needle by needle by trees.py, photographed at four distances, read by the sky (sky.glsl), which lets the fog drift between them */ im: pxPic('@asset:trees.webp', 4), art() { return this.im.get(); }, sent() { this.im.done(); }, reset() { this.im.again(); }, ready() { return this.im.ask(); } })

@@ -10,7 +10,9 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i)
 float cl(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(264.+p.x,1672.+p.y)/vec2(1024.,2048.)).r;}   /* ready-made cloud */
 float rg(vec2 p){p=fract(p/6.)*368.;return texture2D(art,vec2(648.+p.x,1672.+p.y)/vec2(1024.,2048.)).r;}   /* and threads */
 vec2 oct(vec3 u){u/=abs(u.x)+abs(u.y)+abs(u.z);vec2 p=u.z>=0.?u.xy:(1.-abs(u.yx))*vec2(u.x>=0.?1.:-1.,u.y>=0.?1.:-1.);return p*.5+.5;}   /* where a direction lies on the picture of the threads */
-vec3 film(vec3 c){c=1.-exp(-max(c,vec3(0.))*1.22);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.1);return clamp(mix(c,c*c*(3.-2.*c),.2),0.,1.);}   /* how the film answers to light */
+vec3 side(float x){return mix(vec3(1.32,.46,.74),vec3(.30,1.02,1.16),ss(-.42,.42,x));}   /* the two halves of this game: rose on the left, teal on the right */
+vec4 filmA(vec4 a){vec3 c=1.-exp(-max(a.rgb,vec3(0.))*1.10);float l=dot(c,vec3(.2126,.7152,.0722)),d=1.-l;return vec4(clamp(mix(vec3(l),c,1.06)+vec3(.050,.040,.128)*d*d*d*a.a,0.,1.),a.a);}
+vec3 film(vec3 c){c=1.-exp(-max(c,vec3(0.))*1.10);float l=dot(c,vec3(.2126,.7152,.0722)),d=1.-l;c=mix(vec3(l),c,1.06);return clamp(c+vec3(.050,.040,.128)*d*d*d,0.,1.);}   /* how the film answers to light */
 `;
   const CAM = `precision highp float;const vec3 C0=vec3(0.00000,5.56231,17.11902),CF=vec3(0.08902,-0.42640,-0.90014),CR=vec3(0.99159,-0.04734,0.12048),CU=vec3(0.09399,0.90330,-0.41860);
 uniform vec4 cm,cq,tm,md; /* cm: screen shape, zoom for wide screens, height in pixels, parallax; cq: the recoil, eased, the kick, the push-in; tm: seconds since the blast, its radius, the clock, how much moves; md: size, brightness, smallest grain, share */
@@ -25,8 +27,8 @@ float n3(vec3 p){float z=p.z*1.7,i=floor(z),f=z-i;f=f*f*(3.-2.*f);return mix(cl(
   const ST = LIB + `uniform sampler2D sx,lx,sf,bt;uniform vec2 res;uniform float T;uniform vec4 st,wd; /* st: centre on screen, its radius (1: the screen's height), how close we are; wd: the world below, which hides it. sx: its face (fibres, heat, where it burns or is cool), sf: which way its field runs, lx: what stands over its edge (arches, loops, jets): all three from sun.py */
 /* a star: heat is one number, 0 .. 1, and the colour comes from it alone */
 vec3 fire(float h){vec3 c=mix(vec3(.030,.002,.001),vec3(.50,.032,.006),ss(.05,.30,h));c=mix(c,vec3(1.55,.25,.022),ss(.24,.52,h));c=mix(c,vec3(3.1,1.15,.22),ss(.48,.78,h));return mix(c,vec3(6.,4.4,2.6),ss(.78,1.15,h));}
-vec3 gold(float h){vec3 c=mix(vec3(.62,.125,.012),vec3(1.55,.46,.075),ss(.04,.26,h));c=mix(c,vec3(2.75,1.18,.36),ss(.22,.50,h));c=mix(c,vec3(4.2,2.5,1.15),ss(.46,.80,h));return mix(c,vec3(6.6,5.4,3.8),ss(.78,1.15,h));}   /* alive */
-vec3 emb(float h){vec3 c=mix(vec3(.120,.0050,.0010),vec3(.52,.036,.0040),ss(.02,.30,h));c=mix(c,vec3(1.30,.165,.012),ss(.24,.52,h));c=mix(c,vec3(2.5,.60,.050),ss(.46,.78,h));return mix(c,vec3(5.0,2.3,.55),ss(.74,1.15,h));}   /* and dying */
+vec3 gold(float h){vec3 c=mix(vec3(.80,.115,.110),vec3(1.50,.36,.20),ss(.04,.28,h));c=mix(c,vec3(2.35,.92,.42),ss(.22,.52,h));c=mix(c,vec3(3.5,1.95,1.05),ss(.46,.80,h));return mix(c,vec3(5.4,4.3,3.2),ss(.78,1.15,h));}   /* alive */
+vec3 emb(float h){vec3 c=mix(vec3(.210,.012,.052),vec3(.70,.058,.105),ss(.02,.30,h));c=mix(c,vec3(1.45,.23,.17),ss(.24,.52,h));c=mix(c,vec3(2.45,.74,.34),ss(.46,.78,h));return mix(c,vec3(4.4,2.5,1.25),ss(.74,1.15,h));}   /* and dying */
 vec2 su(vec2 m){return vec2(.5+m.x/3.32,.5-m.y/3.32);}
 /* what stands over its edge. a: round the star, y: how high. Red gas, in feathers: each a sheaf of fine strands that fans out as it climbs, leans, thins at the top and drifts off; and a few faint sheaves that bend back down. Every one has a life of its own */
 float str(vec2 q){return texture2D(lx,q).g;}
@@ -64,21 +66,21 @@ vec4 star(vec2 p){vec2 o=p-st.xy;float r=length(o),R=st.z,cz=st.w,sw=ss(4.7,8.5,
     f*=.80+.42*cl(m*6.+vec2(t*.13,-t*.09));g+=(cl(m*2.6+vec2(-t*.05,t*.04))-.5)*.12;}
     if(gi>0.){float c0=ss(.24,.86,ce.x);vec2 k=b.xy+.18*b.z*vec2(.7,-.6)+bo*2.6;float e1=texture2D(lx,k*vec2(.30,.60)+vec2(T*.010,-T*.006)).r,e2=texture2D(lx,k.yx*vec2(-.85,1.7)+vec2(-T*.017,T*.012)).r,e3=texture2D(lx,k*vec2(2.1,4.2)+T*.02).r;
       f=mix(f,clamp((e1*.62+e2*.52+e3*.26)*(.34+.80*c0)+(ce.y-.45)*.36,0.,1.),gi);g=mix(g,.10+.24*c0+.04*sw,gi);act=mix(act,ss(.80,1.16,c0+.30*(e1+e2-.7))*.50,gi);cold=mix(cold,ss(.34,.0,c0)*.62,gi);}
-    h=(.02+g*.62+f*(.10+.95*g))*(1.-.40*cold)+act*.62*(.55+.6*f);h=mix(mix(.01+1.05*h,.24+.76*h,far),-.02+1.24*h,gi);h=h<.70?h:.70+.46*(1.-exp(-(h-.70)*1.45));
+    h=(.02+g*.62+f*(.10+.95*g))*(1.-.40*cold)+act*.62*(.55+.6*f);h=mix(mix(.01+1.05*h,.24+.76*h,far),-.02+1.24*h,gi);h=h<.70?h:.70+.46*(1.-exp(-(h-.70)*1.45));{vec2 k=b.xy/(.74+.26*b.z);vec2 w0=vec2(cl(k*.55+vec2(3.+T*.018,2.)),cl(k*.55+vec2(2.5,3.6-T*.015)))-.5;float s0=cl(k*.62+w0*1.7+vec2(2.7-T*.020,3.8+T*.012)),s1=cl(k*1.45+w0*1.1+vec2(2.8+T*.020,3.1-T*.020)),s2=rg(k*.60+w0*1.5+vec2(3.+T*.012,3.-T*.018));float nr=cz*(1.-gi);h=mix(h*(1.+.10*nr)+nr*((s0-.5)*.62+(s1-.5)*.20-.080),.40+(s0-.5)*1.05+(s1-.5)*.34+s2*.16+.14*mu,mix(.80,.16,nr));h+=.24*far*(1.-gi)*(.4+.6*mu);}   /* painted, not photographed: broad slow swathes of light, and only a breath of its finest threads */
     /* every beat runs over it as a wave of heat */
     float an_=T*T*.62-1.5708,b0=floor(an_/6.28318),ag=T-sqrt(max(1.5708+b0*6.28318,0.)/.62),wv=exp(-pow((x-ag*1.5)/.16,2.))*exp(-ag*1.1)*ss(4.9,6.4,T)*(1.-fall);
     h+=.06*bt_+wv*(.12+.26*ce.x);h=h*mix(mix(.74+.30*pow(mu,.60),.90+.10*mu,far),.52+.56*pow(mu,.75),gi)+.20*fall;   /* cooler, seen aslant */
-    col=mix(gold(clamp(h,0.,1.15)),emb(clamp(h,0.,1.15)),cool);col+=(1.-fall)*(vec3(2.6,1.9,1.05)*(.25+.75*far)*pow(1.-mu,2.2)*.85*(1.-gi)+vec3(.55,.090,.006)*pow(mu,1.5)*gi*.6);   /* brighter towards its edge, where its burning air is seen aslant */
+    col=mix(gold(clamp(h,0.,1.15)),emb(clamp(h,0.,1.15)),cool);col+=(1.-fall)*(vec3(2.6,1.75,1.25)*(.25+.75*far)*pow(1.-mu,2.2)*.85*(1.-gi)+vec3(.55,.085,.060)*pow(mu,1.5)*gi*.6);   /* brighter towards its edge, where its burning air is seen aslant */
     float ed=1.-x,fu=ed<.30?str(vec2(a*2.6,ed*2.2+t*.012)):0.;if(ed<.30)col+=mix(vec3(2.6,1.7,.80),vec3(1.9,.52,.065),cool)*(exp(-ed*mix(52.,90.,cz))*(.35+1.3*fu)*.75+.55*exp(-ed*mix(15.,24.,cz))*(.45+.8*fu)*.62)*(1.-.8*gi);   /* its thin outer air, seen edge on */
     col=col*mix(vec3(1.),vec3(1.35,2.1,3.8),fall)+(vec3(1.3,1.1,.6)+vec3(.5,1.4,3.)*fall)*fall*fall*(.45+.75*mu);   /* falling in on itself it burns blue-white */
     A=ss(1.+px,1.-px-.010*far-sf_*2.2,x);col*=A;}
   float y=max(x-1.+sf_*2.2,0.),o1=ss(1.-px-.010*far-sf_*2.2,1.+px,x);
   if(x<2.6&&o1>0.){col+=o1*mix(vec3(2.9,1.95,.95),vec3(1.5,.22,.020),cool)*(1.-.93*gi)*(exp(-y/(.0035+.0060*cl(vec2(a*60.,t*.3))))*mix(.60,1.,cz)+.80*exp(-y/(.030+.040*cl(vec2(a*9.,y*5.-t*.10)))))+o1*glr*pow(max(1.-y/1.6,0.),2.)*(vec3(4.6,3.2,1.8)*exp(-y*9.)+vec3(2.2,1.15,.45)*exp(-y*3.2)+vec3(.8,.36,.12)*exp(-y*1.2)*.6);   /* the bright line of its edge; or, from afar, a glare that drowns it */
-    if(y<1.2)col+=o1*rim(a,y,sw,bt_,cz,gi)*mix(vec3(1.1,1.9,3.6),vec3(1.,1.2,1.5),cool)*mix(.40,1.05,cz)*(1.-.72*gi)*(1.-fall);
+    if(y<1.2)col+=o1*rim(a,y,sw,bt_,cz,gi)*mix(vec3(1.1,1.7,4.6),vec3(1.,1.3,4.),cool)*mix(.30,.62,cz)*(1.-.72*gi)*(1.-fall);
     if(cz>.02&&y<1.)for(int k=0;k<2;k++){float fk=float(k);vec2 q=vec2((a+(cl(vec2(a*3.,y*2.-t*.05))-.5)*.10)*(26.+17.*fk),y*(6.5+3.*fk)-t*(.42+.25*fk)),c=floor(q),w=fract(q)-.5;float hh=hs(c+fk*31.);if(hh<.80)continue;w-=(vec2(hs(c+2.),hs(c+9.))-.5)*.55;w*=vec2(1.+y,1.)/vec2((26.+17.*fk),(6.5+3.*fk));float e=length(w*vec2(1.,.42))/((.0016+.0024*hs(c+5.))*mix(1.,.42,ss(.30,.62,R)));col+=o1*cz*vec3(3.6,1.35,.32)*exp(-e*e)*ss(0.,.06,y)*exp(-y*3.2)*(.5+.5*sin(t*5.+hh*90.));}}   /* sparks, carried off */
     /* the corona: it falls away fast, in fine soft plumes and a few long streamers, into real darkness */
   if(o1>0.){float r1=cl(vec2(a*2.1+.6,.6+y*.30-t*.012)),r2=rg(vec2(a*3.3+(r1-.5)*.5,2.+y*.30-t*.016)),r3=rg(vec2(a*9.7+(r1-.5)*.8,5.+y*.55-t*.03)),pm=mix(.42,ss(.22,.92,r2*.62+r3*.48),exp(-y*1.6)),lg=ss(.44,.80,cl(vec2(a*1.27+3.1,1.7-t*.004)));
-  pm=mix(pm,.55+.25*pm,far);col+=o1*(1.-.58*gi*exp(-y*3.5))*(mix(vec3(1.9,1.10,.45),vec3(1.05,.130,.010),cool)*exp(-y*mix(mix(8.,5.,gi),8.5,cz))*(.26+.95*pm)*.80+mix(vec3(1.25,.68,.28),vec3(.95,.170,.022),cool)*exp(-y*mix(3.0,4.2,cz))*(.07+1.0*pm*(.40+.60*lg))*mix(.70,.36,cz)+mix(vec3(.70,.40,.19),vec3(.55,.130,.035),cool)*exp(-y*mix(1.0,1.7,cz))*(.22+.78*lg*r1)*mix(.24,.09,cz))*mix(vec3(1.),vec3(.8,1.4,2.4),fall);}
+  pm=mix(pm,.55+.25*pm,far);col+=o1*(1.-.58*gi*exp(-y*3.5))*(mix(vec3(1.9,.92,.58),vec3(1.05,.150,.130),cool)*exp(-y*mix(mix(8.,5.,gi),8.5,cz))*(.26+.95*pm)*.80+mix(vec3(1.25,.56,.44),vec3(.95,.160,.190),cool)*exp(-y*mix(3.0,4.2,cz))*(.07+1.0*pm*(.40+.60*lg))*mix(.70,.36,cz)+mix(vec3(.66,.34,.44),vec3(.52,.130,.26),cool)*exp(-y*mix(1.0,1.7,cz))*(.22+.78*lg*r1)*mix(.24,.09,cz))*mix(vec3(1.),vec3(.8,1.4,2.4),fall);}
   return vec4(col,A);}
 void main(){vec2 p=(gl_FragCoord.xy-res*.5)/res.y;gl_FragColor=vec4(0.,0.,0.,1.);if(length(p-wd.xy)<wd.z)return;vec4 s=star(p);gl_FragColor=vec4(sqrt(1.-exp(-s.rgb*.62))+(hs(floor(gl_FragCoord.xy)+7.)-.5)*.0039,1.-s.a);}   /* a grain finer than one step of brightness, or its glow would end in a ring */`;
   /* its cloud */
@@ -95,12 +97,12 @@ void main(){vec2 p=(gl_FragCoord.xy-res*.5)/res.y;gl_FragColor=vec4(0.,0.,0.,1.)
     vec4 F=hf(o+vec2(z,-z*.18)*ck.y*.8+w,0.),N=hf(o-vec2(z,-z*.18)*ck.y-w*.8,1.);float d=length(o)*3.1-tb*.32,sh=.80+.42*cl(vec2(d*.45+n1.x*2.,atan(o.y,o.x)*.9+n1.y))+.10*sin(tb*.9+n1.x*14.);sh=mix(1.,sh,ss(1.,4.,tb));   /* and light runs outward through it */
     col=(F.rgb*N.a+N.rgb)*sh;A=F.a*N.a;
     /* as it cools each gas shines in its own colour: rose, amber, and the blue of what is thin or still near the heart; and what lies between the threads goes dark */
-    float L=dot(col,vec3(.3,.5,.2)),r=length(o),c1=ss(.9,3.4,tb),h1=cl(o*.95+vec2(3.3,1.2)+n2*.10),h2=cl(o*1.25+vec2(.4,4.1)+n2*.12);
-    vec3 hu=mix(vec3(1.75,.22,.36),vec3(1.95,.72,.16),ss(.44,.66,h1));hu=mix(hu,vec3(.34,.66,1.75),max(ss(.46,.06,r)*.90,ss(.48,.30,h2)*ss(.30,.70,r)*.85));
-    col=mix(col,hu*L*1.35,c1*.66);col*=mix(1.,1.45*L/(L+.075),ss(1.6,6.,tb)*.85);}
+    float L=dot(col,vec3(.3,.5,.2)),r=length(o),c1=ss(.15,1.5,tb),h1=cl(o*.95+vec2(3.3,1.2)+n2*.10),h2=cl(o*1.25+vec2(.4,4.1)+n2*.12);
+    vec3 hu=mix(vec3(1.95,.34,.70),vec3(.16,1.12,1.34),ss(-.34,.34,o.x+(h1-.5)*.55));hu=mix(hu,vec3(1.85,1.02,.55),ss(.56,.74,h2)*.22);hu=mix(hu,vec3(.92,.78,1.75),ss(.46,.04,r)*.85);hu=mix(vec3(1.42,1.08,.98),hu,ss(.0,1.5,tb)*.75+.25);
+    col=mix(col,hu*L*1.25,c1*.90);col*=mix(1.,1.45*L/(L+.075),ss(1.6,6.,tb)*.85);}
   if(q<2.4){vec2 dv=p/max(length(p),1e-4);float ray=rg(dv*3.1+(q*.30-tb*.12)*vec2(.8,.6))*.6+rg(dv*7.3+vec2(2.,5.)+(q*.50-tb*.22)*vec2(-.6,.8))*.5;
     col+=vec3(2.9,2.8,3.0)*exp(-q*q*(5.+9.*tb))*exp(-tb*.95)*1.3;   /* its heart, shining through it all */
-    col+=(.08+2.6*ray*ray)*mix(vec3(1.9,1.35,.90),vec3(1.2,.36,.12),ss(.1,1.4,tb))*exp(-max(q-.80,0.)*(3.4+2.2*tb))*exp(-tb*1.15)*.9*ss(.35,.9,q);}   /* the dark round it, alight */
+    col+=(.08+2.6*ray*ray)*mix(vec3(1.9,1.45,1.25),side(p.x/R)*.8,ss(.1,1.4,tb))*exp(-max(q-.80,0.)*(3.4+2.2*tb))*exp(-tb*1.15)*.9*ss(.35,.9,q);}   /* the dark round it, alight */
   gl_FragColor=vec4(enc(col),A);}`,
     KV = LIB + BLIB + `attribute vec4 d,e;attribute vec2 f;varying vec4 vc;varying vec3 vd; /* d: which way, how far; e: along what, size, how long, colour; f: light, chance */
 void main(){float R=st.z,q=tb;mat3 M=cam(st.w);vec3 u=d.xyz;vec3 e1=normalize(abs(u.y)<.9?cross(u,vec3(0.,1.,0.)):cross(u,vec3(1.,0.,0.))),e2=cross(u,e1);float set=ss(.2,4.2,q),rr=mix(.60+.40*f.y,1.,set)*d.w;
@@ -108,8 +110,8 @@ void main(){float R=st.z,q=tb;mat3 M=cam(st.w);vec3 u=d.xyz;vec3 e1=normalize(ab
   vec2 c=(st.xy+a*R)*vec2(res.y/res.x,1.)*2.;gl_Position=vec4(c,0.,1.);
   float sz=e.y*pk*res.y*.00135*(1.+.5*exp(-q*.8)),el=1.+(e.z-1.)*fs,px=max(sz*el,1.6);gl_PointSize=px*2.;vd=vec3(dr,px/max(sz,.55));
   float hot=exp(-q*.52),k=e.w,tw=.8+.2*sin(q*(1.+3.*f.y)+f.y*40.);
-  vec3 cool=mix(vec3(.55,.55,1.25),vec3(1.22,.40,.66),ss(.04,.24,k));cool=mix(cool,vec3(1.45,.36,.20),ss(.20,.44,k));cool=mix(cool,vec3(1.45,.70,.26),ss(.44,.72,k));cool=mix(cool,vec3(1.10,.92,.70),ss(.78,.98,k));
-  vec3 cc=mix(cool,vec3(2.3,1.35,.62),clamp(hot*1.7-.12,0.,1.));float back=ss(1.,-1.,P.z);cc*=mix(1.12,.55,back);cc=mix(cc,cc*vec3(.80,.72,1.25),back*.6);
+  vec3 cool=mix(mix(vec3(1.35,.34,.66),vec3(1.55,.78,.72),ss(.2,.9,k)),mix(vec3(.20,.92,1.18),vec3(.74,1.30,1.24),ss(.2,.9,k)),ss(-.36,.36,a.x+(f.y-.5)*.5));cool=mix(cool,vec3(1.35,1.10,.86),ss(.80,.98,k));
+  vec3 cc=mix(cool,mix(vec3(2.3,1.55,1.15),cool*1.7,.5),clamp(hot*1.7-.12,0.,1.));float back=ss(1.,-1.,P.z);cc*=mix(1.12,.55,back);cc=mix(cc,cc*vec3(.80,.72,1.25),back*.6);
   float out_=ss(.99,1.03,d.w)*ss(.66,.72,k),on=mix(ss(1.1,3.2,q)*(.55+.45*ss(2.,5.,q)),ss(.10,.8,q),out_);vc=vec4(cc*f.x*tw*on*(1.15+mix(.9,1.5,out_)*hot)*mix(1.,.50,out_)*mix(1.,.72,ss(1.5,4.,q)),px);if(sz<.55)vc.rgb*=sz/.55;}`,
     KF = `precision highp float;varying vec4 vc;varying vec3 vd;void main(){vec2 p=(gl_PointCoord-.5)*2.;p.y=-p.y;vec2 o=vec2(dot(p,vd.xy),dot(p,vec2(-vd.y,vd.x))*vd.z);float r=dot(o,o),a=exp(-r*3.4)*step(max(abs(p.x),abs(p.y)),1.);a=max(a-.034,0.);gl_FragColor=vec4(1.-exp(-vc.rgb*a*1.1),1.);}`;
   const PV = `attribute vec2 a;uniform vec4 pc;uniform vec3 pe;varying vec2 o;void main(){o=a*pe.x;gl_Position=vec4((pc.xy+o*pc.z)*vec2(2./pc.w,2.),0.,1.);}`;
@@ -122,9 +124,9 @@ vec4 ball(vec2 o,float id,vec3 L,vec3 lt,float ht,float px){float r=length(o);ve
     else if(id<1.5){float s=cl(vec2(lo*.6+y*y*1.2,y*3.)+g.rg*.35);b=mix(vec3(.78,.52,.26),vec3(1.,.88,.66),s);}
     else if(id<2.5){float l=cl(m*1.1+2.)*.65+cl(m*3.)*.35,w=g.b*.6+g.r*.6;b=mix(vec3(.015,.075,.23),mix(vec3(.06,.17,.05),vec3(.32,.25,.12),cl(m*1.7)),ss(.50,.53,l));b=mix(b,vec3(.95),ss(.42,.80,w)*.9);b=mix(b,vec3(.95),ss(.86,.93,abs(y)));}
     else if(id<3.5){float l=cl(m*1.3)*.6+g.b*.5;b=mix(vec3(.30,.095,.045),vec3(.86,.40,.18),ss(.25,.80,l));b*=.8+.45*rg(m*3.);b=mix(b,vec3(.95,.92,.90),ss(.90,.95,abs(y)+.05*g.r));}
-    else if(id<4.5){float q=y+.030*(g.b-.5)+.016*sin(lo*7.+g.b*5.)*(1.-y*y),k=vn(vec2(q*11.,3.))*.55+vn(vec2(q*27.,7.))*.45,tb=rg(vec2(lo*2.4,q*9.)+g.rg*.5);b=mix(vec3(.50,.27,.15),vec3(.98,.88,.74),ss(.25,.72,k+(tb-.4)*.35));b=mix(b,vec3(.70,.36,.18),ss(.11,.05,abs(q-.17))*.75);b=mix(b,vec3(.62,.30,.16),ss(.09,.04,abs(q+.20))*.8);b*=.82+.40*tb;   /* belts and zones, torn along their edges */
+    else if(id<4.5){float q=y+.030*(g.b-.5)+.016*sin(lo*7.+g.b*5.)*(1.-y*y),k=vn(vec2(q*11.,3.))*.55+vn(vec2(q*27.,7.))*.45,tb=rg(vec2(lo*2.4,q*9.)+g.rg*.5);b=mix(vec3(.66,.32,.30),vec3(1.,.86,.78),ss(.25,.72,k+(tb-.4)*.16));b=mix(b,vec3(.80,.40,.36),ss(.11,.05,abs(q-.17))*.7);b=mix(b,vec3(.70,.33,.34),ss(.09,.04,abs(q+.20))*.75);b*=.92+.16*tb;   /* belts and zones, torn along their edges */
       vec2 e=vec2((fract((lo-3.2)/6.2832+.5)-.5)*6.2832*.72,(y+.36)*2.0);float d=length(e);b=mix(b,mix(vec3(.86,.34,.16),vec3(.98,.80,.64),ss(.20,.34,d)),ss(.42,.26,d)*.95);b=mix(b,b*vec3(.62,.60,.62),ss(.72,.98,abs(y)));}
-    else if(id<5.5){float q=y+.012*(g.b-.5),k=vn(vec2(q*10.,5.))*.6+vn(vec2(q*25.,2.))*.4;b=mix(vec3(.72,.52,.30),vec3(1.,.88,.64),k);b*=.90+.2*g.b;}
+    else if(id<5.5){float q=y+.012*(g.b-.5),k=vn(vec2(q*10.,5.))*.6+vn(vec2(q*25.,2.))*.4;b=mix(vec3(.80,.56,.46),vec3(1.,.88,.74),k);b*=.90+.2*g.b;}
     else if(id<6.5)b=mix(vec3(.30,.70,.80),vec3(.62,.93,.98),ss(-.6,.9,y+.2*g.b));
     else{float k=cl(vec2(lo*.7,y*4.)+g.rg*.4);b=mix(vec3(.05,.15,.62),vec3(.16,.40,1.),k);b=mix(b,vec3(.85,.93,1.),ss(.70,.86,rg(vec2(lo*1.3,y*7.)))*.55);}
     float d=dot(n,L),gas=ss(3.5,3.6,id)+ss(1.6,.6,abs(id-1.5)),day=mix(ss(-.02,.40,d),ss(-.16,.85,d),gas*.8)*(.35+.65*max(d,0.)+.25*gas),fr=pow(1.-n.z,mix(3.,2.2,gas));
@@ -132,20 +134,20 @@ vec4 ball(vec2 o,float id,vec3 L,vec3 lt,float ht,float px){float r=length(o);ve
     vec3 air=id<.5?vec3(.0):id<1.5?vec3(1.,.80,.50):id<2.5?vec3(.25,.55,1.3):id<3.5?vec3(1.,.55,.35):id<4.5?vec3(1.,.80,.60):id<5.5?vec3(1.,.86,.62):id<6.5?vec3(.55,.95,1.1):vec3(.28,.50,1.4);
     c.rgb=b*(lt*day*2.2+vec3(.012,.014,.022))+air*lt*fr*ss(-.35,.65,d)*1.1;
     float hh=clamp(ht-1.,0.,1.);ht=min(ht,1.);if(ht>0.){float cr=rg(m*2.3+g.rg*.6),c2=rg(m*5.1+4.),mo=ss(.44,.86,cr*.8+max(d,0.)*.42+.12*ht)+.6*ss(.55,.9,c2)*max(d,0.);vec3 lv=mix(vec3(.7,.07,.02),vec3(2.2,.72,.14),ss(.1,.7,mo));lv=mix(lv,vec3(3.2,2.0,.95),ss(.75,1.3,mo));c.rgb=mix(c.rgb,b*.16*(.3+d)+lv*(.10+mo)+vec3(1.9,.65,.18)*fr*ss(-.4,.5,d),ht);c.rgb=mix(c.rgb,mix(vec3(1.7,.55,.10),vec3(3.4,2.1,.80),clamp(mo*.8+cr*.5-.1+hh*.5,0.,1.)),hh*.94);} /* past 1 it is burning up: molten all through, as bright as the star itself */
-    float bk=ss(.15,-.55,L.z),wd=.30+.70*ss(-.7,.8,dot(o,L.xy)/max(length(L.xy)*max(r,.01),.001));   /* in front of the star it is a dark world: only a hair of light creeps round its edge, most of it on the star's side, and a little comes back to it from the dust */
-    c.rgb+=lt*bk*wd*(id<.5?vec3(1.1,.50,.20)*b*(1.1*exp(-(1.-r)*46.)+.34*exp(-(1.-r)*10.)):air*(.95*exp(-(1.-r)*34.)+.26*exp(-(1.-r)*7.)))+lt*bk*b*vec3(1.,.62,.42)*(.050+.10*pow(r,3.));
+    float bk=ss(.15,-.55,L.z),wd=.10+.90*ss(-.35,1.,dot(o,L.xy)/max(length(L.xy)*max(r,.01),.001));   /* in front of the star it is a dark world: only a hair of light creeps round its edge, most of it on the star's side, and a little comes back to it from the dust */
+    c.rgb+=lt*bk*wd*(id<.5?vec3(1.1,.50,.20)*b*(1.1*exp(-(1.-r)*46.)+.34*exp(-(1.-r)*10.)):air*(.50*exp(-(1.-r)*20.)+.24*exp(-(1.-r)*6.)))+lt*bk*b*vec3(1.,.62,.42)*(.150+.14*pow(r,3.));
     c.a=ss(1.+px,1.-px,r);c.rgb*=c.a;}
   float ay=max(r-1.,0.);if(id>1.5)c.rgb+=(1.-c.a)*lt*(id<2.5?vec3(.25,.55,1.3):id>5.5?vec3(.35,.6,1.2):vec3(.8,.6,.45))*exp(-ay*22.)*.30*ss(-.5,.7,dot(o,L.xy)/max(r,.001));
-  if(id>4.5&&id<5.5){float s=sign(ax.z),dn=ax.z;vec3 h=vec3(o,-dot(o,ax.xy)/dn);float q=length(h),bh=step(h.z,0.)*step(r,1.);if(q>1.24&&q<2.30&&bh<.5){float k=vn(vec2(q*34.,1.))*.5+vn(vec2(q*88.,5.))*.3+vn(vec2(q*190.,9.))*.2,a=ss(1.24,1.32,q)*ss(2.30,2.24,q)*mix(.45,1.,ss(1.45,1.55,q))*(1.-.92*ss(.045,.020,abs(q-1.97)))*(.60+.40*k);
-      float al=dot(h,L),w=length(h-L*al),sh=1.-.93*ss(1.04,.94,w)*step(al,0.);vec3 rc=mix(vec3(.42,.31,.21),vec3(1.05,.88,.66),k)*lt*sh*1.7;rc+=ht*vec3(1.6,.5,.12)*k*.8;c.rgb=mix(c.rgb,rc,a);c.a=mix(c.a,1.,a);}}
+  if(id>4.5&&id<5.5){float s=sign(ax.z),dn=ax.z;vec3 h=vec3(o,-dot(o,ax.xy)/dn);float q=length(h),bh=step(h.z,0.)*step(r,1.);if(q>1.24&&q<2.30&&bh<.5){float k=vn(vec2(q*17.,1.))*.7+vn(vec2(q*34.,5.))*.3,a=ss(1.24,1.32,q)*ss(2.30,2.24,q)*mix(.45,1.,ss(1.45,1.55,q))*(1.-.92*ss(.045,.020,abs(q-1.97)))*(.60+.40*k);
+      float al=dot(h,L),w=length(h-L*al),sh=1.-.93*ss(1.04,.94,w)*step(al,0.);vec3 rc=mix(vec3(.44,.33,.36),vec3(1.05,.88,.80),k)*lt*sh*1.7;rc+=ht*vec3(1.6,.5,.12)*k*.8;c.rgb=mix(c.rgb,rc,a);c.a=mix(c.a,1.,a);}}
   return c;}
 void main(){vec4 c=ball(o,pl.w,pl.xyz,lt,pk.x,pe.y);
   if(pk.x>.01){float s=dot(o,pk.zw),w=abs(o.x*pk.w-o.y*pk.z),k=w/(1.02+.10*max(s,0.)),fl=cl(vec2(s*.8-t*4.5,w*2.2*sign(o.x*pk.w-o.y*pk.z)+pl.w*3.))*1.3-.15,m=exp(-k*k*1.7)*ss(.2,1.3,s)*exp(-max(s,0.)*.42)*ss(.20,.75,fl+.3*exp(-s*.8));c.rgb+=(1.-c.a)*mix(vec3(1.5,.42,.09),vec3(2.4,1.7,1.),exp(-k*k*3.)*exp(-max(s,0.)*.4))*m*min(pk.x,1.3);}   /* what the blast tears off it streams away behind */
-  float h=ps.w>.5?ss(.985,1.01,length(pc.xy+o*pc.z-ps.xy)/ps.z):1.;vec2 e=abs(o)/pe.x;h*=ss(1.,.86,max(e.x,e.y))*pk.y;gl_FragColor=vec4(film(c.rgb),c.a)*h;}`;
+  float h=ps.w>.5?ss(.985,1.01,length(pc.xy+o*pc.z-ps.xy)/ps.z):1.;vec2 e=abs(o)/pe.x;h*=ss(1.,.86,max(e.x,e.y))*pk.y;gl_FragColor=filmA(c)*h;}`;
   const VS_ = CAM + `attribute vec3 d;attribute vec4 q;attribute vec2 e;varying vec4 vc;varying vec2 ve; /* a shard: which way, (speed, when it leaves, its own number, size), and which corner of its streak this is */
 void main(){float T=tm.x-q.y,L=1.5+2.*q.z,u=clamp(T/L,0.,1.),dr=1.-exp(-1.15*max(T,0.)),d0=1.-exp(-1.15*max(T-.035-.02*q.z,0.));vec4 a=cam(d*q.x*d0),b=cam(d*q.x*dr);float asp=cm.x;vec2 n=(b.xy-a.xy)*vec2(asp,1.);float l=length(n);n=l>1e-5?n/l:vec2(1.,0.);
   float w=max(q.w*b.z,1.15)/cm.z;vec2 P=mix(a.xy,b.xy,e.x)+(vec2(-n.y,n.x)*e.y+n*(e.x*2.-1.))*w*vec2(1./asp,1.)*2.;gl_Position=vec4(P,0.,1.);if(T<=0.||u>=1.||b.w<.6||a.w<.6)gl_Position=vec4(9.);
-  float h=1.-u;vec3 c=mix(vec3(1.2,.30,.08),mix(vec3(1.3,.80,.36),vec3(.85,.96,1.2),smoothstep(.62,.95,h)),smoothstep(.25,.62,h));vc=vec4(c*min(u*14.,1.)*pow(h,1.4)*md.y*min(q.w*b.z/1.15,1.),1.);ve=vec2(e.x,e.y);}`;
+  float h=1.-u;vec3 sc=mix(vec3(1.30,.42,.66),vec3(.28,.92,1.12),smoothstep(-.45,.45,d.x)),c=mix(sc*.8,mix(sc*1.1,vec3(1.1,1.02,1.05),smoothstep(.62,.95,h)),smoothstep(.25,.62,h));vc=vec4(c*min(u*14.,1.)*pow(h,1.4)*md.y*min(q.w*b.z/1.15,1.),1.);ve=vec2(e.x,e.y);}`;
   const FS_ = `precision mediump float;varying vec4 vc;varying vec2 ve;void main(){float k=1.-ve.y*ve.y;vec3 c=vc.rgb*k*k*(.10+.90*ve.x*ve.x*ve.x);gl_FragColor=vec4(1.-exp(-c),0.);}`;
   const QV = 'attribute vec2 a;varying vec2 u;void main(){u=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
   const FD = `precision highp float;varying vec2 u;uniform sampler2D x;uniform vec2 st;void main(){gl_FragColor=.25*(texture2D(x,u+st)+texture2D(x,u-st)+texture2D(x,u+vec2(st.x,-st.y))+texture2D(x,u-vec2(st.x,-st.y)));}`;
@@ -159,38 +161,38 @@ vec3 tv(vec2 m,vec4 k){float z=sqrt(max(0.,1.-dot(m,m)));vec3 v=vec3(m.x,m.y*k.x
 /* gives its light, and how much of what lies behind it comes through. d: from its middle (1: the picture's height); T: the time; bl: the lighthouse's blink; sx: where the star stands, across the picture; px: a point of the screen */
 vec4 world(vec2 d,float T,float bl,float sx,float px){vec2 q=d+vec2(-.115,-.976+.0010*max(T-5.5,0.));vec3 col=vec3(0.);float th=1.,tb=T-9.4,R=.78,an=atan(d.x,d.y),r=length(d);if(r>R*1.24)return vec4(0.,0.,0.,1.);
   float bt=tb-4.75,al=1.-ss(.0,1.7,bt),late=ss(6.,12.,tb),fl=tb>0.?exp(-tb*1.5)*1.6+exp(-tb*.22)*1.25:0.,sw=ss(4.7,8.6,T)*(1.-ss(8.6,9.3,T)),dk=ss(8.55,9.25,T)*(1.-step(0.,tb));
-  float Rk=R*(1.+(1.-al)*(.0052*(cl(vec2(an*21.,2.))-.5)+.0024*(cl(vec2(an*67.,4.))-.5)));
-  vec3 sun=mix(vec3(1.32,1.16,.93),vec3(1.50,.80,.42),sw)*(1.-.93*dk);if(tb>0.)sun=mix(vec3(1.12,.62,.40),vec3(.62,.60,1.25),late*.75);
+  float Rk=R*(1.+(1.-al)*(.0050*(cl(vec2(an*5.,2.))-.5)+.0016*(cl(vec2(an*13.,4.))-.5)));
+  vec3 sun=mix(vec3(1.22,1.13,1.16),vec3(1.45,.72,.66),sw)*(1.-.93*dk);if(tb>0.)sun=mix(vec3(1.12,.66,.60),side(q.x*2.4),.35+.60*late);
   vec3 sky=mix(sun,vec3(1.),0.)+vec3(1.5,1.35,1.15)*(tb>0.?exp(-tb*.8)*1.8:0.);float x0=q.x-sx,away=.18+.95*exp(-x0*x0/.12),o=r-Rk;
   /* its air: a thin blue skin while it lives, torn away and red when it burns */
-  float lm=.30+.85*away;vec3 air=mix(sky*vec3(.95,.52,.34),mix(vec3(.15,.40,.92),vec3(.95,.86,.80),.62*away)*(.35+.65*dot(sun,vec3(.33)))+sky*.30*fl,al);
+  float lm=.30+.85*away;vec3 air=mix(sky*mix(vec3(.95,.40,.62),vec3(.34,.86,1.02),ss(-.30,.30,q.x)),mix(vec3(.13,.52,.95),vec3(.98,.78,.84),.55*away)*(.35+.65*dot(sun,vec3(.33)))+sky*.30*fl,al);
   col+=air*(exp(-max(o,0.)*mix(95.,150.,al))*mix(.34,1.05,al)+exp(-max(o,0.)*mix(24.,46.,al))*mix(.10,.34,al)+al*exp(-max(o,0.)*13.)*.028)*lm*(1.+.9*bl)*step(-.003,o);
   if(al<1.&&o>0.){float sk=cl(vec2(an*10.-t*.012,o*13.-t*.05))*.7+cl(vec2(an*27.+t*.02,o*30.-t*.09))*.4;float ra=(1.-al)*.80*exp(-o*(30.+70.*(1.-sk)))*ss(.25,.75,sk+.4*exp(-o*60.));col=mix(col,sky*vec3(.30,.20,.22)*lm+vec3(.10,.028,.008)*lm,ra);th*=1.-ra;}   /* and rises off it in rags */
   if(bt>-.6&&bt<3.&&o>0.){float w=exp(-pow((bt-.5)/.7,2.)),fy=o/(.010+.030*ss(.30,.75,cl(vec2(an*7.,t*.22))));float n1=cl(vec2(an*19.,o*8.-t*.9))*.7+cl(vec2(an*47.,o*17.-t*1.6))*.45;col+=(mix(vec3(1.5,.26,.04),vec3(2.4,1.25,.50),ss(.45,.95,n1-fy*.12))*exp(-fy*1.1)*ss(.22,.75,n1)*2.0+vec3(1.3,.34,.07)*exp(-o*26.)*.35)*w;}   /* the fire stands up over the edge as it comes */
   if(o<.003){vec3 n=vec3(d/Rk,0.);n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));float ph=.98+(T-9.4)*.010+.05,cp=cos(ph),sp=sin(ph);vec3 v=vec3(n.x,n.y*cp-n.z*sp,n.y*sp+n.z*cp);vec2 g0=vec2(atan(v.x,v.z),v.y)*3.1,g=g0+(vec2(cl(g0*.8+1.),cl(g0*.8+4.))-.5)*.35;
     float s=1.-n.y,F=max(bt,0.)*.36,fn=(cl(g*1.3+2.)-.5)*.10+(rg(g*3.7)-.5)*.05,fr=F-s*1.25-.02+fn*ss(0.,.3,bt),bu=bt>0.?ss(-.006,.030,fr):0.;   /* how far the fire has come */
     vec3 L=normalize(vec3(-.10-q.x*.55,.80,-.36-.24*al)),w=vec3(0.),live=vec3(0.),dead=vec3(0.);float up=ss(.90,1.,n.y+.03),fre=pow(1.-n.z,5.);
-    if(bu<1.){vec3 vc=v;float cr0=T*.0016;vc.xz=mat2(cos(cr0),sin(cr0),-sin(cr0),cos(cr0))*vc.xz;vec2 a0=mp(v),a1=mp(vc);vec4 S0=texture2D(wx,a0),C=texture2D(wx,a1);float E0=S0.b,isl=ss(.496,.504,E0),thk=C.r,shd=texture2D(wx,a1-vec2(-.0010,.0085)).r;   /* its ground, and its weather, that drifts across it (weather.py) */
+    if(bu<1.){vec3 vc=v;float cr0=T*.0016;vc.xz=mat2(cos(cr0),sin(cr0),-sin(cr0),cos(cr0))*vc.xz;vec2 a0=mp(v),a1=mp(vc);vec4 S0=texture2D(wx,a0,1.6),C=texture2D(wx,a1,2.6);float E0=S0.b,isl=ss(.496,.504,E0),thk=C.r,shd=texture2D(wx,a1-vec2(-.0010,.0085),2.6).r;   /* its ground, and its weather, that drifts across it (weather.py) */
       float wide=px/max(n.z,.02);if(wide>.0016){vec2 m0=d/Rk,rd=normalize(d)*px/Rk;vec4 k4=vec4(cp,sp,cos(cr0),sin(cr0));C.rg=.25*(texture2D(wx,mp(tv(m0-rd*.375,k4))).rg+texture2D(wx,mp(tv(m0-rd*.125,k4))).rg+texture2D(wx,mp(tv(m0+rd*.125,k4))).rg+texture2D(wx,mp(tv(m0+rd*.375,k4))).rg);thk=C.r;}   /* towards the edge a single point of the screen looks along a long strip of the weather: all of it counts */
        float kz=ss(.05,.26,n.z),r1=mix(.40,rg(g*6.1+2.),kz),r2=mix(.42,rg(g*17.+5.),kz),dy=E0-texture2D(wx,a0-vec2(0.,.0026)).b,veg=cl(g*4.7+7.)*.6+cl(g*1.6+2.)*.6;
-      vec3 gr=mix(vec3(.016,.040,.014),vec3(.066,.090,.036),ss(.35,.75,veg));gr=mix(gr,vec3(.235,.168,.096),ss(.56,.84,cl(g*1.3+9.)+(r1-.4)*.2)*.60);gr*=.62+.55*r1+.35*r2;gr*=clamp(1.-dy*26.,.35,1.8);gr=mix(gr,vec3(.55,.58,.62),ss(.72,.86,E0+(r1-.4)*.2));
-      vec3 sea=mix(vec3(.0035,.0200,.066),vec3(.012,.092,.120),ss(.462,.500,E0)*ss(.2,.7,r1));vec3 alb=mix(sea,gr,isl);
-      float day=ss(.46,.925,dot(n,vec3(-.19,.972,-.06))+.010);vec3 li=sky*(.28+.72*away)*(.006+1.22*day*mix(day,1.,.45))*mix(vec3(1.22,.78,.55),vec3(1.),ss(.02,.40,day));   /* the day, and the warm low light where it ends */
+      vec3 gr=mix(vec3(.016,.040,.014),vec3(.066,.090,.036),ss(.35,.75,veg));gr=mix(gr,vec3(.235,.168,.096),ss(.56,.84,cl(g*1.3+9.)+(r1-.4)*.2)*.60);gr=mix(gr,vec3(.050,.105,.085),.55);gr*=.86+.26*r1+.10*r2;gr*=clamp(1.-dy*14.,.6,1.4);gr=mix(gr,vec3(.55,.58,.62),ss(.72,.86,E0+(r1-.4)*.2));
+      vec3 sea=mix(vec3(.0060,.0300,.090),vec3(.016,.120,.160),ss(.462,.500,E0)*ss(.2,.7,r1));vec3 alb=mix(sea,gr,isl);
+      float day=ss(.46,.925,dot(n,vec3(-.19,.972,-.06))+.010);vec3 li=sky*(.28+.72*away)*(.006+1.22*day*mix(day,1.,.45))*mix(vec3(1.02,.70,.98),vec3(1.),ss(.02,.46,day));   /* the day, and the warm low light where it ends */
       live=alb*li*2.7*(1.-.72*shd*(1.-thk))+sea*vec3(.10,.22,.42)*(.2+day)*(1.-isl);
       /* the star on the water: a road of light, broken by the waves, cut by the clouds */
-      float gx=x0/(.035+.42*(1.-n.y)+.02*r2),wv=cl(g*17.+t*.03)*.55+cl(g*43.-t*.05)*.55;live+=sky*(1.-isl)*(1.-.85*shd)*(exp(-gx*gx*1.2)*(pow(wv,3.)*1.7+.16)+exp(-gx*gx*.18)*.035)*(.10+.90*up)*day*1.5;
+      float gx=x0/(.035+.42*(1.-n.y)+.02*r2),wv=cl(g*17.+t*.03)*.55+cl(g*43.-t*.05)*.55;live+=sky*(1.-isl)*(1.-.85*shd)*(exp(-gx*gx*1.2)*(pow(wv,3.)*.45+.30)+exp(-gx*gx*.18)*.035)*(.10+.90*up)*day*1.5;
       /* the clouds: white on the star's side, blue in the shade of each other */
-      float gg=clamp(pow(C.g,.72)*1.10+(r2-.42)*.09,0.,1.2),al0=clamp(thk*1.04+(r2-.42)*.24*thk*(1.-thk),0.,1.);vec3 cw=mix(vec3(.10,.16,.28),vec3(1.02,1.,.97),gg*gg*.80+gg*.24)*(li*1.78+vec3(.005,.008,.018));live=mix(live,cw,al0);
+      float gg=C.g,al0=clamp(thk*1.06,0.,1.)*.94;vec3 cw=mix(vec3(.26,.29,.62),vec3(1.05,.97,1.),gg)*(li*1.78+vec3(.005,.008,.018));live=mix(live,cw,al0);
       /* and in the evening half, lights: whole coasts of them */
       float nt=ss(.55,.12,day),dn=ss(.36,.62,cl(g*2.4+11.))*ss(.66,.52,E0)*isl,ct=pow(rg(g*7.3+4.),3.)*1.0+pow(rg(g*17.+1.),4.)*1.2;float pt=0.;vec2 ci=mat2(.83,.56,-.56,.83)*g*95.;for(int i=0;i<3;i++){vec2 c=floor(ci),o=fract(ci)-.5-(vec2(hs(c+1.3),hs(c+8.1))-.5)*.75;float z=hs(c+4.);pt+=step(.45,z)*ss(.05+.16*z*z,.0,length(o))*(.5+1.6*z*z*z);ci=mat2(.62,.78,-.78,.62)*ci*1.71+7.;}
-      ct=ct*.55+pt*(.35+1.9*ct);live+=vec3(1.5,.80,.30)*ct*dn*nt*(1.-al0*.88)*1.9*(1.-.75*min(fl,1.));
+      ct=ct*.55+pt*(.35+1.9*ct);live+=vec3(1.5,.86,.50)*ct*dn*nt*(1.-al0*.88)*1.3*(1.-.75*min(fl,1.));
       float hz=1.-exp(-.062/max(n.z,.05));live=live*(1.-hz*.85)+air*vec3(.62,.86,1.05)*(.10+.95*day)*hz*mix(1.,.7,fl*.4)*al;live*=1.+.5*bl;}   /* the air between: thin overhead, deep blue towards the edge */
-    if(bu>0.){float h0=hg(g),hx=hg(g+vec2(.016,0.)),hy=hg(g+vec2(0.,.016));float E1=texture2D(wx,mp(v)).b,hi=ss(.485,.515,E1),f1=rg(g*23.)-rg(g*23.+vec2(.02,.13)),f2=cl(g*51.)-cl(g*51.+vec2(.03,.16)),sh1=ss(.485,.515,texture2D(wx,mp(v)-vec2(0.,.0093)).b);vec3 b=normalize(n+vec3(h0-hx,h0-hy,0.)*vec3(3.0,3.8,0.)*mix(.55,1.15,hi)+vec3(0.,(f1*.55+f2*.40)*mix(.45,1.,hi)+(sh1-hi)*-.55,0.));float gz=dot(b,normalize(vec3(-.10-q.x*.5,.86,-.50))),lit=max(gz,0.),wh=ss(.42,.66,cl(g*.7+2.)),cr=rg(g*1.05+.9),c2=rg(g*2.9+4.),c3=rg(g*7.1+2.),ho=clamp(pow(ss(.56,.90,cr),2.6)+(.85*pow(ss(.58,.92,c2),2.8)+.50*pow(ss(.60,.94,c3),2.8))*(.25+.75*wh),0.,1.2)*mix(1.25,.75,hi);
-      vec3 skd=mix(vec3(1.10,.42,.24),vec3(.62,.60,1.25),late*.75);float aw=exp(-pow((q.x+.03)/.30,2.));
-      dead=mix(vec3(.045,.034,.034),vec3(.46,.34,.30),ss(.42,1.02,h0+(hi-.5)*.22)*(.72+.56*rg(g*37.+3.)))*(skd*3.6*pow(lit,1.5)*(.38+.95*aw)*(1.+.6*bl)*mix(.60,1.,up)+vec3(.060,.052,.088)*(.6+.8*b.y));
-      float ag=max(fr,0.)/.36,fresh=exp(-ag*2.3),ht=.30+.70*exp(-max(tb-6.,0.)*.13);dead=dead*(1.-.75*ho)+(vec3(1.05,.15,.022)*ho+vec3(1.5,.80,.30)*ho*ho*ho)*ht*(.80+.20*sin(tb*1.3+g.x*3.))*mix(.20,1.,ss(.10,.75,n.y))*1.15;
+    if(bu>0.){float h0=hg(g),hx=hg(g+vec2(.016,0.)),hy=hg(g+vec2(0.,.016));float E1=texture2D(wx,mp(v)).b,hi=ss(.485,.515,E1),f1=rg(g*23.)-rg(g*23.+vec2(.02,.13)),f2=cl(g*51.)-cl(g*51.+vec2(.03,.16)),sh1=ss(.485,.515,texture2D(wx,mp(v)-vec2(0.,.0093)).b);vec3 b=normalize(n+vec3(h0-hx,h0-hy,0.)*vec3(2.2,2.8,0.)*mix(.55,1.15,hi)+vec3(0.,(f1*.55+f2*.40)*.30*mix(.45,1.,hi)+(sh1-hi)*-.30,0.));float gz=dot(b,normalize(vec3(-.10-q.x*.5,.86,-.50))),lit=max(gz,0.),wh=ss(.42,.66,cl(g*.7+2.)),cr=rg(g*1.05+.9),c2=rg(g*2.9+4.),c3=rg(g*7.1+2.),ho=clamp(pow(ss(.56,.90,cr),2.6)+(.85*pow(ss(.58,.92,c2),2.8)+.50*pow(ss(.60,.94,c3),2.8))*(.25+.75*wh),0.,1.2)*mix(1.25,.75,hi);
+      vec3 skd=mix(vec3(1.10,.44,.34),side(q.x*2.4)*1.1,.45+.50*late);float aw=exp(-pow((q.x+.03)/.30,2.));
+      dead=mix(vec3(.045,.034,.034),vec3(.46,.34,.30),ss(.42,1.02,h0+(hi-.5)*.22)*(.90+.20*rg(g*37.+3.)))*(skd*4.4*pow(lit,1.5)*(.62+.72*aw)*(1.+.6*bl)*mix(.60,1.,up)+vec3(.060,.052,.088)*(.6+.8*b.y));
+      float ag=max(fr,0.)/.36,fresh=exp(-ag*2.3),ht=.30+.70*exp(-max(tb-6.,0.)*.13);dead=dead*(1.-.75*ho)+(vec3(1.10,.19,.12)*ho+vec3(1.5,.86,.50)*ho*ho*ho)*ht*(.80+.20*sin(tb*1.3+g.x*3.))*mix(.20,1.,ss(.10,.75,n.y))*1.15;
       float em=h0*.6+c2*.5+c3*.35;dead+=(vec3(1.9,.42,.06)*ss(.55,1.05,em+fresh*.35)+vec3(2.6,1.5,.6)*ss(.85,1.2,em+fresh*.30))*fresh*.80;   /* where it has just passed, everything still burns */
-      dead+=skd*fre*.75*(.25+.95*aw)*(1.+bl);float hd=1.-exp(-.055/max(n.z,.06));dead=mix(dead,(skd*vec3(.34,.24,.26)+vec3(.30,.085,.02)*ht*.6)*(.30+1.*aw)*(.75+.5*cl(vec2(g0.x*2.-t*.02,n.y*16.))),hd*.80);}   /* smoke lies over it, thicker towards the edge, lit by the cloud beyond */
+      dead+=skd*fre*1.05*(.55+.75*aw)*(1.+bl);float hd=1.-exp(-.055/max(n.z,.06));dead=mix(dead,(skd*vec3(.34,.24,.26)+vec3(.30,.085,.02)*ht*.6)*(.30+1.*aw)*(.75+.5*cl(vec2(g0.x*2.-t*.02,n.y*16.))),hd*.80);}   /* smoke lies over it, thicker towards the edge, lit by the cloud beyond */
     w=mix(live,dead,bu);
     if(bt>0.&&bt<2.6){float f1=cl(vec2(g.x*5.,g.y*5.)+vec2(0.,t*.5)),f2=rg(g*11.-vec2(0.,t*.9)),e=fr/.030;w+=(vec3(3.2,2.1,1.1)*exp(-e*e*2.2)+vec3(2.6,.80,.14)*exp(-abs(e)*.55)*(.3+1.5*f1*f2)*step(0.,e)+vec3(1.6,.42,.08)*exp(-abs(e)*.42)*step(e,0.)*.55*f1)*ss(0.,.15,bt);}   /* the front itself */
     float ed=ss(.0010,-.0014,o);col=mix(col,w,ed);th*=1.-ed;}
@@ -219,7 +221,7 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
     float fade=mix(1.,.46,smoothstep(.46,.80,uv.y)*smoothstep(3.,6.5,tb))*mix(1.,.52,smoothstep(.17,.02,uv.y)*smoothstep(1.5,4.,tb));thr=mix(1.,V.a,b.a);col=col*thr+g*fade*b.a;}
   if(on>0.&&tm.w>.5&&abs(tb-5.95)<1.3){float e1=(tb-5.85)/(tb<5.85?.16:.42),ew=length((uv-vec2(.36,.34))*vec2(min(cm.x,1.),1.));col+=vec3(.30,.52,1.05)*exp(-e1*e1)*(.035+.30*smoothstep(.10,.75,ew-.55*(tb-5.85)))*(.75+.5*vn(vec2(sa*7.,tb*1.5)));}   /* and there it goes, past us on every side, as the ground shakes */
   if(on>0.&&tb<6.6&&tm.w>.5){float q=qs,br=.05+1.5*smoothstep(.36,.80,vn(vec2(sin(sa)*1.7+4.3,cos(sa)*1.7+tb*.22)))*(.25+1.4*vn(vec2(sin(sa)*9.+4.,cos(sa)*9.-tb*.4))),e=smoothstep(.15,.9,tb)*exp(-tb*.20)*smoothstep(6.6,5.4,tb);   /* the shock: a thin shell of light that runs on through the dark, and at last over us */
-    col+=vec3(.42,.68,1.25)*(exp(-q*q*(q>0.?2.2:.55))*.42+exp(-max(-q,0.)*.30)*step(q,0.)*.13)*br*e;}
+    col+=side(sd.x/max(dm,.01))*vec3(.95,.92,1.05)*(exp(-q*q*(q>0.?2.2:.55))*.42+exp(-max(-q,0.)*.30)*step(q,0.)*.13)*br*e;}
   if((on>0.||fl.y>0.)&&!hid){float sx=abs(sd.x),sy=abs(sd.y),be=on>0.?(1.+.22*sin(tb*5.2)*smoothstep(3.,5.,tb))*(1.+4.5*exp(-tb*.9))*(1.+1.3*blink):.9*fl.y,sk=vn(vec2(sa*9.,3.))*.6+vn(vec2(sa*23.,9.))*.4;
     float fl0=on>0.?smoothstep(3.,6.5,tb):1.;be*=mix(1.,.55+.45*thr,smoothstep(.6,2.,tb));col+=vec3(.80,.90,1.)*(exp(-dm*38.)*3.+exp(-dm*(11.-4.5*sk)/(.6+.4*be))*.40*be*fl0+fl0*on*.07/(.10+dm*dm*2.))+vec3(.55,.74,1.)*(exp(-sy*58.)*exp(-sx*1.5)+.35*exp(-sx*80.)*exp(-sy*3.2))*.55*be+vec3(1.,.80,.72)*on*exp(-sy*30.)*exp(-sx*.75)*.95*smoothstep(.1,.6,tb)*exp(-tb*.55);}
   if(on>0.&&tb>2.&&!hid){float k0=smoothstep(3.,8.,tb);float g0=1.+tb*.012;col+=(st(p,vec2(0.0604,-0.4762)*g0,0.758)*vec3(1.20,0.85,0.65)*(.8+.2*sin(tb*1.7+0.0))+st(p,vec2(-0.1099,0.3094)*g0,0.484)*vec3(1.20,0.85,0.65)*(.8+.2*sin(tb*1.7+2.4))+st(p,vec2(0.1600,0.0540)*g0,0.701)*vec3(0.50,0.68,1.25)*(.8+.2*sin(tb*1.7+4.8))+st(p,vec2(0.0056,0.4417)*g0,0.741)*vec3(0.50,0.68,1.25)*(.8+.2*sin(tb*1.7+7.2))+st(p,vec2(-0.2752,0.1452)*g0,0.364)*vec3(0.50,0.68,1.25)*(.8+.2*sin(tb*1.7+9.6))+st(p,vec2(-0.2433,0.4112)*g0,0.416)*vec3(1.20,0.85,0.65)*(.8+.2*sin(tb*1.7+12.0))+st(p,vec2(0.1016,0.2864)*g0,0.386)*vec3(0.50,0.68,1.25)*(.8+.2*sin(tb*1.7+14.4)))*k0*(.15+.85*thr);}   /* a few near stars, with the six points a great telescope gives them */
@@ -227,7 +229,7 @@ void main(){vec2 uv=(vec2(u.x,1.-u.y)-vec2(.5,.62))/(1.+.04*cq.w)+vec2(.5,.62);f
   if(mx.w>=0.&&wr<.967){vec2 k=(wq-bx.xy)/(bx.zw-bx.xy);vec4 w=mix(texture2D(wa,k),texture2D(wb,k),mx.w);col=col*w.a+dec(w.rgb);float dp=.78-wr;if(dp>0.&&mx.z>.5)col+=dec(texture2D(ba,u).rgb)*(.42+1.5*exp(-dp*11.));}   /* the light beyond spills over its edge, as it does in any lens */
   float flash=fl.x*mix(.20,1.,smoothstep(.03,.24,uv.y));   /* the score stays readable even then */
   if(flash>.002){float sk=vn(vec2(sa*13.,3.))*.40+vn(vec2(sa*37.,9.))*.35+vn(vec2(sa*90.,5.))*.25,d=dm*(1.10-.34*sk*sk),R=4.0*smoothstep(0.,.20,tb)*exp(-max(tb-.2,0.)*.9);   /* one overwhelming burst: a white disc with a fringe of shafts, a long level flare, and the air lit up behind */
-    col+=vec3(.93,.97,1.)*flash*(4.4*exp(-pow(d/(R+.05),2.2)*1.1)+1.35*exp(-d*.42)*(.70+.75*sk))+vec3(.62,.80,1.)*flash*exp(-abs(sd.y)*1.6)*exp(-abs(sd.x)*.10)*1.3+vec3(.34,.40,.80)*flash*.55;}
+    col+=mix(vec3(1.),side(sd.x*.12),.34)*flash*(4.4*exp(-pow(d/(R+.05),2.2)*1.1)+1.35*exp(-d*.42)*(.70+.75*sk))+vec3(.62,.80,1.)*flash*exp(-abs(sd.y)*1.6)*exp(-abs(sd.x)*.10)*1.3+mix(vec3(.80,.34,.66),vec3(.24,.62,.86),ss(-1.6,1.6,sd.x))*flash*.50;}
   col*=1.-.72*fl.y*smoothstep(.15,1.6,dm);   /* a breath held: the light goes out of everything but one point */
   col=film(col)*mix(1.,.74,smoothstep(.80,1.,uv.y));col*=mix(vec3(1.),mix(vec3(.46,.27,.12),vec3(1.),smoothstep(.0,.26,uv.y)),sc.w);vec2 q=gl_FragCoord.xy+fract(t*7.)*61.;gl_FragColor=vec4(clamp(col,0.,1.)+(h12(q)+h12(q+17.3)-1.)*.75/255.,1.);}`;
   // what the star throws out, as real things in real space: tens of thousands of glowing knots, strung on threads that wind round great bubbles in a broken, hollow shell; more arcs of them inside it, and fast bullets that outrun it
