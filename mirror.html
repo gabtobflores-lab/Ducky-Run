@@ -3996,7 +3996,7 @@ void main(){vec2 uv=UV();float asp=res.x/res.y;if(shim>0.)uv.x+=sin(uv.y*90.+t*3
   vec4 far=layer(P,uv,scl*.62,.55,3.1);float tf=thk;vec4 near=layer(P,uv,scl,1.,0.);float tn=thk;vec3 lift=glowC*glow.z*1.4;
   if(bolt.z+crawl.z>.003){ /* lightning between the two decks: the far one is lit on its face, the near one from behind, so it glows where it is thin and stands dark where it is thick */
     vec2 d1=(P-vec2(bolt.x*asp,bolt.y))*vec2(1.,.8),d2=P-vec2(crawl.x*asp,crawl.y);d2.x=max(abs(d2.x)-crawl.w,0.);d2.y*=1.5;float r1=dot(d1,d1),r2=dot(d2,d2);
-    float I=bolt.z*(1.05*exp(-r1*16.)+.42/(1.+r1*18.))+crawl.z*(.95*exp(-r2*60.)+.16/(1.+r2*40.));
+    float I=bolt.z*(.80*exp(-r1*21.)+.13/(1.+r1*20.))+crawl.z*(.95*exp(-r2*60.)+.16/(1.+r2*40.));
     float ff=clamp((far.r-cd.r)/max(cl.r-cd.r,.01),0.,1.),fn=clamp((near.r-cd.r)/max(cl.r-cd.r,.01),0.,1.);
     sky+=vec3(.40,.50,.88)*I*.9;far.rgb+=vec3(.60,.71,1.)*I*(.25+1.35*ff*ff)*(1.2-.4*min(tf,1.));near.rgb+=vec3(.72,.81,1.)*I*(1.7*exp(-tn*2.6)+.09+.34*fn*fn);}
   far.rgb+=lift*exp(-gd*gd*3.);near.rgb+=lift*exp(-gd*gd*3.);vec3 mlc=vec3(.95,.9,1.)*ml;far.rgb+=mlc*(.1+.35*(1.-far.a));near.rgb+=mlc*(.12+.45*(1.-near.a)); /* silver linings near the moon */
@@ -10137,10 +10137,10 @@ const blocked = (pts, skip, ahead, pad) => blockedAt(pts, skip, ahead, pad) >= 0
 const boltRib = (p, P, w0, w1) => { // a channel as a shape of its own: thick where it starts, a hair at its tip, never quite even
   const n = P.length, B = []; if (n < 2) return; for (let i = 0; i < n; i++) { const a = P[i ? i - 1 : 0], b = P[i < n - 1 ? i + 1 : i], dx = b[0] - a[0], dy = b[1] - a[1], l = (w0 + (w1 - w0) * i / (n - 1)) * (.40 + Math.random() * .2) / (Math.hypot(dx, dy) || 1), [x, y] = P[i]; i ? p.lineTo(x - dy * l, y + dx * l) : p.moveTo(x - dy * l, y + dx * l); B.push(x + dy * l, y - dx * l); }
   for (let i = B.length - 2; i >= 0; i -= 2) p.lineTo(B[i], B[i + 1]); p.closePath(); };
-const BLT = { P: [], n: 0, L: [], C: ['190,206,255,.55', '150,176,255,.40', '128,156,255,.32', '110,140,255,.25', '95,127,250,.185', '84,114,240,.13'] }; // the pictures of the light round a channel, used in turn; what they are made from; the light from the channel outwards, each step twice as wide as the one before
+const BLT = { P: [], n: 0, L: [], C: ['212,216,255,.55', '182,190,250,.34', '156,168,244,.21', '134,150,236,.135', '116,134,226,.085', '102,122,216,.05'] }; // the pictures of the light round a channel, used in turn; what they are made from; the light from the channel outwards, each step twice as wide as the one before
 function boltArt(b) { // everything about a bolt that never changes while it is seen, made once: its shapes, and the light it throws on the air round it
   if (!BLT.on) { BLT.on = 1; onGone(() => { for (const c of BLT.P) if (c && c.b) { c.b.art = null; c.b = null; } }); }
-  const M = b.pts, A = b.art = { core: new Path2D(), fat: new Path2D(), limb: new Path2D(), bead: [new Path2D(), new Path2D(), new Path2D()], x: [], sp: [] }; boltRib(A.core, M, 2.1, 1.7); boltRib(A.fat, M, 4.4, 3.2); for (const f of b.br) boltRib(A.limb, f.pts, 2.3 * f.w, .35);
+  const M = b.pts, A = b.art = { core: new Path2D(), fat: new Path2D(), limb: new Path2D(), bead: [new Path2D(), new Path2D(), new Path2D()], x: [], sp: [] }; boltRib(A.core, M, 2.2, 1.7); boltRib(A.fat, M, 3.6, 2.5); for (const f of b.br) boltRib(A.limb, f.pts, 2.3 * f.w, .35);
   for (let i = 0; i < M.length - 1;) { const p = A.bead[Math.random() * 3 | 0], e = Math.min(M.length - 1, i + 3 + Math.random() * 7 | 0); p.moveTo(M[i][0], M[i][1]); for (; i < e;) { i++; p.lineTo(M[i][0], M[i][1]); } } // as it cools it breaks up into beads
   if (b.o) for (let i = 0; i < 18; i++) { const a = -Math.PI * (.04 + .92 * Math.random()), v = 90 + 260 * Math.random() ** 2; A.sp.push([Math.cos(a) * v, Math.sin(a) * v, .22 + .34 * Math.random(), .8 + Math.random()]); } // sparks where it strikes a block
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const P of [M, ...b.br.map(f => f.pts)]) for (const [x, y] of P) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } x0 -= 130; y0 -= 130; x1 += 130; y1 += 130;
@@ -10217,7 +10217,7 @@ function channel(b, k, wGlow, inCloud) { // how a flash goes: the leader feels i
     const B = softBlob('190,196,255'); tips.forEach(([x, y], i) => { const r = i ? 7 : 17; ctx.globalAlpha = g0 * (i ? .30 : .62) * f0; ctx.drawImage(B, x - r, y - r, r * 2, r * 2); }); ctx.restore(); return; }
   const lk = b.o ? clamp01((.5 - tt) / .14) : 1, kb = b.st[0].k * Math.exp(-tt * 15), af = Math.exp(-tt * 4.5) * lk, y0 = M[0][1], yE = M[N0 - 1][1]; if (Math.max(k, af) < .015) { ctx.restore(); return; }
   if (b.o) { const s = (b.o.y - 21 - y0) / Math.max(20, yE - y0); ctx.translate(0, y0 * (1 - s)); ctx.scale(1, s); } // it stays on its block as that falls
-  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g0 * Math.min(1, (k * 1.05 + .10 * af) * (inCloud === 1 ? .8 : inCloud ? .42 : 1)); ctx.drawImage(A.c, A.x0, A.y0, A.w, A.h); { const f = clamp01((k - .45) / .55) * (inCloud === 1 ? .4 : inCloud ? 0 : .9); if (f > .02) { ctx.globalAlpha = g0 * f; ctx.drawImage(A.c, A.x0, A.y0, A.w, A.h); } } ctx.globalAlpha = g0; /* (at its brightest the air next to it is white too) */
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g0 * Math.min(1, (k * 1.05 + .10 * af) * (inCloud === 1 ? .8 : inCloud ? .42 : 1)); ctx.drawImage(A.c, A.x0, A.y0, A.w, A.h); { const f = clamp01((k - .45) / .55) * (inCloud === 1 ? .4 : inCloud ? 0 : .5); if (f > .02) { ctx.globalAlpha = g0 * f; ctx.drawImage(A.c, A.x0, A.y0, A.w, A.h); } } ctx.globalAlpha = g0; /* (at its brightest the air next to it is white too) */
   if (kb > .02) { ctx.fillStyle = veil('226,232,255', Math.min(1, kb * 1.15)); ctx.fill(A.limb); }
   if (af > .02) for (let i = 0; i < 3; i++) { ctx.strokeStyle = veil(['196,200,255', '172,178,255', '150,158,255'][i], .62 * Math.exp(-tt * [3, 5.5, 9][i]) * lk); ctx.lineWidth = 1.25 - .25 * i; ctx.stroke(A.bead[i]); }
   if (k > .03) { ctx.fillStyle = veil('250,251,255', Math.min(1, k * 1.7)); ctx.fill(A.core); const f = clamp01((k - .38) / .42); if (f > 0 && inCloud !== 1) { ctx.fillStyle = veil('255,255,255', f); ctx.fill(A.fat); } }
@@ -10225,7 +10225,7 @@ function channel(b, k, wGlow, inCloud) { // how a flash goes: the leader feels i
 }
 function drawBolt() { // the strike, in front of the cloud, and what it does to the block it finds
   const b = wx.bolt; if (!b) return; const k = flashK(b); channel(b, k, 7, 0); const tt = b.t - (b.pre || 0) - b.lead; if (!b.o || tt < 0 || !b.art) return; const x = b.pts[b.pts.length - 1][0], y = b.o.y - 21; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  if (k > .02) { ctx.globalAlpha = Math.min(1, k); ctx.drawImage(softBlob('150,180,255'), x - 120, y - 80, 240, 160); ctx.drawImage(softBlob('240,246,255'), x - 34, y - 22, 68, 44); }
+  if (k > .02) { ctx.globalAlpha = .62 * Math.min(1, k); ctx.drawImage(softBlob('150,172,255'), x - 105, y - 70, 210, 140); ctx.globalAlpha = .85 * Math.min(1, k); ctx.drawImage(softBlob('240,244,255'), x - 27, y - 17, 54, 34); }
   if (tt < .56) { ctx.globalAlpha = 1; ctx.lineCap = 'round'; for (const [vx, vy, l, w] of b.art.sp) { if (tt > l) continue; const q = 1 - tt / l, u = tt - .018, px = x + vx * tt, py = y + vy * tt + 420 * tt * tt; ctx.strokeStyle = `rgba(${q > .5 ? '236,243,255' : '150,186,255'},${Math.min(1, q * 1.6)})`; ctx.lineWidth = w * (.4 + .6 * q); ctx.beginPath(); ctx.moveTo(x + vx * u, y + vy * u + 420 * u * u); ctx.lineTo(px, py); ctx.stroke(); } }
   ctx.restore();
 }
