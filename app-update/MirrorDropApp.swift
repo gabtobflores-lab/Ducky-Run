@@ -210,7 +210,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "f5655d0"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "313bf9e"   // replaced with the release's version by tools/build-app-update.sh
     private(set) var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -833,7 +833,7 @@ final class Social {
                 return (["admins": r["admins"] as? [String] ?? [], "owner": r["owner"] as? String ?? "", "mom": r["mom"] as? String ?? "", "momTitle": r["momTitle"] as? String ?? "", "friends": r["friends"] as? [String] ?? []], nil)   // friends: the developer's friends (Boss Slayer and the two after it)
             case "gifts":
                 guard let pid = Social.pid(opts["pid"]) else { throw SocialError.bad("pid is required") }
-                let recs = try await query("Gift", NSPredicate(format: "to == %@", pid), limit: 20)
+                let recs = try await query("Gift", NSPredicate(format: "to == %@", pid), limit: 100)
                 return (["gifts": recs.map { dict($0) }], nil)
             case "giveTitle":   // only an admin's gift counts: every phone checks the gift's server-set creator against AdminConfig
                 guard let pid = Social.pid(opts["pid"]), let title = opts["title"] as? String, Social.plain(title, 24) else { throw SocialError.bad("pid and title are required") }
@@ -842,6 +842,26 @@ final class Social {
                 g["title"] = title
                 g["at"] = Social.now()
                 return (["gift": dict(try await save(g, policy: .ifServerRecordUnchanged))], nil)
+            case "givenTitles":   // everyone who was given a title, and everyone it was taken back from ("-" in front of it); the game goes by the newest word
+                guard let title = opts["title"] as? String, Social.plain(title, 23) else { throw SocialError.bad("title is required") }
+                let recs = try await query("Gift", NSPredicate(format: "title IN %@", [title, "-" + title]), limit: 1000)
+                return (["gifts": recs.map { dict($0) }], nil)
+            case "takeTitle":   // takes your own gift back: its record is marked, never deleted, so the player's phone can tell "taken back" from "no answer"
+                guard let pid = Social.pid(opts["pid"]), let title = opts["title"] as? String, Social.plain(title, 23) else { throw SocialError.bad("pid and title are required") }
+                let mine = try await query("Gift", NSPredicate(format: "to == %@", pid), limit: 100).filter { isMine($0) && ($0["title"] as? String) == title }
+                for g in mine {
+                    g["title"] = "-" + title
+                    g["at"] = Social.now()
+                    _ = try await save(g, policy: .changedKeys)
+                }
+                if mine.isEmpty {   // given a moment ago and not in the index yet: a newer record says so instead
+                    let g = CKRecord(recordType: "Gift", recordID: CKRecord.ID(recordName: "g_" + UUID().uuidString))
+                    g["to"] = pid
+                    g["title"] = "-" + title
+                    g["at"] = Social.now()
+                    _ = try await save(g, policy: .ifServerRecordUnchanged)
+                }
+                return (["taken": mine.count], nil)
             case "bans":
                 let recs = try await query("Ban", NSPredicate(format: "at > 0"), limit: 200)
                 return (["bans": recs.map { dict($0) }], nil)
