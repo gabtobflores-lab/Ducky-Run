@@ -210,7 +210,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     // MARK: start-up check
     // If the game hasn't shown its menu 6 seconds after launch, a small panel says what happened, so a stuck start can be fixed.
 
-    static let appBuild = "6587a56"   // replaced with the release's version by tools/build-app-update.sh
+    static let appBuild = "bdc09a3"   // replaced with the release's version by tools/build-app-update.sh
     private(set) var ready = false
     private var events: [String] = []
     private var panel: UIView?
@@ -395,7 +395,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
         case ("App", "safeArea"):
             let w = webView?.window
             let ins = w?.safeAreaInsets ?? webView?.safeAreaInsets ?? .zero
-            return (["top": Double(ins.top), "bottom": Double(ins.bottom)], nil)
+            return (["top": Double(ins.top), "bottom": Double(ins.bottom), "left": Double(ins.left), "right": Double(ins.right)], nil) // left and right differ on iPhone Duo
 
         // The aurora and black hole videos, handed to the game after launch so the game file itself stays small and opens fast
         case ("App", "aurora"), ("App", "blackhole"):

@@ -2,7 +2,7 @@
 // Santa's team, only ever seen as a silhouette against the moonlit clouds: sixteen frames of the gallop, drawn once, a piece at a time while the
 // event is announced, into one small sheet the sky shader reads (red = the shape, green = the upper edge the moon catches)
 const FW = 512, FH = 168, U = FW / 505, cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }); return c; }; // (kept as plain numbers: the sheet is read back, a row at a time, and handed on)
-const NOSE = [304 + 74, -33]; let sheet = null, raw = null, n = 0; const deer = [];
+const NOSE = [304 + 74, -33]; let sheet = null, raw = null, n = 0; const deer = []; onGone(() => { if (n < 36) { n = 0; sheet = raw = null; deer.length = 0; } });
 const limb = (g, x, y, a, l, w0, w1) => { const x2 = x + Math.sin(a) * l, y2 = y + Math.cos(a) * l, nx = Math.cos(a), ny = -Math.sin(a); g.beginPath(); g.moveTo(x - nx * w0, y - ny * w0); g.lineTo(x2 - nx * w1, y2 - ny * w1); g.arc(x2, y2, w1, Math.PI - a, -a, true); g.lineTo(x + nx * w0, y + ny * w0); g.closePath(); g.fill(); return [x2, y2]; };
 function leg(g, x, y, p, hind) { const s = Math.sin(p), c = Math.cos(p); // a gallop: the thigh swings, the knee folds back as it comes forward, the hock the other way
   if (hind) { const a = -.12 + .80 * s, b = .5 + .6 * Math.max(0, c); let q = limb(g, x, y, a, 17, 7.6, 2.8); q = limb(g, q[0], q[1], a - b, 10, 2.7, 1.7); q = limb(g, q[0], q[1], a - b * .1, 13, 1.6, 1.15); limb(g, q[0], q[1], a - b * .1 + .5 * c, 3.8, 1.3, 1.9); }
