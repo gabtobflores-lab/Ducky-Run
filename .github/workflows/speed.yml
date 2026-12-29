@@ -19,6 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/why.js "${{ matrix.events }}" new
+  passes: # which step of the heaviest skies the time goes to
+    runs-on: macos-15
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        at: ['supernova:1,supernova:5,supernova:8,supernova:12,supernova:18', 'duck:9.9,dream:12,blossom:9,aurora:9,alien:9.9,light:12,crown:6']
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/passes.js "${{ matrix.at }}" new
   cost:
     runs-on: macos-15
     timeout-minutes: 30
