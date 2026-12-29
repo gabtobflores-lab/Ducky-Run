@@ -215,7 +215,7 @@ if (typeof document !== 'undefined') window.__mdWatch = (o = {}) => { // the wat
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mirror Drop (all tester)</title>
-<meta name="build" content="5f7fbcc">
+<meta name="build" content="6cbe9ee">
 <meta name="description" content="Guide two mirrored balls through falling blocks, through fog, rain, snow, storms, aurora, meteor showers, cherry blossom, fireflies and a total solar eclipse.">
 <meta name="theme-color" content="#f6f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3777,7 +3777,7 @@ const AURPATHS = [ // where each curtain's bright lower hem runs, as fractions o
   { pts: [[.0, .3], [.1, .45], [.2, .62], [.28, .78], [.34, .92]], n: 24, len: [.22, .22], al: .65, tilt: -.16, b: 1 }, // the bluer curtain falling down the left
   { pts: [[.55, .04], [.78, .1], [1.06, .13]], n: 16, len: [.2, .2], al: .4, tilt: -.32, b: 0 }]; // a faint fold high on the right
 function glLayer(FS, sc) { let cvg = null, gl = null, uRes, uT, failed = false; // one full-screen WebGL fragment shader, drawn on the GPU and handed back as a canvas
-  const init = () => { cvg = document.createElement('canvas'); gl = cvg.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }); if (!gl) return false;
+  const init = () => { cvg = document.createElement('canvas'); gl = cvg.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }); if (!gl) return false; { const own = cvg; own.addEventListener('webglcontextlost', () => { if (cvg === own) { gl = null; } }); } // (taken away by the phone: the next picture starts on a new one)
     const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
     const v = sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'), f = sh(gl.FRAGMENT_SHADER, FS); if (!v || !f) return false;
     const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false; gl.useProgram(pr);
@@ -3815,7 +3815,7 @@ void main(){vec2 p=gl_FragCoord.xy/res;p.y=1.-p.y;float asp=res.x/res.y;
   float lh=1.02-.5*p.x+.03*sin(p.x*7.+t*.55)+.01*sin(p.x*19.-t*.9);c+=curtain(p,asp,lh,.22,.16,13.,vec3(.2,.28,1.),.1)*vec3(.42,.68,1.25)*(1.-smoothstep(.22,.48,p.x))*.85;
   c*=1.-.55*exp(-(((p.x-.58)/.16)*((p.x-.58)/.16))-(((p.y-.8)/.06)*((p.y-.8)/.06)));
   c=1.-exp(-c*1.8);c+=(h1(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))-.5)/255.;gl_FragColor=vec4(c,1.);}`;
-  const init = () => { cvg = document.createElement('canvas'); gl = cvg.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }); if (!gl) return false;
+  const init = () => { cvg = document.createElement('canvas'); gl = cvg.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }); if (!gl) return false; { const own = cvg; own.addEventListener('webglcontextlost', () => { if (cvg === own) { gl = null; } }); } // (taken away by the phone: the next picture starts on a new one)
     const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
     const v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS); if (!v || !f) return false;
     prog = gl.createProgram(); gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false; gl.useProgram(prog);
@@ -5403,7 +5403,7 @@ void main(){vec3 o;float r=length(q);
     /*END V3SKY*/ /* 1.2: the new events' skies, built like the ice halo's (tools/v3/<event>/sky.glsl, embedded by tools/v3/embed.py) */
   };
   cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; failed = true; }); // iOS can drop GPU contexts under memory pressure: fall back cleanly
-  cvs.addEventListener('webglcontextrestored', () => { gl = null; failed = false; for (const k in P) delete P[k]; texOK = false; tex = null; VB.reset(); TS = TT = TU = TA = null; SKN = null; CMP = null; artX = {}; PIC = WT = NZ = null; PRO.reset(); SP.gl = null; SP.T = []; SP.key = ''; CT = AB1 = null; crW = false; SKYGL.crR = 0; CRN.reset(); for (const k of ['supernova', 'aqua', 'dream', 'christmas', 'duck']) V3FX[k].reset(); clearTimeout(SKYGL.again); SKYGL.again = setTimeout(() => SKYGL.warm(() => SCENE.warm()), 900); /* and got ready again as in the menu, so the next event finds it all there */ }); // (it comes back as the same object with nothing in it: everything made before is made again)
+  cvs.addEventListener('webglcontextrestored', () => { gl = null; failed = false; for (const o of [P, PEND]) for (const k in o) delete o[k]; PX = undefined; WD = WB = CK = null; texOK = false; tex = null; VB.reset(); TS = TT = TU = TA = null; SKN = null; CMP = null; artX = {}; PIC = WT = NZ = null; PRO.reset(); SP.gl = null; SP.T = []; SP.key = ''; CT = AB1 = null; crW = false; SKYGL.crR = 0; CRN.reset(); for (const k of ['supernova', 'aqua', 'dream', 'christmas', 'duck']) V3FX[k].reset(); clearTimeout(SKYGL.again); SKYGL.again = setTimeout(() => SKYGL.warm(() => SCENE.warm()), 900); /* and got ready again as in the menu, so the next event finds it all there */ }); // (it comes back as the same object with nothing in it: everything made before is made again)
   const init = () => { gl = cvs.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, /* Safari may otherwise show a blank black buffer on any frame the sky is not redrawn (pause, app switch) */ powerPreference: 'high-performance' }); if (!gl) return false;
     buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); return noise(); };
   const noise = () => { const mk = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return o; }, N = 512, pr = gl.createProgram(), T = gl.createTexture(), F = gl.createFramebuffer(), p = (q, v) => gl.texParameteri(gl.TEXTURE_2D, q, v); // the table behind vn(): it stays in the last of the eight picture slots, which nothing else uses
@@ -7472,7 +7472,7 @@ void main(){vec2 sc=gl_FragCoord.xy/res;sc.y=1.-sc.y;vec2 uv=fit.xy+sc*fit.zw;ve
     else c+=c*m.a*.35*pow(.5+.5*sin(t*1.7+hs(floor(uv*300.))*40.),6.);} /* glints twinkling */
   c+=(hs(gl_FragCoord.xy+fract(t*13.)*91.)-.5)*.035;c*=1.-P1.a*pow(length(sc-vec2(.5,.48))*1.25,2.6); /* fine film grain and a gentle lens fall-off */
   gl_FragColor=vec4(c,1.);}`;
-  const init = () => { cvg = document.createElement('canvas'); gl = cvg.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }); if (!gl) return false;
+  const init = () => { cvg = document.createElement('canvas'); gl = cvg.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }); if (!gl) return false; { const own = cvg; own.addEventListener('webglcontextlost', () => { if (cvg === own) { gl = null; tex = {}; U = {}; } }); } // (taken away by the phone: the next picture starts on a new one)
     const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
     const v = sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'), f = sh(gl.FRAGMENT_SHADER, FS); if (!v || !f) return false;
     pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false; gl.useProgram(pr);
