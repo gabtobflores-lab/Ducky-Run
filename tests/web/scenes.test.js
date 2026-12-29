@@ -42,6 +42,11 @@ const ok = (cond, msg) => { if (cond) { passed++; console.log('  ok  ' + msg); }
     ok(await p.evaluate(() => cvEv === 'aurora' && document.querySelector('#cardv').classList.contains('open') && !evpg.classList.contains('on')), 'Share card opens that event’s own card');
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
     await ctx.close();
+    console.log('The phone takes the graphics memory back, and gives it back'); // (iOS does that to an app that was in the background)
+    const g = await (await browser.newContext({ viewport: { width: 200, height: 433 } })).newPage(); await g.addInitScript(() => { window.__G = []; const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { const c = f.call(this, t, o); if (c && /^webgl/.test(t) && !__G.includes(c)) __G.push(c); return c; }; });
+    await g.goto(FILE); await g.waitForTimeout(1500); const L = await g.evaluate(async () => { const rest = q => new Promise(r => setTimeout(r, q)), z = () => performance.now(); SCENE.warm(); await rest(500); const X = __G.map(c => c.getExtension('WEBGL_lose_context')); X.forEach(x => x.loseContext()); await rest(300); const lost = !SKYGL.ok() || !SCENE.ok(); X.forEach(x => x.restoreContext()); await rest(300);
+      mode = 'infinite'; show('#menu', false); state = 'play'; reset(); window.die = window.abduct = () => {}; const out = {}; for (const k of ['skybound', 'crown']) { wx.cool = 1e9; wx.kind = k; wx.phase = 'warn'; wx.t = 0; const t0 = z(); let sky = false, land = false; while (z() - t0 < 45000 && !(sky && land)) { wx.t = Math.min(wx.t, .35); sky = sky || SKYGL.ready(k); land = land || !SCENES[k] || sceneIn(k) >= 1; await rest(40); } out[k] = [sky, land]; } return { lost, out }; });
+    ok(L.lost, 'the game notices the loss'); for (const k in L.out) ok(L.out[k][0] && L.out[k][1], `${k} gets its sky and its landscape ready again (${L.out[k]})`);
   } catch (e) { failed++; console.log('  FAIL ' + (e && e.stack || e)); }
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);

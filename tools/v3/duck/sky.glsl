@@ -3,45 +3,26 @@
    the far shore the lake mirrors that same live sky, broken by the swell, its blue laid in flat bands from pale far off to deep near us, cat's-paws of
    breeze darkening patches as they cross, flat streaks of light, and drifting glints in the sun's path. The far shore is the scenery layer (bk); the ducks,
    their wakes and the shore's reflection are the overlay's */
-uniform vec2 sp,ev;uniform float bk;uniform vec4 LB[200];   /* LB: the lobes of the eight clouds, 25 each, worked out once by the overlay (they never change): where, how large, how much of a shaded crescent under it */
+uniform vec2 sp,ev;uniform float bk,ak;uniform sampler2D art;   /* art: the clouds, painted once (clouds.py); ak: how far they are there */
 const float HZ=.6;
-/* one cumulus, as the Clip Studio lecture and Shinkai paint it: round lobes heaped on a dome (small ones along the outline, larger ones inside, the body
-   behind), blended smoothly into one cauliflower form with a flat, level base. Lit in two flat tones with a clean hard edge between them: a point is in
-   the light when a step toward the sun takes it out of the cloud, so the light lies in a band along the sunward outline and the shade's edge follows
-   every lobe in crisp arcs; a warm white in the light, one light
-   lavender-blue in shade, attached under the lumps that cast it, a pale bounce of sky light along the shaded outline, a slightly deeper base. rgb, alpha */
-vec4 cumulus(vec2 q,float W,float Hh,float K,float R,float sw,float sl,float cr,float px,float far){vec2 Ld=vec2(.5,-.86);   /* sw, sl, cr: what its lobes add up to here */
-  { vec2 eq=(q-vec2(0.,-Hh*.4))/vec2(W*.68,Hh*.6);float de=(length(eq)-1.)*min(W*.68,Hh*.6);sw+=exp(-de*K);vec2 el=(q+Ld*R*.6-vec2(0.,-Hh*.3))/vec2(W*.5,Hh*.38);sl+=exp(-(length(el)-1.)*min(W*.5,Hh*.38)*K*.7); }   /* its core, filled */
-  float d=max(-log(max(sw,1e-30))/K,q.y),dl=-log(max(sl,1e-30))/(K*.7);
-  float a=smoothstep(px,-px,d)*smoothstep(.0,-.003-Hh*.03,q.y);                     /* hard top, a softer bottom */
-  if(a<=0.)return vec4(0.);
-  float lit=smoothstep(-px,px,dl)*(1.-cr);                                                  /* the sunlit caps: one clean, lumpy edge */
-  vec3 c=mix(mix(vec3(.88,.9,.98),vec3(.8,.83,.95),smoothstep(-Hh*.9,-Hh*.1,q.y)),mix(vec3(1.,.997,.99),vec3(1.,.965,.89),smoothstep(-Hh*.75,-Hh*1.25,q.y)*.55),lit);   // mostly bright white, warm cream on the sunlit tops; the shade a light lavender-blue
-  c=mix(c,vec3(.93,.95,1.),smoothstep(-px*6.,-px*1.5,d)*(1.-lit)*.5);               /* sky light along the shaded outline */
-  c=mix(c,vec3(.74,.77,.91),smoothstep(-Hh*.15,0.,q.y)*(1.-lit)*.5);                 /* its base a shade deeper */
-  c=mix(c,vec3(.8,.89,.98),far);
-  return vec4(c,a);}
+/* one of the painted cumulus: where it is now (of the width), its level base, half its width, its place in the atlas. They drift, each at its own pace, and
+   come round again. (Always looked up, even far from it: the phone picks the right size of the picture from its neighbours.) */
+vec3 puff(vec3 c,vec2 P,float asp,float fk,vec3 w,vec4 b,float far){float wd=w.z*mix(asp,.46,.5),s=b.z/(2.*wd),bx=mod(P.x-(w.x+t*.0011*(1.+fk*.25))*asp+asp*.6,asp*1.2)-asp*.6;
+  vec2 a=vec2(bx*s+b.z*.5,(P.y-w.y)*s+b.w*.93),k=step(vec2(0.),a)*step(a,b.zw);vec4 m=texture2D(art,(b.xy+clamp(a,vec2(2.),b.zw-2.))/1024.);
+  return mix(c,mix(m.rgb,vec3(.8,.89,.98),far),m.a*k.x*k.y*ak);}
 vec3 skyC(vec2 uv,vec2 P,float asp){
   vec3 c=mix(vec3(.22,.5,.86),vec3(.36,.64,.93),smoothstep(0.,.3,uv.y));   /* a deep, clean anime blue overhead, paling to a soft white-blue at the horizon */
   c=mix(c,vec3(.62,.82,.97),smoothstep(.26,.5,uv.y));c=mix(c,vec3(.88,.95,.99),smoothstep(.5,HZ,uv.y));
   vec2 S=vec2(sp.x*asp,sp.y);float r=length(P-S);
-  c+=vec3(1.,.97,.88)*(exp(-r*6.)*.1+exp(-r*20.)*.25)+vec3(1.)*exp(-r*80.)*.5;   // the sun's glow, small: the sky stays a clean flat blue
+  c=mix(c,vec3(1.,.985,.93),min(1.,exp(-r*6.)*.13+exp(-r*18.)*.34+exp(-r*60.)*.8));   // the sun's glow, small: the sky stays a clean flat blue
   float px=1.4/res.y;
   { float y0=.575;for(int i=0;i<3;i++){float fi=float(i),yc=y0-fi*.0075-.002*fi*fi,x=P.x+t*.0006*(1.+fi*.5);   /* far streaks low on the horizon, edges level with it */
       float th=.0028*(1.-fi*.18)*smoothstep(.25,.6,vn(vec2(x*(3.+fi),fi*7.)))*(.6+.4*vn(vec2(x*11.,fi)));float dy=uv.y-yc;
       float m=smoothstep(th+px,th-px,abs(dy+th*.3)-th*.0);if(m>0.)c=mix(c,mix(vec3(.84,.9,.98),vec3(.98,.98,1.),smoothstep(th*.4,-th,dy)),m*.85);} }
-  for(int k=0;k<8;k++){float fk=float(k);   // x (of the width), base, half width, height: three tall towers behind the hills, a lower row, two small high puffs
-    vec4 Cl=k==0?vec4(.1,.56,.17,.125):k==1?vec4(.52,.565,.19,.09):k==2?vec4(.9,.555,.16,.135):k==3?vec4(.32,.535,.07,.04):k==4?vec4(.7,.54,.06,.035):k==5?vec4(-.1,.53,.08,.05):k==6?vec4(.3,.25,.055,.03):vec4(.7,.18,.045,.025);
-    float far=k<3?.0:k<6?.1:.04;
-    float cx=(Cl.x+t*.0011*(1.+fk*.25))*asp,bx=mod(P.x-cx+asp*.6,asp*1.2)-asp*.6;
-    vec2 q=vec2(bx,uv.y-Cl.y);float W=Cl.z*asp,Hh=Cl.w,R=mix(Hh,W,.4);if(abs(q.x)>W*.9+R*.3||q.y>.004||q.y<-Hh*1.35-R*.25)continue;
-    vec2 ov=q/vec2(W*.84+R*.40,Hh*1.2+R*.40);if(dot(ov,ov)>1.)continue;   /* (the corners of its box, where it never reaches) */
-    float K=1./(R*.03),sw=0.,sl=0.,cr=0.,ld=R*(1.35-.65*smoothstep(-Hh,0.,q.y));vec2 Ld=vec2(.5,-.86);
-    for(int j=0;j<25;j++){vec4 b=LB[k*25+j];vec2 c0=b.xy*vec2(W,Hh);float r=R*b.z;if(j>21)c0.y=-r*.5;vec2 dq=q-c0;float dl=length(dq)-r;sw+=exp(-dl*K);
-      if(b.w>0.)cr=max(cr,smoothstep(px,-px,dl)*smoothstep(-px,px,length(dq-Ld*r*.24)-r*.9)*b.w);   /* the shaded underside of some lumps on the shadow side: a thin crescent under each */
-      sl+=exp(-(length(dq+Ld*ld)-r)*K*.7);}
-    vec4 cc=cumulus(q,W,Hh,K,R,sw,sl,cr,px,far);
-    c=mix(c,cc.rgb,cc.a);}
+  /* two small high puffs; three tall towers behind the hills, a lower row in front of them (the two never meet: only one of them is looked up) */
+  if(uv.y<.262){c=puff(c,P,asp,6.,vec3(.30,.25,.085),vec4(512.,592.,256.,176.),.03);c=puff(c,P,asp,7.,vec3(.69,.19,.066),vec4(768.,592.,256.,176.),.03);}
+  else{c=puff(c,P,asp,0.,vec3(.08,.575,.31),vec4(0.,0.,512.,448.),0.);c=puff(c,P,asp,1.,vec3(.53,.565,.25),vec4(512.,0.,512.,336.),0.);c=puff(c,P,asp,2.,vec3(.90,.575,.32),vec4(0.,448.,512.,448.),0.);
+    c=puff(c,P,asp,3.,vec3(.34,.548,.14),vec4(512.,768.,512.,208.),.1);c=puff(c,P,asp,4.,vec3(.70,.552,.13),vec4(512.,336.,512.,256.),.1);}
   return c;}
 void main(){vec2 uv=camUV(UV());float asp=res.x/res.y;vec2 P=vec2(uv.x*asp,uv.y);vec3 c;
   if(uv.y<HZ)c=skyC(uv,P,asp);
