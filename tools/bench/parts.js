@@ -3,7 +3,7 @@ const MC = new MessageChannel(), w = ms => new Promise(r => { const z = performa
 const out = [], say = x => { try { webkit.messageHandlers.say.postMessage(x); } catch (e) { out.push(x); } }, med = a => a.sort((x, y) => x - y)[a.length >> 1], f2 = v => v.toFixed(2).padStart(6);
 for (let i = 0; i < 100 && typeof WX === 'undefined'; i++) await w(100);
 await w(1500); mode = 'infinite'; show('#menu', false); state = 'play'; reset(); await w(500); window.__stop = true; await w(80); window.die = () => {};
-const gl = sky.getContext('webgl'), px = new Uint8Array(4), only = (ONLY || '').split(',').filter(Boolean), PER = typeof N_PER === 'number' ? N_PER : 24, ROUNDS = PER > 8 ? 5 : 1;
+const gl = skyCv.getContext('webgl'), px = new Uint8Array(4), only = (ONLY || '').split(',').filter(Boolean), PER = typeof N_PER === 'number' ? N_PER : 24, ROUNDS = PER > 8 ? 5 : 1;
 const CASES = [['', 0], ['fog', 8], ['storm', 9.9], ['wind', 5], ['snow', 9.9], ['firefly', 9.9], ['blossom', 9], ['golden', 16.2], ['alien', 9.9], ['duck', 9.9], ['autumn', 9.9], ['hail', 9.9], ['supernova', 1], ['supernova', 5], ['supernova', 12], ['aqua', 10], ['crown', 2], ['bhole', 9.9], ['light', 12], ['dream', 12], ['aurora', 9], ['christmas', 9.9]];
 const names = Object.getOwnPropertyNames(window).filter(n => /^(draw[A-Z]|glassPane|cloudCues|bannerUI|pGlass|nightfall|hudGlass|txt$|sceneTick|snowBlock|ltStreak|tiBlock|blkBlit|sunGlint|softBlob)/.test(n) && typeof window[n] === 'function' && !/^(drawPreview|drawSky0?)$/.test(n));
 const blocks = () => { things = []; for (let r = 0; r < 4; r++) for (const l of [r % N, (r + 2) % N, (r + 3) % N]) things.push({ k: 'b', l, y: 130 + r * 118, row: r }); things.push({ k: 'g', l: 1, y: 188, ph: 1 }, { k: 'g', l: 4, y: 424, ph: 2 }); };

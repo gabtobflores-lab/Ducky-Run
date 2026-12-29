@@ -3,7 +3,7 @@ const MC = new MessageChannel(), w = ms => new Promise(r => { const z = performa
 const say = x => { try { webkit.messageHandlers.say.postMessage(x); } catch (e) { out.push(x); } }, out = [], med = a => a.sort((x, y) => x - y)[a.length >> 1];
 for (let i = 0; i < 100 && typeof WX === 'undefined'; i++) await w(100);
 await w(1500); mode = 'infinite'; show('#menu', false); state = 'play'; reset(); await w(500); window.__stop = true; await w(80); window.die = () => {};
-const gl = sky.getContext('webgl'), px = new Uint8Array(4), fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+const gl = skyCv.getContext('webgl'), px = new Uint8Array(4), fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
 { const x = gl.getExtension('WEBGL_debug_renderer_info'); say('chip ' + (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) + ', ' + innerWidth + 'x' + innerHeight + ' at ' + devicePixelRatio); }
 const AT = { crown: [.5, 2, 6, 12], supernova: [1, 5, 8, 12, 18], light: [3, 10] }, only = (ONLY || '').split(',').filter(Boolean);
 for (const k of Object.keys(WX)) { if (only.length && !only.includes(k)) continue;
