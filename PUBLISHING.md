@@ -87,7 +87,7 @@ Free download, four one-time purchases on one screen (design preview: appstore/u
 | Free | $0 | hook | Easy, Normal and Hard, 22 of the 29 events, the Daily Challenge, Play together, Game Center, share cards |
 | Plus | $0.99 | real but looks small | Chill and Zen mode |
 | Pro | $1.79 | decoy | Chill, Zen, plus the Black Hole event |
-| Max | $1.99 | main pick | Everything: Chill, Zen, Insane, Impossible, Infinite, every event (also Supernova, Crown, Doomsday and Photon), card colours and rings |
+| Max | $1.99 | main pick | Everything: Chill, Zen, Insane, Impossible, Infinite, every event (also Supernova, Crown and Photon), card colours and rings |
 | Supporter | $4.99 | for fans | All of Max, plus the Golden Run, a gold app icon, gold share cards, and the Supporter ring and badge (Founding Supporter in the launch year) |
 
 Golden Run (Supporter): the moment the score passes the old best there is a soft white flash and a ring of light with sparks around each ball; both balls turn to liquid gold (moving reflection, bright rim, twinkling glints, warm halo) and leave a trail of gold dust; the score turns gold, a 'Golden Run · New best' tag appears, and a warm chime and success haptic play.

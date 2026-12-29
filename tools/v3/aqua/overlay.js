@@ -3,7 +3,7 @@
 // tropical fish, a pod of dolphins, bubbles on their way to the surface, and the fine specks that give clear water its depth
 const TILE = /*@js:tile.js*/;
 const im = new Image(), lf = new Image(); let asked = 0, ok = 0, lok = 0, line = 1e9, done = false, flat = 0; // (the sea bed; the animals, each held straight: the GPU bends them as they swim, life.glsl)
-const tiled = () => { if (!done) done = TILE.step(); return done; }; // (Doomsday's water uses the same tile)
+const tiled = () => { if (!done) done = TILE.step(); return done; }; // (Dreamlit's water uses the same tile)
 const ready = () => { if (!asked) { asked = 1; im.src = '@asset:atlas.webp'; im.decode().then(() => { ok = 1; }, () => {}); lf.src = '@asset:life.webp'; lf.decode().then(() => { lok = 1; }, () => {}); return false; } return tiled() && ok; }; // the water tile is worked out a small piece at a time
 const hs = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 // schools: which fish (1 blue tang, 2 yellow tang), how many, when they set out, how long they take to cross, at what height, how big, near or far, which way

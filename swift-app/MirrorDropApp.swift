@@ -828,8 +828,8 @@ final class Social {
                 crew["members"] = (opts["members"] as? NSNumber)?.int64Value ?? 0
                 return (["crew": dict(try await save(crew, policy: .ifServerRecordUnchanged))], nil)
             case "admin":   // made by hand in the CloudKit Console; players can't create or change it (see the security roles in the report)
-                guard let r = try await fetch(CKRecord.ID(recordName: "admins")) else { return (["admins": [String](), "owner": "", "mom": "", "momTitle": ""], nil) }
-                return (["admins": r["admins"] as? [String] ?? [], "owner": r["owner"] as? String ?? "", "mom": r["mom"] as? String ?? "", "momTitle": r["momTitle"] as? String ?? ""], nil)
+                guard let r = try await fetch(CKRecord.ID(recordName: "admins")) else { return (["admins": [String](), "owner": "", "mom": "", "momTitle": "", "friends": [String]()], nil) }
+                return (["admins": r["admins"] as? [String] ?? [], "owner": r["owner"] as? String ?? "", "mom": r["mom"] as? String ?? "", "momTitle": r["momTitle"] as? String ?? "", "friends": r["friends"] as? [String] ?? []], nil)   // friends: the developer's friends (Boss Slayer and the two after it)
             case "gifts":
                 guard let pid = Social.pid(opts["pid"]) else { throw SocialError.bad("pid is required") }
                 let recs = try await query("Gift", NSPredicate(format: "to == %@", pid), limit: 20)

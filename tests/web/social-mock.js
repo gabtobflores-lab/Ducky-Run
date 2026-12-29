@@ -52,7 +52,7 @@ function SOCIAL_MOCK(seed) {
       case 'crewMembers': return Promise.resolve({ members: members(o.id).slice(0, 60).map(clone) });
       case 'crewMembersMany': return Promise.resolve({ members: Object.values(DB.Profile).filter(p => (o.ids || []).includes(p.crew)).map(clone) });
       case 'updateCrew': { const c = DB.Crew[o.id]; if (!c) return fail('notFound'); if (c.creator !== me.user) return fail('permission'); Object.assign(c, { score: o.score, members: o.members, at: c.at }); return Promise.resolve({ crew: clone(c) }); }
-      case 'admin': return Promise.resolve(clone(DB.AdminConfig.admins) || { admins: [], owner: '', mom: '', momTitle: '' });
+      case 'admin': return Promise.resolve(clone(DB.AdminConfig.admins) || { admins: [], owner: '', mom: '', momTitle: '', friends: [] });
       case 'gifts': return Promise.resolve({ gifts: Object.values(DB.Gift).filter(g => g.to === o.pid).map(clone) });
       case 'giveTitle': { const g = put('Gift', 'g_' + Date.now(), { to: o.pid, title: o.title, at: Date.now() }, me.user); return Promise.resolve({ gift: clone(g) }); }
       case 'createDuel': { if (!o.a || !o.b) return fail('bad'); const id = 'd_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)); return Promise.resolve({ duel: clone(put('Duel', id, { a: o.a, b: o.b, an: o.an, bn: o.bn, seed: o.seed, cfg: o.cfg, at: Date.now() }, me.user)) }); }

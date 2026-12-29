@@ -34,5 +34,5 @@
   // one frame of it. paint: the sky's own shader, asked for a strip of the dust as it will be at another moment (mirror.html, SKYGL.nova)
   fx.film = (gl, U, art, w, h, bw, bh, paint, out) => { const v = fx.view(U, w, h), T0 = v.tb + TB, dur = WX.supernova.dur, on = v.tb > 0, ahead = d => { const T = on ? Math.min(dur, T0 + d) : Math.min(TB - .0005, T0 + d), x = fx.view({ ...U, ev: [U.ev[0], T / dur] }, w, h); x.art = art; x.t += T - T0; x.T = T; return x; }; v.art = art; GAS.clock(gl, v); const pics = fx.blast(gl, v, art, w, h, ahead);
     const du = GAS.dust(gl, v, fx.slow(), bw, bh, ahead, (D, x, a, b) => { GAS.strip(D, a, b); paint(D, { ...U, ev: [U.ev[0], x.T / dur], sh: x.sh || [1, 0, 0, 1], mg: [x.mg || 1, 0] }, x.T - T0); GAS.open(); }); return fx.mix(gl, v, pics, du, fx.light(), w, h, out); };
-  fx.mix = GAS.mix; fx.step = GAS.step; fx.set = GAS.set; fx.warm = GAS.warm; fx.prep = GAS.prep; fx.laid = GAS.ok; fx.reset = () => { GAS.reset(); seen = null; stage = 0; }; return fx;
+  fx.mix = GAS.mix; fx.step = GAS.step; fx.set = GAS.set; fx.warm = GAS.warm; fx.prime = GAS.prime; fx.prep = GAS.prep; fx.laid = GAS.ok; fx.reset = () => { GAS.reset(); seen = null; stage = 0; }; return fx;
 })()

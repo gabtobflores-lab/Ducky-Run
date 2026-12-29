@@ -26,7 +26,7 @@ def assets(d, js):  # '@asset:name.webp' becomes that file, /*@js:name.js*/ that
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HTML = os.path.join(ROOT, 'mirror.html')
-EVENTS = ['skybound', 'autumn', 'supernova', 'duck', 'christmas', 'aqua', 'doomsday', 'dream']
+EVENTS = ['skybound', 'autumn', 'supernova', 'duck', 'christmas', 'aqua', 'dream']
 
 
 def body(path):
@@ -54,7 +54,7 @@ with open(HTML + '.lock', 'w') as lk:
         sky.append('\n    v3%s: `%s`,' % (k, body(need[0])))
         if os.path.exists(os.path.join(d, 'life.glsl')):  # optional: a second program, for what lives in the sky (its vertex shader is in SKYGL's VSX)
             sky.append('\n    v3%slife: `%s`,' % (k, body(os.path.join(d, 'life.glsl'))))
-        if os.path.exists(os.path.join(d, 'pass.glsl')):  # optional: a third, for a small picture the sky is made with (SKYGL.doom)
+        if os.path.exists(os.path.join(d, 'pass.glsl')):  # optional: a third, for a small picture the sky is made with
             sky.append('\n    v3%spass: `%s`,' % (k, body(os.path.join(d, 'pass.glsl'))))
         for v in ('life', 'pass'):
             if os.path.exists(os.path.join(d, v + '.vert')):
