@@ -16,3 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/feel/feel.js "${{ matrix.events }}" new
+      - name: The same, opened a second time
+        run: ./speed mirror.html tools/feel/feel.js "${{ matrix.events }}" new
+  block: # what holds the picture up while a big shader is built, and what does not
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/feel/block.js "" new
