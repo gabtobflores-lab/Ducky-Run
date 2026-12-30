@@ -1,0 +1,13 @@
+(() => { /* what is alive over Golden Hour's clouds: two skeins of geese far off, and dust lit by the sun while it is up */
+  const FL = [[.03, 25, .415, .335, 11.5, 7, 0], [.38, 27, .50, .455, 6.6, 5, 2.1]]; /* each skein: when it comes (of the event), how many seconds it takes across, its height at either side, the size of a bird, how many, its beat */
+  const goose = (x, y, s, f, g) => { /* f: the wings, 1 up .. -1 down; both seen a little from behind */
+    const wing = (d, k) => { const ty = y - s * (.78 * f * k + .06), tx = x - s * .34 + d * s * .16, mx = x + d * s * .10, my = y - s * (.52 * Math.max(f, -.35) * k + .16); ctx.moveTo(x + s * .20, y - s * .03); ctx.quadraticCurveTo(mx + s * .16, my, tx, ty); ctx.quadraticCurveTo(mx - s * .12, my + s * .20, x - s * .22, y + s * .03); };
+    ctx.beginPath(); wing(1, 1); ctx.closePath(); ctx.fill(); ctx.globalAlpha = g * .72; ctx.beginPath(); wing(-1, .80); ctx.closePath(); ctx.fill(); ctx.globalAlpha = g;
+    ctx.beginPath(); ctx.moveTo(x + s * .72, y - s * .10); ctx.quadraticCurveTo(x + s * .40, y - s * .10, x + s * .20, y - s * .08); ctx.quadraticCurveTo(x - s * .15, y - s * .10, x - s * .52, y + s * .02); ctx.quadraticCurveTo(x - s * .10, y + s * .15, x + s * .22, y + s * .04); ctx.quadraticCurveTo(x + s * .45, y - s * .02, x + s * .72, y - s * .10); ctx.closePath(); ctx.fill(); }; /* a long neck, a slim body, a short tail */
+  const geese = (a, p) => { if (a < .01) return; const e = wx.phase === 'on' ? wx.t : WX.golden.dur; ctx.save(); ctx.fillStyle = p < .45 ? 'rgb(92,66,96)' : p < .7 ? 'rgb(72,42,84)' : 'rgb(34,28,66)';
+    for (const [at, T, y0, y1, s, n, ph] of FL) { const u = (e - at * WX.golden.dur) / T; if (u <= 0 || u >= 1) continue; const x = -90 + u * (W + 260), y = H * (y0 + (y1 - y0) * u) + Math.sin(t * .35 + ph) * 5, g = a * (s > 8 ? .86 : .7); ctx.globalAlpha = g;
+      for (let i = 0; i < n; i++) { const r = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, w = t * (s > 8 ? 5 : 5.8) - r * .95 + sd * .6 + ph, fl = Math.sin(w) + .22 * Math.sin(2 * w + .6), rest = smooth(clamp01((Math.sin(t * .32 - r * .30 + ph) - .55) / .2)); /* each beats a moment after the one ahead of it, and now and then they all glide */
+        goose(x - r * s * 2.15 + Math.sin(t * .8 + i * 1.7) * s * .12, y + sd * r * s * (sd > 0 ? .92 : .62) + Math.sin(t * .63 + i * 2.3) * s * .14, s, (fl * .8 + .22) * (1 - rest) + .52 * rest, g); } }
+    ctx.restore(); };
+  return Object.assign((a) => { const p = goldP(); geese(a * (1 - .5 * smooth(clamp01((p - .72) / .2))), p); drawMotes(a * .8 * (1 - smooth(clamp01((p - .5) / .3))), '255,214,150'); },
+    { im: pxPic('@asset:clouds.webp', 4), art() { return this.im.get(); }, sent() { this.im.done(); }, reset() { this.im.again(); } }); })()

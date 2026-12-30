@@ -28,7 +28,7 @@ def assets(d, js):  # '@asset:name.webp' becomes that file, /*@js:name.js*/ that
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HTML = os.path.join(ROOT, 'mirror.html')
-EVENTS = ['skybound', 'autumn', 'supernova', 'duck', 'christmas', 'aqua', 'dream']
+EVENTS = ['skybound', 'autumn', 'supernova', 'duck', 'christmas', 'aqua', 'dream', 'golden']
 
 
 def body(path):

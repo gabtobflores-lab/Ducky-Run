@@ -4,7 +4,7 @@
 curtain.js   the table of events (which crossing, how long, which colours) and the small WebGL player
 common.glsl  what every crossing's shader starts with (the room itself, noise, blending)
 <name>.glsl  one crossing's fragment shader; <name>.vert its own vertex shader, where it has one
-*.webp       pictures (grey: a cloud bank's shape, key light and rim light side by side)
+*.webp       pictures (puffs.webp: the clouds we fly through, see tools/clouds)
 Usage: python3 tools/curtain/embed.py
 """
 import base64, fcntl, os, re, sys

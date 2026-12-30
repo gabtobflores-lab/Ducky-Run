@@ -1,7 +1,7 @@
 // Renders each event's own scene (no balls, blocks, HUD or divider), sharp at story size, for its share card: node tools/evcards/render.js outdir [event ...]
 // Needs Playwright with Chromium. Then: python3 tools/evcards/embed.py outdir (crops to 9:16 at 1080x1920, saves WebP here, embeds them in mirror.html)
 const path = require('path'), { chromium } = require('playwright');
-const EV = { supernova: 24.6, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden: 9, halo: 8, firefly: 10, skybound: 10, bhole: 0, prism: 10, autumn: 10, meteor: 10, shrink: 10, light: 9, christmas: 7.7, aqua: 9.55, dream: 7.1, snow: 10, fog: 9, rain: 10, hail: 9, wind: 8, heat: 8, sun: 3, alien: 12 }; // the moment of each event to show
+const EV = { supernova: 24.6, aurora: 10, eclipse: 20, storm: 9, blossom: 10, golden: 12.5, halo: 8, firefly: 10, skybound: 10, bhole: 0, prism: 10, autumn: 10, meteor: 10, shrink: 10, light: 9, christmas: 7.7, aqua: 9.55, dream: 7.1, snow: 10, fog: 9, rain: 10, hail: 9, wind: 8, heat: 8, sun: 3, alien: 12 }; // the moment of each event to show
 (async () => {
   const out = process.argv[2], list = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(EV), DPR = +(process.env.DPR || 1080 / 390);
   const one = async k => { // each event in its own browser (pages sharing one run out of WebGL contexts)
@@ -15,6 +15,7 @@ const EV = { supernova: 24.6, aurora: 10, eclipse: 20, storm: 9, blossom: 10, go
       drawBall = () => {}; drawGoldBall = () => {}; drawGate = () => {}; drawDivider = () => {};
       mode = 'zen'; show('#menu', false); state = 'play'; reset(); wx.cool = 9999; wx.kind = k; wx.phase = 'on'; wx.t = wt;
       if (k === 'bhole') { BH.st = 'app'; BH.T = 6; BH.z = .6; }
+      if (k === 'golden') V3FX.golden = Object.assign(q => drawMotes(q * .7, '255,214,150'), V3FX.golden); // (no geese: they would fly through the title)
       setInterval(() => { BY = H + 900; hudDY = -4000; speed = 300; if (wx.phase === 'on') wx.t = wt; wx.a = 1; things = []; nextY = -1e9; trail[0] = []; trail[1] = []; if (k === 'bhole') { BH.st = 'app'; BH.T = 6; } if (k === 'storm') wx.nextBolt = 99; if (k === 'light') { skyQ = skyQs = 1; skyHalf = false; t = 10; } if (k === 'prism') t = 108; /* a wide ribbon above, a white thread of light, a full spectrum below */ }, 20); // Light Trails' fine strands need the sky at full sharpness (slow software GL would otherwise lower it)
     }, [k, EV[k]]);
     await p.waitForTimeout(+process.env.WAIT || (k === 'crown' ? 60000 : k === 'supernova' ? 25000 : 150000)); // WAIT=ms for scenes whose painted layers take longer under software GL
