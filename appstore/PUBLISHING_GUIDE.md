@@ -165,7 +165,7 @@ and the game breaks ties with fewer continues.
 > **Your pace**
 > • Six difficulties, from Chill to Impossible
 > • Normal races to 1,000, Infinite never ends, and Zen is a calm run you can't lose
-> • A Daily Challenge: one run a day, the same for everyone, with its own leaderboard
+> • A Daily Challenge: one run a day, the same for everyone
 > • Two or three columns per side
 > • Game Center leaderboards for every difficulty
 > • Share your best with a beautiful score card
