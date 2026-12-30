@@ -15,6 +15,8 @@ Each event lives in tools/v3/<event>/:
                a picture for the sky shader's `art` sampler ('@asset:name.webp' becomes that file).
   paint.js     optional: an expression for an object with tick(key) that paints the scenery on a 2D canvas a little each frame and
                hands it to SCENE.put (it then replaces scene.glsl, which must still exist). '@asset:name.webp' in it becomes that file.
+  bake/        the landscapes of every event as finished pictures, for the iPhones (all of one shape): see bake.js. They are built in here too, and must be
+               painted again (bake.js, pack.py) whenever a scene.glsl, or a landscape shader in mirror.html, is changed: this stops until they are.
 An event is embedded only when sky.glsl, scene.glsl and layers.json all exist. Usage: python3 tools/v3/embed.py
 """
 import base64, fcntl, json, os, re, sys
@@ -74,5 +76,11 @@ with open(HTML + '.lock', 'w') as lk:
     s = put(s, 'V3CFG', json.dumps(cfg, separators=(',', ':')))
     s = put(s, 'V3FX', ' '.join(fx))
     s = put(s, 'V3PAINT', ' '.join(pt))
+    B = os.path.join(ROOT, 'tools', 'v3', 'bake'); sys.path.insert(0, B)
+    from marks import mark
+    pics = json.load(open(os.path.join(B, 'pics.json'))); old = sorted({re.sub(r'\d$', '', n) for n, p in pics.items() if mark(s, re.sub(r'\d$', '', n)) != p['by']})
+    if old and '--unbaked' not in sys.argv:
+        sys.exit('painted by an older shader: %s. Run tools/v3/embed.py --unbaked, then bake.js and pack.py for them, then this again' % ', '.join(old))
+    s = put(s, 'SPIC', '{asp:1320/2868,' + ','.join("%s:{b:%s,u:'data:image/webp;base64,%s'}" % (n, json.dumps(p['b'], separators=(',', ':')), base64.b64encode(open(os.path.join(B, n + '.webp'), 'rb').read()).decode()) for n, p in pics.items() if n not in old) + '}')
     tmp = HTML + '.tmp'; open(tmp, 'w').write(s); os.replace(tmp, HTML)  # atomic: a screenshot never reads a half-written game
     print('embedded:', ', '.join(cfg) or 'none')
