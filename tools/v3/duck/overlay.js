@@ -3,10 +3,10 @@ Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother
    and in what the water does round it (its reflection, a Kelvin wake, rings, foam, the bow wave) */
   if (a <= .004 && !(a < 0)) return; // (-1: only build the duck, -2: and its reflection and the wakes' crests, -3: and how they all swim, and the lilies; while the menu is up)
   const Wc = cv.width, Hc = cv.height, z = 1 + .04 * camZ(), HZ = .6;
-  const refl = (SL, Lw, rH, hb) => { const c = document.createElement('canvas'); c.width = Lw; c.height = hb; const g = c.getContext('2d'); g.save(); g.translate(0, hb); g.scale(1, -1); g.drawImage(SL.c, 0, rH - hb, Lw, hb, 0, 0, Lw, hb); g.restore();
+  const refl = (SL, Lw, rH, hb) => { const c = document.createElement('canvas'); c.width = Lw; c.height = hb; const g = c.getContext('2d'); g.save(); g.translate(0, hb); g.scale(1, -1); g.drawImage(SL.c, SL.x, SL.y - (rH - hb)); g.restore();
       g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(30,86,128,.3)'; g.fillRect(0, 0, Lw, hb);
       g.globalCompositeOperation = 'destination-in'; const gr = g.createLinearGradient(0, 0, 0, hb); gr.addColorStop(0, 'rgba(0,0,0,.84)'); gr.addColorStop(.14, 'rgba(0,0,0,.8)'); gr.addColorStop(.5, 'rgba(0,0,0,.48)'); gr.addColorStop(.8, 'rgba(0,0,0,.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, Lw, hb); SL.refl = c; return c; }; // the far shore mirrored, made once
-  if (a === -4) { const SL = SCENE.get('duck0'); return SL ? SL.refl || refl(SL, SL.c.width, Math.round(Hc * (HZ - SL.top)), Math.round(Hc * .078)) : undefined; }
+  if (a === -4) { const SL = SCENE.get('duck0'); return SL ? SL.refl || refl(SL, SL.w, Math.round(Hc * (HZ - SL.top)), Math.round(Hc * .078)) : undefined; }
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
   // draws the rubber duck in the reference's own coordinates (559x548 frame), body above the water and the submerged part faint below
   const drawDuck = (G, under, rs = 2) => { // rs: how finely it is drawn (2: the game's sprite; the share card asks for more)
@@ -161,7 +161,7 @@ Object.assign((a) => { /* the ducks: rubber ducks swimming on the lake: a mother
   ctx.save(); ctx.setTransform(z, 0, 0, z, Wc * .5 * (1 - z), Hc * .62 * (1 - z));
   /* the far shore mirrored in the lake: the scenery's own shore, flipped, a little darker and bluer, fading with depth, cut into thin strips that the water
      slides gently to and fro, so the reflection wavers as real water bends it */
-  { const SL = SCENE.get('duck0'); if (SL) { const Lw = SL.c.width, rH = Math.round(Hc * (HZ - SL.top)), hb = Math.round(Hc * .078);
+  { const SL = SCENE.get('duck0'); if (SL) { const Lw = SL.w, rH = Math.round(Hc * (HZ - SL.top)), hb = Math.round(Hc * .078);
     if (!SL.refl) refl(SL, Lw, rH, hb);
     const x0 = (Wc - Lw) / 2 - scPar * .3 * Wc * .03, sh = Math.max(2, Math.round(Hc * .0032)), fin = Math.min(1, (performance.now() - SL.t0) / 450);
     for (let j = 0, y = 0; y < hb; j++, y += sh) { const k = y / hb, dx = Wc * (.0007 + .0065 * k) * (.6 * S(t * 1.7 + j * .9) + .4 * S(t * 3.1 - j * 1.7)), cut = 1 - .2 * Math.max(0, S(t * .6 + j * 2.3 + 1.3 * S(j * .7))) ** 8 * Math.min(1, k * 3);
