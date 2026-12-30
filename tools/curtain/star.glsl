@@ -1,15 +1,18 @@
-/* all the light of the room is drawn together, out of the corners, into one burning ball, just where the event's star is and just as large; outside it there is only space. Leaving, the light at the heart of what is left opens again and grows into the room. A: where the star is (x from the middle), how large. C0 white hot, C1 gold, C2 its red air */
-float tu(vec2 v,float r){vec2 o=v/max(r,1e-3);return fbm(o*2.1+vec2(sd,0.)+o*r*1.6-T*vec2(.10,.55))*.62+vn(o*7.+r*6.-T*1.6+sd)*.38;}
-void main(){vec2 p=uvO();float a=asp();vec2 s=vec2(a*.5+A.x,A.y),v=p-s;float r=length(v),far=length(vec2(a*.5+abs(A.x),max(A.y,1.-A.y)))+.06;vec3 rm=room(p);
-  if(d<.5){float f=sat(q/.62),e=f*f*(3.-2.*f);e=mix(e,1.-pow(1.-f,2.6),.45);float ra=mix(far,A.z,e),ht=S(.10,.80,f),k=tu(v,r),x=r-ra*(1.+(k-.5)*.16*ht*(1.-S(.80,1.,f)))-.002,px=1.6/R.y;
-    vec2 o=v/max(ra,.05);float mu=sqrt(sat(1.-dot(o,o))),bz=1./(.45+.55*mu),g1=fbm(o*bz*7.+vec2(sd,T*.10)),g2=vn(o*bz*34.+sd-T*.25),g3=vn(o*bz*71.-sd+T*.3),cell=(g1-.5)*.9+(g2-.5)*.42+(g3-.5)*.30; /* a skin of fine boiling grains, brightest in the middle of the ball and red at its edge */
-    float he=mix(.80,.60,S(.35,1.,f))-.40*(1.-S(0.,.62,mu))+cell*mix(.16,.62,S(.3,.9,f)); /* how hot each grain is: the colour follows from the heat alone, deep red, orange, gold, white */
-    vec3 fi=mix(vec3(.66,.13,.015),vec3(.98,.40,.05),S(.05,.38,he));fi=mix(fi,vec3(1.,.70,.20),S(.34,.62,he));fi=mix(fi,vec3(1.,.90,.58),S(.58,.86,he));fi=mix(fi,C0.rgb,S(.84,1.08,he));
-    vec3 c=mix(rm,C0.rgb,sat(S(.02,.40,ht)*S(-.42,.0,x)+S(.10,.55,ht)));c=mix(c,fi,S(.30,.95,ht));c+=C0.rgb*exp(-abs(x)/.012)*.6*S(.0,.06,q);
-    float in_=1.-S(-.012,.004+px,x);in_*=1.-S(.56,.92,q);
-    float ox=max(x,0.),on=S(.0,.07,q)*(1.-S(.66,.97,q)),st=pow(vn(vec2(atan(v.y,v.x)*26.,r*2.4+T*3.4)),7.)*exp(-ox/.34)*S(.1,.3,f)*2.2;
-    vec3 L=C0.rgb*exp(-ox/.007)*.9+C1.rgb*exp(-ox/(.020+.05*k*k))*(.55+.8*k)*.8+C2.rgb*exp(-ox/(.10+.10*k))*.55+C1.rgb*st*.5;L*=on*exp(-max(-x,0.)/.022);float m=max(L.r,max(L.g,L.b));
-    put(ov(pm(c,in_),pm(L/max(m,1e-3),sat(1.-exp(-m*1.25)))));}
-  else{float f=sat((q-.05)/.95),e=pow(f,1.75)*.8+.2*f*f*f,ra=e*(far+.34)-.02,k=tu(v,r),x=r-ra+(k-.5)*.12*(1.-f)*S(0.,.25,ra),in_=1.-S(-.16-.12*f,.015,x);
-    vec3 c=mix(rm,vec3(1.,.985,.965),S(-.42,-.02,x)*(1.-S(.86,1.,f)));float ox=max(x+.03,0.),on=S(0.,.12,q)*(1.-S(.88,1.,q));
-    vec3 L=vec3(1.,.97,.95)*exp(-ox/.020)*1.1+C1.rgb*exp(-ox/(.05+.07*k))*(.35+.8*k)*.85+C2.rgb*exp(-ox/.20)*.40;L*=on;float m=max(L.r,max(L.g,L.b));put(ov(pm(c,in_),pm(L/max(m,1e-3),sat(1.-exp(-m*1.3)))));}}
+/* the room is a world of its own: we leave it, it curls up into a ball, pink on one side and teal on the other, smaller and smaller, and falls into the place of the event's star; there it lights up, and as the eye gets used to the light it is that star. Leaving, the light in the middle of what is left becomes the ball again, and it grows until we stand in the room. A: where the star is (x from the middle), how large. C0 white hot, C1 the colour of its glare, C2 the light on the ball's edge */
+vec4 ball(vec2 v,float r,float ra,float M,float k,float on){ /* the room on a ball: k how round it is, M how much of the room is on it */
+  vec2 o=v/ra;float l=min(length(o),1.),mu=sqrt(max(1.-l*l,0.)),as=l>.001?asin(min(l,.9995))/l:1.;vec3 c=room(vec2(asp()*.5+A.x,A.y)+v*mix(1.,M/ra*as*.80,k));
+  float g=dot(c,vec3(.3,.5,.2));c=max(mix(vec3(g),c,1.+2.1*k),0.);c*=mix(1.,.60+.46*mu,k);
+  float fr=pow(1.-mu,2.6);c+=C2.rgb*fr*.75*k*on;c+=vec3(1.)*exp(-dot(o-vec2(-.30,-.42),o-vec2(-.30,-.42))*11.)*.17*k*k;return vec4(c,l);}
+vec3 lit(float L){vec3 c=1.-exp(-L*C1.rgb);return mix(c,vec3(1.,.985,.95),S(.7,4.6,L));} /* light that is too much for the eye: white in the middle, then gold, then ember, as far as it reaches */
+float glare(float ox,vec2 v,float ra,float I){float x=ox/(.035+.10*ra);return I*(.50*exp(-x*1.3)+.46/(1.+x*x*.7)+.05/(1.+x*.35)+.10*exp(-abs(v.y)/.005)*exp(-ox/.22));}
+vec4 all_(vec3 c,float in_,vec4 h,float L){L*=1.-.55*in_;vec3 g=lit(L);float m=max(g.r,max(g.g,g.b));vec4 k=ov(pm(c,in_),h);vec3 on=1.-(1.-k.rgb)*(1.-g);return vec4(on,k.a+(1.-k.a)*m);} /* (light is added to what is there, it never covers it) */
+void main(){vec2 p=uvO();float a=asp();vec2 s=vec2(a*.5+A.x,A.y),v=p-s;float r=length(v),far=length(vec2(a*.5+abs(A.x),max(A.y,1.-A.y)))+.05,px=1.1/R.y;
+  if(d<.5){float f=sat(q/.52),e=mix(f*f*(3.-2.*f),f,.18),sm=A.z*1.01,ra=far*exp(log(sm/far)*e);
+    float k=S(.02,.40,f),ht=S(.38,.56,q);vec4 b=ball(v,r,ra,far,k,S(0.,.10,q));vec3 c=mix(b.rgb,mix(C0.rgb,vec3(1.,.80,.46),pow(b.a,4.)*.9),S(0.,1.,ht*2.2-b.a*1.15));
+    float in_=(1.-S(-px,px,r-ra))*(1.-S(.52,.80,q)),I=2.1*S(.38,.54,q)*pow(1.-S(.52,.96,q),1.8);
+    float ox=max(r-ra,0.),nr=S(.0,.10,q)*(1.-S(.54,.74,q));vec4 h=pm(mix(C2.rgb,vec3(1.),exp(-ox/.012)),sat(exp(-ox/.006)*.55+exp(-ox/(.03+.10*ra))*.34)*nr*S(-3.*px,-px,r-ra));
+    put(all_(c,in_,h,glare(ox,v,ra,I)));}
+  else{float f=sat((q-.10)/.82),e=mix(f*f*(3.-2.*f),1.-(1.-f)*(1.-f),.25),ra=.012*exp(log((far+.03)/.012)*e);float k=1.-S(.55,.97,q),ht=1.-S(.16,.46,q);
+    vec4 b=ball(v,r,ra,far,k,1.);vec3 c=mix(b.rgb,mix(C0.rgb,vec3(1.,.80,.46),pow(b.a,4.)*.9),S(0.,1.,ht*2.-(1.-b.a)*.6));float in_=(1.-S(-px,px,r-ra))*S(.08,.16,q);
+    float ox=max(r-ra,0.),nr=S(.08,.2,q);vec4 h=pm(mix(C2.rgb,vec3(1.),exp(-ox/.012)),sat(exp(-ox/.006)*.6+exp(-ox/(.03+.12*ra))*.40)*nr*S(-3.*px,-px,r-ra));
+    float I=2.3*S(.0,.20,q)*(1.-S(.20,.62,q));put(all_(c,in_,h,glare(ox,v,ra,I)));}}
