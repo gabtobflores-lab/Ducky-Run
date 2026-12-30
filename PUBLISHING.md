@@ -84,11 +84,13 @@ Free download, four one-time purchases on one screen (design preview: appstore/u
 
 | Tier | Price | Role | Unlocks |
 |---|---|---|---|
-| Free | $0 | hook | Easy, Normal and Hard, 22 of the 29 events, the Daily Challenge, Play together, Game Center, share cards |
-| Plus | $0.99 | real but looks small | Chill and Zen mode |
-| Pro | $1.79 | decoy | Chill, Zen, plus the Black Hole event |
-| Max | $1.99 | main pick | Everything: Chill, Zen, Insane, Impossible, Infinite, every event (also Supernova, Crown and Photon), card colours and rings |
+| Free | $0 | hook | Easy, Normal and Hard, 20 of the 28 events: everything from the real world, the Daily Challenge, Play together, Game Center, share cards |
+| Plus | $0.99 | real but looks small | Chill and Zen mode, plus one of the seven big events: Aqua |
+| Pro | $1.79 | decoy | Everything in Plus, and a second one: Black Hole |
+| Max | $1.99 | main pick | Everything: Chill, Zen, Insane, Impossible, Infinite, all seven big events (Aqua, Black Hole, Supernova, Crown, Skybound, Alien Invasion and the secret one, never named in the shop or the App Store), two continues a run, card colours and rings |
 | Supporter | $4.99 | for fans | All of Max, plus the Golden Run, a gold app icon, gold share cards, and the Supporter ring and badge (Founding Supporter in the launch year) |
+
+VIP ($3.99 a month, separate from the packs): 1.5× Mirror Shards, the Dreamlit event (only VIP has it), one free continue in each day's Daily Challenge, two free continues a week and up to three a run, a weekly preview of a rare event, and the VIP icon, card and badge.
 
 Golden Run (Supporter): the moment the score passes the old best there is a soft white flash and a ring of light with sparks around each ball; both balls turn to liquid gold (moving reflection, bright rim, twinkling glints, warm halo) and leave a trail of gold dust; the score turns gold, a 'Golden Run · New best' tag appears, and a warm chime and success haptic play.
 Upgrades cost only the difference (for example Pro → Max $0.20, Max → Supporter $3.00).

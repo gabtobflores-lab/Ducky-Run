@@ -57,6 +57,23 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
       await ctx.close(); }
 
+    // ---- VIP: one continue in each day's Daily Challenge, and half as many shards again ----
+    console.log('VIP: the Daily\'s one continue, and 1.5x shards');
+    { const { p, errs, ctx } = await page(browser);
+      const crashAt = async sc => { await until(p, () => state === 'play'); await p.evaluate(sc => { resumeT = 0; score = sc; window.__crash(); }, sc); await until(p, () => state === 'dead' && document.querySelector('#over').classList.contains('on')); };
+      await p.evaluate(() => { vip = false; wal.cont = 9; wal.sh = 0; startDaily(); }); await crashAt(20);
+      ok(await p.evaluate(() => mode === 'daily' && !canContinue() && !document.querySelector('#ocont').classList.contains('on')), 'without VIP the Daily has no continue, however many are saved');
+      await p.evaluate(() => { vip = true; vipWeek(); goMenu(); startDaily(); }); await crashAt(30);
+      ok(await p.evaluate(() => canContinue() && /VIP continue/.test(document.querySelector('#ocont').textContent)), 'a VIP is offered one');
+      const w0 = await p.evaluate(() => { const w = [wal.cont, wal.vf]; doContinue(); return w; }); await crashAt(64);
+      const r = await p.evaluate(() => ({ again: canContinue(), w: [wal.cont, wal.vf], top: board[bkey()][0], best: bests[bkey()], rk: runRanked, saved: JSON.parse(localStorage.mirrorWallet).dc === dayKey() }));
+      ok(!r.again, 'and only one'); ok(r.w.join() === w0.join(), 'it costs no saved continue'); ok(r.rk === null && r.best >= 64 && r.top.s === r.best && r.top.c === 1, `the whole run counts, marked with its continue (${r.best}, ↻${r.top.c})`);
+      await p.evaluate(() => { goMenu(); startDaily(); }); await crashAt(10); ok(r.saved && !(await p.evaluate(() => canContinue())), 'the next run today has none');
+      ok(await p.evaluate(() => { wal.dc = '2020-01-01'; dailyFor = '2026-03-04'; const past = canContinue(); dailyFor = null; return !past && canContinue(); }), 'a new day brings a new one, for that day\'s challenge only');
+      const sh = await p.evaluate(() => [false, true].map(v => { goMenu(); vip = v; mode = 'normal'; reset(); wal.sh = 0; prof.st.shEarn = 0; runShards = 90; runCont = 0; fx.maxCombo = 0; bankRun(); return [wal.sh, runEarned, prof.st.shEarn].join(); }));
+      ok(sh[0] === '90,90,90' && sh[1] === '135,135,135', 'a VIP earns 135 shards where others earn 90');
+      ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : '')); await ctx.close(); }
+
     // ---- 2. reach 1,000 → Keep going → past 1,000 → crash → Continue → further; best, board, Game Center and share card ----
     console.log('Extended Normal: keep going past 1,000, crash, continue');
     { const { p, errs, ctx } = await page(browser);
@@ -229,7 +246,7 @@ async function normalStart(p, sc) { await p.evaluate(sc => { mode = 'normal'; sl
       ok(v.rows === 348 && /\/21$/.test(v.godly), `and their rows appear (the totals stay out of 350) (${v.rows}, Godly ${v.godly})`);
       await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
       // survive Photon on Hard: everything about it appears, and the Secret survival title unlocks
-      await p.evaluate(() => { mode = 'normal'; sliderV = 70; diff = SECT_DIFF[3]; startGame(); evRidden('light'); });
+      await p.evaluate(() => { mode = 'normal'; sliderV = 70; diff = SECT_DIFF[3]; ent = 3; startGame(); wx.dim = false; evRidden('light'); });
       const k = await p.evaluate(() => ({ lastl: !!prof.ach.lastl, light1: !!prof.ach.light1 })); ok(k.lastl && k.light1, 'surviving Photon on Hard unlocks Last Light (Secret) and Light Speed');
       await p.evaluate(() => { state = 'menu'; goMenu(); }); await p.waitForTimeout(300);
       v = await look();
