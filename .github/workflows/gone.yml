@@ -1,0 +1,17 @@
+# What is left of the game after iOS has stopped the process that draws for it (tools/gone). Only runs when the test itself changes, or by hand.
+name: After the graphics are taken away
+on:
+  push:
+    branches: [claude/ducky-run-game]
+    paths: ['tools/gone/**', '.github/workflows/gone.yml']
+  workflow_dispatch:
+jobs:
+  gone:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O tools/gone/gone.swift -o gone && ./gone mirror.html tools/gone/gone.js shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots, if-no-files-found: ignore }

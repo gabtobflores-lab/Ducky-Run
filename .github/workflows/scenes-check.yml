@@ -1,0 +1,23 @@
+# The event scenes live in tools/v3 and tools/crown/live, the crossings between them in tools/curtain, the Mirror Fractal gift in tools/gift, and all are built into mirror.html. This builds them in again: if anything in
+# mirror.html changes, a scene was edited in one place only, and the next build would bring the old version back.
+name: Scenes in step
+on:
+  push:
+    branches: [claude/ducky-run-game]
+    paths: ['mirror.html', 'tools/v3/**', 'tools/crown/live/**', 'tools/curtain/**', 'tools/gift/**', '.github/workflows/scenes-check.yml']
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the scenes in and compare
+        run: |
+          cp mirror.html before.html
+          python3 tools/v3/embed.py && python3 tools/crown/live/embed.py && python3 tools/curtain/embed.py && python3 tools/gift/embed.py
+          if ! cmp -s before.html mirror.html; then
+            diff before.html mirror.html | cut -c1-240 | head -20
+            echo "mirror.html and the scene sources differ (see above)"; exit 1
+          fi
+          echo "mirror.html and the scene sources are the same"

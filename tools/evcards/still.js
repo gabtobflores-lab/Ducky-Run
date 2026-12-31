@@ -1,0 +1,22 @@
+// Renders a card hero made as a 3D still (tools/evcards/<name>.glsl) to a PNG: node tools/evcards/still.js name out.png [width] [samples]
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+(async () => { const nm = process.argv[2], out = process.argv[3], W = +process.argv[4] || 1080, N = +process.argv[5] || 24, H = Math.round(W * 16 / 9), P = 4, TURN = (process.env.TURN || '0,0,0').split(',').map(Number), SHAPE = +(process.env.SHAPE || 3), src = fs.readFileSync(path.join(__dirname, nm + '.glsl'), 'utf8');
+  const part = async k => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); const h0 = Math.floor(H * k / P), h1 = Math.floor(H * (k + 1) / P);
+    const r = await p.evaluate(async ([src, W, H, N, h0, h1, TURN, SHAPE]) => { const c = document.createElement('canvas'), h = h1 - h0; c.width = W; c.height = h; const g = c.getContext('webgl', { preserveDrawingBuffer: true }); const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+      const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); g.attachShader(pr, sh(g.FRAGMENT_SHADER, src)); g.linkProgram(pr); g.useProgram(pr); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+      const U = n => g.getUniformLocation(pr, n); g.uniform2f(U('res'), W, H); g.uniform2f(U('org'), 0, h0);
+      if (U('PL[0]')) { // Crown's fragment: three crystals, each cut by fifteen planes, and five corners cleaved off it
+        let q = SHAPE * 7919 + 11; const R = () => (q = (q * 16807) % 2147483647) / 2147483647, V = () => { for (;;) { const v = [R() * 2 - 1, R() * 2 - 1, R() * 2 - 1], l = Math.hypot(...v); if (l < 1 && l > .1) return v.map(x => x / l); } }; for (let i = 0; i < 9; i++) R();
+        const PL = [], NT = []; for (const [c, r] of [[[0, 0, 0], [.98, .62, .72]], [[.46, .22, -.06], [.52, .50, .52]], [[-.50, -.20, .20], [.44, .36, .44]]]) for (let k = 0; k < 15; k++) { let n = V(); if (k < 6) { n = [0, 0, 0]; n[k >> 1] = k & 1 ? 1 : -1; n = n.map(x => x + (R() - .5) * .7); const l = Math.hypot(...n); n = n.map(x => x / l); } PL.push(...n, Math.hypot(n[0] * r[0], n[1] * r[1], n[2] * r[2]) * (.62 + .26 * R()) + n[0] * c[0] + n[1] * c[1] + n[2] * c[2]); }
+        for (let k = 0; k < 5; k++) { const d = V(), f = .60 + .16 * R(), c = [d[0] * .92 * f, d[1] * .60 * f, d[2] * .70 * f]; for (let i = 0; i < 3; i++) { const v = V(); let n = d.map((x, a) => -x + v[a] * .95); const l = Math.hypot(...n); n = n.map(x => x / l); NT.push(...n, n[0] * c[0] + n[1] * c[1] + n[2] * c[2]); } }
+        g.uniform4fv(U('PL[0]'), PL); g.uniform4fv(U('NT[0]'), NT); g.uniform3f(U('TURN'), ...TURN); } g.viewport(0, 0, W, h); const A = new Float32Array(W * h * 4), px = new Uint8Array(W * h * 4); g.enable(g.SCISSOR_TEST);
+      for (let i = 0; i < N; i++) { g.uniform1f(U('seed'), i + 1); for (let y = 0; y < h; y += 60) { g.scissor(0, y, W, 60); g.drawArrays(g.TRIANGLES, 0, 3); g.finish(); } g.readPixels(0, 0, W, h, g.RGBA, g.UNSIGNED_BYTE, px); for (let q = 0; q < px.length; q++) A[q] += px[q]; await new Promise(r => setTimeout(r)); }
+      const o = document.createElement('canvas'); o.width = W; o.height = h; const x = o.getContext('2d'), d = x.createImageData(W, h); for (let y = 0; y < h; y++) for (let q = 0; q < W * 4; q++) d.data[(h - 1 - y) * W * 4 + q] = A[y * W * 4 + q] / N + .5; x.putImageData(d, 0, 0); return o.toDataURL('image/png'); }, [src, W, H, N, h0, h1, TURN, SHAPE]);
+    fs.writeFileSync(out + '.' + k, Buffer.from(r.split(',')[1], 'base64')); await b.close(); };
+  await Promise.all([...Array(P).keys()].map(part));
+  require('child_process').execFileSync('python3', ['-c', `import sys,os
+from PIL import Image
+o,n=sys.argv[1],int(sys.argv[2]);I=[Image.open(o+'.%d'%i).convert('RGB') for i in range(n)][::-1]
+c=Image.new('RGB',(I[0].width,sum(i.height for i in I)));y=0
+for i in I: c.paste(i,(0,y));y+=i.height
+c.save(o);[os.remove(o+'.%d'%i) for i in range(n)]`, out, String(P)]); console.log('done'); })().catch(e => { console.error(String(e).slice(0, 900)); process.exit(1); });

@@ -1,0 +1,2 @@
+precision highp float;attribute vec2 c;attribute vec4 a,b;varying vec2 u;varying vec3 vb;uniform vec2 res; /* a piece burning up: a: where its head is, and its tail from there; b: how wide, how far, its seed, how bright (over 1: bright enough to flare in the lens) */
+void main(){float L=length(a.zw),P=b.x*(b.w>1.?9.:2.6);vec2 d=L>1e-5?a.zw/L:vec2(0.,1.),n=vec2(-d.y,d.x);float x=mix(-P,max(L,P),c.x),y=c.y*P;vec2 p=a.xy+d*x+n*y;u=vec2(x,y)/b.x;vb=vec3(max(L/b.x,.01),b.z,b.w);gl_Position=vec4(p.x*2.*res.y/res.x*b.y,p.y*2.*b.y,b.y-1.,b.y);}

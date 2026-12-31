@@ -1,0 +1,54 @@
+# What one frame of every event costs on a real Apple graphics chip, in the web view the app uses (tools/bench). Only runs when the test itself changes, or by hand.
+name: Speed on an Apple chip
+on:
+  push:
+    branches: [claude/ducky-run-game]
+    paths: ['tools/bench/**', '.github/workflows/speed.yml']
+  workflow_dispatch:
+jobs:
+  longest: # what the longest frames of each event are busy with, every event twice; in parts, so that the answer comes sooner
+    runs-on: macos-15
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        events:
+          - fog,storm,hail,wind,heat,sun,aurora,meteor,rain,snow
+          - eclipse,halo,firefly,blossom,golden,alien,autumn,duck,prism,skybound
+          - supernova,bhole,light,crown,christmas,shrink,aqua,dream
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/why.js "${{ matrix.events }}" new
+  passes: # which step of the heaviest skies the time goes to
+    runs-on: macos-15
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        at: ['supernova:1,supernova:5,supernova:8,supernova:12,supernova:18', 'duck:9.9,dream:12,blossom:9,aurora:9,alien:9.9,light:12,crown:6']
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/passes.js "${{ matrix.at }}" new
+  parts: # what a whole frame is made of
+    runs-on: macos-15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        events: ['none,fog,storm,wind,snow,firefly,hail', 'blossom,golden,alien,duck,autumn,aurora,christmas', 'supernova,aqua,crown,bhole,light,dream']
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/parts.js "${{ matrix.events }}" new
+  cost:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: What a frame costs
+        run: |
+          sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | head -12
+          swiftc -O tools/bench/speed.swift -o speed && ./speed mirror.html tools/bench/speed.js "" new
+      - name: The Versus ring, frame by frame
+        run: |
+          swiftc -swift-version 5 tools/bench/shots.swift -o shots && ./shots mirror.html tools/bench/ring.js ring.jpg 3
+          echo "SHOT-ring-BEGIN"; base64 -i ring.jpg; echo "SHOT-ring-END"
